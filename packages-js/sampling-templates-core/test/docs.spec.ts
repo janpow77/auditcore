@@ -77,7 +77,26 @@ const row = (name: string, counts: Counts): string =>
 const EMPTY: Counts = { cases: 0, compared: 0, explained: 0, adapted: 0, terms: 0, delvo: 0, unexplained: 0, template: 0 }
 const HEAD = ['| Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |', '|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
 
-function comparison(): string {
+/** Abgleich eines Blatts: Summenzeile und Abschnitt mit den Fallsätzen. */
+interface SheetSection {
+  counts: Counts
+  line: string
+  details: string[]
+}
+
+function sheetSection(sheet: AvailableSheet): SheetSection {
+  const sets = caseSets(sheet).map((set) => ({ name: set.name, ...countsOf(sheet, set.cases) }))
+  const counts = sets.reduce<Counts>(add, EMPTY)
+  const details = ['', `## ${sheet.id}`, '', `| Fallsatz ${HEAD[0]}`, `|---${HEAD[1]}`, ...sets.map((set) => row(set.name, set))]
+  const main = sets.find((set) => set.name === 'Hauptsatz')
+  if (main) {
+    details.push('', '| Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |', '|---:|---|---:|---:|---:|')
+    main.reports.forEach((report, index) => details.push(`| ${index + 1} | ${report.name} | ${report.compared} | ${report.explained.length} | ${report.unexplained.length} |`))
+  }
+  return { counts, line: row(sheet.id, counts), details }
+}
+
+function comparison(sections: readonly SheetSection[]): string {
   const lines = [
     '# Abgleich der Rechenkerne mit der Vorlage',
     '',
@@ -130,21 +149,9 @@ function comparison(): string {
     `| Blatt ${HEAD[0]}`,
     `|---${HEAD[1]}`,
   ]
-  const details: string[] = []
-  let sum = EMPTY
-  for (const sheet of availableSheets()) {
-    const sets = caseSets(sheet).map((set) => ({ name: set.name, ...countsOf(sheet, set.cases) }))
-    const counts = sets.reduce<Counts>(add, EMPTY)
-    sum = add(sum, counts)
-    lines.push(row(sheet.id, counts))
-    details.push('', `## ${sheet.id}`, '', `| Fallsatz ${HEAD[0]}`, `|---${HEAD[1]}`, ...sets.map((set) => row(set.name, set)))
-    const main = sets.find((set) => set.name === 'Hauptsatz')
-    if (!main) continue
-    details.push('', '| Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |', '|---:|---|---:|---:|---:|')
-    main.reports.forEach((report, index) => details.push(`| ${index + 1} | ${report.name} | ${report.compared} | ${report.explained.length} | ${report.unexplained.length} |`))
-  }
-  lines.push(row('**Summe**', sum))
-  return `${[...lines, ...details].join('\n')}\n`
+  lines.push(...sections.map((section) => section.line))
+  lines.push(row('**Summe**', sections.reduce<Counts>((sum, section) => add(sum, section.counts), EMPTY)))
+  return `${[...lines, ...sections.flatMap((section) => section.details)].join('\n')}\n`
 }
 
 /** Spaltensätze, die als Bereich zusammengefasst werden: alle Schichten der Webfassung, sonst die sieben der Vorlage. */
@@ -207,11 +214,24 @@ function withTable(document: string, table: string): string {
 }
 
 describe.skipIf(SKIP)('Erzeugte Nachweise', () => {
+  // Der Abgleich rechnet jeden Golden-Fall zweimal nach (über 10.000 Fälle). Ein Test je Blatt
+  // gibt jedem Blatt ein eigenes Zeitlimit; die Tests einer Datei laufen nacheinander, der
+  // letzte setzt die Abschnitte in der Reihenfolge der Blätter zusammen.
+  const sheets = availableSheets()
+  const sections = new Map<string, SheetSection>()
+  for (const sheet of sheets) {
+    it(`Golden-Abgleich ${sheet.id}`, () => {
+      sections.set(sheet.id, sheetSection(sheet))
+    }, 180_000)
+  }
+
   it('docs/abgleich.md entspricht dem Golden-Abgleich', () => {
-    const expected = comparison()
+    const missing = sheets.filter((sheet) => !sections.has(sheet.id)).map((sheet) => sheet.id)
+    expect(missing, 'Blätter ohne Abgleich (vorheriger Test fehlgeschlagen oder ausgelassen)').toEqual([])
+    const expected = comparison(sheets.map((sheet) => sections.get(sheet.id) as SheetSection))
     if (WRITE) writeFileSync(path('abgleich.md'), expected)
     expect(readFileSync(path('abgleich.md'), 'utf8')).toBe(expected)
-  }, 180_000)
+  })
 
   it('die Abweichungstabelle in docs/abweichungen.md entspricht den Blattmodulen', () => {
     const current = readFileSync(path('abweichungen.md'), 'utf8')
