@@ -1,5 +1,9 @@
 # Changelog @auditcore/layout
 
+## 0.1.5 – 2026-11-29
+
+- Abhängigkeit `@auditcore/ui` auf 0.8.0 angehoben; keine Änderung am Paket selbst.
+
 ## 0.1.4 – 2026-11-26
 
 - Abhängigkeit `@auditcore/ui` auf 0.7.0 angehoben; keine Änderung am Paket selbst.

@@ -1,7 +1,8 @@
 # Changelog @auditcore/ui-react
 
-## Unreleased
+## 1.6.0 – 2026-11-29
 
+- Abhängigkeit `@auditcore/ui-core` auf 0.7.0 angehoben (Paritätstests gegen `@auditcore/ui` 0.8.0).
 - `FlowauditPdfRedaction`: Eigenschaft `sanitize` legt die Bereinigung fest; das Häkchen ist dann gesperrt und benennt die Festlegung.
 
 ## 1.5.0 – 2026-11-26

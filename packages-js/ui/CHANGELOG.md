@@ -1,7 +1,8 @@
 # Changelog @auditcore/ui
 
-## Unreleased
+## 0.8.0 – 2026-11-29
 
+- Abhängigkeit `@auditcore/ui-core` auf 0.7.0 angehoben.
 - `PdfRedaction` / `<flowaudit-pdf-redaction>`: Eigenschaft oder Attribut `sanitize` legt die Bereinigung fest (`sanitize="false"` aus, jeder andere Attributwert an); das Häkchen ist dann gesperrt und benennt die Festlegung.
 
 ## 0.7.0 – 2026-11-26
