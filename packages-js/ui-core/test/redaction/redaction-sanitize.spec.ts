@@ -42,6 +42,15 @@ describe('Schwärzen: Bereinigung festlegen', () => {
     expect(controller.store.get().sanitize).toBe(false)
   })
 
+  it('deutet Attributwerte fail-closed: nur "false" legt aus fest', async () => {
+    const { controller } = await toReview()
+    const cases: Array<[string, boolean]> = [['false', false], [' FALSE ', false], ['true', true], ['', true], ['nein', true], ['0', true]]
+    for (const [value, expected] of cases) {
+      controller.fixSanitize(value)
+      expect([value, controller.store.get().sanitize, controller.store.get().sanitizeFixed]).toEqual([value, expected, true])
+    }
+  })
+
   it('nennt die Festlegung im Namen des Häkchens', () => {
     const de = translator(redactionMessages, 'de')
     const en = translator(redactionMessages, 'en')

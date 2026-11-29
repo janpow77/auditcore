@@ -161,10 +161,19 @@ function optionActions(store: RedactionStore) {
      * Bereinigung durch die Anwendung festlegen, etwa weil ihr Dienst immer
      * bereinigt: `true` oder `false` setzt den Wert und sperrt das Häkchen,
      * `null` oder `undefined` gibt es wieder frei (Standardwert an).
+     * Zeichenketten (Attribut eines Web Components): nur `"false"` legt aus
+     * fest, jede andere legt an fest. Eine Änderung während des Schwärzens
+     * gilt erst für den nächsten Durchgang.
      */
-    fixSanitize(value: boolean | null | undefined): void {
-      if (typeof value === 'boolean') store.set({ sanitize: value, sanitizeFixed: true })
-      else if (store.get().sanitizeFixed) store.set({ sanitize: INITIAL_REDACTION.sanitize, sanitizeFixed: false })
+    fixSanitize(value: boolean | string | null | undefined): void {
+      if (value === null || value === undefined) {
+        if (store.get().sanitizeFixed) store.set({ sanitize: INITIAL_REDACTION.sanitize, sanitizeFixed: false })
+        return
+      }
+      // Attributwerte von Web Components kommen als Zeichenkette; nur "false"
+      // schaltet ab, alles andere legt die Bereinigung fest (fail-closed).
+      const sanitize = typeof value === 'boolean' ? value : value.trim().toLowerCase() !== 'false'
+      store.set({ sanitize, sanitizeFixed: true })
     },
   }
 }

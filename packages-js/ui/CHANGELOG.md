@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `PdfRedaction` / `<flowaudit-pdf-redaction>`: Eigenschaft `sanitize` legt die Bereinigung fest; das Häkchen ist dann gesperrt und benennt die Festlegung.
+- `PdfRedaction` / `<flowaudit-pdf-redaction>`: Eigenschaft oder Attribut `sanitize` legt die Bereinigung fest (`sanitize="false"` aus, jeder andere Attributwert an); das Häkchen ist dann gesperrt und benennt die Festlegung.
 
 ## 0.7.0 – 2026-11-26
 

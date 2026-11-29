@@ -47,7 +47,7 @@ Backend setzt einen eigenen `RedactionPort` ein (`catalogue`, `plan`, `preview`,
 | `filename` | `string` | Name zu `file`, an den Port übergeben (Standard: Name der Datei, sonst `dokument.pdf`). |
 | `terms` | `readonly string[]` | Startwerte der eigenen Begriffe; leere und doppelte entfallen. Übernommen bei geändertem Inhalt, danach frei änderbar. Kommen sie, während ein Plan läuft oder angezeigt wird, verfällt der Plan und das Formular zeigt die neuen Werte mit einem Hinweis; während des Schwärzens und im Ergebnis werden sie vorgemerkt und beim nächsten Schritt übernommen. Ein dann noch gemeldetes `redaction-completed` gehört zu den alten Kriterien, die neuen Werte sind darin nicht geschwärzt. |
 | `patterns` | `readonly string[]` | Startwerte der Muster (Kennungen aus dem Katalog); nicht angebotene entfallen. Sonst wie `terms`. Beim Web Component `terms` und `patterns` als Eigenschaft setzen, nicht als Attribut; ein Attribut (Zeichenkette) wird übergangen. |
-| `sanitize` | `boolean` | Bereinigung (Metadaten, eingebettete Dateien, Skripte) durch die Anwendung festlegen, etwa wenn ihr Dienst immer bereinigt. Das Häkchen zeigt dann den Wert, ist gesperrt und heißt „… (von der Anwendung festgelegt)“. Ohne Angabe frei wählbar, Standard an. Eine spätere Freigabe (`undefined`) setzt es wieder an. |
+| `sanitize` | `boolean` | Bereinigung (Metadaten, eingebettete Dateien, Skripte) durch die Anwendung festlegen, etwa wenn ihr Dienst immer bereinigt. Das Häkchen zeigt dann den Wert, ist gesperrt und heißt „… (von der Anwendung festgelegt)“. Ohne Angabe frei wählbar, Standard an. Eine spätere Freigabe (`undefined`) setzt es wieder an. Am Web Component als Eigenschaft oder Attribut: `sanitize="false"` legt aus fest, jeder andere Attributwert an. Ändert die Anwendung den Wert während des Schwärzens, gilt er erst für den nächsten Durchgang. Die Sperre ist eine Bedienvorgabe, keine Sicherheitsgrenze: Muss immer bereinigt werden, erzwingt das der Dienst. |
 
 | Ereignis (Vue / Web Component) | React | `detail` |
 |---|---|---|
@@ -86,8 +86,8 @@ Ohne Oberfläche: `controller.provideFile(blob, name)`,
    mit Umschalt in großen Schritten. Der Griff unten rechts vergrößert den Bereich, mit dem
    Zeiger oder den Pfeiltasten. Entfernen per Entf, Rücktaste oder ×. Die
    Grenzen je Seite und insgesamt kommen aus dem Katalog.
-4. **Schwärzen:** Gesendet werden Auswahl, Bereiche und die Option „Metadaten
-   und Anhänge bereinigen“. Der Bericht enthält nur Zahlen: Schwärzungen,
+4. **Schwärzen:** Gesendet werden Auswahl, Bereiche und die Option „Metadaten,
+   eingebettete Dateien und Skripte entfernen“. Der Bericht enthält nur Zahlen: Schwärzungen,
    Bereiche, entfernte versteckte Fundstellen, abgewählte Fundstellen, Seiten
    und Bereinigung. Danach folgen der Download, „Auswahl nachbearbeiten“
    (Plan und Auswahl bleiben) oder „Weiteres Dokument“.
