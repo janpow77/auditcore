@@ -23,7 +23,13 @@ const props = withDefaults(defineProps<{
   terms?: readonly string[]
   /** Startwerte der Muster (Kennungen aus dem Katalog, änderbar). */
   patterns?: readonly string[]
-}>(), { port: null, locale: undefined, urls: undefined, file: null, filename: undefined, terms: undefined, patterns: undefined })
+  /**
+   * Bereinigung festlegen (Häkchen gesperrt); ohne Angabe frei wählbar, Standard an.
+   * Am Web Component auch als Attribut: `sanitize`/`sanitize="true"` legt an fest,
+   * `sanitize="false"` aus.
+   */
+  sanitize?: boolean | string
+}>(), { port: null, locale: undefined, urls: undefined, file: null, filename: undefined, terms: undefined, patterns: undefined, sanitize: undefined })
 
 const emit = defineEmits<{
   'redaction-planned': [plan: RedactionPlan]
@@ -57,6 +63,7 @@ watch(
   },
   { immediate: true },
 )
+watch(() => props.sanitize, (value) => controller.fixSanitize(value), { immediate: true })
 </script>
 
 <template>
