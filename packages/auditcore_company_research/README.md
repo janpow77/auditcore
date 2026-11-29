@@ -36,8 +36,16 @@ Extras: `[browser]` aktiviert optionales Browser-Scraping; `[excel]` ergänzt Ex
 from auditcore_company_research import CompanyRecords
 
 research = CompanyRecords(
+    enable_tam=False,
     enable_handelsregister=False,
     enable_natura=False,
+    enable_kohesio=False,
+    enable_ted=False,
+    enable_had=False,
+    enable_sanctions=False,
+    enable_insolvency=False,
+    enable_gleif=False,
+    enable_lobbyregister=False,
     enable_eu_transparency=False,
 )
 result = research.research("GVB Verkehrs- und Betriebsgesellschaft Gera mbH")
