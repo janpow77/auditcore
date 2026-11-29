@@ -2,8 +2,18 @@
 
 ## Unreleased
 
-- PDF schwärzen (`@auditcore/ui-core`, `@auditcore/ui`, `@auditcore/ui-react`,
-  unveröffentlicht): Neue Eigenschaft `sanitize`. Damit legt die Anwendung die
+## v0.20.0 – 2026-11-29
+
+Versionen: `@auditcore/ui-core` 0.7.0, `@auditcore/ui` 0.8.0,
+`@auditcore/ui-react` 1.6.0 (Eigenschaft `sanitize` in „PDF schwärzen“, #356),
+`auditcore_runner` 0.1.13 (das gebündelte `runner-elements.js` enthält die Stile
+aus ui-core 0.7.0). Wegen der exakten Bindungen folgen `@auditcore/bpmn-vue`
+0.5.5, `@auditcore/bpmn-react` 0.5.5 und `@auditcore/layout` 0.1.5 ohne Änderung
+am Paket selbst; `@auditcore/sampling-templates-vue` 0.1.15 erweitert nur die
+Bereiche auf `@auditcore/ui` `<0.9.0` und `@auditcore/ui-core` `<0.8.0`. Die
+übrigen Pakete bleiben auf dem Stand von v0.19.0.
+
+- PDF schwärzen (`@auditcore/ui-core`, `@auditcore/ui`, `@auditcore/ui-react`): Neue Eigenschaft `sanitize`. Damit legt die Anwendung die
   Bereinigung fest; das Häkchen in der Prüfansicht zeigt den Wert, ist gesperrt und
   trägt den Zusatz „(von der Anwendung festgelegt)“. Ohne Angabe bleibt es frei
   wählbar. Neu im Controller: `fixSanitize` und `sanitizeFixed` im Zustand. Anlass:
