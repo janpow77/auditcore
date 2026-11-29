@@ -1,5 +1,9 @@
 # Changelog – auditcore_runner
 
+## 0.1.13 – 2026-11-29
+
+- Die gebündelte Oberfläche (`data/web/runner-elements.js`) enthält die Stile von `@auditcore/ui-core` 0.7.0 (gesperrtes Häkchen „Bereinigen“ in „PDF schwärzen“).
+
 ## 0.1.12 – 2026-11-26
 
 - Die gebündelte Oberfläche (`data/web/runner-elements.js`) enthält die Stile von `@auditcore/ui-core` 0.6.0 (Prüfpunkt-Baum des Datenschutz-Assistenten, bereitgestellte Datei in „PDF schwärzen“).
