@@ -1,6 +1,6 @@
 # Changelog @auditcore/ui-core
 
-## Unreleased
+## 0.7.0 – 2026-11-29
 
 - PDF schwärzen: `createRedactionController` hat `fixSanitize(value)` (`true`/`false` legt die Bereinigung fest und sperrt `setOption('sanitize', …)`, `null`/`undefined` gibt sie frei und setzt den Standard an); `sanitizeFixed` im Zustand, bleibt bei `reset()` und Dateiwechsel. Neuer Text `sanitizeFixed` (`{label} (von der Anwendung festgelegt)`). Zeichenketten (Attributwerte) gelten fail-closed: nur `"false"` legt aus fest. `RedactionData` hat damit das Pflichtfeld `sanitizeFixed`; wer den Typ als Literal baut, ergänzt es.
 
