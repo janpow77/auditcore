@@ -13,12 +13,19 @@ am Paket selbst; `@auditcore/sampling-templates-vue` 0.1.15 erweitert nur die
 Bereiche auf `@auditcore/ui` `<0.9.0` und `@auditcore/ui-core` `<0.8.0`. Die
 übrigen Pakete bleiben auf dem Stand von v0.19.0.
 
-- PDF schwärzen (`@auditcore/ui-core`, `@auditcore/ui`, `@auditcore/ui-react`): Neue Eigenschaft `sanitize`. Damit legt die Anwendung die
-  Bereinigung fest; das Häkchen in der Prüfansicht zeigt den Wert, ist gesperrt und
-  trägt den Zusatz „(von der Anwendung festgelegt)“. Ohne Angabe bleibt es frei
-  wählbar. Neu im Controller: `fixSanitize` und `sanitizeFixed` im Zustand. Anlass:
-  KPAnG bereinigt die Einsichtskopie serverseitig immer, ein abwählbares Häkchen
-  war dort irreführend.
+- PDF schwärzen (`@auditcore/ui-core` 0.7.0, `@auditcore/ui` 0.8.0,
+  `@auditcore/ui-react` 1.6.0, #356): Neue Eigenschaft `sanitize`. Damit legt die
+  Anwendung die Bereinigung fest; das Häkchen in der Prüfansicht zeigt den Wert,
+  ist gesperrt und trägt den Zusatz „(von der Anwendung festgelegt)“. Ohne Angabe
+  bleibt es frei wählbar. Neu im Controller: `fixSanitize`; `RedactionData` hat
+  dafür das Pflichtfeld `sanitizeFixed`. Am Web Component wird ein Attributwert
+  fail-closed gedeutet: Nur `"false"` schaltet die Bereinigung ab. Anlass: KPAnG
+  bereinigt die Einsichtskopie serverseitig immer, ein abwählbares Häkchen war
+  dort irreführend.
+- Regulierung-Pakettest (`scripts/regulierung_package_test.py`, #355): Das
+  PGDG-Archiv (`<codename>-pgdg-archive`) ist zweite Paketquelle. PGDG führt je
+  Suite nur die neueste PostGIS-Fassung; die gepinnte 3.6.4 liegt nur noch im
+  Archiv.
 
 ## v0.19.0 – 2026-11-26
 
