@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from auditcore.tools.policy.models import ApplicabilityContext
+
 SPEC = importlib.util.spec_from_file_location(
     "release_preparation",
     Path(__file__).resolve().parents[1] / "scripts/prepare_library_release.py",
@@ -126,6 +128,15 @@ def test_expected_sources_cover_every_completed_distribution():
         for path in (Path(__file__).resolve().parents[1] / "packages").glob("*/pyproject.toml")
     }
     assert completed == release.PACKAGES
+
+
+def test_company_research_applicability_context_is_valid():
+    context_path = (
+        Path(__file__).resolve().parents[1]
+        / "packages/auditcore_company_research/auditcore-context.json"
+    )
+    context = ApplicabilityContext.from_dict(json.loads(context_path.read_text()))
+    assert context.artifact_type == "library"
 
 
 @pytest.mark.parametrize("name", sorted(release.EXPECTED_SOURCES))

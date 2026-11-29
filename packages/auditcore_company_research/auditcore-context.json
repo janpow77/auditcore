@@ -6,7 +6,7 @@
   "binding_decisions": "none",
   "data_space": "single_project",
   "delegation": false,
-  "deployment_target": "consumer_defined",
+  "deployment_target": "UNKNOWN",
   "document_storage": false,
   "documents": false,
   "dsfa_required": "UNKNOWN",
@@ -26,5 +26,5 @@
   "user_model": "no_users",
   "versioned_artifact_types": [],
   "versioned_artifacts": false,
-  "workflow": "on_demand_company_research"
+  "workflow": "UNKNOWN"
 }
