@@ -1,5 +1,9 @@
 # Changelog – @auditcore/bpmn-vue
 
+## 0.5.5 – 2026-11-29
+
+- Abhängigkeit `@auditcore/ui-core` auf 0.7.0 angehoben; keine Änderung am Paket selbst.
+
 ## 0.5.4 – 2026-11-26
 
 - Abhängigkeit `@auditcore/ui-core` auf 0.6.0 angehoben; keine Änderung am Paket selbst.
