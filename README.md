@@ -166,7 +166,7 @@ Die Tabelle wird aus `pyproject.toml`, `package.json`, dem Abschnitt „Zweck“
 Paket-README und `provenance.json` erzeugt.
 
 <!-- paketkatalog:start (generiert: python scripts/docs/catalog.py --write) -->
-50 Pakete, gruppiert nach Einordnung ([Übersicht](docs/bibliotheken/uebersicht.md)):
+51 Pakete, gruppiert nach Einordnung ([Übersicht](docs/bibliotheken/uebersicht.md)):
 
 **Querschnitt**
 
@@ -186,6 +186,7 @@ Paket-README und `provenance.json` erzeugt.
 | [`auditcore_account`](packages/auditcore_account) | 0.1.1 | Gemeinsame Konten, Mandanten, Corporate Design und administrative Zugangsabläufe mit einem Formularvertrag für Vue und React. | `auditcore_auth==0.1.2`; Extras: `images`, `passwords` | neu |
 | [`auditcore_bpmn`](packages/auditcore_bpmn) | 0.1.4 | BPMN 2.0 mit der FlowAudit-Erweiterung (Schema 1.1) sicher lesen, prüfen, vergleichen, neutralisieren und berichten – für Prozessdiagramme von Verwaltungs- und Kontrollsystemen aller Fonds mit geteilter Mittelverwaltung. | keine; Extras: `xml`, `excel`, `pdf`, `legal` | spezifiziert |
 | [`auditcore_checklists`](packages/auditcore_checklists) | 0.1.0 | Checklisten-Kern: hierarchische Prüfbäume, Antwort- und Auswertungsvertrag sowie portabler Paketaustausch für strukturierte Prüfungsabläufe. | `auditcore_common==0.2.1` | neu |
+| [`auditcore_company_research`](packages/auditcore_company_research) | 0.1.0 | Wiederverwendbare Unternehmensrecherche aus öffentlichen Registern und Förder-/Vergabedaten. Das Paket führt die Recherche über diese Quellen aus: | `requests>=2.31`, `urllib3>=2`, `lxml>=4.9`; Extras: `browser`, `excel`, `maps`, `geo`, `typecheck` | neu |
 | [`auditcore_compute`](packages/auditcore_compute) | 0.1.0 | Deterministische Rechenkerne für Prüfdaten: optionale Numba-Kompilierung, NumPy-Rückfall für elementweise Prüfungen, centgenaue Quoten und Zinsen, Plausibilitätsprüfungen und kompensierte Statistik. | `numpy>=1.24`; Extras: `jit` | neu, gegen charakterisierte Verträge |
 | [`auditcore_dataprotection`](packages/auditcore_dataprotection) | 0.6.0 | Frameworkunabhängige Bibliothek, mit der Anwendungen eigene Verzeichnisse von Verarbeitungstätigkeiten (VVT) und Datenschutz-Folgenabschätzungen (DSFA) anlegen, berechnen, versionieren, freigeben und ausgeben. | `auditcore_common==0.2.1`; Extras: `excel`, `pdf`, `web`, `fastapi` | spezifiziert |
 | [`auditcore_documents`](packages/auditcore_documents) | 0.5.2 | Dokumentvergleich (Checklisten und Fließtext aus DOCX/PDF), Gesetzessynopse für Artikelgesetze und ein frameworkunabhängiger Kern der Dokumentpipeline mit OCR-Ports. | `auditcore_common==0.2.1`, `auditcore_identifiers==0.3.1`; Extras: `docx`, `pdf-text`, `fuzzy`, `docx-render`, `pdf-render`, `mime`, `ocr-raster`, `donut`, `web`, `fastapi` | spezifiziert |
