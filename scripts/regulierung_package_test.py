@@ -29,6 +29,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \\
 COPY old.deb new.deb /packages/
 # Target platform and reviewed database pins come from the package control fields
 # (Regulierung-*); packages without them fall back to PostgreSQL 16, unpinned.
+# PGDG keeps only the newest PostGIS per suite; pinned older releases move to
+# apt-archive.postgresql.org (same signing key), so both sources are needed.
 RUN . /etc/os-release \
  && field() { dpkg-deb -f /packages/new.deb "$1"; } \
  && pg=$(field Regulierung-PostgreSQL) && pg=${pg:-16} \
@@ -43,6 +45,9 @@ https://packagecloud.io/timescale/timescaledb/ubuntu/ $VERSION_CODENAME main" \
  && echo "deb [signed-by=/usr/share/keyrings/pgdg.gpg] \
 https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" \
  > /etc/apt/sources.list.d/pgdg.list \
+ && echo "deb [signed-by=/usr/share/keyrings/pgdg.gpg] \
+https://apt-archive.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg-archive main" \
+ > /etc/apt/sources.list.d/pgdg-archive.list \
  && apt-get update && apt-get install -y --no-install-recommends redis-server \
  postgresql-$pg postgresql-$pg-postgis-3${postgis:+=$postgis} \
  postgresql-$pg-postgis-3-scripts${postgis:+=$postgis} \
