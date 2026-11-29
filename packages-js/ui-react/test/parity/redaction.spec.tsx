@@ -71,6 +71,29 @@ describe('Parität PDF schwärzen nach Interaktion', () => {
     expect(normalizeDom(rendered.react)).toBe(normalizeDom(rendered.vue))
   })
 
+  it('Bereinigung von der Anwendung festgelegt, sonst frei', async () => {
+    const frei = await start()
+    await toReview(frei.rendered)
+    for (const root of [frei.rendered.vue, frei.rendered.react]) {
+      const box = root.querySelector('[data-testid="redaction-sanitize"]') as HTMLInputElement
+      expect([box.checked, box.disabled]).toEqual([true, false])
+    }
+    const vuePort = fakeRedactionPort()
+    const reactPort = fakeRedactionPort()
+    const rendered = await renderBoth(PdfRedaction, { port: vuePort, urls: fakeUrls(), sanitize: true }, <FlowauditPdfRedaction port={reactPort} urls={fakeUrls()} sanitize />)
+    await toReview(rendered)
+    for (const root of [rendered.vue, rendered.react]) {
+      const box = root.querySelector('[data-testid="redaction-sanitize"]') as HTMLInputElement
+      expect([box.checked, box.disabled]).toEqual([true, true])
+      expect(box.closest('label')?.textContent?.trim()).toBe('Metadaten, eingebettete Dateien und Skripte entfernen (von der Anwendung festgelegt)')
+    }
+    await both(rendered, byTestId('redaction-sanitize'), { kind: 'click' })
+    await both(rendered, byTestId('redaction-apply'), { kind: 'click' })
+    expect(reactPort.calls).toEqual(vuePort.calls)
+    expect(reactPort.calls.at(-1)?.[2]).toMatchObject({ sanitize: true })
+    expect(normalizeDom(rendered.react)).toBe(normalizeDom(rendered.vue))
+  })
+
   it('Kriterien prüfen, Plan holen, Auswahl ändern, Seiten wechseln', async () => {
     const { rendered, vuePort, reactPort } = await start()
     await both(rendered, byTestId('redaction-search'), { kind: 'submit' })
