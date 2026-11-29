@@ -102,8 +102,8 @@ function Actions({ hook }: { hook: UseRedaction }) {
   return (
     <>
       <label className="fa-redaction__check">
-        <input type="checkbox" data-testid="redaction-sanitize" checked={state.sanitize} onChange={(event) => controller.setOption('sanitize', event.target.checked)} />
-        <span>{t('sanitize')}</span>
+        <input type="checkbox" data-testid="redaction-sanitize" checked={state.sanitize} disabled={state.sanitizeFixed} onChange={(event) => controller.setOption('sanitize', event.target.checked)} />
+        <span>{state.sanitizeFixed ? t('sanitizeFixed', { label: t('sanitize') }) : t('sanitize')}</span>
       </label>
       <p className="fa-redaction__muted">{t('applyHelp')}</p>
       <div className="fa-redaction__actions">
