@@ -24,6 +24,9 @@ ROOT = Path(__file__).resolve().parents[1]
 #: sein, die anderen repos nicht"). The provenance of each wheel must list exactly
 #: these repository/commit pairs; any other or missing binding fails the release.
 EXPECTED_SOURCES: dict[str, frozenset[tuple[str, str]]] = {
+    "auditcore_company_research": frozenset(
+        {("janpow77/audit_designer", "ad4743b26528054b3dc385fca7fae3eac14f1920")}
+    ),
     "auditcore_bpmn": frozenset(
         {("janpow77/audit_designer", "eff41a4ccedab12b9a73bafff41468712459cb2b")}
     ),
@@ -299,7 +302,11 @@ def check_extracted_authorization(name: str, provenance: dict[str, Any]) -> None
     """Dated USER_AUTHORIZED_MIT statement and exactly the reviewed source commits."""
     rights = provenance.get("rights", {})
     later = LATER_AUTHORIZATIONS.get(name, {})
-    statements = [("authorization", "2026-09-22"), *later.values()]
+    # This extraction received its own explicit release confirmation on 2026-11-29.
+    initial_authorization_date = (
+        "2026-11-29" if name == "auditcore_company_research" else "2026-09-22"
+    )
+    statements = [("authorization", initial_authorization_date), *later.values()]
     if (
         not all(_mit_statement(rights.get(key, {}), date) for key, date in statements)
         or _source_bindings(provenance) != EXPECTED_SOURCES[name] | later.keys()
