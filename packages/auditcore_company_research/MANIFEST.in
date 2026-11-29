@@ -1,0 +1,2 @@
+include LICENSE NOTICE README.md auditcore-context.json
+recursive-include src *.py *.json *.typed

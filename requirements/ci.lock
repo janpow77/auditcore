@@ -26,11 +26,15 @@ bandit==1.9.4
 bcrypt==5.0.0
     # via -r requirements/ci.in
 beautifulsoup4==4.15.0
-    # via -r requirements/ci.in
+    # via
+    #   -r requirements/ci.in
+    #   types-lxml
 blis==1.3.4
     # via thinc
 boolean-py==5.0
     # via license-expression
+branca==0.8.2
+    # via folium
 brotli==1.2.0 ; platform_python_implementation == 'CPython'
     # via fonttools
 brotlicffi==1.2.0.2 ; platform_python_implementation != 'CPython'
@@ -87,6 +91,8 @@ cryptography==50.0.1
     # via
     #   -r requirements/ci.in
     #   pyjwt
+cssselect==1.6.0
+    # via types-lxml
 cssselect2==0.10.1
     # via weasyprint
 cuda-bindings==13.4.3 ; python_full_version < '3.15' and sys_platform == 'linux'
@@ -123,6 +129,8 @@ filelock==4.2.4
     #   cachecontrol
     #   huggingface-hub
     #   torch
+folium==1.0.0
+    # via -r requirements/ci.in
 fonttools==4.66.0
     # via weasyprint
 fqdn==1.5.1
@@ -131,6 +139,8 @@ fsspec==2026.9.0
     # via
     #   huggingface-hub
     #   torch
+greenlet==3.5.6
+    # via playwright
 h11==0.16.0
     # via httpcore
 hf-xet==1.6.0 ; platform_machine == 'AMD64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'
@@ -160,6 +170,8 @@ isoduration==20.11.0
     # via jsonschema
 jinja2==3.1.6
     # via
+    #   branca
+    #   folium
     #   spacy
     #   torch
 joblib==1.6.0
@@ -213,8 +225,10 @@ numpy==2.4.6 ; python_full_version < '3.12'
     # via
     #   -r requirements/ci.in
     #   blis
+    #   folium
     #   numba
     #   pandas
+    #   pandas-stubs
     #   spacy
     #   thinc
     #   transformers
@@ -222,8 +236,10 @@ numpy==2.5.3 ; python_full_version >= '3.12'
     # via
     #   -r requirements/ci.in
     #   blis
+    #   folium
     #   numba
     #   pandas
+    #   pandas-stubs
     #   spacy
     #   thinc
     #   transformers
@@ -286,6 +302,8 @@ packaging==26.3
     #   wheel
 pandas==3.0.6
     # via -r requirements/ci.in
+pandas-stubs==3.1.0.261029
+    # via -r requirements/ci.in
 pathspec==1.1.1
     # via mypy
 pillow==12.3.0
@@ -305,6 +323,8 @@ pip-requirements-parser==32.0.1
     # via pip-audit
 platformdirs==4.12.0
     # via pip-audit
+playwright==1.65.2
+    # via -r requirements/ci.in
 pluggy==1.6.0
     # via
     #   pytest
@@ -392,7 +412,9 @@ reportlab==5.0.1
     # via -r requirements/ci.in
 requests==2.34.2
     # via
+    #   -r requirements/ci.in
     #   cachecontrol
+    #   folium
     #   pip-audit
     #   smart-open
     #   spacy
@@ -494,10 +516,18 @@ typer==0.27.2
     #   weasel
 types-defusedxml==0.7.0.20260504
     # via -r requirements/ci.in
+types-html5lib==1.1.11.20260518
+    # via types-lxml
+types-lxml==2026.2.16
+    # via -r requirements/ci.in
 types-openpyxl==3.1.5.20260827
     # via -r requirements/ci.in
 types-pyyaml==6.0.12.20260906
     # via -r requirements/ci.in
+types-requests==2.33.0.20261030
+    # via -r requirements/ci.in
+types-webencodings==0.6.0.20261104
+    # via types-html5lib
 typing-extensions==4.16.0
     # via
     #   anyio
@@ -512,6 +542,7 @@ typing-extensions==4.16.0
     #   referencing
     #   starlette
     #   torch
+    #   types-lxml
     #   typing-inspection
 typing-inspection==0.4.4
     # via
@@ -524,7 +555,10 @@ tzdata==2026.4
 uri-template==1.3.0
     # via jsonschema
 urllib3==2.8.0
-    # via requests
+    # via
+    #   -r requirements/ci.in
+    #   requests
+    #   types-requests
 wasabi==1.1.3
     # via
     #   spacy
@@ -547,5 +581,7 @@ wheel==0.48.0
     # via -r requirements/ci.in
 wrapt==2.5.2
     # via smart-open
+xyzservices==2026.9.1
+    # via folium
 zopfli==0.4.3
     # via fonttools

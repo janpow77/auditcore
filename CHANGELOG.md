@@ -9,6 +9,8 @@
   wählbar. Neu im Controller: `fixSanitize` und `sanitizeFixed` im Zustand. Anlass:
   KPAnG bereinigt die Einsichtskopie serverseitig immer, ein abwählbares Häkchen
   war dort irreführend.
+- Add `auditcore_company_research`, a reusable multi-source company research
+  package extracted from `audit_designer`.
 
 ## v0.19.0 – 2026-11-26
 
