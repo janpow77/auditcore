@@ -1,5 +1,7 @@
+import { flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
+import { fakeRedactionPort, fakeUrls, syntheticPdf } from '../../ui-core/test/redaction/fake-port'
 import { ELEMENTS, defineFlowauditElements } from '../src/elements'
 
 afterEach(() => {
@@ -29,5 +31,31 @@ describe('Web Components', () => {
     element.addEventListener('row-click', (event) => received.push((event as CustomEvent).detail))
     element.querySelector('tbody tr')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     expect(received).toEqual([[{ id: 1, name: 'Vorhaben A' }]])
+  })
+
+  it('flowaudit-pdf-redaction nimmt sanitize als Attribut und Eigenschaft (fail-closed)', async () => {
+    defineFlowauditElements({ only: ['flowaudit-pdf-redaction'] })
+    const haekchen = async (setze: (element: HTMLElement & Record<string, unknown>) => void) => {
+      const element = document.createElement('flowaudit-pdf-redaction') as HTMLElement & Record<string, unknown>
+      element.port = fakeRedactionPort()
+      element.urls = fakeUrls()
+      element.file = syntheticPdf()
+      element.terms = ['Prüfvermerk']
+      setze(element)
+      document.body.append(element)
+      await flushPromises()
+      element.querySelector('[data-testid="redaction-search"]')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      await flushPromises()
+      const box = element.querySelector('[data-testid="redaction-sanitize"]') as HTMLInputElement
+      const ergebnis = [box.checked, box.disabled]
+      element.remove()
+      return ergebnis
+    }
+    expect(await haekchen(() => undefined)).toEqual([true, false])
+    expect(await haekchen((element) => element.setAttribute('sanitize', 'false'))).toEqual([false, true])
+    expect(await haekchen((element) => element.setAttribute('sanitize', 'true'))).toEqual([true, true])
+    expect(await haekchen((element) => element.setAttribute('sanitize', ''))).toEqual([true, true])
+    expect(await haekchen((element) => element.setAttribute('sanitize', 'nein'))).toEqual([true, true])
+    expect(await haekchen((element) => { element.sanitize = false })).toEqual([false, true])
   })
 })

@@ -178,8 +178,8 @@ const checked = (event: Event): boolean => (event.target as HTMLInputElement).ch
           <p>{{ view.hiddenText }}</p>
         </div>
         <label class="fa-redaction__check">
-          <input type="checkbox" data-testid="redaction-sanitize" :checked="state.sanitize" @change="controller.setOption('sanitize', checked($event))" />
-          <span>{{ t('sanitize') }}</span>
+          <input type="checkbox" data-testid="redaction-sanitize" :checked="state.sanitize" :disabled="state.sanitizeFixed" @change="controller.setOption('sanitize', checked($event))" />
+          <span>{{ state.sanitizeFixed ? t('sanitizeFixed', { label: t('sanitize') }) : t('sanitize') }}</span>
         </label>
         <p class="fa-redaction__muted">{{ t('applyHelp') }}</p>
         <div class="fa-redaction__actions">
