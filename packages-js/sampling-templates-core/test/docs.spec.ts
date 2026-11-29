@@ -213,10 +213,10 @@ function withTable(document: string, table: string): string {
   return document.slice(0, start) + table + document.slice(end + END.length)
 }
 
-describe.skipIf(SKIP)('Erzeugte Nachweise', () => {
-  // Der Abgleich rechnet jeden Golden-Fall zweimal nach (über 10.000 Fälle). Ein Test je Blatt
-  // gibt jedem Blatt ein eigenes Zeitlimit; die Tests einer Datei laufen nacheinander, der
-  // letzte setzt die Abschnitte in der Reihenfolge der Blätter zusammen.
+// Der Abgleich rechnet jeden Golden-Fall zweimal nach (über 10.000 Fälle). Ein Test je Blatt
+// gibt jedem Blatt ein eigenes Zeitlimit; die Gruppe läuft fest nacheinander, der letzte Test
+// setzt die Abschnitte in der Reihenfolge der Blätter zusammen.
+describe.skipIf(SKIP)('Erzeugte Nachweise', { sequential: true, shuffle: false }, () => {
   const sheets = availableSheets()
   const sections = new Map<string, SheetSection>()
   for (const sheet of sheets) {
@@ -225,13 +225,12 @@ describe.skipIf(SKIP)('Erzeugte Nachweise', () => {
     }, 180_000)
   }
 
+  // Blätter, deren Test ein Filter (`-t`, `.only`) ausgelassen hat, rechnet dieser Test nach.
   it('docs/abgleich.md entspricht dem Golden-Abgleich', () => {
-    const missing = sheets.filter((sheet) => !sections.has(sheet.id)).map((sheet) => sheet.id)
-    expect(missing, 'Blätter ohne Abgleich (vorheriger Test fehlgeschlagen oder ausgelassen)').toEqual([])
-    const expected = comparison(sheets.map((sheet) => sections.get(sheet.id) as SheetSection))
+    const expected = comparison(sheets.map((sheet) => sections.get(sheet.id) ?? sheetSection(sheet)))
     if (WRITE) writeFileSync(path('abgleich.md'), expected)
     expect(readFileSync(path('abgleich.md'), 'utf8')).toBe(expected)
-  })
+  }, 600_000)
 
   it('die Abweichungstabelle in docs/abweichungen.md entspricht den Blattmodulen', () => {
     const current = readFileSync(path('abweichungen.md'), 'utf8')
