@@ -7,7 +7,9 @@ Neu ist, dass eine Anwendung in „PDF schwärzen“ die Bereinigung festlegen k
 und `@auditcore/ui-react` 1.5.0 → 1.6.0. Ist der Wert gesetzt, ist das Häkchen
 „Bereinigen“ gesperrt und benennt die Festlegung; als HTML-Attribut schaltet
 nur `"false"` die Bereinigung ab. Die Sperre ist eine Bedienvorgabe, durchsetzen
-muss sie der Dienst. `RedactionData` hat dafür das Pflichtfeld `sanitizeFixed`.
+muss sie der Dienst. Neu im Controller ist `fixSanitize`. Hinweis für Nutzer,
+die `RedactionData` selbst als Literal bauen: Das neue Pflichtfeld
+`sanitizeFixed` muss ergänzt werden.
 `auditcore_runner` 0.1.12 → 0.1.13 bündelt die Stile aus ui-core 0.7.0.
 `@auditcore/bpmn-vue` 0.5.5, `@auditcore/bpmn-react` 0.5.5 und
 `@auditcore/layout` 0.1.5 ziehen nur die exakten Bindungen nach,
@@ -47,9 +49,12 @@ automatisch um.
 mit Datei und Startwerten für „PDF schwärzen“ (`file`, `filename`, `terms`,
 `patterns`): `@auditcore/ui-core` 0.6.0, `@auditcore/ui` 0.7.0 und
 `@auditcore/ui-react` 1.5.0. Ändern sich die Kriterien, während ein Plan
-vorliegt oder eine Suche läuft, verfällt der Plan mit Hinweis. Der
+vorliegt oder eine Suche läuft, verfällt der Plan mit Hinweis; während des
+Schwärzens und im Ergebnis werden neue Vorgaben nur vorgemerkt. Der
 Datenschutz-Assistent zeigt seine Prüfpunkte als Baum. Dazu `auditcore_runner`
-0.1.12. Der als v0.18.1 vorbereitete Stand erschien nicht eigens; ui-core
+0.1.12; `@auditcore/bpmn-vue` 0.5.4, `@auditcore/bpmn-react` 0.5.4,
+`@auditcore/layout` 0.1.4 und `@auditcore/sampling-templates-vue` 0.1.14 zogen
+nur die Bindungen nach. Der als v0.18.1 vorbereitete Stand erschien nicht eigens; ui-core
 0.5.1, ui 0.6.1 und ui-react 1.4.1 gibt es nicht. Bei allen übrigen Paketen
 waren Wheels, Debian-Pakete und npm-Tarballs gegenüber v0.18.0 bytegleich. Die
 Workflows `package-index` und `npm-publish` liefen grün.
