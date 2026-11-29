@@ -12,13 +12,14 @@ Die Bibliothek wird nach dem Release über den auditcore-Paketindex angeboten:
 
 ```bash
 python -m pip install 'auditcore_company_research==0.1.0' \
-  --index-url https://janpow77.github.io/auditcore/simple/
+  --index-url https://janpow77.github.io/auditcore/simple/ \
+  --extra-index-url https://pypi.org/simple
 ```
 
 Der hashgebundene Release-Link wird nach Veröffentlichung im Paketindex bereitgestellt:
 
 ```text
- auditcore_company_research @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_company_research-0.1.0-py3-none-any.whl#sha256=<sha256>
+auditcore_company_research @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_company_research-0.1.0-py3-none-any.whl#sha256=<sha256>
 ```
 
 Unter Debian und Ubuntu ist das Paket nach Bereitstellung des signierten Releases verfügbar:
