@@ -1,5 +1,9 @@
 # Changelog @auditcore/ui
 
+## Unreleased
+
+- `PdfRedaction` / `<flowaudit-pdf-redaction>`: Eigenschaft `sanitize` legt die Bereinigung fest; das Häkchen ist dann gesperrt und benennt die Festlegung.
+
 ## 0.7.0 – 2026-11-26
 
 Der als 0.6.1 vorbereitete Stand ist nicht eigens veröffentlicht worden und geht hier auf.

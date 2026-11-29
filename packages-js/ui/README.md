@@ -1688,6 +1688,7 @@ PDF schwärzen: Kriterien, Prüfansicht mit Seitenbild, nachgeprüftes Ergebnis;
 | `filename` | `string` | nein | `undefined` | Dateiname zu `file` (Standard: Name der Datei oder `dokument.pdf`). |
 | `terms` | `readonly string[]` | nein | `undefined` | Startwerte der eigenen Begriffe (änderbar). |
 | `patterns` | `readonly string[]` | nein | `undefined` | Startwerte der Muster (Kennungen aus dem Katalog, änderbar). |
+| `sanitize` | `boolean` | nein | `undefined` | Bereinigung festlegen (Häkchen gesperrt); ohne Angabe frei wählbar, Standard an. |
 
 | Ereignis | Nutzdaten | Beschreibung |
 |---|---|---|

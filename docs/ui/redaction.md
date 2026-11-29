@@ -47,6 +47,7 @@ Backend setzt einen eigenen `RedactionPort` ein (`catalogue`, `plan`, `preview`,
 | `filename` | `string` | Name zu `file`, an den Port übergeben (Standard: Name der Datei, sonst `dokument.pdf`). |
 | `terms` | `readonly string[]` | Startwerte der eigenen Begriffe; leere und doppelte entfallen. Übernommen bei geändertem Inhalt, danach frei änderbar. Kommen sie, während ein Plan läuft oder angezeigt wird, verfällt der Plan und das Formular zeigt die neuen Werte mit einem Hinweis; während des Schwärzens und im Ergebnis werden sie vorgemerkt und beim nächsten Schritt übernommen. Ein dann noch gemeldetes `redaction-completed` gehört zu den alten Kriterien, die neuen Werte sind darin nicht geschwärzt. |
 | `patterns` | `readonly string[]` | Startwerte der Muster (Kennungen aus dem Katalog); nicht angebotene entfallen. Sonst wie `terms`. Beim Web Component `terms` und `patterns` als Eigenschaft setzen, nicht als Attribut; ein Attribut (Zeichenkette) wird übergangen. |
+| `sanitize` | `boolean` | Bereinigung (Metadaten, eingebettete Dateien, Skripte) durch die Anwendung festlegen, etwa wenn ihr Dienst immer bereinigt. Das Häkchen zeigt dann den Wert, ist gesperrt und heißt „… (von der Anwendung festgelegt)“. Ohne Angabe frei wählbar, Standard an. Eine spätere Freigabe (`undefined`) setzt es wieder an. |
 
 | Ereignis (Vue / Web Component) | React | `detail` |
 |---|---|---|
@@ -62,8 +63,9 @@ und der Port sie wieder an eigene Endpunkte schickt:
   terms={vorschlag.begriffe} patterns={['iban', 'email']} />
 ```
 
-Ohne Oberfläche: `controller.provideFile(blob, name)` und
-`controller.presetCriteria({ terms, patterns })`.
+Ohne Oberfläche: `controller.provideFile(blob, name)`,
+`controller.presetCriteria({ terms, patterns })` und
+`controller.fixSanitize(true)`.
 
 ## Ablauf
 

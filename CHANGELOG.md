@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- PDF schwärzen (`@auditcore/ui-core`, `@auditcore/ui`, `@auditcore/ui-react`,
+  unveröffentlicht): Neue Eigenschaft `sanitize`. Damit legt die Anwendung die
+  Bereinigung fest; das Häkchen in der Prüfansicht zeigt den Wert, ist gesperrt und
+  trägt den Zusatz „(von der Anwendung festgelegt)“. Ohne Angabe bleibt es frei
+  wählbar. Neu im Controller: `fixSanitize` und `sanitizeFixed` im Zustand. Anlass:
+  KPAnG bereinigt die Einsichtskopie serverseitig immer, ein abwählbares Häkchen
+  war dort irreführend.
+
 ## v0.19.0 – 2026-11-26
 
 Versionen: `@auditcore/ui-core` 0.6.0, `@auditcore/ui` 0.7.0,
