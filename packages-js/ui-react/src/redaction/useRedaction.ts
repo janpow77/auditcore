@@ -27,6 +27,8 @@ export interface RedactionInputs {
   terms?: readonly string[]
   /** Startwerte der Muster (Kennungen aus dem Katalog, änderbar). */
   patterns?: readonly string[]
+  /** Bereinigung festlegen (Häkchen gesperrt); ohne Angabe frei wählbar, Standard an. */
+  sanitize?: boolean
   onRedactionPlanned?: (plan: RedactionPlan) => void
   onRedactionCompleted?: (result: RedactionResult) => void
   onError?: (message: string) => void
@@ -68,6 +70,9 @@ export function useRedaction(props: RedactionInputs): UseRedaction {
     const [terms, patterns] = JSON.parse(presetKey) as [string[] | null, string[] | null]
     if (terms || patterns) controller.presetCriteria({ terms: terms ?? undefined, patterns: patterns ?? undefined })
   }, [controller, presetKey])
+  useEffect(() => {
+    controller.fixSanitize(props.sanitize)
+  }, [controller, props.sanitize])
   useEffect(() => () => controller.dispose(), [controller])
   return { t, locale, controller, state }
 }

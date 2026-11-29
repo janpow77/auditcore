@@ -150,6 +150,34 @@ function planStillCurrent(store: RedactionStore, resources: Resources, sent: { f
   return false
 }
 
+/** Suchoptionen und Bereinigung; eine Festlegung der Anwendung geht vor. */
+function optionActions(store: RedactionStore) {
+  return {
+    setOption(option: RedactionOption, value: boolean): void {
+      if (locked(store) || (option === 'sanitize' && store.get().sanitizeFixed)) return
+      store.set({ [option]: value } as Partial<RedactionData>)
+    },
+    /**
+     * Bereinigung durch die Anwendung festlegen, etwa weil ihr Dienst immer
+     * bereinigt: `true` oder `false` setzt den Wert und sperrt das Häkchen,
+     * `null` oder `undefined` gibt es wieder frei (Standardwert an).
+     * Zeichenketten (Attribut eines Web Components): nur `"false"` legt aus
+     * fest, jede andere legt an fest. Eine Änderung während des Schwärzens
+     * gilt erst für den nächsten Durchgang.
+     */
+    fixSanitize(value: boolean | string | null | undefined): void {
+      if (value === null || value === undefined) {
+        if (store.get().sanitizeFixed) store.set({ sanitize: INITIAL_REDACTION.sanitize, sanitizeFixed: false })
+        return
+      }
+      // Attributwerte von Web Components kommen als Zeichenkette; nur "false"
+      // schaltet ab, alles andere legt die Bereinigung fest (fail-closed).
+      const sanitize = typeof value === 'boolean' ? value : value.trim().toLowerCase() !== 'false'
+      store.set({ sanitize, sanitizeFixed: true })
+    },
+  }
+}
+
 /** Datei und Suchkriterien bis zum Plan. */
 function criteriaActions(store: RedactionStore, source: RedactionSource, resources: Resources, run: Runner, presets: PresetQueue) {
   return {
@@ -198,9 +226,6 @@ function criteriaActions(store: RedactionStore, source: RedactionSource, resourc
       store.set((state) => ({ patterns: on ? [...new Set([...state.patterns, id])] : state.patterns.filter((entry) => entry !== id), validation: null }))
     },
     setTerms: (terms: string) => store.set({ terms, validation: null }),
-    setOption(option: RedactionOption, value: boolean): void {
-      if (!locked(store)) store.set({ [option]: value } as Partial<RedactionData>)
-    },
     async plan(): Promise<void> {
       const state = store.get()
       const validation = redactionValidation(state)
@@ -300,6 +325,7 @@ export function createRedactionController(source: RedactionSource) {
   return {
     store,
     ...criteriaActions(store, source, resources, run, presets),
+    ...optionActions(store),
     ...selectionActions(store),
     ...areaActions(store),
     ...flowActions(store, source, resources, run, presets),

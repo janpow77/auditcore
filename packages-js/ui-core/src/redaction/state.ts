@@ -43,6 +43,8 @@ export interface RedactionData extends RequestState<string> {
   caseSensitive: boolean
   wholeWord: boolean
   sanitize: boolean
+  /** Die Anwendung legt die Bereinigung fest (`fixSanitize`); das Häkchen ist gesperrt. */
+  sanitizeFixed: boolean
   validation: RedactionValidation
   plan: RedactionPlan | null
   selected: ReadonlySet<string>
@@ -84,6 +86,7 @@ export const INITIAL_REDACTION: RedactionData = {
   caseSensitive: false,
   wholeWord: true,
   sanitize: true,
+  sanitizeFixed: false,
   validation: null,
   plan: null,
   selected: new Set(),
