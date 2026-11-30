@@ -92,3 +92,38 @@ def test_python_api_overviews_are_current() -> None:
 
 def test_package_catalog_is_current() -> None:
     assert catalog.main(["--check"]) == 0, "`python scripts/docs/catalog.py --write` ausführen"
+
+
+def test_version_rules_report_stale_mentions() -> None:
+    """Versionsregeln melden veraltete Angaben; aktuelle und „noch“-Stände bleiben stehen."""
+    install = "npm install @auditcore/ui@https://example.invalid/v<release>/auditcore-ui-0.3.0.tgz"
+    assert readme_check._artifact_problems(install, "auditcore-ui", ".tgz", "0.8.0") == [
+        "„## Installation“: auditcore-ui-0.3.0.tgz statt auditcore-ui-0.8.0.tgz"
+    ]
+    assert (
+        readme_check._artifact_problems(
+            install.replace("0.3.0", "0.8.0"), "auditcore-ui", ".tgz", "0.8.0"
+        )
+        == []
+    )
+
+    manifest = {"dependencies": {"@auditcore/ui-core": "0.7.0", "@auditcore/ui": ">=0.4.0 <0.9.0"}}
+    assert readme_check._pinned_dependency_problems(
+        "`@auditcore/ui-core` 0.2.0, `@auditcore/ui@0.3.0`", manifest
+    ) == ["„## Abhängigkeiten“: @auditcore/ui-core 0.2.0 statt 0.7.0"]
+
+    project = {
+        "dependencies": ["auditcore_common==0.2.1"],
+        "optional-dependencies": {
+            "fuzzy": ["auditcore_entity_matching[fuzzy]==0.2.5"],
+            "dev": ["auditcore_harvest==9.9.9"],
+        },
+    }
+    text = (
+        "`auditcore_common==0.2.0`, `auditcore_entity_matching[fuzzy]==0.2.4`; "
+        "das alte Wheel verlangt noch `auditcore_common==0.1.0`; `auditcore_harvest==0.1.0`"
+    )
+    assert readme_check._python_pin_problems(text, project) == [
+        "auditcore_common==0.2.0 im Text, gebunden ist auditcore_common==0.2.1",
+        "auditcore_entity_matching==0.2.4 im Text, gebunden ist auditcore_entity_matching==0.2.5",
+    ]
