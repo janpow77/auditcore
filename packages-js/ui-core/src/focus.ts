@@ -40,6 +40,8 @@ export function createFocusTrap(container: () => HTMLElement | null): FocusTrap 
     if (event.key !== 'Tab' || !root) return
     // Gesperrter Container (inert, etwa unter einem höheren Dialog): Fokus
     // ließe sich ohnehin nicht hineinsetzen; die Taste gehört dem oberen.
+    // closest() endet an einer Shadow-Root-Grenze; die Custom Elements der
+    // Bibliotheken rendern ohne Shadow DOM.
     if (root.closest('[inert]')) return
     const target = wrapTarget(focusableWithin(root), document.activeElement, event.shiftKey)
     if (target) {

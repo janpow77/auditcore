@@ -1,6 +1,6 @@
 # Changelog @auditcore/ui-core
 
-## Unveröffentlicht
+## Unreleased
 
 - Fokusfalle: `createFocusTrap` greift nicht mehr ein, solange ihr Container in einem `inert`-Bereich liegt (etwa unter einem höher liegenden Dialog einer Anwendung). Bisher fing sie Tab in der Capture-Phase ab, rief `preventDefault` auf und versuchte, den Fokus in den gesperrten Container zu setzen; Tab blieb im oberen Dialog dadurch wirkungslos.
 

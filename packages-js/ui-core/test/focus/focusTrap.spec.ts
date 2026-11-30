@@ -54,4 +54,24 @@ describe('createFocusTrap', () => {
     expect(tab()).toBe(false)
     falle.deactivate()
   })
+
+  it('greift auch nicht ein, wenn ein Vorfahr inert ist (Overlay unter einem höheren Dialog)', () => {
+    const overlay = document.createElement('div')
+    const panel = document.createElement('div')
+    panel.append(knopf('Unten'))
+    overlay.append(panel)
+    const oben = document.createElement('div')
+    const erster = knopf('Erster')
+    oben.append(erster, knopf('Zweiter'))
+    document.body.append(overlay, oben)
+    const falle = createFocusTrap(() => panel)
+    falle.activate()
+
+    overlay.inert = true
+    erster.focus()
+    expect(tab(true)).toBe(true)
+    expect(tab()).toBe(true)
+    expect(document.activeElement).toBe(erster)
+    falle.deactivate()
+  })
 })
