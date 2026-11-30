@@ -136,6 +136,70 @@ def _python_install_problems(text: str, project: dict[str, Any]) -> list[str]:
     return problems
 
 
+#: Ende einer Version: keine Vorabversion (`rc1`, `-rc.1`) und keine vierte Stelle.
+_VERSION_END = r"(?![\w-]|\.\d)"
+
+
+def _artifact_problems(install: str, stem: str, suffix: str, version: str) -> list[str]:
+    """Release-Dateien des eigenen Pakets in „## Installation“ nennen die aktuelle Version."""
+    found = re.findall(rf"{re.escape(stem)}-(\d+\.\d+\.\d+){re.escape(suffix)}", install)
+    return [
+        f"„## Installation“: {stem}-{old}{suffix} statt {stem}-{version}{suffix}"
+        for old in sorted(set(found))
+        if old != version
+    ]
+
+
+def _pinned_dependency_problems(dependencies: str, manifest: dict[str, Any]) -> list[str]:
+    """Genau gebundene @auditcore-Abhängigkeiten stehen mit ihrer Version im Text."""
+    problems = []
+    for name, wanted in manifest.get("dependencies", {}).items():
+        if not name.startswith("@auditcore/") or not re.fullmatch(r"\d+\.\d+\.\d+", wanted):
+            continue
+        pattern = rf"`{re.escape(name)}(?:@|`\s+)(\d+\.\d+\.\d+){_VERSION_END}"
+        problems += [
+            f"„## Abhängigkeiten“: {name} {old} statt {wanted}"
+            for old in sorted(set(re.findall(pattern, dependencies)))
+            if old != wanted
+        ]
+    return problems
+
+
+def _python_pin_problems(text: str, project: dict[str, Any]) -> list[str]:
+    """Genau gebundene Abhängigkeiten (`name==x.y.z`) stehen im Text nur mit dieser Version.
+
+    Ein älterer Stand mit „noch“ davor (etwa „verlangt noch `name==0.1.0`“) bleibt erlaubt.
+    """
+    requirements = list(project.get("dependencies", []))
+    for extra, items in project.get("optional-dependencies", {}).items():
+        if extra != "dev":
+            requirements += items
+    # Zeilenumbrüche zwischen „noch“ und der Angabe zählen wie ein Leerzeichen.
+    flat = re.sub(r"\s+", " ", text)
+    problems = []
+    for requirement in requirements:
+        match = re.fullmatch(
+            r"\s*([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?==(\d+\.\d+\.\d+)\s*", requirement
+        )
+        if not match:
+            continue
+        name, wanted = match.groups()
+        problems += [
+            f"{name}=={old} im Text, gebunden ist {name}=={wanted}"
+            for old in sorted(
+                set(
+                    re.findall(
+                        rf"(?<!noch `)\b{re.escape(name)}(?:\[[^\]]*\])?==(\d+\.\d+\.\d+)"
+                        + _VERSION_END,
+                        flat,
+                    )
+                )
+            )
+            if old != wanted
+        ]
+    return problems
+
+
 def _requirement_name(requirement: str) -> str:
     match = re.match(r"\s*([A-Za-z0-9_.-]+)", requirement)
     return match.group(1) if match else requirement
@@ -147,6 +211,7 @@ def check_python(package_dir: Path) -> list[str]:
     problems = _order_problems(text, PYTHON_SECTIONS)
     problems += _common_problems(package_dir, text, str(project["version"]))
     problems += _python_install_problems(text, project)
+    problems += _python_pin_problems(text, project)
     quick = [info for info, _ in code_blocks(section(text, "Schnellstart"))]
     if not any(info.split()[:1] in (["python"], ["pycon"]) for info in quick if info):
         problems.append("„## Schnellstart“: ausführbarer ```python- oder ```pycon-Block fehlt")
@@ -186,6 +251,10 @@ def check_js(package_dir: Path) -> list[str]:
     problems += _common_problems(package_dir, text, str(manifest["version"]))
     if f"npm install {manifest['name']}" not in section(text, "Installation"):
         problems.append(f"„## Installation“: `npm install {manifest['name']}` fehlt")
+    stem = "auditcore-" + str(manifest["name"]).removeprefix("@auditcore/")
+    problems += _artifact_problems(
+        section(text, "Installation"), stem, ".tgz", str(manifest["version"])
+    )
     quick = [info.split()[:1] for info, _ in code_blocks(section(text, "Schnellstart"))]
     if not any(words in (["ts"], ["tsx"]) for words in quick):
         problems.append("„## Schnellstart“: ```ts- oder ```tsx-Block fehlt")
@@ -195,6 +264,7 @@ def check_js(package_dir: Path) -> list[str]:
         for name in manifest.get(field, {}):
             if name not in dependencies:
                 problems.append(f"„## Abhängigkeiten“: {name} nicht genannt")
+    problems += _pinned_dependency_problems(dependencies, manifest)
     return problems
 
 

@@ -18,12 +18,12 @@ python -m pip install auditcore_invoicegenerator \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.2.3 im
-Release v0.4.2; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.2.5 im
+Release v0.20.0; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-invoicegenerator/`):
 
 ```text
-auditcore_invoicegenerator @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_invoicegenerator-0.2.3-py3-none-any.whl#sha256=e56c2af581677cf12c4485291e318f13d0d723ed93058ab178ce15ae09cb1f6a
+auditcore_invoicegenerator @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_invoicegenerator-0.2.5-py3-none-any.whl#sha256=17868895b94ce08dda653c4ef3429c4438139d7a0a2b5ec8d6533fffd345cc99
 ```
 
 Die Abhängigkeit `auditcore_dummygenerator` braucht in einer hashgebundenen

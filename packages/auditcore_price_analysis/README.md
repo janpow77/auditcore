@@ -18,12 +18,12 @@ python -m pip install auditcore_price_analysis \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.3 im
-Release v0.4.2; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.4 im
+Release v0.20.0; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-price-analysis/`):
 
 ```text
-auditcore_price_analysis @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_price_analysis-0.1.3-py3-none-any.whl#sha256=69423286e560b4d1ce25cb0ade227b803d526ee0db20d825eb19638bbc93b0e2
+auditcore_price_analysis @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_price_analysis-0.1.4-py3-none-any.whl#sha256=0fd09786022cad89f1f44f0bb1efc4ef4789650191d1412de2b6b3c5081b99fe
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -193,7 +193,7 @@ Offen (`REVIEW_REQUIRED`): die Rechtsgrundlage des Umlagenstichtags
 ## Abhängigkeiten
 
 Python ≥ 3.11, zur Laufzeit die Standardbibliothek und
-`auditcore_common==0.2.0` (Zahleneingabe `numbers_de`, ab 0.1.2). Keine Netzwerk- oder
+`auditcore_common==0.2.1` (Zahleneingabe `numbers_de`, ab 0.1.2). Keine Netzwerk- oder
 Datenbankabhängigkeit, keine Abhängigkeit von der Plattform `auditcore`.
 Preisquellen liefert bei Bedarf `auditcore_price_sources`.
 
