@@ -25,7 +25,7 @@ dem GitHub-Release von auditcore; dann gehört jedes Paket der Hülle
 ausdrücklich in die `package.json`:
 
 ```sh
-npm install @auditcore/ui@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-0.3.0.tgz
+npm install @auditcore/ui@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-0.8.0.tgz
 ```
 
 Anleitung für Vue, React und Web Components mit Integritätsprüfung und
@@ -1937,10 +1937,10 @@ Geprüft mit Vitest (happy-dom) und Playwright gegen die Demo-Seite
 
 ## Abhängigkeiten
 
-- `@auditcore/common` 0.1.0 (Laufzeit, framework-freie Hilfsfunktionen)
-- `@auditcore/ui-core` 0.1.0 (Laufzeit, framework-freier Kern: Texte,
+- `@auditcore/common` 0.1.1 (Laufzeit, framework-freie Hilfsfunktionen)
+- `@auditcore/ui-core` 0.7.0 (Laufzeit, framework-freier Kern: Texte,
   Verträge, View-Modelle, Zustandsautomaten, Stile)
-- `@auditcore/kanban-core` 0.1.0 (Laufzeit, Kanban-Regeln und Ports)
+- `@auditcore/kanban-core` 0.2.1 (Laufzeit, Kanban-Regeln und Ports)
 - Leaflet (BSD-2-Clause) für `FaGeoMap` kommt seit 0.3.0 über
   `@auditcore/ui-core` (erst beim Anzeigen einer Karte dynamisch geladen,
   Stile in `ui.css`)
