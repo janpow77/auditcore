@@ -109,7 +109,8 @@ def test_version_rules_report_stale_mentions() -> None:
 
     manifest = {"dependencies": {"@auditcore/ui-core": "0.7.0", "@auditcore/ui": ">=0.4.0 <0.9.0"}}
     assert readme_check._pinned_dependency_problems(
-        "`@auditcore/ui-core` 0.2.0, `@auditcore/ui@0.3.0`", manifest
+        "`@auditcore/ui-core`\n0.2.0, `@auditcore/ui@0.3.0`, `@auditcore/ui-core@0.7.0-rc.1`",
+        manifest,
     ) == ["„## Abhängigkeiten“: @auditcore/ui-core 0.2.0 statt 0.7.0"]
 
     project = {
@@ -121,7 +122,8 @@ def test_version_rules_report_stale_mentions() -> None:
     }
     text = (
         "`auditcore_common==0.2.0`, `auditcore_entity_matching[fuzzy]==0.2.4`; "
-        "das alte Wheel verlangt noch `auditcore_common==0.1.0`; `auditcore_harvest==0.1.0`"
+        "das alte Wheel verlangt noch\n`auditcore_common==0.1.0`; `auditcore_harvest==0.1.0`; "
+        "Vorabversion `auditcore_common==0.3.0rc1`"
     )
     assert readme_check._python_pin_problems(text, project) == [
         "auditcore_common==0.2.0 im Text, gebunden ist auditcore_common==0.2.1",

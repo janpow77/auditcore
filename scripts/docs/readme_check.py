@@ -136,6 +136,10 @@ def _python_install_problems(text: str, project: dict[str, Any]) -> list[str]:
     return problems
 
 
+#: Ende einer Version: keine Vorabversion (`rc1`, `-rc.1`) und keine vierte Stelle.
+_VERSION_END = r"(?![\w-]|\.\d)"
+
+
 def _artifact_problems(install: str, stem: str, suffix: str, version: str) -> list[str]:
     """Release-Dateien des eigenen Pakets in „## Installation“ nennen die aktuelle Version."""
     found = re.findall(rf"{re.escape(stem)}-(\d+\.\d+\.\d+){re.escape(suffix)}", install)
@@ -152,7 +156,7 @@ def _pinned_dependency_problems(dependencies: str, manifest: dict[str, Any]) -> 
     for name, wanted in manifest.get("dependencies", {}).items():
         if not name.startswith("@auditcore/") or not re.fullmatch(r"\d+\.\d+\.\d+", wanted):
             continue
-        pattern = rf"`{re.escape(name)}(?:@|` )(\d+\.\d+\.\d+)"
+        pattern = rf"`{re.escape(name)}(?:@|`\s+)(\d+\.\d+\.\d+){_VERSION_END}"
         problems += [
             f"„## Abhängigkeiten“: {name} {old} statt {wanted}"
             for old in sorted(set(re.findall(pattern, dependencies)))
@@ -170,6 +174,8 @@ def _python_pin_problems(text: str, project: dict[str, Any]) -> list[str]:
     for extra, items in project.get("optional-dependencies", {}).items():
         if extra != "dev":
             requirements += items
+    # Zeilenumbrüche zwischen „noch“ und der Angabe zählen wie ein Leerzeichen.
+    flat = re.sub(r"\s+", " ", text)
     problems = []
     for requirement in requirements:
         match = re.fullmatch(
@@ -183,7 +189,9 @@ def _python_pin_problems(text: str, project: dict[str, Any]) -> list[str]:
             for old in sorted(
                 set(
                     re.findall(
-                        rf"(?<!noch `)\b{re.escape(name)}(?:\[[^\]]*\])?==(\d+\.\d+\.\d+)", text
+                        rf"(?<!noch `)\b{re.escape(name)}(?:\[[^\]]*\])?==(\d+\.\d+\.\d+)"
+                        + _VERSION_END,
+                        flat,
                     )
                 )
             )
