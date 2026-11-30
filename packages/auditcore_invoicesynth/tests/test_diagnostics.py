@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -212,6 +214,45 @@ def test_cli_build_diagnostics(
     assert (out / HOLDOUT_B / "metadata.jsonl").is_file()
     assert not (out / SHUFFLED).exists()
     assert main([*argv, "--workers", "-1"]) == 2
+
+
+def test_cli_build_diagnostics_wiring_without_fonts(
+    fonts: FontSet,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CLI-Verdrahtung ohne fonts-urw-base35: Konfiguration, Worker, Ausgabe, Fehler."""
+    from auditcore_invoicesynth import cli
+
+    calls: list[tuple[DiagnosticConfig, Path, FontSet, int]] = []
+
+    def fake_build(
+        config: DiagnosticConfig, out: Path, font_set: FontSet, *, workers: int
+    ) -> dict[str, object]:
+        calls.append((config, out, font_set, workers))
+        return {"dataset_hash": "abc", "sets": list(config.sets)}
+
+    monkeypatch.setattr(cli, "build_diagnostics", fake_build)
+    monkeypatch.setattr(cli, "_fonts", lambda _args: fonts)
+    monkeypatch.setattr("os.cpu_count", lambda: 8)
+    out = tmp_path / "d"
+    argv = ["build-diagnostics", "--out", str(out), "--seed", "7", "--count", "3"]
+    assert main([*argv, "--sets", "shuffled, holdout_b,shuffled"]) == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert printed == {"dataset_hash": "abc", "sets": [SHUFFLED, HOLDOUT_B]}
+    ((config, target, font_set, workers),) = calls
+    assert (config.seed, config.count, config.base_date) == (7, 3, date(2026, 1, 15))
+    assert config.sets == (SHUFFLED, HOLDOUT_B)
+    assert config.dpi_choices == (150, 200, 300)
+    assert (target, font_set, workers) == (out, fonts, 6)
+
+    assert main([*argv, "--dpi", "72", "--workers", "2"]) == 0
+    assert calls[-1][0].dpi_choices == (72,) and calls[-1][3] == 2
+
+    assert main([*argv, "--workers", "-1"]) == 2
+    assert "--workers muss 0 oder größer sein" in capsys.readouterr().err
+    assert len(calls) == 2
 
 
 # Plan-Hashes von origin/main (vor den Diagnosesätzen) mit allen Katalogschriften,
