@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import date
 from pathlib import Path
 
@@ -216,13 +217,10 @@ def test_cli_build_diagnostics(
     assert main([*argv, "--workers", "-1"]) == 2
 
 
-def test_cli_build_diagnostics_wiring_without_fonts(
-    fonts: FontSet,
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """CLI-Verdrahtung ohne fonts-urw-base35: Konfiguration, Worker, Ausgabe, Fehler."""
+def _stub_build_diagnostics(
+    monkeypatch: pytest.MonkeyPatch, cpus: int | None = 8
+) -> list[tuple[DiagnosticConfig, Path, FontSet, int]]:
+    """build_diagnostics und Schriftsuche ersetzen; CLI-Verdrahtung ohne fonts-urw-base35."""
     from auditcore_invoicesynth import cli
 
     calls: list[tuple[DiagnosticConfig, Path, FontSet, int]] = []
@@ -231,11 +229,23 @@ def test_cli_build_diagnostics_wiring_without_fonts(
         config: DiagnosticConfig, out: Path, font_set: FontSet, *, workers: int
     ) -> dict[str, object]:
         calls.append((config, out, font_set, workers))
-        return {"dataset_hash": "abc", "sets": list(config.sets)}
+        return {"dataset_hash": "abc", "sets": list(config.sets), "kind": "diagnostics"}
 
     monkeypatch.setattr(cli, "build_diagnostics", fake_build)
-    monkeypatch.setattr(cli, "_fonts", lambda _args: fonts)
-    monkeypatch.setattr("os.cpu_count", lambda: 8)
+    monkeypatch.setattr(cli, "_fonts", lambda _args: FontSet(()))
+    monkeypatch.setattr(os, "cpu_count", lambda: cpus)
+    if hasattr(os, "process_cpu_count"):
+        monkeypatch.setattr(os, "process_cpu_count", lambda: cpus)
+    return calls
+
+
+def test_cli_build_diagnostics_wiring_without_fonts(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Konfiguration, Ausgabe und Fehlerpfad von build-diagnostics ohne Schriften."""
+    calls = _stub_build_diagnostics(monkeypatch)
     out = tmp_path / "d"
     argv = ["build-diagnostics", "--out", str(out), "--seed", "7", "--count", "3"]
     assert main([*argv, "--sets", "shuffled, holdout_b,shuffled"]) == 0
@@ -245,14 +255,24 @@ def test_cli_build_diagnostics_wiring_without_fonts(
     assert (config.seed, config.count, config.base_date) == (7, 3, date(2026, 1, 15))
     assert config.sets == (SHUFFLED, HOLDOUT_B)
     assert config.dpi_choices == (150, 200, 300)
-    assert (target, font_set, workers) == (out, fonts, 6)
+    assert (target, font_set, workers) == (out, FontSet(()), 6)
 
     assert main([*argv, "--dpi", "72", "--workers", "2"]) == 0
-    assert calls[-1][0].dpi_choices == (72,) and calls[-1][3] == 2
+    assert calls[-1][0].dpi_choices == (72,)
+    assert calls[-1][3] == 2
 
     assert main([*argv, "--workers", "-1"]) == 2
     assert "--workers muss 0 oder größer sein" in capsys.readouterr().err
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize(("cpus", "expected"), [(32, 16), (8, 6), (3, 1), (2, 1), (None, 1)])
+def test_cli_build_diagnostics_automatic_workers(
+    cpus: int | None, expected: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _stub_build_diagnostics(monkeypatch, cpus)
+    assert main(["build-diagnostics", "--out", str(tmp_path / "d")]) == 0
+    assert calls[0][3] == expected
 
 
 # Plan-Hashes von origin/main (vor den Diagnosesätzen) mit allen Katalogschriften,
