@@ -19,12 +19,12 @@ python -m pip install auditcore_legal_sources \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.5 im
-Release v0.4.2; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.7 im
+Release v0.20.0; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-legal-sources/`):
 
 ```text
-auditcore_legal_sources @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_legal_sources-0.1.5-py3-none-any.whl#sha256=f82611b739c226675e5507c67d74c52e58ef2820ee700375bd189b743aa08554
+auditcore_legal_sources @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_legal_sources-0.1.7-py3-none-any.whl#sha256=4ad9f6db94f882352ce507a937d546779960e437033c38e95bcb426ecf2a3b06
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -170,8 +170,8 @@ ECA-Platzhalterberichte. Offen: DIP-Standardklassifikation
 
 ## Abhängigkeiten
 
-Python ≥ 3.11. Pflicht: `auditcore_harvest==0.1.3` (Adaptervertrag) und
-`auditcore_common==0.2.0` (Profile, Fingerprint, Linksammler; nur
+Python ≥ 3.11. Pflicht: `auditcore_harvest==0.1.5` (Adaptervertrag) und
+`auditcore_common==0.2.1` (Profile, Fingerprint, Linksammler; nur
 Standardbibliothek). Extra `feeds`: feedparser ≥ 6.0.10 < 7. ECA-Links liest
 der `html.parser` der Standardbibliothek über `auditcore_common.html_text`. Keine Abhängigkeit von httpx, Datenbanken oder der
 Plattform `auditcore`.

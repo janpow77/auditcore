@@ -19,12 +19,12 @@ python -m pip install auditcore_dataprotection \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.5.1 im
-Release v0.4.2; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.6.0 im
+Release v0.20.0; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-dataprotection/`):
 
 ```text
-auditcore_dataprotection @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_dataprotection-0.5.1-py3-none-any.whl#sha256=9fd7a540b53ee28a44a1edc5093f434a64469697c71f83f9ba577c0bcf10e1da
+auditcore_dataprotection @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_dataprotection-0.6.0-py3-none-any.whl#sha256=7589c177131d9878960eceaac504c7b7adf5d4bd555fd09d0126db27bd598492
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -35,7 +35,7 @@ sudo apt-get install python3-auditcore-dataprotection
 ```
 
 Extras: `[excel]` – XLSX-Ausgabe (openpyxl und
-`auditcore_reporting[excel]==0.3.0`); `[pdf]` – PDF-Bericht über WeasyPrint;
+`auditcore_reporting[excel]==0.3.1`); `[pdf]` – PDF-Bericht über WeasyPrint;
 `[web]` – REST-Schnittstelle mit Starlette, `[fastapi]` – derselbe Vertrag als
 FastAPI-Router (beide für die Oberflächen `<flowaudit-vvt>`/`<flowaudit-dsfa>`);
 `[dev]` – Test- und Prüfwerkzeuge.
@@ -494,10 +494,10 @@ Entscheidungen: [docs/behavior-changes.md](docs/behavior-changes.md).
 
 ## Abhängigkeiten
 
-Python ≥ 3.11, zur Laufzeit `auditcore_common==0.2.0` (gemeinsame
+Python ≥ 3.11, zur Laufzeit `auditcore_common==0.2.1` (gemeinsame
 Hilfsfunktionen, nur Standardbibliothek); die Plattform `auditcore` ist keine
 Abhängigkeit. Optional über `[excel]`
-`openpyxl>=3.0.9,<4` und `auditcore_reporting[excel]==0.3.0`, über `[pdf]`
+`openpyxl>=3.0.9,<4` und `auditcore_reporting[excel]==0.3.1`, über `[pdf]`
 `weasyprint>=60.2`, über `[web]` Starlette und über `[fastapi]` FastAPI.
 
 ## Sicherheit und Datenschutz
