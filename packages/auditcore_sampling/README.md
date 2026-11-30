@@ -25,12 +25,12 @@ python -m pip install auditcore_sampling \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.2.3 im
-Release v0.4.2; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.2.5 im
+Release v0.20.0; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-sampling/`):
 
 ```text
-auditcore_sampling @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_sampling-0.2.3-py3-none-any.whl#sha256=30391db774421c955a200e590efeb22766a1fb1b947dc009df2891d4bc3ae63c
+auditcore_sampling @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_sampling-0.2.5-py3-none-any.whl#sha256=81f744b3acb7ae48539cf1e81facbff3d591bba10111e40a3d3725c4ba03ba6a
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -232,7 +232,7 @@ Details: [docs/behavior-changes.md](docs/behavior-changes.md).
 
 ## Abhängigkeiten
 
-Python ≥ 3.11 und `auditcore_common==0.2.0` (nur Standardbibliothek;
+Python ≥ 3.11 und `auditcore_common==0.2.1` (nur Standardbibliothek;
 NumPy-kompatible Summe und Rundung, rahmenwerkfreier Teil der REST-Schicht;
 APT `python3-auditcore-common`); keine Abhängigkeit von `auditcore`,
 `auditcore_statistics` oder NumPy (NumPy und Hypothesis nur in `[dev]`
