@@ -19,12 +19,12 @@ python -m pip install auditcore_identifiers \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.2.0 im
-Release v0.4.2; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.3.1 im
+Release v0.20.0; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-identifiers/`):
 
 ```text
-auditcore_identifiers @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_identifiers-0.2.0-py3-none-any.whl#sha256=ee7e4df7a64ceb6b047c015bbc7ede2ae6e696cb59bd50f3c3e7ac880be28631
+auditcore_identifiers @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_identifiers-0.3.1-py3-none-any.whl#sha256=7f52886e69b861174f4c2562de6d50f08e5720cd7337e2c572fe49a32567bd63
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases

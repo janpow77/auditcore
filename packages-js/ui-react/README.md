@@ -27,7 +27,7 @@ dem GitHub-Release von auditcore; dann gehört jedes Paket der Hülle
 ausdrücklich in die `package.json`:
 
 ```sh
-npm install @auditcore/ui-react@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-react-1.1.0.tgz
+npm install @auditcore/ui-react@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-react-1.6.0.tgz
 ```
 
 Anleitung für Vue, React und Web Components mit Integritätsprüfung und
@@ -494,7 +494,7 @@ Die Hooks (0.2.0) folgen [`docs/reports/app-helfer-ts.md`](../../docs/reports/ap
 
 ## Abhängigkeiten
 
-- `@auditcore/ui-core` 0.1.0, `@auditcore/kanban-core` 0.2.0 und `@auditcore/common` 0.1.0 (Laufzeit)
+- `@auditcore/ui-core` 0.7.0, `@auditcore/kanban-core` 0.2.1 und `@auditcore/common` 0.1.1 (Laufzeit)
 - `react` und `react-dom` `^18.3.0 || ^19.0.0` (Peer-Abhängigkeiten)
 
 Node ≥ 20.19 für Bau und Tests.
