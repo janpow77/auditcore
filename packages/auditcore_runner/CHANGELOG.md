@@ -1,5 +1,9 @@
 # Changelog – auditcore_runner
 
+## 0.1.14 – 2026-12-02
+
+- Die Warteschlangenabfrage braucht für ruhige Repositories nur noch eine GitHub-Anfrage: Reicht die ungefilterte Run-Liste über alle Läufe oder über sieben Tage zurück, entfallen die nach Status gefilterten Listen. Bei 58 beobachteten Repositories sinkt der Verbrauch je Abfrage von 174 auf rund 60 Anfragen.
+
 ## 0.1.13 – 2026-11-29
 
 - Die gebündelte Oberfläche (`data/web/runner-elements.js`) enthält die Stile von `@auditcore/ui-core` 0.7.0 (gesperrtes Häkchen „Bereinigen“ in „PDF schwärzen“).

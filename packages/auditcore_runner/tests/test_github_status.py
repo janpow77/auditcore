@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import replace
+from datetime import UTC, datetime
 from importlib.resources import files
 from pathlib import Path
 
@@ -309,3 +310,77 @@ def test_status_without_github(
     monkeypatch.setattr(status, "active_instances", lambda name: 0)
     current = status.collect(workstation, workstation_facts, None)
     assert current["unbekannte_runner"] is None and current["klassen"]["cpu-gross"]["registriert"] is None  # type: ignore[index]
+
+
+def _runs_fetch(recent: dict[str, object], calls: list[str]) -> github.Fetch:
+    def fetch(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
+        calls.append(url)
+        if "status=" in url:
+            data: object = {"workflow_runs": [{"id": 5}]}
+        elif "/jobs?" in url:
+            data = {"jobs": [{"status": "queued", "labels": ["cpu-gross"]}]}
+        else:
+            data = recent
+        return 200, {}, json.dumps(data).encode()
+
+    return fetch
+
+
+def _only_repo(workstation: Profile) -> Profile:
+    target = replace(workstation.target, name="owner/auditcore", watched_repos=())
+    return replace(workstation, target=target)
+
+
+def test_quiet_repo_costs_one_request_when_the_run_list_is_complete(workstation: Profile) -> None:
+    calls: list[str] = []
+    recent = {"total_count": 2, "workflow_runs": [{"id": 1, "status": "completed"}, {"id": 2, "status": "completed"}]}
+    counts = github.queued_by_repo(github.Client("t", _runs_fetch(recent, calls)), _only_repo(workstation))
+
+    assert counts == {"owner/auditcore": {}}
+    assert calls == ["/repos/owner/auditcore/actions/runs?per_page=100"]
+
+
+def test_run_list_reaching_past_the_horizon_skips_filtered_queries(workstation: Profile) -> None:
+    calls: list[str] = []
+    runs: list[dict[str, object]] = [
+        {"id": i, "status": "completed", "created_at": "2026-12-01T10:00:00Z"} for i in range(99)
+    ]
+    runs.insert(0, {"id": 500, "status": "queued", "created_at": "2026-12-02T08:00:00Z"})
+    runs[-1]["created_at"] = "2020-01-01T00:00:00Z"
+    recent = {"total_count": 4000, "workflow_runs": runs}
+    counts = github.queued_by_repo(github.Client("t", _runs_fetch(recent, calls)), _only_repo(workstation))
+
+    assert counts == {"owner/auditcore": {"cpu-gross": 1}}
+    assert not any("status=" in url for url in calls)
+    assert any("/runs/500/jobs?" in url for url in calls)
+
+
+def test_busy_repo_still_reads_the_status_filtered_lists(workstation: Profile) -> None:
+    calls: list[str] = []
+    fresh = datetime.now(UTC).isoformat()
+    runs = [{"id": i, "status": "completed", "created_at": fresh} for i in range(100)]
+    recent = {"total_count": 4000, "workflow_runs": runs}
+    counts = github.queued_by_repo(github.Client("t", _runs_fetch(recent, calls)), _only_repo(workstation))
+
+    assert counts == {"owner/auditcore": {"cpu-gross": 1}}
+    assert sum("status=" in url for url in calls) == 2
+
+
+@pytest.mark.parametrize(
+    "recent",
+    [
+        {"workflow_runs": [{"id": 1, "status": "completed"}]},
+        {"total_count": "2", "workflow_runs": []},
+        {"total_count": 4000, "workflow_runs": [{"id": i, "status": "completed"} for i in range(100)]},
+        {"total_count": 4000, "workflow_runs": [{"id": i, "created_at": "gestern"} for i in range(100)]},
+        {"total_count": 4000, "workflow_runs": [{"id": i, "created_at": "2020-01-01T00:00:00"} for i in range(100)]},
+        {"message": "Not Found"},
+    ],
+)
+def test_incomplete_run_list_falls_back_to_the_filtered_queries(
+    workstation: Profile, recent: dict[str, object]
+) -> None:
+    calls: list[str] = []
+    github.queued_by_repo(github.Client("t", _runs_fetch(recent, calls)), _only_repo(workstation))
+
+    assert sum("status=" in url for url in calls) == 2
