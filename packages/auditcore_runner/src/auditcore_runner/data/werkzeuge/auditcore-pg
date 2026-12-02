@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# auditcore-pg: Wegwerf-PostgreSQL (und optional Redis) für einen CI-Job im
+# Runner-Container, ohne Docker und ohne sudo. Läuft als Runner-Nutzer.
+#
+#   auditcore-pg start [--dir DIR] [--port 5432] [--user postgres]
+#                      [--password PW | --ohne-passwort] [--db NAME]
+#                      [--locale C.UTF-8] [--redis [--redis-port 6379]]
+#   auditcore-pg stop  [--dir DIR]
+#
+# Der Cluster liegt in DIR (Standard: $RUNNER_TEMP/pg), lauscht nur auf
+# 127.0.0.1, lädt TimescaleDB vor und schreibt ohne fsync (nur für Tests).
+# Pflicht ist --password (scram-sha-256) oder ausdrücklich --ohne-passwort
+# (trust); ein leeres Passwort wird abgewiesen.
+# Erweiterungen im Image: timescaledb, postgis, vector. Locales: C.UTF-8,
+# en_US.UTF-8, de_DE.UTF-8.
+set -euo pipefail
+
+PG_BIN=/usr/lib/postgresql/16/bin
+befehl="${1:-}"
+[ $# -gt 0 ] && shift
+
+dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/pg"
+port=5432
+user=postgres
+password=""
+ohne_passwort=0
+db=""
+locale=C.UTF-8
+redis=0
+redis_port=6379
+
+fehler() { echo "auditcore-pg: $*" >&2; exit 2; }
+hilfe() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; }
+wert() { if [ $# -lt 2 ] || [ -z "$2" ]; then fehler "$1 braucht einen Wert"; fi; }
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dir) wert "$@"; dir="$2"; shift 2 ;;
+    --port) wert "$@"; port="$2"; shift 2 ;;
+    --user) wert "$@"; user="$2"; shift 2 ;;
+    --password) wert "$@"; password="$2"; shift 2 ;;
+    --ohne-passwort) ohne_passwort=1; shift ;;
+    --db) wert "$@"; db="$2"; shift 2 ;;
+    --locale) wert "$@"; locale="$2"; shift 2 ;;
+    --redis) redis=1; shift ;;
+    --redis-port) wert "$@"; redis_port="$2"; redis=1; shift 2 ;;
+    -h|--help) hilfe; exit 0 ;;
+    *) fehler "unbekannte Option: $1" ;;
+  esac
+done
+
+for p in "$port" "$redis_port"; do
+  if ! [[ "$p" =~ ^[0-9]{1,5}$ ]] || [ "$p" -lt 1 ] || [ "$p" -gt 65535 ]; then
+    fehler "ungültiger Port: $p (1–65535)"
+  fi
+done
+[[ "$user" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || fehler "ungültiger Nutzername: $user"
+[ -z "$db" ] || [[ "$db" =~ ^[A-Za-z_][A-Za-z0-9_-]*$ ]] || fehler "ungültiger Datenbankname: $db"
+[[ "$locale" =~ ^[A-Za-z0-9_.@-]+$ ]] || fehler "ungültige Locale: $locale"
+if [ "$befehl" = start ]; then
+  [ -z "$password" ] || [ "$ohne_passwort" = 0 ] || fehler "--password und --ohne-passwort schließen sich aus"
+  [ -n "$password" ] || [ "$ohne_passwort" = 1 ] || fehler "--password PW oder ausdrücklich --ohne-passwort angeben"
+fi
+case "$dir" in *"'"*|*,*|*$'\n'*) fehler "--dir darf weder ' noch , noch Zeilenumbrüche enthalten" ;; esac
+# Unix-Socket-Pfade sind relativ zum Datenverzeichnis und auf 107 Byte begrenzt.
+dir="$(realpath -m -- "$dir")"
+[ "$(printf '%s' "$dir" | wc -c)" -le 90 ] || fehler "--dir ist zu lang für den Unix-Socket: $dir"
+
+daten="$dir/daten"
+
+redis_beenden() {
+  [ -f "$dir/redis.pid" ] || return 0
+  local pid
+  pid="$(cat "$dir/redis.pid" 2>/dev/null || true)"
+  if [[ "$pid" =~ ^[0-9]+$ ]] && kill "$pid" 2>/dev/null; then
+    for _ in $(seq 1 50); do
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 0.1
+    done
+  fi
+  rm -f "$dir/redis.pid"
+}
+
+stoppen() {
+  local rc=0
+  if [ -f "$daten/postmaster.pid" ]; then
+    # Veraltete pid (Prozess schon weg): pg_ctl meldet einen Fehler, das ist kein Abbruchgrund.
+    if ! "$PG_BIN/pg_ctl" -D "$daten" -m fast -w -t 60 stop >/dev/null 2>&1; then
+      if "$PG_BIN/pg_ctl" -D "$daten" status >/dev/null 2>&1; then
+        echo "auditcore-pg: PostgreSQL ließ sich nicht stoppen" >&2
+        rc=1
+      else
+        rm -f "$daten/postmaster.pid"
+      fi
+    fi
+  fi
+  redis_beenden
+  return "$rc"
+}
+
+port_frei() {
+  ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+}
+
+abbrechen() {
+  # Startfehler: Log zeigen, Cluster entfernen, damit ein neuer Versuch möglich ist.
+  local log="$1"; shift
+  [ ! -f "$log" ] || tail -20 "$log" >&2
+  stoppen || true
+  rm -rf "$daten"
+  fehler "$@"
+}
+
+starten() {
+  [ ! -e "$daten" ] || fehler "$daten existiert bereits (erst auditcore-pg stop und Verzeichnis leeren)"
+  locale -a 2>/dev/null | grep -qix -- "$(printf '%s' "$locale" | sed 's/UTF-8$/utf8/I')" \
+    || [ "$locale" = C ] || [ "$locale" = POSIX ] || fehler "Locale $locale ist nicht installiert"
+  port_frei "$port" || fehler "Port $port ist schon belegt"
+  if [ "$redis" = 1 ]; then
+    port_frei "$redis_port" || fehler "Redis-Port $redis_port ist schon belegt"
+  fi
+  mkdir -p "$dir"
+  chmod 700 "$dir"
+  local pwdatei="$dir/.pw" auth=trust
+  if [ -n "$password" ]; then
+    trap 'rm -f "$dir/.pw"' EXIT
+    (umask 077; printf '%s\n' "$password" >"$pwdatei")
+    auth=scram-sha-256
+  fi
+  "$PG_BIN/initdb" -D "$daten" -U "$user" -E UTF8 --locale="$locale" \
+    --auth-local=trust --auth-host="$auth" ${password:+--pwfile="$pwdatei"} >"$dir/initdb.log" 2>&1 \
+    || { rm -f "$pwdatei"; abbrechen "$dir/initdb.log" "initdb fehlgeschlagen"; }
+  rm -f "$pwdatei"
+  cat >>"$daten/postgresql.conf" <<KONF
+# auditcore-pg: nur für Tests
+listen_addresses = '127.0.0.1'
+port = $port
+unix_socket_directories = '$dir'
+shared_preload_libraries = 'timescaledb'
+timescaledb.telemetry_level = off
+max_connections = 300
+fsync = off
+synchronous_commit = off
+full_page_writes = off
+KONF
+  "$PG_BIN/pg_ctl" -D "$daten" -l "$dir/postgres.log" -w -t 60 start >/dev/null \
+    || abbrechen "$dir/postgres.log" "PostgreSQL startet nicht"
+  for _ in $(seq 1 60); do
+    "$PG_BIN/pg_isready" -h 127.0.0.1 -p "$port" -q && break
+    sleep 1
+  done
+  "$PG_BIN/pg_isready" -h 127.0.0.1 -p "$port" -q || abbrechen "$dir/postgres.log" "PostgreSQL nicht bereit"
+  if [ -n "$db" ]; then
+    "$PG_BIN/createdb" -h "$dir" -p "$port" -U "$user" "$db"
+  fi
+  echo "PostgreSQL 16 bereit: 127.0.0.1:$port, Nutzer $user${db:+, Datenbank $db}, Locale $locale"
+  if [ "$redis" = 1 ]; then
+    redis-server --bind 127.0.0.1 --port "$redis_port" --save '' --appendonly no \
+      --daemonize yes --pidfile "$dir/redis.pid" --logfile "$dir/redis.log" --dir "$dir"
+    # Bereit erst, wenn der eigene Prozess antwortet (nicht ein fremder auf dem Port).
+    local eigen="" fremd=""
+    for _ in $(seq 1 30); do
+      eigen="$(cat "$dir/redis.pid" 2>/dev/null || true)"
+      fremd="$(redis-cli -h 127.0.0.1 -p "$redis_port" info server 2>/dev/null | tr -d '\r' | sed -n 's/^process_id://p')"
+      [ -n "$eigen" ] && [ "$eigen" = "$fremd" ] && break
+      sleep 1
+    done
+    if [ -z "$eigen" ] || [ "$eigen" != "$fremd" ]; then
+      abbrechen "$dir/redis.log" "Redis nicht bereit"
+    fi
+    echo "Redis bereit: 127.0.0.1:$redis_port"
+  fi
+}
+
+case "$befehl" in
+  start) starten ;;
+  stop) stoppen ;;
+  -h|--help|"") hilfe; [ -n "$befehl" ] ;;
+  *) fehler "unbekannter Befehl: $befehl (start oder stop)" ;;
+esac
