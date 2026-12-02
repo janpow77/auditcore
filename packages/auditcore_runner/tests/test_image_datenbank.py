@@ -90,7 +90,21 @@ def test_startskript_im_image(tmp_path: Path) -> None:
     port = _freier_port()
     pfad = tmp_path / "pg"
     subprocess.run(
-        ["bash", str(SKRIPT), "start", "--dir", str(pfad), "--port", str(port), "--user", "app", "--password", "geheim", "--db", "app_test"],
+        [
+            "bash",
+            str(SKRIPT),
+            "start",
+            "--dir",
+            str(pfad),
+            "--port",
+            str(port),
+            "--user",
+            "app",
+            "--password",
+            "geheim",
+            "--db",
+            "app_test",
+        ],
         check=True,
     )
     try:
@@ -105,6 +119,8 @@ def test_startskript_im_image(tmp_path: Path) -> None:
             text=True,
             check=True,
         ).stdout
-        assert {"timescaledb", "postgis", "postgis_topology", "vector", "pg_trgm", "unaccent"} <= set(ausgabe.strip().splitlines()[-1].split(","))
+        assert {"timescaledb", "postgis", "postgis_topology", "vector", "pg_trgm", "unaccent"} <= set(
+            ausgabe.strip().splitlines()[-1].split(",")
+        )
     finally:
         subprocess.run(["bash", str(SKRIPT), "stop", "--dir", str(pfad)], check=True)
