@@ -11,6 +11,9 @@ aus, dass jeder Job feindlich sein kann, und begrenzt, was er erreicht.
   CPU-, RAM- und CPU-Anteil-Grenzen aus dem Profil. Der Runner-Nutzer im Image
   ist weder in `sudo` noch in `docker`; kein Docker-Socket, keine Host-Verzeichnisse
   (nur benannte Cache-Volumes).
+- Die Testdatenbank (`auditcore-pg`) läuft als Runner-Nutzer im selben
+  Container und lauscht nur auf 127.0.0.1. Weil jeder Container ein eigenes
+  Netz-Namespace hat, sehen andere Jobs sie nicht.
 - Die JIT-Konfiguration liegt als Datei auf tmpfs (`$XDG_RUNTIME_DIR`, Verzeichnis
   0700) und wird eingebunden – sie steht nicht in `docker inspect`.
 
