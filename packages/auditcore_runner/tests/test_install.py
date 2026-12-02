@@ -186,6 +186,7 @@ docker() {
 }
 gh() { echo false; }
 cfg() { echo repo; }
+refresh_token() { :; }
 registration_base() { echo repos/example/new; }
 remove_registration() { [[ "$2" == repos/example/old ]]; }
 log() { :; }
@@ -194,3 +195,88 @@ watch_allowed 42 runner repos/example/old "$$"
     )
     subprocess.run(["bash", "-ec", harness], cwd=tmp_path, timeout=5, check=True)
     assert (tmp_path / "stopped").exists()
+
+
+def _supervisor_function(script: str, name: str) -> str:
+    return f"{name}() {{" + script.split(f"\n{name}() {{", 1)[1].split("\n}", 1)[0] + "\n}"
+
+
+def test_supervisor_watcher_renews_expired_app_token(tmp_path: Path) -> None:
+    """Ein wartender Runner überlebt die Stunde eines App-Tokens (Stillstand 02.12.2026).
+
+    Mit dem Token vom Start schlägt jede Statusabfrage fehl, der Runner bliebe am
+    falschen Repository. Der Überwacher holt das Token nach TOKEN_MAX_AGE neu und
+    kann die freie Registrierung danach zum nachgefragten Repository umziehen.
+    """
+    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
+    functions = "\n".join(_supervisor_function(script, n) for n in ("load_token", "refresh_token", "watch_allowed"))
+    harness = (
+        functions
+        + r"""
+GPU=""
+PROGRAM=fake_program
+TOKEN_MAX_AGE=1800
+TOKEN_AT=$(( $(date +%s) - 3700 ))
+GH_TOKEN=abgelaufen
+sleep() { :; }
+fake_program() { echo frisch; }
+docker() { if [[ "$1" == stop ]]; then touch stopped; fi; return 0; }
+gh() { if [[ "$GH_TOKEN" == frisch ]]; then echo false; else return 1; fi; }
+cfg() { case "$1" in *auth*) echo app ;; *) echo repo ;; esac; }
+registration_base() { echo repos/example/new; }
+remove_registration() { [[ "$GH_TOKEN" == frisch && "$2" == repos/example/old ]]; }
+log() { :; }
+watch_allowed 42 runner repos/example/old "$$"
+"""
+    )
+    subprocess.run(["bash", "-ec", harness], cwd=tmp_path, timeout=5, check=True)
+    assert (tmp_path / "stopped").exists()
+
+
+def test_supervisor_renews_token_after_repeated_status_failures(tmp_path: Path) -> None:
+    """Drei gescheiterte Statusabfragen erneuern das Token sofort, auch wenn es jung ist."""
+    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
+    functions = "\n".join(_supervisor_function(script, n) for n in ("load_token", "refresh_token", "watch_allowed"))
+    harness = (
+        functions
+        + r"""
+GPU=""
+PROGRAM=fake_program
+TOKEN_MAX_AGE=1800
+TOKEN_AT=$(date +%s)
+GH_TOKEN=widerrufen
+sleep() { :; }
+fake_program() { echo frisch; }
+docker() { if [[ "$1" == stop ]]; then touch stopped; fi; return 0; }
+gh() { if [[ "$GH_TOKEN" == frisch ]]; then echo false; else echo x >> fehlversuche; return 1; fi; }
+cfg() { case "$1" in *auth*) echo app ;; *) echo repo ;; esac; }
+registration_base() { echo repos/example/new; }
+remove_registration() { [[ "$GH_TOKEN" == frisch ]]; }
+log() { :; }
+watch_allowed 42 runner repos/example/old "$$"
+"""
+    )
+    subprocess.run(["bash", "-ec", harness], cwd=tmp_path, timeout=5, check=True)
+    assert (tmp_path / "stopped").exists()
+    assert (tmp_path / "fehlversuche").read_text().count("x") == 3
+
+
+def test_supervisor_keeps_token_when_renewal_fails(tmp_path: Path) -> None:
+    """Scheitert das Erneuern, bleibt das bisherige Token gesetzt (nie leer)."""
+    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
+    functions = "\n".join(_supervisor_function(script, n) for n in ("load_token", "refresh_token"))
+    harness = (
+        functions
+        + r"""
+PROGRAM=fake_program
+TOKEN_MAX_AGE=1800
+TOKEN_AT=0
+GH_TOKEN=bisher
+fake_program() { return 1; }
+cfg() { echo app; }
+log() { :; }
+refresh_token
+[[ "$GH_TOKEN" == bisher ]]
+"""
+    )
+    subprocess.run(["bash", "-euo", "pipefail", "-c", harness], cwd=tmp_path, timeout=5, check=True)

@@ -1,5 +1,9 @@
 # Changelog – auditcore_runner
 
+## 0.1.16 – 2026-12-02
+
+- Der Supervisor erneuert das GitHub-Token, solange ein Runner auf einen Job wartet: nach 30 Minuten (`AUDITCORE_RUNNER_TOKEN_MAX_AGE`) und sofort nach drei gescheiterten Statusabfragen in Folge, außerdem vor dem Abmelden. Bisher galt das Token vom Start der Registrierung. Mit einer GitHub App läuft es nach einer Stunde ab; danach scheiterte jede `busy`-Abfrage, und eine freie Registrierung blieb dauerhaft beim falschen Repository, weder Umzug zum nachgefragten Repository noch Abmeldung bei sinkendem Soll griffen (Stillstand am 02.12.2026: eine von zwei Instanzen zwei Stunden lang für ein Repository ohne Jobs registriert). Scheitert die Erneuerung, bleibt das bisherige Token gesetzt.
+
 ## 0.1.15 – 2026-12-02
 
 - Das Linux-Image enthält eine Datenbank für CI-Jobs, die bisher einen Docker-Dienstcontainer und damit einen gehosteten Runner brauchten: PostgreSQL 16.15 mit TimescaleDB 2.30.1, PostGIS 3.6.4 und pgvector 0.8.7, dazu Redis, poppler-utils, tesseract-ocr mit deutschen Sprachdaten und ghostscript (als einzige AGPL-Ausnahme, eigene Schicht). `auditcore-pg start` legt im Job einen Wegwerf-Cluster unter `$RUNNER_TEMP/pg` an (nur 127.0.0.1, ohne sudo); Optionen für Port, Nutzer, Passwort (Pflicht oder ausdrücklich `--ohne-passwort`), Datenbank, Locale und Redis. GEOS, PROJ, libpq und postgresql-common sind mitgepinnt; die Paketquellen werden nach der Installation entfernt. Die APT-Schlüssel von PGDG und Timescale liegen im Paket und werden beim Bau gegen ihren Fingerabdruck geprüft.
