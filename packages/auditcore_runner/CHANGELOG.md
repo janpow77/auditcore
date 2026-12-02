@@ -2,7 +2,7 @@
 
 ## 0.1.14 – 2026-12-02
 
-- Die Warteschlangenabfrage braucht für ruhige Repositories nur noch eine GitHub-Anfrage: Reicht die ungefilterte Run-Liste über alle Läufe oder über sieben Tage zurück, entfallen die nach Status gefilterten Listen. Bei 58 beobachteten Repositories sinkt der Verbrauch je Abfrage von 174 auf rund 60 Anfragen.
+- Die Warteschlangenabfrage braucht für ruhige Repositories zwei statt drei GitHub-Anfragen: Reicht die ungefilterte Run-Liste über alle Läufe oder über sieben Tage zurück, entfällt die Liste `status=in_progress`. `status=queued` bleibt immer, damit neu angestoßene alte Läufe (Re-run) gefunden werden; alle 30 Minuten läuft die volle Abfrage. GitHub rechnet auch Antworten 304 (ETag unverändert) auf das Kontingent an (gemessen 02.12.2026), ein ETag-Zwischenspeicher hätte deshalb nichts gespart.
 
 ## 0.1.13 – 2026-11-29
 

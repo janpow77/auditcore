@@ -172,39 +172,45 @@ def _pages(client: Client, path: str, key: str) -> Iterator[dict[str, object]]:
         page += 1
 
 
-# Reicht die jüngste ungefilterte Run-Liste so weit zurück, steht jeder noch aktive
-# Lauf darin: Jobs warten höchstens 24 Stunden auf einen Runner, Jobs auf eigenen
-# Runnern laufen höchstens fünf Tage. Dann entfallen die beiden gefilterten Abfragen.
+# Reicht die jüngste ungefilterte Run-Liste so weit zurück, steht jeder Lauf, der
+# seither aktiv wurde, darin. Ein neu angestoßener alter Lauf (Re-run) behält aber
+# seine ID und sein Erstellungsdatum: Er steht dann nicht in der Liste, sondern nur
+# in den nach Status gefilterten Listen. ``status=queued`` wird deshalb immer
+# gelesen, ``status=in_progress`` nur, wenn die Liste nicht weit genug reicht,
+# und in jedem Fall bei der regelmäßigen Vollabfrage (``FULL_SCAN_SECONDS``).
 RECENT_HORIZON = timedelta(days=7)
+FULL_SCAN_SECONDS = 1800
 
 
 def _recent_covers_active_runs(recent: object, now: datetime) -> bool:
-    """True if the unfiltered run list alone shows every run that can still be active."""
+    """True if the unfiltered run list shows every run started within the horizon."""
     if not isinstance(recent, dict) or not isinstance(recent.get("workflow_runs"), list):
         return False
     runs = _objects(recent, "workflow_runs")
-    total = recent.get("total_count")
-    if isinstance(total, int) and not isinstance(total, bool) and total <= len(runs):
-        return True
     if len(runs) < 100:
-        return False
-    created = runs[-1].get("created_at")
-    if not isinstance(created, str):
-        return False
-    try:
-        oldest = datetime.fromisoformat(created.replace("Z", "+00:00"))
-    except ValueError:
-        return False
-    if oldest.tzinfo is None:
-        return False
-    return now - oldest > RECENT_HORIZON
+        total = recent.get("total_count")
+        return isinstance(total, int) and not isinstance(total, bool) and 0 <= total <= len(runs)
+    oldest: datetime | None = None
+    for run in runs:
+        created = run.get("created_at")
+        if not isinstance(created, str):
+            return False
+        try:
+            stamp = datetime.fromisoformat(created.replace("Z", "+00:00"))
+        except ValueError:
+            return False
+        if stamp.tzinfo is None:
+            return False
+        oldest = stamp if oldest is None else min(oldest, stamp)
+    return oldest is not None and now - oldest > RECENT_HORIZON
 
 
-def queued_by_repo(client: Client, profile: Profile) -> dict[str, dict[str, int]]:
+def queued_by_repo(client: Client, profile: Profile, *, full: bool = True) -> dict[str, dict[str, int]]:
     """Waiting jobs by repository and runner class for repo-level pool routing.
 
-    Quiet repositories cost one request: the unfiltered run list. The status-filtered
-    lists are only read when that list might miss an active run.
+    With ``full=False`` quiet repositories cost two requests instead of three: the
+    unfiltered run list and ``status=queued``; ``status=in_progress`` is skipped
+    when the unfiltered list already covers the horizon.
     """
     counts: dict[str, dict[str, int]] = {repo: {} for repo in profile.target.queue_repos}
     now = datetime.now(UTC)
@@ -216,10 +222,10 @@ def queued_by_repo(client: Client, profile: Profile) -> dict[str, dict[str, int]
             run_id = run.get("id")
             if run.get("status") in ("queued", "in_progress") and isinstance(run_id, int):
                 run_ids.add(run_id)
-        if not _recent_covers_active_runs(recent, now):
-            for state in ("queued", "in_progress"):
-                runs = _pages(client, f"repos/{repo}/actions/runs?status={state}", "workflow_runs")
-                run_ids.update(run_id for run in runs if isinstance(run_id := run.get("id"), int))
+        states = ("queued", "in_progress") if full or not _recent_covers_active_runs(recent, now) else ("queued",)
+        for state in states:
+            runs = _pages(client, f"repos/{repo}/actions/runs?status={state}", "workflow_runs")
+            run_ids.update(run_id for run in runs if isinstance(run_id := run.get("id"), int))
         for run_id in run_ids:
             jobs = _pages(client, f"repos/{repo}/actions/runs/{run_id}/jobs?filter=latest", "jobs")
             for job in jobs:
@@ -281,7 +287,11 @@ def cached_queued_by_repo(client: Client, profile: Profile) -> dict[str, dict[st
             ):
                 counts = None
             if counts is None:
-                counts = queued_by_repo(client, profile)
+                full_marker = cache_path.with_suffix(".voll")
+                full = _older_than(full_marker, FULL_SCAN_SECONDS)
+                counts = queued_by_repo(client, profile, full=full)
+                if full:
+                    full_marker.touch(mode=0o600)
                 temporary = cache_path.with_suffix(f".{os.getpid()}.tmp")
                 temporary.write_text(json.dumps(counts, sort_keys=True), encoding="utf-8")
                 temporary.chmod(0o600)
@@ -290,6 +300,13 @@ def cached_queued_by_repo(client: Client, profile: Profile) -> dict[str, dict[st
     except (ImportError, OSError):
         counts = queued_by_repo(client, profile)
     return counts
+
+
+def _older_than(path: Path, seconds: int) -> bool:
+    try:
+        return time.time() - path.stat().st_mtime > seconds
+    except OSError:
+        return True
 
 
 def _read_queue_cache(path: Path, ttl_seconds: int) -> dict[str, dict[str, int]] | None:
