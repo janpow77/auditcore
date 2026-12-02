@@ -34,7 +34,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # Datenbank für CI-Jobs ohne Docker und ohne sudo: PostgreSQL 16 mit TimescaleDB,
-# PostGIS und pgvector, dazu Redis und poppler-utils. Start im Job mit `auditcore-pg start` (Cluster unter $RUNNER_TEMP).
+# PostGIS und pgvector, dazu Redis, poppler-utils und tesseract-ocr (mit deu). Start im Job mit `auditcore-pg start` (Cluster unter $RUNNER_TEMP).
 # Versionen fest; PGDG führt alte Fassungen nur im Archiv, daher beide Quellen.
 # Die Signaturschlüssel liegen im Paket und werden vor der Nutzung gegen ihren
 # Fingerabdruck geprüft. Kein automatisch angelegter Cluster, kein Dienst.
@@ -81,13 +81,14 @@ RUN set -eu; \
    "libgeos-c1t64=${GEOS_VERSION}" "libgeos3.15.1=${GEOS_VERSION}" \
    "libproj25=${PROJ_VERSION}" "proj-data=${PROJ_VERSION}" "libpq5=${LIBPQ_VERSION}" \
    "postgresql-common=${PG_COMMON_VERSION}" "postgresql-client-common=${PG_COMMON_VERSION}" \
-   redis-server poppler-utils; \
+   redis-server poppler-utils tesseract-ocr tesseract-ocr-deu; \
  apt-mark hold postgresql-16 postgresql-client-16 postgresql-16-postgis-3 postgresql-16-postgis-3-scripts \
    postgresql-16-pgvector timescaledb-2-postgresql-16 timescaledb-2-loader-postgresql-16 \
    libgeos-c1t64 libgeos3.15.1 libproj25 proj-data libpq5 postgresql-common postgresql-client-common >/dev/null; \
  test -z "$(ls -A /var/lib/postgresql/16 2>/dev/null)"; \
  rm -f /etc/apt/sources.list.d/pgdg.list /etc/apt/sources.list.d/pgdg-archive.list \
        /etc/apt/sources.list.d/timescaledb.list; \
+ tesseract --list-langs 2>/dev/null | grep -qx deu; \
  rm -rf /var/lib/apt/lists/* /tmp/apt-schluessel
 
 # ghostscript samt Abhängigkeiten (libgs*, jbig2dec, URW-Schriften; AGPL-3.0)

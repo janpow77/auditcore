@@ -243,7 +243,8 @@ ohne sudo:
   nach dem Job verworfen wird.
 - `psql`, `pg_dump` und `pg_restore` liegen als Version 16 im `PATH`, `initdb`
   und `pg_ctl` unter `/usr/lib/postgresql/16/bin`.
-- poppler-utils (`pdftotext`, `pdftocairo`) und ghostscript (`gs`) sind
+- poppler-utils (`pdftotext`, `pdftocairo`), ghostscript (`gs`) und
+  tesseract-ocr mit deutschen Sprachdaten (`tesseract … -l deu`) sind
   ebenfalls im Image.
 
 Gehostete Runner haben `auditcore-pg` nicht. Workflows, die beide Wege

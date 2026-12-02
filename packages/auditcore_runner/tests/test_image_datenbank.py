@@ -53,6 +53,12 @@ def test_datenbankpakete_sind_fest_gepinnt() -> None:
     assert "create_main_cluster = false" in DOCKERFILE
 
 
+def test_texterkennung_mit_deutschen_sprachdaten() -> None:
+    # Projekte (regulierung) erkennen Text in Einsichtskopien; der Bau bricht ohne deu ab.
+    assert "tesseract-ocr tesseract-ocr-deu" in DOCKERFILE
+    assert "tesseract --list-langs 2>/dev/null | grep -qx deu" in DOCKERFILE
+
+
 def test_paketquellen_werden_nach_der_installation_entfernt() -> None:
     # Spätere Schichten dürfen nicht gegen PGDG oder packagecloud auflösen.
     db_schicht, rest = DOCKERFILE.split("apt-mark hold", 1)[1].split("\nRUN ", 1)

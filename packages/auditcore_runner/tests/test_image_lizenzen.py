@@ -93,6 +93,8 @@ APT_PACKAGES = {
     "postgresql-client-common": ("libpq5, postgresql-common", "GPL-2.0-or-later"),
     "redis-server": ("Redis", "BSD-3-Clause"),
     "poppler-utils": ("poppler-utils", "GPL-2.0-or-later"),
+    "tesseract-ocr": ("tesseract-ocr, tesseract-ocr-deu", "Apache-2.0"),
+    "tesseract-ocr-deu": ("tesseract-ocr, tesseract-ocr-deu", "Apache-2.0"),
     "ghostscript": ("ghostscript", "AGPL-3.0-or-later"),
 }
 

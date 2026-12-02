@@ -55,6 +55,7 @@ die Copyright-Dateien der Pakete liegen im Image unter `/usr/share/doc/<paket>/`
 | libpq5, postgresql-common | 19.0, 297 (PGDG, fest) | PostgreSQL License, GPL-2.0-or-later | postgresql.org |
 | Redis | aus Ubuntu 24.04 (7.0) | BSD-3-Clause | Ubuntu |
 | poppler-utils | aus Ubuntu 24.04 | GPL-2.0-or-later | Ubuntu |
+| tesseract-ocr, tesseract-ocr-deu (Texterkennung, deutsche Sprachdaten) | aus Ubuntu 24.04 | Apache-2.0 | Ubuntu |
 | **ghostscript** samt libgs10, libgs10-common, libgs-common, libjbig2dec0 | aus Ubuntu 24.04 | **AGPL-3.0-or-later** (einzige AGPL-Ausnahme, siehe unten) | Ubuntu |
 | fonts-urw-base35 (Schriften für ghostscript) | aus Ubuntu 24.04 | AGPL-3.0 mit Font-Ausnahme | Ubuntu |
 
@@ -75,10 +76,10 @@ im Dockerfile lässt sich entfernen; solche Tests laufen dann wieder gehostet.
 Das Image wird nur lokal gebaut und nicht in eine Registry veröffentlicht.
 
 Die Lizenztexte aller APT-Pakete (PostgreSQL, PostGIS, TimescaleDB samt TSL,
-ghostscript, Redis, poppler) liegen im Image unter
+ghostscript, Redis, poppler, tesseract) liegen im Image unter
 `/usr/share/doc/<paket>/copyright`; `data/LICENSES/` enthält nur die
-Lizenztexte der übrigen Werkzeuge. Redis, poppler-utils und ghostscript
-werden bewusst nicht gepinnt, sondern kommen wie die übrigen
+Lizenztexte der übrigen Werkzeuge. Redis, poppler-utils, tesseract-ocr und
+ghostscript werden bewusst nicht gepinnt, sondern kommen wie die übrigen
 Distributionspakete aus dem Ubuntu-Stand beim Bau.
 
 ### Binärdateien (SHA-256 geprüft)
