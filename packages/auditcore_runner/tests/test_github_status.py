@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from importlib.resources import files
 from pathlib import Path
 
@@ -309,3 +310,116 @@ def test_status_without_github(
     monkeypatch.setattr(status, "active_instances", lambda name: 0)
     current = status.collect(workstation, workstation_facts, None)
     assert current["unbekannte_runner"] is None and current["klassen"]["cpu-gross"]["registriert"] is None  # type: ignore[index]
+
+
+def _runs_fetch(recent: dict[str, object], calls: list[str]) -> github.Fetch:
+    def fetch(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
+        calls.append(url)
+        if "status=queued" in url:
+            data: object = {"workflow_runs": [{"id": 5}]}
+        elif "status=in_progress" in url:
+            data = {"workflow_runs": [{"id": 6}]}
+        elif "/jobs?" in url:
+            data = {"jobs": [{"status": "queued", "labels": ["cpu-gross"]}]}
+        else:
+            data = recent
+        return 200, {}, json.dumps(data).encode()
+
+    return fetch
+
+
+def _only_repo(workstation: Profile) -> Profile:
+    target = replace(workstation.target, name="owner/auditcore", watched_repos=())
+    return replace(workstation, target=target)
+
+
+def _scan(workstation: Profile, recent: dict[str, object], *, full: bool = False) -> tuple[dict[str, int], list[str]]:
+    calls: list[str] = []
+    client = github.Client("t", _runs_fetch(recent, calls))
+    counts = github.queued_by_repo(client, _only_repo(workstation), full=full)
+    return counts["owner/auditcore"], calls
+
+
+def _stamp(age: timedelta) -> str:
+    return (datetime.now(UTC) - age).isoformat()
+
+
+def _page(oldest: timedelta) -> dict[str, object]:
+    runs = [{"id": i, "status": "completed", "created_at": _stamp(timedelta(hours=1))} for i in range(100)]
+    runs[37]["created_at"] = _stamp(oldest)  # ältester Eintrag nicht am Ende
+    return {"total_count": 4000, "workflow_runs": runs}
+
+
+def test_quiet_repo_skips_only_the_in_progress_list(workstation: Profile) -> None:
+    recent = {"total_count": 2, "workflow_runs": [{"id": 1, "status": "completed"}, {"id": 2, "status": "in_progress"}]}
+    counts, calls = _scan(workstation, recent)
+
+    # Re-run eines alten Laufs (ID 5) kommt nur über status=queued.
+    assert counts == {"cpu-gross": 2}
+    assert sum("status=queued" in url for url in calls) == 1
+    assert not any("status=in_progress" in url for url in calls)
+    assert any("/runs/2/jobs?" in url for url in calls) and any("/runs/5/jobs?" in url for url in calls)
+
+
+def test_full_scan_always_reads_both_filtered_lists(workstation: Profile) -> None:
+    recent = {"total_count": 0, "workflow_runs": []}
+    counts, calls = _scan(workstation, recent, full=True)
+
+    assert counts == {"cpu-gross": 2}
+    assert sum("status=" in url for url in calls) == 2
+
+
+@pytest.mark.parametrize(
+    ("oldest", "skips"),
+    [(timedelta(days=7, hours=1), True), (timedelta(days=6, hours=23), False)],
+)
+def test_horizon_is_measured_at_the_oldest_listed_run(workstation: Profile, oldest: timedelta, skips: bool) -> None:
+    _, calls = _scan(workstation, _page(oldest))
+
+    assert any("status=queued" in url for url in calls)
+    assert any("status=in_progress" in url for url in calls) is not skips
+
+
+@pytest.mark.parametrize(
+    "recent",
+    [
+        {"workflow_runs": [{"id": 1, "status": "completed"}]},
+        {"total_count": True, "workflow_runs": [{"id": 1, "status": "completed"}]},
+        {"total_count": "2", "workflow_runs": []},
+        {"total_count": 3, "workflow_runs": [{"id": 1, "status": "completed"}]},
+        {"total_count": -1, "workflow_runs": []},
+        {"total_count": 100, "workflow_runs": [{"id": i, "status": "completed"} for i in range(100)]},
+        {"total_count": 4000, "workflow_runs": [{"id": i, "created_at": "gestern"} for i in range(100)]},
+        {"total_count": 4000, "workflow_runs": [{"id": i, "created_at": "2020-01-01T00:00:00"} for i in range(100)]},
+        {"message": "unerwartet"},
+    ],
+)
+def test_incomplete_run_list_reads_both_filtered_lists(workstation: Profile, recent: dict[str, object]) -> None:
+    _, calls = _scan(workstation, recent)
+
+    assert sum("status=" in url for url in calls) == 2
+
+
+def test_cached_queue_runs_a_full_scan_every_half_hour(
+    workstation: Profile, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    profile = _only_repo(workstation)
+    monkeypatch.setattr(github, "state_dir", lambda: tmp_path)
+    calls: list[str] = []
+    client = github.Client("t", _runs_fetch({"total_count": 0, "workflow_runs": []}, calls))
+
+    github.cached_queued_by_repo(client, profile)
+    assert sum("status=in_progress" in url for url in calls) == 1
+    marker = next((tmp_path / "routing").glob("*.voll"))
+    cache = next((tmp_path / "routing").glob("*.json"))
+
+    os.utime(cache, (0, 0))
+    calls.clear()
+    github.cached_queued_by_repo(client, profile)
+    assert not any("status=in_progress" in url for url in calls)
+
+    os.utime(cache, (0, 0))
+    os.utime(marker, (0, 0))
+    calls.clear()
+    github.cached_queued_by_repo(client, profile)
+    assert sum("status=in_progress" in url for url in calls) == 1
