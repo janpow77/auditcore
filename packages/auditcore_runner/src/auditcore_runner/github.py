@@ -2,8 +2,9 @@
 
 Credentials are read from files named in the profile (fine-grained PAT or
 GitHub App private key) or from ``gh auth token``; they are never stored in
-the profile. GET requests use ETag/If-None-Match, so unchanged answers do not
-count against the rate limit.
+the profile. App installation tokens are shared per host in the state dir
+while they stay valid long enough for the supervisor. GET requests use
+ETag/If-None-Match.
 """
 
 from __future__ import annotations
@@ -43,32 +44,25 @@ def _https(method: str, path: str, headers: dict[str, str], body: bytes | None) 
         connection.close()
 
 
-def _app_token(auth: Auth, fetch: Fetch) -> str:
-    """Installation token of a GitHub App (needs the optional ``PyJWT[crypto]``)."""
-    try:
-        import jwt
-    except ImportError as error:  # pragma: no cover - depends on optional extra
-        raise GitHubError("GitHub App braucht das Extra auditcore_runner[github-app]") from error
-    key = expand(auth.app_key_file).read_text(encoding="utf-8")
-    now = int(time.time())
-    assertion = jwt.encode({"iat": now - 60, "exp": now + 540, "iss": str(auth.app_id)}, key, algorithm="RS256")
-    status, _, body = fetch(
-        "POST",
-        f"/app/installations/{auth.installation_id}/access_tokens",
-        {"Authorization": f"Bearer {assertion}", "Accept": "application/vnd.github+json"},
-        None,
-    )
-    if status != 201:
-        raise GitHubError(f"App-Token: HTTP {status}")
-    return str(json.loads(body)["token"])
+def resolve_token(auth: Auth, fetch: Fetch | None = None, *, neu: bool = False) -> str:
+    """Token for API calls according to the profile's auth kind.
 
-
-def resolve_token(auth: Auth, fetch: Fetch = _https) -> str:
-    """Token for API calls according to the profile's auth kind."""
+    Only the real HTTPS request (``fetch`` omitted) uses the per-host cache for
+    App tokens; ``neu`` fetches a new one and replaces the cached token.
+    """
     if auth.kind == "pat":
         return expand(auth.token_file).read_text(encoding="utf-8").strip()
     if auth.kind == "app":
-        return _app_token(auth, fetch)
+        from . import app_token
+
+        if fetch is not None:
+            return app_token.app_token(auth, fetch)
+        if app_token.app_token_min_remaining() < app_token.APP_TOKEN_LIFETIME:
+            try:
+                return app_token.cached_app_token(auth, _https, app_token.cache_path(auth), force=neu)
+            except OSError:
+                pass  # Verzeichnis oder Sperre nicht nutzbar: ohne Zwischenspeicher weiter
+        return app_token.app_token(auth, _https)
     try:
         result = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, timeout=20, check=False)
     except (OSError, subprocess.TimeoutExpired) as error:

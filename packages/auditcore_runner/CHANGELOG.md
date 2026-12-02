@@ -1,5 +1,15 @@
 # Changelog – auditcore_runner
 
+## 0.1.17 – 2026-12-02
+
+- App-Installations-Tokens werden je Rechner im Zustandsverzeichnis zwischengespeichert (`token/app-<Installation>.json`, 0600, Verzeichnis 0700) und wiederverwendet, solange sie noch so lange gelten, wie der Supervisor ein Token nutzt (`AUDITCORE_RUNNER_TOKEN_MAX_AGE`, Standard 30 Minuten), plus 15 Minuten, mindestens 45 Minuten. Übersteigt das die Laufzeit von einer Stunde, wird nichts zwischengespeichert. Bisher holten `auditcore-runner ziel` und `token` bei jedem Aufruf ein neues Token, je wartender Instanz also alle 20 s eines.
+- `AUDITCORE_RUNNER_TOKEN_MAX_AGE` mit führender Null oder Nicht-ASCII-Ziffern gilt als ungültig (1800 s); bisher rechnete Bash `0600` oktal und brach bei `0900` ab.
+- `auditcore-runner token --neu` holt ein neues Token und ersetzt das zwischengespeicherte. Der Supervisor nutzt das nach drei gescheiterten Statusabfragen, damit ein widerrufenes Token nicht aus dem Speicher zurückkommt.
+- Der Zwischenspeicher blockiert nicht: Die Sperre wartet höchstens 30 s (länger als ein Abruf), ist das Verzeichnis fremd oder offen oder die Sperre nicht zu bekommen, wird ohne ihn geholt; ein geholtes Token wird auch dann zurückgegeben, wenn es nicht gespeichert werden kann. Der Vergleich mit `expires_at` nutzt die Uhr des Rechners (NTP voraussetzen).
+- Das Linux-Image setzt `/home/runner` auf 0755 (aus dem Basis-Image kam 0777). platformdirs ab 4.14, etwa in pip-audit, brach damit ab: „/home/runner, writable by another user“.
+- Das Linux-Image installiert `libmagic1t64` ausdrücklich; bisher kam es nur als Abhängigkeit von `file` hinein, obwohl CI-Jobs (python-magic) es direkt brauchen. Nach dem Update das Image mit `auditcore-runner image aktualisieren --erzwingen` neu bauen.
+- Tests: Der Ausschnitt von Supervisor-Funktionen wird mit `bash -n` geprüft und nur noch an einer Stelle gebaut; neue Tests für Zwischenspeicher, `--neu`, Höchstalter, Sperre und gleichzeitige Aufrufe.
+
 ## 0.1.16 – 2026-12-02
 
 - Der Supervisor erneuert das GitHub-Token, solange ein Runner auf einen Job wartet: nach 30 Minuten (`AUDITCORE_RUNNER_TOKEN_MAX_AGE`) und sofort nach drei gescheiterten Statusabfragen in Folge, außerdem vor dem Abmelden. Bisher galt das Token vom Start der Registrierung. Mit einer GitHub App läuft es nach einer Stunde ab; danach scheiterte jede `busy`-Abfrage, und eine freie Registrierung blieb dauerhaft beim falschen Repository, weder Umzug zum nachgefragten Repository noch Abmeldung bei sinkendem Soll griffen (Stillstand am 02.12.2026: eine von zwei Instanzen zwei Stunden lang für ein Repository ohne Jobs registriert). Auch vor der Registrierung wird ein zu altes Token erneuert, damit eine lange ruhende Instanz nicht an `generate-jitconfig` scheitert. Scheitert die Erneuerung, bleibt das bisherige Token gesetzt; die erste Zeile der Fehlermeldung steht im Log. Ungültige Werte für `AUDITCORE_RUNNER_TOKEN_MAX_AGE` (nicht ganzzahlig, unter 60 s oder ab 3600 s) fallen mit Hinweis auf 1800 s zurück.

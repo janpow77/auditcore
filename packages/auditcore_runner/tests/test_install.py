@@ -174,7 +174,7 @@ def test_uninstall_lists_paths(tmp_path: Path) -> None:
 
 def test_supervisor_observes_container_after_delayed_creation(tmp_path: Path) -> None:
     script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
-    watcher = "watch_allowed() {" + script.split("watch_allowed() {", 1)[1].split("\n}", 1)[0] + "\n}"
+    watcher = _supervisor_function(script, "watch_allowed")
     harness = (
         watcher
         + r"""
@@ -199,7 +199,17 @@ watch_allowed 42 runner repos/example/old "$$"
 
 
 def _supervisor_function(script: str, name: str) -> str:
-    return f"{name}() {{" + script.split(f"\n{name}() {{", 1)[1].split("\n}", 1)[0] + "\n}"
+    """Mehrzeilige Funktion aus supervisor.sh: vom Kopf bis zur ersten ``}`` in Spalte 0.
+
+    Einzeiler (``cfg() { …; }``) sind damit nicht erfassbar; deshalb wird der
+    Ausschnitt mit ``bash -n`` geprüft, statt still einen falschen Text zu liefern.
+    """
+    head = f"\n{name}() {{\n"
+    assert script.count(head) == 1, f"{name} fehlt oder ist kein mehrzeiliger Funktionskopf"
+    body = script.split(head, 1)[1].split("\n}\n", 1)[0]
+    function = f"{name}() {{\n{body}\n}}\n"
+    subprocess.run(["bash", "-n"], input=function, text=True, check=True, timeout=5)
+    return function
 
 
 def test_supervisor_watcher_renews_expired_app_token(tmp_path: Path) -> None:
@@ -247,7 +257,7 @@ TOKEN_MAX_AGE=1800
 TOKEN_AT=$(date +%s)
 GH_TOKEN=widerrufen
 sleep() { :; }
-fake_program() { echo frisch; }
+fake_program() { if [[ "$*" == "token --neu" ]]; then echo frisch; else echo widerrufen; fi; }
 docker() { if [[ "$1" == stop ]]; then touch stopped; fi; return 0; }
 gh() { if [[ "$GH_TOKEN" == frisch ]]; then echo false; else echo x >> fehlversuche; return 1; fi; }
 cfg() { case "$1" in *auth*) echo app ;; *) echo repo ;; esac; }
@@ -313,7 +323,7 @@ refresh_token
     subprocess.run(["bash", "-euo", "pipefail", "-c", harness], cwd=tmp_path, timeout=5, check=True)
 
 
-@pytest.mark.parametrize("value", ["30m", "abc", "0", "5", "3600"])
+@pytest.mark.parametrize("value", ["30m", "abc", "0", "5", "3600", "0600", "01800", "٣٠٠"])
 def test_supervisor_falls_back_on_invalid_token_max_age(tmp_path: Path, value: str) -> None:
     """Ungültige AUDITCORE_RUNNER_TOKEN_MAX_AGE-Werte fallen auf 1800 s zurück."""
     script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")

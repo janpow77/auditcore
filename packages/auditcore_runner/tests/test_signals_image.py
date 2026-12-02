@@ -89,3 +89,12 @@ def test_gpu_use_reads_host_pids_only_from_labelled_containers() -> None:
         use = signals.gpu_use(())
     assert use.runner_cards == {"GPU-a": 1}
     assert use.user_cards == frozenset({"GPU-b"})
+
+
+def test_image_home_is_not_world_writable() -> None:
+    """platformdirs (z. B. in pip-audit) bricht bei einem für andere beschreibbaren Home ab."""
+    from importlib.resources import files
+
+    dockerfile = files("auditcore_runner").joinpath("data", "Dockerfile").read_text(encoding="utf-8")
+    assert "chmod 0755 /home/runner " in dockerfile
+    assert "libmagic1t64" in dockerfile

@@ -25,7 +25,7 @@ RUN apt-get update \
       libxml2 libxslt1.1 \
       libpango-1.0-0 libpangoft2-1.0-0 libpangocairo-1.0-0 libcairo2 libgdk-pixbuf-2.0-0 \
       libharfbuzz0b libjpeg-turbo8 libopenjp2-7 shared-mime-info \
-      libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libxdo-dev wget file \
+      libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libxdo-dev wget file libmagic1t64 \
       libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev \
       fonts-dejavu-core fonts-liberation fonts-noto-core fonts-noto-color-emoji locales \
  && sed -i 's/^# *de_DE.UTF-8/de_DE.UTF-8/' /etc/locale.gen \
@@ -147,10 +147,13 @@ ENV PATH=/opt/node-tools/node_modules/.bin:$PATH \
 
 # Verzeichnisse für Werkzeug- und Paket-Cache vorab anlegen, damit Docker neue
 # benannte Volumes mit den Rechten des Runner-Nutzers initialisiert. Der
-# Runner-Nutzer verliert sudo und docker.
+# Runner-Nutzer verliert sudo und docker. Das Basis-Image lässt /home/runner
+# auf 0777; platformdirs ab 4.14 lehnt ein für andere beschreibbares Home ab
+# (pip-audit: „/home/runner, writable by another user“).
 RUN mkdir -p /home/runner/_work/_tool /home/runner/.cache/uv /home/runner/.npm /home/runner/.cargo /cache \
  && chown -R runner:runner /home/runner/_work /home/runner/.cache /home/runner/.npm \
  && chown -R runner:runner /home/runner/.cargo \
+ && chown runner:runner /home/runner && chmod 0755 /home/runner \
  && chmod 1777 /cache \
  && gpasswd -d runner sudo && gpasswd -d runner docker \
  && rm -f /etc/sudoers.d/runner

@@ -211,7 +211,7 @@ def cmd_supervisor(args: argparse.Namespace) -> int:  # pragma: no cover - repla
 
 
 def cmd_token(args: argparse.Namespace) -> int:
-    print(github.resolve_token(profile_io.load(_profile_path(args)).auth))
+    print(github.resolve_token(profile_io.load(_profile_path(args)).auth, neu=getattr(args, "neu", False)))
     return 0
 
 
@@ -354,7 +354,11 @@ def _add_runner_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser
     regulator = sub.add_parser("regler", help="lokaler Autoskalierer (Soll-Quelle „lokal“)")
     regulator.add_argument("--ohne-github", action="store_true")
     regulator.set_defaults(func=cmd_regulator)
-    sub.add_parser("token", help="GitHub-Token gemäß Profil ausgeben (für den Supervisor)").set_defaults(func=cmd_token)
+    token_parser = sub.add_parser("token", help="GitHub-Token gemäß Profil ausgeben (für den Supervisor)")
+    token_parser.add_argument(
+        "--neu", action="store_true", help="App-Token nicht aus dem Zwischenspeicher nehmen, sondern neu holen"
+    )
+    token_parser.set_defaults(func=cmd_token)
     target = sub.add_parser("ziel", help="Repository für einen Runner-Slot nach Warteschlange auswählen")
     target.add_argument("klasse")
     target.add_argument("platz", help="eindeutiger Slotname, z. B. cpu-2")
