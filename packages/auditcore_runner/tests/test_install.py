@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -280,3 +281,44 @@ refresh_token
 """
     )
     subprocess.run(["bash", "-euo", "pipefail", "-c", harness], cwd=tmp_path, timeout=5, check=True)
+
+
+def test_supervisor_rejects_empty_token_and_skips_program_for_gh(tmp_path: Path) -> None:
+    """Ein leeres Token gilt als Fehlschlag; bei auth.art=gh wird kein Token geholt."""
+    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
+    functions = "\n".join(_supervisor_function(script, n) for n in ("load_token", "refresh_token"))
+    harness = (
+        functions
+        + r"""
+PROGRAM=fake_program
+TOKEN_MAX_AGE=1800
+TOKEN_AT=0
+GH_TOKEN=bisher
+fake_program() { echo ""; }
+art=app
+cfg() { echo "$art"; }
+log() { echo "$*" >> log.txt; }
+refresh_token
+[[ "$GH_TOKEN" == bisher ]]
+grep -q "nicht erneuert" log.txt
+fake_program() { echo "aufgerufen" >> program.txt; echo neu; }
+art=gh
+TOKEN_AT=0
+refresh_token
+[[ ! -e program.txt ]]
+[[ "$GH_TOKEN" == bisher ]]
+(( TOKEN_AT > 0 ))
+"""
+    )
+    subprocess.run(["bash", "-euo", "pipefail", "-c", harness], cwd=tmp_path, timeout=5, check=True)
+
+
+@pytest.mark.parametrize("value", ["30m", "abc", "0", "5", "3600"])
+def test_supervisor_falls_back_on_invalid_token_max_age(tmp_path: Path, value: str) -> None:
+    """Ungültige AUDITCORE_RUNNER_TOKEN_MAX_AGE-Werte fallen auf 1800 s zurück."""
+    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
+    start = script.index('TOKEN_MAX_AGE="${AUDITCORE_RUNNER_TOKEN_MAX_AGE')
+    end = script.index("\nfi\n", start) + 4
+    harness = script[start:end] + '[[ "$TOKEN_MAX_AGE" == 1800 && "$TOKEN_MAX_AGE_INVALID" == "$V" ]]\n'
+    env = {**os.environ, "AUDITCORE_RUNNER_TOKEN_MAX_AGE": value, "V": value}
+    subprocess.run(["bash", "-euo", "pipefail", "-c", harness], cwd=tmp_path, env=env, timeout=5, check=True)

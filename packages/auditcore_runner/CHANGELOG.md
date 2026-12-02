@@ -2,7 +2,7 @@
 
 ## 0.1.16 – 2026-12-02
 
-- Der Supervisor erneuert das GitHub-Token, solange ein Runner auf einen Job wartet: nach 30 Minuten (`AUDITCORE_RUNNER_TOKEN_MAX_AGE`) und sofort nach drei gescheiterten Statusabfragen in Folge, außerdem vor dem Abmelden. Bisher galt das Token vom Start der Registrierung. Mit einer GitHub App läuft es nach einer Stunde ab; danach scheiterte jede `busy`-Abfrage, und eine freie Registrierung blieb dauerhaft beim falschen Repository, weder Umzug zum nachgefragten Repository noch Abmeldung bei sinkendem Soll griffen (Stillstand am 02.12.2026: eine von zwei Instanzen zwei Stunden lang für ein Repository ohne Jobs registriert). Scheitert die Erneuerung, bleibt das bisherige Token gesetzt.
+- Der Supervisor erneuert das GitHub-Token, solange ein Runner auf einen Job wartet: nach 30 Minuten (`AUDITCORE_RUNNER_TOKEN_MAX_AGE`) und sofort nach drei gescheiterten Statusabfragen in Folge, außerdem vor dem Abmelden. Bisher galt das Token vom Start der Registrierung. Mit einer GitHub App läuft es nach einer Stunde ab; danach scheiterte jede `busy`-Abfrage, und eine freie Registrierung blieb dauerhaft beim falschen Repository, weder Umzug zum nachgefragten Repository noch Abmeldung bei sinkendem Soll griffen (Stillstand am 02.12.2026: eine von zwei Instanzen zwei Stunden lang für ein Repository ohne Jobs registriert). Auch vor der Registrierung wird ein zu altes Token erneuert, damit eine lange ruhende Instanz nicht an `generate-jitconfig` scheitert. Scheitert die Erneuerung, bleibt das bisherige Token gesetzt; die erste Zeile der Fehlermeldung steht im Log. Ungültige Werte für `AUDITCORE_RUNNER_TOKEN_MAX_AGE` (nicht ganzzahlig, unter 60 s oder ab 3600 s) fallen mit Hinweis auf 1800 s zurück.
 
 ## 0.1.15 – 2026-12-02
 

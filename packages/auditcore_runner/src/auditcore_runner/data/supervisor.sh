@@ -31,6 +31,11 @@ FIREWALL_MARKER="${AUDITCORE_RUNNER_FIREWALL_MARKER:-/run/auditcore-ci-firewall.
 # wartenden Runners lebt beliebig lange; er holt das Token nach dieser Zeit neu.
 TOKEN_MAX_AGE="${AUDITCORE_RUNNER_TOKEN_MAX_AGE:-1800}"
 TOKEN_AT=0
+TOKEN_MAX_AGE_INVALID=""
+if ! [[ "$TOKEN_MAX_AGE" =~ ^[0-9]+$ ]] || (( TOKEN_MAX_AGE < 60 || TOKEN_MAX_AGE >= 3600 )); then
+  TOKEN_MAX_AGE_INVALID="$TOKEN_MAX_AGE"
+  TOKEN_MAX_AGE=1800
+fi
 SECRET_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/auditcore-runner"
 HOST="$(hostname -s)"
 
@@ -40,6 +45,9 @@ jit_file=""
 current_base=""
 
 log() { printf '%s [%s %s] %s\n' "$(date -Is)" "$CLASS" "$INSTANCE" "$*"; }
+if [[ -n "$TOKEN_MAX_AGE_INVALID" ]]; then
+  log "AUDITCORE_RUNNER_TOKEN_MAX_AGE=$TOKEN_MAX_AGE_INVALID ungültig (60 bis 3599 s), es gilt 1800"
+fi
 
 cfg() { jq -r --arg c "$CLASS" --arg g "$GPU" "$1" "$PROFILE"; }
 
@@ -65,8 +73,12 @@ load_token() {
 # Token erneuern, wenn es älter als TOKEN_MAX_AGE ist, mit „jetzt“ sofort.
 # Scheitert das, bleibt das bisherige Token; der nächste Durchgang versucht es erneut.
 refresh_token() {
+  local error
   if [[ "${1:-}" == jetzt ]] || (( $(date +%s) - TOKEN_AT >= TOKEN_MAX_AGE )); then
-    load_token 2>/dev/null || log "Token konnte nicht erneuert werden"
+    error="$(mktemp)"
+    load_token 2>"$error" \
+      || log "Token konnte nicht erneuert werden: $(head -n 1 "$error" 2>/dev/null)"
+    rm -f "$error"
   fi
 }
 
@@ -190,7 +202,7 @@ watch_allowed() {
     if [[ "$busy" == unknown ]]; then
       failures=$((failures + 1))
       if (( failures >= 3 )); then
-        log "Runner-Status nicht abrufbar, Token wird erneuert"
+        log "Runner-Status dreimal nicht abrufbar, Anmeldung wird neu geladen"
         refresh_token jetzt
         failures=0
       fi
@@ -252,6 +264,8 @@ container_args() {
 
 run_one_job() {
   local response watcher job
+  # Eine ruhende Instanz kann lange in wait_until_allowed gewartet haben.
+  refresh_token
   # Das Repo-Ziel muss auch nach der Command Substitution für Überwachung und Abmeldung gelten.
   current_base="$(registration_base)" || return 1
   [[ -n "$current_base" ]] || return 1
