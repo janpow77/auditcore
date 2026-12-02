@@ -72,3 +72,49 @@ def test_third_party_lists_every_pinned_tool() -> None:
     missing = [n for n in names if n.lower() not in notice.lower()]
     assert not missing
     assert "GHSA-69fq-xp46-6x23" in notice and "Semgrep-Regeln" in notice
+
+
+# APT packages installed by name in the Dockerfile → row in THIRD_PARTY.md that
+# names the program and its license. New APT packages need a row and an entry here.
+APT_PACKAGES = {
+    "postgresql-16": ("PostgreSQL (Server und Client)", "PostgreSQL License"),
+    "postgresql-client-16": ("PostgreSQL (Server und Client)", "PostgreSQL License"),
+    "postgresql-16-postgis-3": ("PostGIS", "GPL-2.0-or-later"),
+    "postgresql-16-postgis-3-scripts": ("PostGIS", "GPL-2.0-or-later"),
+    "postgresql-16-pgvector": ("pgvector", "PostgreSQL License"),
+    "timescaledb-2-postgresql-16": ("TimescaleDB", "Timescale License (TSL, keine OSI-Lizenz)"),
+    "timescaledb-2-loader-postgresql-16": ("TimescaleDB", "Apache-2.0"),
+    "libgeos-c1t64": ("GEOS, PROJ", "LGPL-2.1-or-later"),
+    "libgeos3.15.1": ("GEOS, PROJ", "LGPL-2.1-or-later"),
+    "libproj25": ("GEOS, PROJ", "MIT"),
+    "proj-data": ("GEOS, PROJ", "MIT"),
+    "libpq5": ("libpq5, postgresql-common", "PostgreSQL License"),
+    "postgresql-common": ("libpq5, postgresql-common", "GPL-2.0-or-later"),
+    "postgresql-client-common": ("libpq5, postgresql-common", "GPL-2.0-or-later"),
+    "redis-server": ("Redis", "BSD-3-Clause"),
+    "poppler-utils": ("poppler-utils", "GPL-2.0-or-later"),
+    "ghostscript": ("ghostscript", "AGPL-3.0-or-later"),
+}
+
+
+def _apt_db_packages() -> set[str]:
+    dockerfile = (DATA / "Dockerfile").read_text(encoding="utf-8")
+    start = dockerfile.index("ARG PG_VERSION=")
+    end = dockerfile.index("COPY werkzeuge/ /tmp/werkzeuge/")
+    names = set()
+    for block in re.findall(
+        r"apt-get install -y --no-install-recommends(.*?)(?:;|&&)", dockerfile[start:end], re.DOTALL
+    ):
+        for token in block.replace("\\", " ").split():
+            names.add(token.strip('"').split("=", 1)[0])
+    return names
+
+
+def test_apt_packages_listed_in_notice() -> None:
+    notice = (PACKAGE / "THIRD_PARTY.md").read_text(encoding="utf-8")
+    installed = _apt_db_packages()
+    assert installed == set(APT_PACKAGES), installed ^ set(APT_PACKAGES)
+    for package, (program, license_) in APT_PACKAGES.items():
+        row = next((z for z in notice.splitlines() if z.startswith("|") and program in z), None)
+        assert row is not None, package
+        assert license_ in row, package

@@ -227,8 +227,14 @@ ohne sudo:
 - Der Cluster liegt unter `$RUNNER_TEMP/pg` (`--dir`), lauscht nur auf
   127.0.0.1 und gehört dem Runner-Nutzer. Er lädt TimescaleDB vor und schreibt
   ohne fsync, ist also nur für Tests geeignet.
-- Mit `--password` gilt für TCP `scram-sha-256`, sonst `trust`. Über den
+- Pflicht ist `--password` (TCP mit `scram-sha-256`) oder ausdrücklich
+  `--ohne-passwort` (`trust`); ein leeres Passwort wird abgewiesen. Über den
   Unix-Socket im selben Verzeichnis gilt immer `trust`.
+- Die Sortierregel ist `C.UTF-8`. Mit `--locale en_US.UTF-8` (oder
+  `de_DE.UTF-8`) entspricht sie dem offiziellen `postgres`-Docker-Image.
+- Ist ein Port schon belegt, bricht der Start ab; zählt nur, wenn der eigene
+  Redis-Prozess antwortet. Bei einem Startfehler zeigt das Skript das Log und
+  entfernt den Cluster, sodass ein neuer Versuch möglich ist.
 - Die Erweiterungen legt der Job selbst an (`CREATE EXTENSION timescaledb`,
   `postgis`, `vector`), etwa über die eigenen Migrationen.
 - Gibt es `--redis` (Port mit `--redis-port`), läuft Redis ohne Persistenz auf

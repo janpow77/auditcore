@@ -39,14 +39,25 @@ RUN apt-get update \
 # Die Signaturschlüssel liegen im Paket und werden vor der Nutzung gegen ihren
 # Fingerabdruck geprüft. Kein automatisch angelegter Cluster, kein Dienst.
 # Eigene Schicht vor den Werkzeugen, damit Werkzeug-Updates sie nicht neu bauen.
+# Die Quellen werden danach entfernt: Spätere Schichten (ghostscript, Playwright)
+# lösen nur gegen Ubuntu auf und hängen nicht von PGDG oder packagecloud ab.
 ARG PG_VERSION=16.15-1.pgdg24.04+2
 ARG POSTGIS_VERSION=3.6.4+dfsg-2.pgdg24.04+1
 # pgvector-Build 1+1: spätere Builds verlangen postgresql-16 > 16.16.
 ARG PGVECTOR_VERSION=0.8.7-1.pgdg24.04+1
 ARG TIMESCALEDB_VERSION=2.30.1~ubuntu24.04-1615
+# Abhängigkeiten aus PGDG, die Ergebnisse beeinflussen (GEOS/PROJ für PostGIS,
+# libpq für Clients) oder zur Clusterverwaltung gehören. Alle Fassungen bleiben
+# im PGDG-Archiv abrufbar.
+ARG GEOS_VERSION=3.15.1-1.pgdg24.04+1
+ARG PROJ_VERSION=9.9.0-1.pgdg24.04+1
+ARG LIBPQ_VERSION=19.0-2.pgdg24.04+1
+ARG PG_COMMON_VERSION=297.pgdg24.04+1
 COPY werkzeuge/pgdg-ACCC4CF8.asc werkzeuge/timescaledb-47F24417.asc /tmp/apt-schluessel/
 RUN set -eu; \
  pruefe_schluessel() { \
+   pubs="$(gpg --show-keys --with-colons "$1" | awk -F: '$1 == "pub"' | wc -l)"; \
+   [ "$pubs" = 1 ] || { echo "Schlüssel $1: $pubs Primärschlüssel statt genau einem" >&2; exit 1; }; \
    fpr="$(gpg --show-keys --with-colons "$1" | awk -F: '$1 == "fpr" { print $10; exit }')"; \
    [ "$fpr" = "$2" ] || { echo "Schlüssel $1: Fingerabdruck $fpr statt $2" >&2; exit 1; }; \
    install -m 0644 "$1" "/usr/share/keyrings/$(basename "$1")"; \
@@ -67,13 +78,20 @@ RUN set -eu; \
    "postgresql-16-postgis-3=${POSTGIS_VERSION}" "postgresql-16-postgis-3-scripts=${POSTGIS_VERSION}" \
    "postgresql-16-pgvector=${PGVECTOR_VERSION}" \
    "timescaledb-2-postgresql-16=${TIMESCALEDB_VERSION}" "timescaledb-2-loader-postgresql-16=${TIMESCALEDB_VERSION}" \
+   "libgeos-c1t64=${GEOS_VERSION}" "libgeos3.15.1=${GEOS_VERSION}" \
+   "libproj25=${PROJ_VERSION}" "proj-data=${PROJ_VERSION}" "libpq5=${LIBPQ_VERSION}" \
+   "postgresql-common=${PG_COMMON_VERSION}" "postgresql-client-common=${PG_COMMON_VERSION}" \
    redis-server poppler-utils; \
  apt-mark hold postgresql-16 postgresql-client-16 postgresql-16-postgis-3 postgresql-16-postgis-3-scripts \
-   postgresql-16-pgvector timescaledb-2-postgresql-16 timescaledb-2-loader-postgresql-16 >/dev/null; \
+   postgresql-16-pgvector timescaledb-2-postgresql-16 timescaledb-2-loader-postgresql-16 \
+   libgeos-c1t64 libgeos3.15.1 libproj25 proj-data libpq5 postgresql-common postgresql-client-common >/dev/null; \
  test -z "$(ls -A /var/lib/postgresql/16 2>/dev/null)"; \
+ rm -f /etc/apt/sources.list.d/pgdg.list /etc/apt/sources.list.d/pgdg-archive.list \
+       /etc/apt/sources.list.d/timescaledb.list; \
  rm -rf /var/lib/apt/lists/* /tmp/apt-schluessel
 
-# ghostscript (AGPL-3.0) als einzige AGPL-Ausnahme: unverändertes Ubuntu-Paket,
+# ghostscript samt Abhängigkeiten (libgs*, jbig2dec, URW-Schriften; AGPL-3.0)
+# als einzige AGPL-Ausnahme: unveränderte Ubuntu-Pakete,
 # nur als eigener Prozess aufgerufen (PDF-Rendertests). Eigene Schicht, damit es
 # sich ohne Folgen für die Datenbank entfernen lässt. Siehe THIRD_PARTY.md.
 RUN apt-get update \

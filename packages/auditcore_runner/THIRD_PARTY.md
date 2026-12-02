@@ -50,23 +50,36 @@ die Copyright-Dateien der Pakete liegen im Image unter `/usr/share/doc/<paket>/`
 | PostgreSQL (Server und Client) | 16.15 | PostgreSQL License | postgresql.org |
 | **PostGIS** | 3.6.4 | **GPL-2.0-or-later** (Paketlizenz unter `/usr/share/doc/postgresql-16-postgis-3/`) | postgis.net |
 | pgvector | 0.8.7 | PostgreSQL License | github.com/pgvector/pgvector |
-| **TimescaleDB** | 2.30.1 | Apache-2.0 (Kern) und **Timescale License (TSL)** für die Community-Funktionen (u. a. Continuous Aggregates, Kompression) | github.com/timescale/timescaledb |
+| **TimescaleDB** | 2.30.1 | Apache-2.0 (Kern) und **Timescale License (TSL, keine OSI-Lizenz)** für die Community-Funktionen (u. a. Continuous Aggregates, Kompression) | github.com/timescale/timescaledb |
+| GEOS, PROJ (Abhängigkeiten von PostGIS) | 3.15.1, 9.9.0 (PGDG, fest) | LGPL-2.1-or-later, MIT | libgeos.org, proj.org |
+| libpq5, postgresql-common | 19.0, 297 (PGDG, fest) | PostgreSQL License, GPL-2.0-or-later | postgresql.org |
 | Redis | aus Ubuntu 24.04 (7.0) | BSD-3-Clause | Ubuntu |
 | poppler-utils | aus Ubuntu 24.04 | GPL-2.0-or-later | Ubuntu |
-| **ghostscript** | aus Ubuntu 24.04 | **AGPL-3.0-or-later** (einzige AGPL-Ausnahme, siehe unten) | Ubuntu |
+| **ghostscript** samt libgs10, libgs10-common, libgs-common, libjbig2dec0 | aus Ubuntu 24.04 | **AGPL-3.0-or-later** (einzige AGPL-Ausnahme, siehe unten) | Ubuntu |
+| fonts-urw-base35 (Schriften für ghostscript) | aus Ubuntu 24.04 | AGPL-3.0 mit Font-Ausnahme | Ubuntu |
 
 Zur TSL: Sie ist kostenfrei und der Quelltext offen, aber keine
-OSI-Lizenz; sie untersagt, TimescaleDB als Datenbankdienst für Dritte
-anzubieten. Das Image nutzt TimescaleDB nur für Tests im eigenen Job. Wer nur
+OSI-Lizenz und damit keine freie Lizenz im engeren Sinn; sie untersagt,
+TimescaleDB als Datenbankdienst für Dritte anzubieten. Sie ist bewusst gewählt
+(Entscheidung vom 02.12.2026), weil Projekte Continuous Aggregates testen. Das Image nutzt TimescaleDB nur für Tests im eigenen Job. Wer nur
 Apache-2.0 will, ersetzt das Paket durch `timescaledb-2-oss-postgresql-16`
 (ohne Continuous Aggregates).
 
-ghostscript steht unter AGPL-3.0. Es ist die einzige AGPL-Ausnahme im Image:
-ein unverändertes Ubuntu-Paket, das Tests nur als eigenen Prozess aufrufen
+ghostscript samt Abhängigkeiten (libgs*, jbig2dec, URW-Schriften) steht unter
+AGPL-3.0. Das ist die einzige AGPL-Ausnahme im Image (Entscheidung vom
+02.12.2026): unveränderte Ubuntu-Pakete, das Tests nur als eigenen Prozess aufrufen
 (PDF-Rendern); es wird weder angeboten noch über ein Netz bereitgestellt.
 Projekte wie regulierung werten übersprungene Tests als Fehler, deshalb muss
 `gs` im Image liegen, wenn ihre Abnahme lokal laufen soll. Die eigene Schicht
 im Dockerfile lässt sich entfernen; solche Tests laufen dann wieder gehostet.
+Das Image wird nur lokal gebaut und nicht in eine Registry veröffentlicht.
+
+Die Lizenztexte aller APT-Pakete (PostgreSQL, PostGIS, TimescaleDB samt TSL,
+ghostscript, Redis, poppler) liegen im Image unter
+`/usr/share/doc/<paket>/copyright`; `data/LICENSES/` enthält nur die
+Lizenztexte der übrigen Werkzeuge. Redis, poppler-utils und ghostscript
+werden bewusst nicht gepinnt, sondern kommen wie die übrigen
+Distributionspakete aus dem Ubuntu-Stand beim Bau.
 
 ### Binärdateien (SHA-256 geprüft)
 
@@ -131,13 +144,16 @@ Alle übrigen Pakete im Lockfile stehen unter MIT, ISC, Apache-2.0,
 BSD-2/3-Clause, 0BSD, MIT-0, BlueOak-1.0.0, CC0-1.0 oder Python-2.0
 (argparse). Ohne Lizenzfeld im Lockfile und von Hand geprüft:
 parse-cache-control 1.0.1 (BSD-3-Clause), svg-tags 1.0.0 (MIT). Der Test
-`tests/test_image_lizenzen.py` prüft Lockfile, Pins und diese Tabelle.
+`tests/test_image_lizenzen.py` prüft Lockfile, Pins, die APT-Pakete und diese Tabelle.
 
 ## Copyleft-Programme
 
 GPL-, LGPL- und MPL-lizenzierte Werkzeuge liegen nur als separate,
 unveränderte Programme im Image; AGPL-Werkzeuge sind nicht enthalten, mit
-einer Ausnahme: ghostscript aus Ubuntu (siehe „Datenbank für CI-Jobs“).
-Lizenztexte und Quellverweise: `src/auditcore_runner/data/LICENSES/`, im
-Image unter `/usr/share/doc/auditcore-runner/LICENSES/`. Keine kommerziellen
-oder nicht frei nutzbaren Werkzeuge im Standard-Image.
+einer Ausnahme: ghostscript samt Abhängigkeiten aus Ubuntu (siehe „Datenbank
+für CI-Jobs“). Lizenztexte und Quellverweise der Werkzeuge:
+`src/auditcore_runner/data/LICENSES/`, im Image unter
+`/usr/share/doc/auditcore-runner/LICENSES/`; die der APT-Pakete unter
+`/usr/share/doc/<paket>/copyright`. Keine kommerziellen Werkzeuge im
+Standard-Image; einzige nicht OSI-lizenzierte Komponente ist der TSL-Teil von
+TimescaleDB (siehe oben).
