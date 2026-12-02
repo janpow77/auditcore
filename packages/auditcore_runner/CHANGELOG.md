@@ -1,5 +1,9 @@
 # Changelog – auditcore_runner
 
+## 0.1.14 – 2026-12-02
+
+- Die Warteschlangenabfrage braucht für ruhige Repositories zwei statt drei GitHub-Anfragen: Reicht die ungefilterte Run-Liste über alle Läufe oder über sieben Tage zurück, entfällt die Liste `status=in_progress`. `status=queued` bleibt immer, damit neu angestoßene alte Läufe (Re-run) gefunden werden; alle 30 Minuten läuft die volle Abfrage. Das gilt für den zwischengespeicherten Weg (`runner status`, Zuteilung der JIT-Slots); `queued_by_class` im Autoscaler fragt weiter voll ab. GitHub rechnet auch Antworten 304 (ETag unverändert) auf das Kontingent an (gemessen 02.12.2026), ein ETag-Zwischenspeicher hätte deshalb nichts gespart.
+
 ## 0.1.13 – 2026-11-29
 
 - Die gebündelte Oberfläche (`data/web/runner-elements.js`) enthält die Stile von `@auditcore/ui-core` 0.7.0 (gesperrtes Häkchen „Bereinigen“ in „PDF schwärzen“).
