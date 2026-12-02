@@ -105,6 +105,7 @@ JSON-API der lokalen Oberfläche, Status-Datei und Exit-Codes:
 | Modul | Kurzbeschreibung |
 |---|---|
 | `auditcore_runner.anwenden` | Check and apply a profile – shared by the CLI, the web API and external tools. |
+| `auditcore_runner.app_token` | Installations-Tokens einer GitHub App holen und je Rechner teilen. |
 | `auditcore_runner.auth_setup` | Which credentials a new profile uses (RUN-022): GitHub App, then fine-grained PAT, then ``gh``. |
 | `auditcore_runner.autoscaler` | Built-in autoscaler for target source ``lokal``: signals → rules → pool file. |
 | `auditcore_runner.backend` | How a runner instance obtains jobs – behind one interface. |
