@@ -37,6 +37,37 @@ Binärdateien werden mit Version und Prüfsumme gemeinsam angehoben.
 | Ubuntu-Pakete (Compiler, Pango, Cairo, DejaVu, Liberation, Noto …) | aus dem Basis-Image | jeweilige Paketlizenzen (Schriften u. a. OFL-1.1) | Ubuntu |
 | Chrome for Testing (über Playwright) | zu Playwright 1.63.0 | BSD-3-Clause und enthaltene Lizenzen | chromium.googlesource.com |
 
+### Datenbank für CI-Jobs (APT, Versionen fest)
+
+Aus den signierten Paketquellen von PGDG (apt.postgresql.org und
+apt-archive.postgresql.org) und Timescale (packagecloud.io); die Schlüssel
+liegen unter `data/werkzeuge/*.asc` und werden beim Bau gegen ihren
+Fingerabdruck geprüft. Separate Programme, die nur als eigener Prozess laufen;
+die Copyright-Dateien der Pakete liegen im Image unter `/usr/share/doc/<paket>/`.
+
+| Programm | Version | Lizenz | Quelle |
+|---|---|---|---|
+| PostgreSQL (Server und Client) | 16.15 | PostgreSQL License | postgresql.org |
+| **PostGIS** | 3.6.4 | **GPL-2.0-or-later** (Paketlizenz unter `/usr/share/doc/postgresql-16-postgis-3/`) | postgis.net |
+| pgvector | 0.8.7 | PostgreSQL License | github.com/pgvector/pgvector |
+| **TimescaleDB** | 2.30.1 | Apache-2.0 (Kern) und **Timescale License (TSL)** für die Community-Funktionen (u. a. Continuous Aggregates, Kompression) | github.com/timescale/timescaledb |
+| Redis | aus Ubuntu 24.04 (7.0) | BSD-3-Clause | Ubuntu |
+| poppler-utils | aus Ubuntu 24.04 | GPL-2.0-or-later | Ubuntu |
+| **ghostscript** | aus Ubuntu 24.04 | **AGPL-3.0-or-later** (einzige AGPL-Ausnahme, siehe unten) | Ubuntu |
+
+Zur TSL: Sie ist kostenfrei und der Quelltext offen, aber keine
+OSI-Lizenz; sie untersagt, TimescaleDB als Datenbankdienst für Dritte
+anzubieten. Das Image nutzt TimescaleDB nur für Tests im eigenen Job. Wer nur
+Apache-2.0 will, ersetzt das Paket durch `timescaledb-2-oss-postgresql-16`
+(ohne Continuous Aggregates).
+
+ghostscript steht unter AGPL-3.0. Es ist die einzige AGPL-Ausnahme im Image:
+ein unverändertes Ubuntu-Paket, das Tests nur als eigenen Prozess aufrufen
+(PDF-Rendern); es wird weder angeboten noch über ein Netz bereitgestellt.
+Projekte wie regulierung werten übersprungene Tests als Fehler, deshalb muss
+`gs` im Image liegen, wenn ihre Abnahme lokal laufen soll. Die eigene Schicht
+im Dockerfile lässt sich entfernen; solche Tests laufen dann wieder gehostet.
+
 ### Binärdateien (SHA-256 geprüft)
 
 | Programm | Version | Lizenz | Quelle |
@@ -105,7 +136,8 @@ parse-cache-control 1.0.1 (BSD-3-Clause), svg-tags 1.0.0 (MIT). Der Test
 ## Copyleft-Programme
 
 GPL-, LGPL- und MPL-lizenzierte Werkzeuge liegen nur als separate,
-unveränderte Programme im Image; AGPL-Werkzeuge sind nicht enthalten.
+unveränderte Programme im Image; AGPL-Werkzeuge sind nicht enthalten, mit
+einer Ausnahme: ghostscript aus Ubuntu (siehe „Datenbank für CI-Jobs“).
 Lizenztexte und Quellverweise: `src/auditcore_runner/data/LICENSES/`, im
 Image unter `/usr/share/doc/auditcore-runner/LICENSES/`. Keine kommerziellen
 oder nicht frei nutzbaren Werkzeuge im Standard-Image.

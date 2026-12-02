@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# auditcore-pg: Wegwerf-PostgreSQL (und optional Redis) für einen CI-Job im
+# Runner-Container, ohne Docker und ohne sudo. Läuft als Runner-Nutzer.
+#
+#   auditcore-pg start [--dir DIR] [--port 5432] [--user postgres]
+#                      [--password PW] [--db NAME] [--redis [--redis-port 6379]]
+#   auditcore-pg stop  [--dir DIR]
+#
+# Der Cluster liegt in DIR (Standard: $RUNNER_TEMP/pg), lauscht nur auf
+# 127.0.0.1, lädt TimescaleDB vor und schreibt ohne fsync (nur für Tests).
+# Erweiterungen im Image: timescaledb, postgis, vector.
+set -euo pipefail
+
+PG_BIN=/usr/lib/postgresql/16/bin
+befehl="${1:-}"
+[ $# -gt 0 ] && shift
+
+dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/pg"
+port=5432
+user=postgres
+password=""
+db=""
+redis=0
+redis_port=6379
+
+fehler() { echo "auditcore-pg: $*" >&2; exit 2; }
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dir) dir="${2:?--dir braucht einen Wert}"; shift 2 ;;
+    --port) port="${2:?--port braucht einen Wert}"; shift 2 ;;
+    --user) user="${2:?--user braucht einen Wert}"; shift 2 ;;
+    --password) password="${2-}"; shift 2 ;;
+    --db) db="${2:?--db braucht einen Wert}"; shift 2 ;;
+    --redis) redis=1; shift ;;
+    --redis-port) redis_port="${2:?--redis-port braucht einen Wert}"; redis=1; shift 2 ;;
+    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) fehler "unbekannte Option: $1" ;;
+  esac
+done
+
+case "$port$redis_port" in *[!0-9]*) fehler "Ports müssen Zahlen sein" ;; esac
+[[ "$user" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || fehler "ungültiger Nutzername: $user"
+[ -z "$db" ] || [[ "$db" =~ ^[A-Za-z_][A-Za-z0-9_-]*$ ]] || fehler "ungültiger Datenbankname: $db"
+
+daten="$dir/daten"
+
+stoppen() {
+  if [ -f "$daten/postmaster.pid" ]; then
+    "$PG_BIN/pg_ctl" -D "$daten" -m fast -w stop >/dev/null
+  fi
+  if [ -f "$dir/redis.pid" ]; then
+    kill "$(cat "$dir/redis.pid")" 2>/dev/null || true
+    rm -f "$dir/redis.pid"
+  fi
+}
+
+starten() {
+  [ ! -e "$daten" ] || fehler "$daten existiert bereits (erst auditcore-pg stop und Verzeichnis leeren)"
+  mkdir -p "$dir"
+  chmod 700 "$dir"
+  local pwdatei="$dir/.pw" auth=trust
+  # Unix-Socket-Pfade sind auf 107 Zeichen begrenzt.
+  [ "${#dir}" -le 90 ] || fehler "--dir ist zu lang für den Unix-Socket: $dir"
+  if [ -n "$password" ]; then
+    trap 'rm -f "$dir/.pw"' EXIT
+    (umask 077; printf '%s\n' "$password" >"$pwdatei")
+    auth=scram-sha-256
+  fi
+  "$PG_BIN/initdb" -D "$daten" -U "$user" -E UTF8 --locale=C.UTF-8 \
+    --auth-local=trust --auth-host="$auth" ${password:+--pwfile="$pwdatei"} >"$dir/initdb.log"
+  rm -f "$pwdatei"
+  cat >>"$daten/postgresql.conf" <<KONF
+# auditcore-pg: nur für Tests
+listen_addresses = '127.0.0.1'
+port = $port
+unix_socket_directories = '$dir'
+shared_preload_libraries = 'timescaledb'
+timescaledb.telemetry_level = off
+max_connections = 300
+fsync = off
+synchronous_commit = off
+full_page_writes = off
+KONF
+  "$PG_BIN/pg_ctl" -D "$daten" -l "$dir/postgres.log" -w -t 60 start >/dev/null
+  local i
+  for i in $(seq 1 60); do
+    "$PG_BIN/pg_isready" -h 127.0.0.1 -p "$port" -q && break
+    sleep 1
+  done
+  "$PG_BIN/pg_isready" -h 127.0.0.1 -p "$port" -q || { tail -20 "$dir/postgres.log" >&2; fehler "PostgreSQL nicht bereit"; }
+  if [ -n "$db" ]; then
+    "$PG_BIN/createdb" -h "$dir" -p "$port" -U "$user" "$db"
+  fi
+  echo "PostgreSQL 16 bereit: 127.0.0.1:$port, Nutzer $user${db:+, Datenbank $db}"
+  if [ "$redis" = 1 ]; then
+    redis-server --bind 127.0.0.1 --port "$redis_port" --save '' --appendonly no \
+      --daemonize yes --pidfile "$dir/redis.pid" --logfile "$dir/redis.log" --dir "$dir"
+    for i in $(seq 1 30); do
+      redis-cli -h 127.0.0.1 -p "$redis_port" ping 2>/dev/null | grep -q PONG && break
+      sleep 1
+    done
+    redis-cli -h 127.0.0.1 -p "$redis_port" ping 2>/dev/null | grep -q PONG || fehler "Redis nicht bereit"
+    echo "Redis bereit: 127.0.0.1:$redis_port"
+  fi
+}
+
+case "$befehl" in
+  start) starten ;;
+  stop) stoppen ;;
+  -h|--help|"") sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$befehl" ] ;;
+  *) fehler "unbekannter Befehl: $befehl (start oder stop)" ;;
+esac

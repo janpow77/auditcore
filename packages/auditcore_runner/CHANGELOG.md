@@ -1,5 +1,9 @@
 # Changelog – auditcore_runner
 
+## 0.1.15 – 2026-12-02
+
+- Das Linux-Image enthält eine Datenbank für CI-Jobs, die bisher einen Docker-Dienstcontainer und damit einen gehosteten Runner brauchten: PostgreSQL 16.15 mit TimescaleDB 2.30.1, PostGIS 3.6.4 und pgvector 0.8.7, dazu Redis, poppler-utils und ghostscript (als einzige AGPL-Ausnahme, eigene Schicht). `auditcore-pg start` legt im Job einen Wegwerf-Cluster unter `$RUNNER_TEMP/pg` an (nur 127.0.0.1, ohne sudo); Optionen für Port, Nutzer, Passwort, Datenbank und Redis. Die APT-Schlüssel von PGDG und Timescale liegen im Paket und werden beim Bau gegen ihren Fingerabdruck geprüft.
+
 ## 0.1.14 – 2026-12-02
 
 - Die Warteschlangenabfrage braucht für ruhige Repositories zwei statt drei GitHub-Anfragen: Reicht die ungefilterte Run-Liste über alle Läufe oder über sieben Tage zurück, entfällt die Liste `status=in_progress`. `status=queued` bleibt immer, damit neu angestoßene alte Läufe (Re-run) gefunden werden; alle 30 Minuten läuft die volle Abfrage. Das gilt für den zwischengespeicherten Weg (`runner status`, Zuteilung der JIT-Slots); `queued_by_class` im Autoscaler fragt weiter voll ab. GitHub rechnet auch Antworten 304 (ETag unverändert) auf das Kontingent an (gemessen 02.12.2026), ein ETag-Zwischenspeicher hätte deshalb nichts gespart.

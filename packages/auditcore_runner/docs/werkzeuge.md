@@ -209,3 +209,37 @@ Priorität; das gilt vor der Repo-Datei.
 p90, Anteil rot) und Token-Verbrauch aus Claude-Code- und Codex-Protokollen je
 Arbeitsverzeichnis; `--otel-datei` wertet OTel-Metriken
 (`claude_code.token.usage`, `claude_code.cost.usage`) nach `task_type` aus.
+
+## Datenbank im Job
+
+Das Image enthält PostgreSQL 16 mit TimescaleDB, PostGIS und pgvector sowie
+Redis (Versionen in [THIRD_PARTY.md](../THIRD_PARTY.md)). Jobs, die bisher
+einen Docker-Dienstcontainer (`services: postgres`) brauchten und deshalb
+gehostet liefen, starten die Datenbank im eigenen Container, ohne Docker und
+ohne sudo:
+
+```yaml
+- name: Testdatenbank
+  if: runner.environment == 'self-hosted'
+  run: auditcore-pg start --port 5432 --user app --password test --db app_test --redis
+```
+
+- Der Cluster liegt unter `$RUNNER_TEMP/pg` (`--dir`), lauscht nur auf
+  127.0.0.1 und gehört dem Runner-Nutzer. Er lädt TimescaleDB vor und schreibt
+  ohne fsync, ist also nur für Tests geeignet.
+- Mit `--password` gilt für TCP `scram-sha-256`, sonst `trust`. Über den
+  Unix-Socket im selben Verzeichnis gilt immer `trust`.
+- Die Erweiterungen legt der Job selbst an (`CREATE EXTENSION timescaledb`,
+  `postgis`, `vector`), etwa über die eigenen Migrationen.
+- Gibt es `--redis` (Port mit `--redis-port`), läuft Redis ohne Persistenz auf
+  127.0.0.1.
+- `auditcore-pg stop` beendet beide. Nötig ist das nicht, weil der Container
+  nach dem Job verworfen wird.
+- `psql`, `pg_dump` und `pg_restore` liegen als Version 16 im `PATH`, `initdb`
+  und `pg_ctl` unter `/usr/lib/postgresql/16/bin`.
+- poppler-utils (`pdftotext`, `pdftocairo`) und ghostscript (`gs`) sind
+  ebenfalls im Image.
+
+Gehostete Runner haben `auditcore-pg` nicht. Workflows, die beide Wege
+kennen, unterscheiden über `runner.environment` und behalten für
+`github-hosted` den Dienstcontainer.
