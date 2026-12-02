@@ -266,6 +266,74 @@ def test_pat_token_from_file(tmp_path: Path) -> None:
     assert github.resolve_token(Auth("pat", token_file=str(token))) == "abc"
 
 
+class _AppTokenFetch:
+    """Counts token requests; each answer expires ``lifetime`` after ``issued``."""
+
+    def __init__(self, issued: datetime, lifetime: timedelta = timedelta(hours=1)) -> None:
+        self.calls = 0
+        self.issued = issued
+        self.lifetime = lifetime
+
+    def __call__(self, method: str, url: str, headers: dict[str, str], body: bytes | None):
+        self.calls += 1
+        answer = {"token": f"ghs_{self.calls}", "expires_at": (self.issued + self.lifetime).isoformat()}
+        return 201, {}, json.dumps(answer).encode()
+
+
+def _app_auth(tmp_path: Path) -> Auth:
+    key = tmp_path / "app.pem"
+    key.write_text("schluessel", encoding="utf-8")
+    return Auth("app", app_id=1, installation_id=2, app_key_file=str(key))
+
+
+def test_app_token_cache_reuses_fresh_token(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """ziel/token holen nicht bei jedem Aufruf ein neues Installations-Token."""
+    import sys
+    import types
+
+    monkeypatch.setitem(sys.modules, "jwt", types.SimpleNamespace(encode=lambda *a, **k: "jwt"))
+    start = datetime(2026, 12, 2, 10, 0, tzinfo=UTC)
+    fetch = _AppTokenFetch(start)
+    cache = tmp_path / "state" / "token" / "app-2.json"
+    auth = _app_auth(tmp_path)
+    assert github._cached_app_token(auth, fetch, cache, now=start) == "ghs_1"
+    assert github._cached_app_token(auth, fetch, cache, now=start + timedelta(minutes=10)) == "ghs_1"
+    assert fetch.calls == 1
+    assert cache.stat().st_mode & 0o777 == 0o600
+    # Weniger als 45 Minuten Restlaufzeit: neues Token, damit der Supervisor es
+    # noch 30 Minuten nutzen kann.
+    assert github._cached_app_token(auth, fetch, cache, now=start + timedelta(minutes=16)) == "ghs_2"
+    assert fetch.calls == 2
+
+
+def test_app_token_cache_ignores_broken_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+    import types
+
+    monkeypatch.setitem(sys.modules, "jwt", types.SimpleNamespace(encode=lambda *a, **k: "jwt"))
+    start = datetime(2026, 12, 2, 10, 0, tzinfo=UTC)
+    cache = tmp_path / "token" / "app-2.json"
+    cache.parent.mkdir()
+    cache.write_text("kein json", encoding="utf-8")
+    fetch = _AppTokenFetch(start)
+    assert github._cached_app_token(_app_auth(tmp_path), fetch, cache, now=start) == "ghs_1"
+    assert json.loads(cache.read_text(encoding="utf-8"))["token"] == "ghs_1"
+
+
+def test_resolve_token_with_test_fetch_bypasses_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nur der echte HTTPS-Abruf nutzt den Zwischenspeicher im Zustandsverzeichnis."""
+    import sys
+    import types
+
+    monkeypatch.setitem(sys.modules, "jwt", types.SimpleNamespace(encode=lambda *a, **k: "jwt"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    fetch = _AppTokenFetch(datetime.now(UTC))
+    auth = _app_auth(tmp_path)
+    assert github.resolve_token(auth, fetch) == "ghs_1"
+    assert github.resolve_token(auth, fetch) == "ghs_2"
+    assert not (tmp_path / "state").exists()
+
+
 def test_status_and_prometheus(
     workstation: Profile, workstation_facts: HostFacts, monkeypatch: pytest.MonkeyPatch
 ) -> None:

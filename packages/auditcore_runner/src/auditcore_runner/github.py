@@ -2,8 +2,9 @@
 
 Credentials are read from files named in the profile (fine-grained PAT or
 GitHub App private key) or from ``gh auth token``; they are never stored in
-the profile. GET requests use ETag/If-None-Match, so unchanged answers do not
-count against the rate limit.
+the profile. App installation tokens are shared per host in the state dir
+while they stay valid for at least 45 minutes. GET requests use
+ETag/If-None-Match.
 """
 
 from __future__ import annotations
@@ -43,8 +44,54 @@ def _https(method: str, path: str, headers: dict[str, str], body: bytes | None) 
         connection.close()
 
 
+# Ein Installations-Token gilt eine Stunde. Wiederverwendet wird es nur, solange
+# es noch mindestens so lange gilt: Der Supervisor nutzt ein geholtes Token bis
+# zu 30 Minuten (AUDITCORE_RUNNER_TOKEN_MAX_AGE) und braucht danach ein neues.
+APP_TOKEN_MIN_REMAINING = timedelta(minutes=45)
+
+
+def _app_token_cache_path(auth: Auth) -> Path:
+    return state_dir() / "token" / f"app-{auth.installation_id}.json"
+
+
+def _cached_app_token(auth: Auth, fetch: Fetch, cache_path: Path, now: datetime | None = None) -> str:
+    """Installation token shared by all slots of a host while it is fresh enough.
+
+    ``auditcore-runner ziel`` and ``token`` start a new process per call (every
+    20 s per waiting slot); without the cache each call minted a new token.
+    The file holds only the short-lived installation token (0600, state dir).
+    """
+    import fcntl
+
+    current = now or datetime.now(UTC)
+    cache_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    lock_path = cache_path.with_suffix(".lock")
+    with lock_path.open("a", encoding="utf-8") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            cached = json.loads(cache_path.read_text(encoding="utf-8"))
+            expires = datetime.fromisoformat(str(cached["expires_at"]).replace("Z", "+00:00"))
+            token = str(cached["token"])
+            if token and expires - current >= APP_TOKEN_MIN_REMAINING:
+                return token
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        token, expires_at = _app_token_with_expiry(auth, fetch)
+        temporary = cache_path.with_suffix(".tmp")
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            json.dump({"token": token, "expires_at": expires_at}, handle)
+        os.replace(temporary, cache_path)
+        return token
+
+
 def _app_token(auth: Auth, fetch: Fetch) -> str:
     """Installation token of a GitHub App (needs the optional ``PyJWT[crypto]``)."""
+    return _app_token_with_expiry(auth, fetch)[0]
+
+
+def _app_token_with_expiry(auth: Auth, fetch: Fetch) -> tuple[str, str]:
+    """Fresh installation token and its ``expires_at`` (ISO 8601 from GitHub)."""
     try:
         import jwt
     except ImportError as error:  # pragma: no cover - depends on optional extra
@@ -60,7 +107,9 @@ def _app_token(auth: Auth, fetch: Fetch) -> str:
     )
     if status != 201:
         raise GitHubError(f"App-Token: HTTP {status}")
-    return str(json.loads(body)["token"])
+    answer = json.loads(body)
+    fallback = (datetime.now(UTC) + timedelta(minutes=55)).isoformat()
+    return str(answer["token"]), str(answer.get("expires_at") or fallback)
 
 
 def resolve_token(auth: Auth, fetch: Fetch = _https) -> str:
@@ -68,6 +117,11 @@ def resolve_token(auth: Auth, fetch: Fetch = _https) -> str:
     if auth.kind == "pat":
         return expand(auth.token_file).read_text(encoding="utf-8").strip()
     if auth.kind == "app":
+        if fetch is _https:
+            try:
+                return _cached_app_token(auth, fetch, _app_token_cache_path(auth))
+            except OSError:
+                pass  # Zwischenspeicher nicht beschreibbar: ohne ihn weiter
         return _app_token(auth, fetch)
     try:
         result = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, timeout=20, check=False)

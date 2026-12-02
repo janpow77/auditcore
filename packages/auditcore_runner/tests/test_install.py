@@ -174,7 +174,7 @@ def test_uninstall_lists_paths(tmp_path: Path) -> None:
 
 def test_supervisor_observes_container_after_delayed_creation(tmp_path: Path) -> None:
     script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
-    watcher = "watch_allowed() {" + script.split("watch_allowed() {", 1)[1].split("\n}", 1)[0] + "\n}"
+    watcher = _supervisor_function(script, "watch_allowed")
     harness = (
         watcher
         + r"""
@@ -199,7 +199,17 @@ watch_allowed 42 runner repos/example/old "$$"
 
 
 def _supervisor_function(script: str, name: str) -> str:
-    return f"{name}() {{" + script.split(f"\n{name}() {{", 1)[1].split("\n}", 1)[0] + "\n}"
+    """Mehrzeilige Funktion aus supervisor.sh: vom Kopf bis zur ersten ``}`` in Spalte 0.
+
+    Einzeiler (``cfg() { …; }``) sind damit nicht erfassbar; deshalb wird der
+    Ausschnitt mit ``bash -n`` geprüft, statt still einen falschen Text zu liefern.
+    """
+    head = f"\n{name}() {{\n"
+    assert script.count(head) == 1, f"{name} fehlt oder ist kein mehrzeiliger Funktionskopf"
+    body = script.split(head, 1)[1].split("\n}\n", 1)[0]
+    function = f"{name}() {{\n{body}\n}}\n"
+    subprocess.run(["bash", "-n"], input=function, text=True, check=True, timeout=5)
+    return function
 
 
 def test_supervisor_watcher_renews_expired_app_token(tmp_path: Path) -> None:
