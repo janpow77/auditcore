@@ -52,13 +52,15 @@ def _https(method: str, path: str, headers: dict[str, str], body: bytes | None) 
 APP_TOKEN_MIN_REMAINING = timedelta(minutes=45)
 APP_TOKEN_MARGIN = timedelta(minutes=15)
 APP_TOKEN_LIFETIME = timedelta(hours=1)
-APP_TOKEN_LOCK_TIMEOUT = 10.0
+# Länger als ein Abruf (20 s Verbindungs-Zeitlimit), damit Wartende das Token übernehmen.
+APP_TOKEN_LOCK_TIMEOUT = 30.0
 
 
 def supervisor_token_max_age() -> timedelta:
     """Höchstalter eines Tokens im Supervisor; gleiche Prüfung wie in supervisor.sh."""
     value = os.environ.get("AUDITCORE_RUNNER_TOKEN_MAX_AGE", "1800")
-    seconds = int(value) if value.isascii() and value.isdigit() else 1800
+    # Wie in Bash: nur Ziffern ohne führende Null (Bash läse 0600 oktal).
+    seconds = int(value) if value.isascii() and value.isdigit() and not value.startswith("0") else 1800
     if not 60 <= seconds < 3600:
         seconds = 1800
     return timedelta(seconds=seconds)
@@ -73,10 +75,15 @@ def _app_token_cache_path(auth: Auth) -> Path:
 
 
 def _private_directory(directory: Path) -> None:
+    """Eigenes Verzeichnis mit 0700; ein fremdes oder offenes wird nicht benutzt."""
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    info = directory.stat()
-    if info.st_uid == os.getuid() and info.st_mode & 0o077:
+    info = directory.lstat()
+    if info.st_uid != os.getuid() or not directory.is_dir() or directory.is_symlink():
+        raise PermissionError("Token-Verzeichnis gehört nicht dem Runner-Nutzer")
+    if info.st_mode & 0o077:
         directory.chmod(0o700)
+        if directory.stat().st_mode & 0o077:
+            raise PermissionError("Token-Verzeichnis lässt sich nicht auf 0700 setzen")
 
 
 def _lock(lock_file: object, timeout: float) -> None:
@@ -110,7 +117,7 @@ def _cached_app_token(
     now: datetime | None = None,
     *,
     force: bool = False,
-    lock_timeout: float = APP_TOKEN_LOCK_TIMEOUT,
+    lock_timeout: float | None = None,
 ) -> str:
     """Installation token shared by all slots of a host while it is fresh enough.
 
@@ -118,7 +125,8 @@ def _cached_app_token(
     20 s per waiting slot); without the cache each call minted a new token.
     The file holds only the short-lived installation token (0600, state dir).
     ``force`` skips reading but stores the new token for the other slots.
-    Errors before the request (directory, lock) raise ``OSError``; once a token
+    Errors before the request (directory not private, lock timeout) raise
+    ``OSError``; once a token
     has been fetched it is returned even if it cannot be stored.
     """
     current = now or datetime.now(UTC)
@@ -126,7 +134,7 @@ def _cached_app_token(
     _private_directory(cache_path.parent)
     lock_path = cache_path.with_suffix(".lock")
     with lock_path.open("a", encoding="utf-8") as lock_file:
-        _lock(lock_file, lock_timeout)
+        _lock(lock_file, APP_TOKEN_LOCK_TIMEOUT if lock_timeout is None else lock_timeout)
         if not force:
             try:
                 cached = json.loads(cache_path.read_text(encoding="utf-8"))

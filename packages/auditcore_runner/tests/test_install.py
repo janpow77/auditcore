@@ -323,7 +323,7 @@ refresh_token
     subprocess.run(["bash", "-euo", "pipefail", "-c", harness], cwd=tmp_path, timeout=5, check=True)
 
 
-@pytest.mark.parametrize("value", ["30m", "abc", "0", "5", "3600"])
+@pytest.mark.parametrize("value", ["30m", "abc", "0", "5", "3600", "0600", "01800", "٣٠٠"])
 def test_supervisor_falls_back_on_invalid_token_max_age(tmp_path: Path, value: str) -> None:
     """Ungültige AUDITCORE_RUNNER_TOKEN_MAX_AGE-Werte fallen auf 1800 s zurück."""
     script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")

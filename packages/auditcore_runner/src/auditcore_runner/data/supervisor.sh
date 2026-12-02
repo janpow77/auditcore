@@ -32,7 +32,8 @@ FIREWALL_MARKER="${AUDITCORE_RUNNER_FIREWALL_MARKER:-/run/auditcore-ci-firewall.
 TOKEN_MAX_AGE="${AUDITCORE_RUNNER_TOKEN_MAX_AGE:-1800}"
 TOKEN_AT=0
 TOKEN_MAX_AGE_INVALID=""
-if ! [[ "$TOKEN_MAX_AGE" =~ ^[0-9]+$ ]] || (( TOKEN_MAX_AGE < 60 || TOKEN_MAX_AGE >= 3600 )); then
+# Nur ASCII-Ziffern ohne führende Null: Bash rechnet 0600 sonst oktal, 0900 bricht ab.
+if ! [[ "$TOKEN_MAX_AGE" =~ ^[123456789][0123456789]{0,3}$ ]] || (( TOKEN_MAX_AGE < 60 || TOKEN_MAX_AGE >= 3600 )); then
   TOKEN_MAX_AGE_INVALID="$TOKEN_MAX_AGE"
   TOKEN_MAX_AGE=1800
 fi

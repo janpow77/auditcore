@@ -326,7 +326,7 @@ def test_app_token_cache_force_replaces_revoked_token(tmp_path: Path, app_auth: 
 
 @pytest.mark.parametrize(
     ("max_age", "reuse_until"),
-    [("2400", timedelta(minutes=5)), ("3000", None), ("abc", timedelta(minutes=15))],
+    [("2400", timedelta(minutes=5)), ("3000", None), ("abc", timedelta(minutes=15)), ("03000", timedelta(minutes=15))],
 )
 def test_app_token_cache_follows_supervisor_max_age(
     tmp_path: Path, app_auth: Auth, monkeypatch: pytest.MonkeyPatch, max_age: str, reuse_until: timedelta | None
@@ -410,6 +410,18 @@ def test_app_token_cache_lock_has_timeout(tmp_path: Path, app_auth: Auth, monkey
         monkeypatch.setattr(github, "_https", fetch)
         assert github.resolve_token(app_auth) == "ghs_1"
         assert fetch.calls == 1
+
+
+def test_app_token_cache_refuses_foreign_directory(
+    tmp_path: Path, app_auth: Auth, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ein Verzeichnis eines anderen Nutzers wird nicht benutzt; resolve_token holt ohne Speicher."""
+    cache = tmp_path / "token" / "app-2.json"
+    cache.parent.mkdir()
+    monkeypatch.setattr(github.os, "getuid", lambda: cache.parent.stat().st_uid + 1)
+    with pytest.raises(PermissionError):
+        github._cached_app_token(app_auth, _AppTokenFetch(START), cache, now=START)
+    assert not cache.exists()
 
 
 def test_app_token_cache_concurrent_callers_fetch_once(tmp_path: Path, app_auth: Auth) -> None:
