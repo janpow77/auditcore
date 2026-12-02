@@ -160,6 +160,23 @@ def test_cli_findings_and_workflows(tmp_path: Path, capsys: pytest.CaptureFixtur
     assert "auditcore-runner lokal schnell" in capsys.readouterr().out
 
 
+def test_cli_token_neu_bypasses_cache(
+    profile_file: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[bool] = []
+
+    def fake_resolve(auth: object, *, neu: bool = False) -> str:
+        calls.append(neu)
+        return "test-token"
+
+    monkeypatch.setattr(cli.github, "resolve_token", fake_resolve)
+    prefix = ["--profil", str(profile_file)]
+    assert cli.main([*prefix, "token"]) == 0
+    assert cli.main([*prefix, "token", "--neu"]) == 0
+    assert calls == [False, True]
+    assert capsys.readouterr().out.split() == ["test-token", "test-token"]
+
+
 def test_cli_selects_target_for_runner_slot(
     profile_file: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

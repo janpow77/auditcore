@@ -2,9 +2,11 @@
 
 ## 0.1.17 – 2026-12-02
 
-- App-Installations-Tokens werden je Rechner im Zustandsverzeichnis zwischengespeichert (`token/app-<Installation>.json`, 0600) und wiederverwendet, solange sie noch mindestens 45 Minuten gelten. Bisher holten `auditcore-runner ziel` und `token` bei jedem Aufruf ein neues Token, je wartender Instanz also alle 20 s eines. Die 45 Minuten decken die 30 Minuten, die der Supervisor ein Token höchstens nutzt. Ist das Verzeichnis nicht beschreibbar, geht es ohne Zwischenspeicher weiter.
+- App-Installations-Tokens werden je Rechner im Zustandsverzeichnis zwischengespeichert (`token/app-<Installation>.json`, 0600, Verzeichnis 0700) und wiederverwendet, solange sie noch so lange gelten, wie der Supervisor ein Token nutzt (`AUDITCORE_RUNNER_TOKEN_MAX_AGE`, Standard 30 Minuten), plus 15 Minuten, mindestens 45 Minuten. Übersteigt das die Laufzeit von einer Stunde, wird nichts zwischengespeichert. Bisher holten `auditcore-runner ziel` und `token` bei jedem Aufruf ein neues Token, je wartender Instanz also alle 20 s eines.
+- `auditcore-runner token --neu` holt ein neues Token und ersetzt das zwischengespeicherte. Der Supervisor nutzt das nach drei gescheiterten Statusabfragen, damit ein widerrufenes Token nicht aus dem Speicher zurückkommt.
+- Der Zwischenspeicher blockiert nicht: Die Sperre wartet höchstens 10 s, ist Verzeichnis oder Sperre nicht nutzbar, wird ohne ihn geholt; ein geholtes Token wird auch dann zurückgegeben, wenn es nicht gespeichert werden kann. Der Vergleich mit `expires_at` nutzt die Uhr des Rechners (NTP voraussetzen).
 - Das Linux-Image installiert `libmagic1t64` ausdrücklich; bisher kam es nur als Abhängigkeit von `file` hinein, obwohl CI-Jobs (python-magic) es direkt brauchen. Nach dem Update das Image mit `auditcore-runner image aktualisieren --erzwingen` neu bauen.
-- Tests: Der Ausschnitt von Supervisor-Funktionen wird mit `bash -n` geprüft und nur noch an einer Stelle gebaut.
+- Tests: Der Ausschnitt von Supervisor-Funktionen wird mit `bash -n` geprüft und nur noch an einer Stelle gebaut; neue Tests für Zwischenspeicher, `--neu`, Höchstalter, Sperre und gleichzeitige Aufrufe.
 
 ## 0.1.16 – 2026-12-02
 

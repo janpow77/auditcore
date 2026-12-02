@@ -3,12 +3,13 @@
 Credentials are read from files named in the profile (fine-grained PAT or
 GitHub App private key) or from ``gh auth token``; they are never stored in
 the profile. App installation tokens are shared per host in the state dir
-while they stay valid for at least 45 minutes. GET requests use
+while they stay valid long enough for the supervisor. GET requests use
 ETag/If-None-Match.
 """
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import json
 import os
@@ -45,43 +46,100 @@ def _https(method: str, path: str, headers: dict[str, str], body: bytes | None) 
 
 
 # Ein Installations-Token gilt eine Stunde. Wiederverwendet wird es nur, solange
-# es noch mindestens so lange gilt: Der Supervisor nutzt ein geholtes Token bis
-# zu 30 Minuten (AUDITCORE_RUNNER_TOKEN_MAX_AGE) und braucht danach ein neues.
+# es noch so lange gilt, wie der Supervisor ein geholtes Token nutzt
+# (AUDITCORE_RUNNER_TOKEN_MAX_AGE, Standard 30 Minuten), plus 15 Minuten Rand,
+# mindestens aber 45 Minuten. Der Vergleich nutzt die Uhr des Rechners (NTP).
 APP_TOKEN_MIN_REMAINING = timedelta(minutes=45)
+APP_TOKEN_MARGIN = timedelta(minutes=15)
+APP_TOKEN_LIFETIME = timedelta(hours=1)
+APP_TOKEN_LOCK_TIMEOUT = 10.0
+
+
+def supervisor_token_max_age() -> timedelta:
+    """Höchstalter eines Tokens im Supervisor; gleiche Prüfung wie in supervisor.sh."""
+    value = os.environ.get("AUDITCORE_RUNNER_TOKEN_MAX_AGE", "1800")
+    seconds = int(value) if value.isascii() and value.isdigit() else 1800
+    if not 60 <= seconds < 3600:
+        seconds = 1800
+    return timedelta(seconds=seconds)
+
+
+def app_token_min_remaining() -> timedelta:
+    return max(APP_TOKEN_MIN_REMAINING, supervisor_token_max_age() + APP_TOKEN_MARGIN)
 
 
 def _app_token_cache_path(auth: Auth) -> Path:
     return state_dir() / "token" / f"app-{auth.installation_id}.json"
 
 
-def _cached_app_token(auth: Auth, fetch: Fetch, cache_path: Path, now: datetime | None = None) -> str:
+def _private_directory(directory: Path) -> None:
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = directory.stat()
+    if info.st_uid == os.getuid() and info.st_mode & 0o077:
+        directory.chmod(0o700)
+
+
+def _lock(lock_file: object, timeout: float) -> None:
+    """Exklusive Sperre mit Zeitlimit; ein hängender Halter blockiert nicht dauerhaft."""
+    import fcntl
+
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)  # type: ignore[attr-defined]
+            return
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Token-Zwischenspeicher gesperrt") from None
+            time.sleep(0.1)
+
+
+def _write_cache(cache_path: Path, token: str, expires_at: str) -> None:
+    temporary = cache_path.with_suffix(".tmp")
+    temporary.unlink(missing_ok=True)
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+        json.dump({"token": token, "expires_at": expires_at}, handle)
+    os.replace(temporary, cache_path)
+
+
+def _cached_app_token(
+    auth: Auth,
+    fetch: Fetch,
+    cache_path: Path,
+    now: datetime | None = None,
+    *,
+    force: bool = False,
+    lock_timeout: float = APP_TOKEN_LOCK_TIMEOUT,
+) -> str:
     """Installation token shared by all slots of a host while it is fresh enough.
 
     ``auditcore-runner ziel`` and ``token`` start a new process per call (every
     20 s per waiting slot); without the cache each call minted a new token.
     The file holds only the short-lived installation token (0600, state dir).
+    ``force`` skips reading but stores the new token for the other slots.
+    Errors before the request (directory, lock) raise ``OSError``; once a token
+    has been fetched it is returned even if it cannot be stored.
     """
-    import fcntl
-
     current = now or datetime.now(UTC)
-    cache_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    minimum = app_token_min_remaining()
+    _private_directory(cache_path.parent)
     lock_path = cache_path.with_suffix(".lock")
     with lock_path.open("a", encoding="utf-8") as lock_file:
-        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
-        try:
-            cached = json.loads(cache_path.read_text(encoding="utf-8"))
-            expires = datetime.fromisoformat(str(cached["expires_at"]).replace("Z", "+00:00"))
-            token = str(cached["token"])
-            if token and expires - current >= APP_TOKEN_MIN_REMAINING:
-                return token
-        except (OSError, ValueError, KeyError, TypeError):
-            pass
+        _lock(lock_file, lock_timeout)
+        if not force:
+            try:
+                cached = json.loads(cache_path.read_text(encoding="utf-8"))
+                expires = datetime.fromisoformat(str(cached["expires_at"]).replace("Z", "+00:00"))
+                token = str(cached["token"])
+                if token and expires - current >= minimum:
+                    return token
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
         token, expires_at = _app_token_with_expiry(auth, fetch)
-        temporary = cache_path.with_suffix(".tmp")
-        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            json.dump({"token": token, "expires_at": expires_at}, handle)
-        os.replace(temporary, cache_path)
+        # Token ist geholt; scheitert das Schreiben, entfällt nur das Teilen.
+        with contextlib.suppress(OSError):
+            _write_cache(cache_path, token, expires_at)
         return token
 
 
@@ -112,17 +170,23 @@ def _app_token_with_expiry(auth: Auth, fetch: Fetch) -> tuple[str, str]:
     return str(answer["token"]), str(answer.get("expires_at") or fallback)
 
 
-def resolve_token(auth: Auth, fetch: Fetch = _https) -> str:
-    """Token for API calls according to the profile's auth kind."""
+def resolve_token(auth: Auth, fetch: Fetch | None = None, *, neu: bool = False) -> str:
+    """Token for API calls according to the profile's auth kind.
+
+    Only the real HTTPS request (``fetch`` omitted) uses the per-host cache for
+    App tokens; ``neu`` fetches a new one and replaces the cached token.
+    """
     if auth.kind == "pat":
         return expand(auth.token_file).read_text(encoding="utf-8").strip()
     if auth.kind == "app":
-        if fetch is _https:
+        if fetch is not None:
+            return _app_token(auth, fetch)
+        if app_token_min_remaining() < APP_TOKEN_LIFETIME:
             try:
-                return _cached_app_token(auth, fetch, _app_token_cache_path(auth))
+                return _cached_app_token(auth, _https, _app_token_cache_path(auth), force=neu)
             except OSError:
-                pass  # Zwischenspeicher nicht beschreibbar: ohne ihn weiter
-        return _app_token(auth, fetch)
+                pass  # Verzeichnis oder Sperre nicht nutzbar: ohne Zwischenspeicher weiter
+        return _app_token(auth, _https)
     try:
         result = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, timeout=20, check=False)
     except (OSError, subprocess.TimeoutExpired) as error:

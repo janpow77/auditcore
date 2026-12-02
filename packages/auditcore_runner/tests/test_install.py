@@ -257,7 +257,7 @@ TOKEN_MAX_AGE=1800
 TOKEN_AT=$(date +%s)
 GH_TOKEN=widerrufen
 sleep() { :; }
-fake_program() { echo frisch; }
+fake_program() { if [[ "$*" == "token --neu" ]]; then echo frisch; else echo widerrufen; fi; }
 docker() { if [[ "$1" == stop ]]; then touch stopped; fi; return 0; }
 gh() { if [[ "$GH_TOKEN" == frisch ]]; then echo false; else echo x >> fehlversuche; return 1; fi; }
 cfg() { case "$1" in *auth*) echo app ;; *) echo repo ;; esac; }

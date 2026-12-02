@@ -59,10 +59,13 @@ registration_bases() {
 registration_base() { "$PROGRAM" ziel "$CLASS" "$SLOT"; }
 
 # Token nur über das Paket (PAT-Datei oder GitHub App); bei „gh“ gilt gh auth.
+# Mit „neu“ wird der Zwischenspeicher für App-Tokens umgangen (widerrufenes Token).
 load_token() {
   local token
+  local -a option=()
+  [[ "${1:-}" == neu ]] && option=(--neu)
   if [[ "$(cfg '.auth.art // "gh"')" != "gh" ]]; then
-    token="$("$PROGRAM" token)" || return 1
+    token="$("$PROGRAM" token "${option[@]}")" || return 1
     [[ -n "$token" ]] || return 1
     GH_TOKEN="$token"
     export GH_TOKEN
@@ -73,10 +76,11 @@ load_token() {
 # Token erneuern, wenn es älter als TOKEN_MAX_AGE ist, mit „jetzt“ sofort.
 # Scheitert das, bleibt das bisherige Token; der nächste Durchgang versucht es erneut.
 refresh_token() {
-  local error
-  if [[ "${1:-}" == jetzt ]] || (( $(date +%s) - TOKEN_AT >= TOKEN_MAX_AGE )); then
+  local error mode=""
+  [[ "${1:-}" == jetzt ]] && mode=neu
+  if [[ -n "$mode" ]] || (( $(date +%s) - TOKEN_AT >= TOKEN_MAX_AGE )); then
     error="$(mktemp)"
-    load_token 2>"$error" \
+    load_token "$mode" 2>"$error" \
       || log "Token konnte nicht erneuert werden: $(head -n 1 "$error" 2>/dev/null)"
     rm -f "$error"
   fi
