@@ -27,6 +27,15 @@ DEMAND_MAX_AGE="${AUDITCORE_RUNNER_DEMAND_MAX_AGE:-300}"
 SLOT="$CLASS-$INSTANCE"
 GPU=""
 FIREWALL_MARKER="${AUDITCORE_RUNNER_FIREWALL_MARKER:-/run/auditcore-ci-firewall.ok}"
+# Installations-Tokens einer GitHub App gelten eine Stunde. Der Überwacher eines
+# wartenden Runners lebt beliebig lange; er holt das Token nach dieser Zeit neu.
+TOKEN_MAX_AGE="${AUDITCORE_RUNNER_TOKEN_MAX_AGE:-1800}"
+TOKEN_AT=0
+TOKEN_MAX_AGE_INVALID=""
+if ! [[ "$TOKEN_MAX_AGE" =~ ^[0-9]+$ ]] || (( TOKEN_MAX_AGE < 60 || TOKEN_MAX_AGE >= 3600 )); then
+  TOKEN_MAX_AGE_INVALID="$TOKEN_MAX_AGE"
+  TOKEN_MAX_AGE=1800
+fi
 SECRET_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/auditcore-runner"
 HOST="$(hostname -s)"
 
@@ -36,6 +45,9 @@ jit_file=""
 current_base=""
 
 log() { printf '%s [%s %s] %s\n' "$(date -Is)" "$CLASS" "$INSTANCE" "$*"; }
+if [[ -n "$TOKEN_MAX_AGE_INVALID" ]]; then
+  log "AUDITCORE_RUNNER_TOKEN_MAX_AGE=$TOKEN_MAX_AGE_INVALID ungültig (60 bis 3599 s), es gilt 1800"
+fi
 
 cfg() { jq -r --arg c "$CLASS" --arg g "$GPU" "$1" "$PROFILE"; }
 
@@ -48,9 +60,25 @@ registration_base() { "$PROGRAM" ziel "$CLASS" "$SLOT"; }
 
 # Token nur über das Paket (PAT-Datei oder GitHub App); bei „gh“ gilt gh auth.
 load_token() {
+  local token
   if [[ "$(cfg '.auth.art // "gh"')" != "gh" ]]; then
-    GH_TOKEN="$("$PROGRAM" token)"
+    token="$("$PROGRAM" token)" || return 1
+    [[ -n "$token" ]] || return 1
+    GH_TOKEN="$token"
     export GH_TOKEN
+  fi
+  TOKEN_AT="$(date +%s)"
+}
+
+# Token erneuern, wenn es älter als TOKEN_MAX_AGE ist, mit „jetzt“ sofort.
+# Scheitert das, bleibt das bisherige Token; der nächste Durchgang versucht es erneut.
+refresh_token() {
+  local error
+  if [[ "${1:-}" == jetzt ]] || (( $(date +%s) - TOKEN_AT >= TOKEN_MAX_AGE )); then
+    error="$(mktemp)"
+    load_token 2>"$error" \
+      || log "Token konnte nicht erneuert werden: $(head -n 1 "$error" 2>/dev/null)"
+    rm -f "$error"
   fi
 }
 
@@ -65,7 +93,10 @@ remove_registration() {
 
 cleanup() {
   if [[ -n "$container" ]]; then docker stop --time 20 "$container" >/dev/null 2>&1 || true; fi
-  if [[ -n "$runner_id" ]]; then remove_registration "$runner_id" "$current_base" || true; fi
+  if [[ -n "$runner_id" ]]; then
+    refresh_token || true
+    remove_registration "$runner_id" "$current_base" || true
+  fi
   if [[ -n "$jit_file" ]]; then rm -f "$jit_file"; fi
   if [[ -n "$GPU_CLASS" ]]; then "$PROGRAM" gpu freigeben "$SLOT" >/dev/null 2>&1 || true; fi
 }
@@ -154,9 +185,10 @@ request_jit_config() {
 # wird sie gelöscht und der leere Container beendet. Einen belegten Runner lehnt
 # GitHub beim Löschen ab; dann läuft der Job normal zu Ende.
 watch_allowed() {
-  local id="$1" name="$2" base="$3" docker_pid="$4" desired busy
+  local id="$1" name="$2" base="$3" docker_pid="$4" desired busy failures=0
   while kill -0 "$docker_pid" 2>/dev/null; do
     sleep 20
+    refresh_token
     docker inspect "$name" >/dev/null 2>&1 || continue
     # Nutzer-Vorrang: Karte sofort räumen, auch mitten im Job (der Workflow stößt ihn neu an).
     if [[ -n "$GPU" ]] && ! "$PROGRAM" gpu pruefen "$GPU" >/dev/null 2>&1; then
@@ -165,6 +197,18 @@ watch_allowed() {
       return
     fi
     busy="$(gh api "$base/actions/runners/$id" -q .busy 2>/dev/null || echo unknown)"
+    # Drei gescheiterte Abfragen in Folge: Token sofort erneuern (z. B. vorzeitig
+    # widerrufen). Ohne gültiges Token blieben Wechsel und Abmeldung aus.
+    if [[ "$busy" == unknown ]]; then
+      failures=$((failures + 1))
+      if (( failures >= 3 )); then
+        log "Runner-Status dreimal nicht abrufbar, Anmeldung wird neu geladen"
+        refresh_token jetzt
+        failures=0
+      fi
+      continue
+    fi
+    failures=0
     if [[ "$(cfg '.ziel.art')" == "repo" ]]; then
       desired="$(registration_base 2>/dev/null || true)"
       if [[ "$busy" == "false" && -n "$desired" && "$desired" != "$base" ]] \
@@ -220,6 +264,8 @@ container_args() {
 
 run_one_job() {
   local response watcher job
+  # Eine ruhende Instanz kann lange in wait_until_allowed gewartet haben.
+  refresh_token
   # Das Repo-Ziel muss auch nach der Command Substitution für Überwachung und Abmeldung gelten.
   current_base="$(registration_base)" || return 1
   [[ -n "$current_base" ]] || return 1
@@ -242,6 +288,7 @@ run_one_job() {
   container=""
   rm -f "$jit_file"
   jit_file=""
+  refresh_token
   remove_registration "$runner_id" "$current_base" || true
   runner_id=""
   current_base=""
