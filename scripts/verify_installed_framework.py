@@ -90,6 +90,8 @@ def main() -> int:
     binary = output / "venv/bin"
     python = str(binary / "python")
     environment["PATH"] = str(binary) + os.pathsep + environment.get("PATH", "")
+    # Die äußere CI-venv darf nicht als aktive Umgebung durchsickern.
+    environment["VIRTUAL_ENV"] = str(output / "venv")
     if not check("install", [python, "-m", "pip", "install", "--upgrade", "pip", f"{wheel}[dev]"]):
         report["status"] = "FAIL"
         save()
