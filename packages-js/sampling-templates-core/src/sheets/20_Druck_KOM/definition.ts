@@ -99,7 +99,7 @@ const cases: FieldDefinition[] = [
 const projection: FieldDefinition[] = [
   freeText('A31', 'projectionText'),
   { cell: 'G32', alias: 'totalErrorRate', kind: 'result', type: 'percent', format: RATE, label: 'Gesamtfehlerquote' },
-  { cell: 'G33', alias: 'projectedError', kind: 'formula', type: 'amount', format: EUR, label: 'Hochgerechneter Fehler (angepasst nach Anhang III)' },
+  { cell: 'G33', alias: 'projectedError', kind: 'formula', type: 'amount', format: EUR, label: 'Extrapolierter Fehler (angepasst nach Anhang III)' },
   { cell: 'G34', alias: 'precision', kind: 'formula', type: 'amount', format: EUR, label: 'Genauigkeit der Stichprobe' },
   { cell: 'G35', alias: 'upperErrorLimit', kind: 'formula', type: 'percent', format: RATE, label: 'Obere Fehlergrenze' },
   { cell: 'G36', alias: 'errorAmountIncludingFlatRate', kind: 'formula', type: 'amount', format: EUR, label: 'Fehlerbetrag einschließlich Pauschale der technischen Hilfe (Artikel 8 Absatz 5 DelVO)' },
@@ -110,7 +110,7 @@ const residual: FieldDefinition[] = [
   { cell: 'G40', alias: 'article98AmountsShown', kind: 'formula', type: 'amount', format: EUR, label: 'Beträge nach Artikel 98 Absatz 6 VO (EU) 2021/1060 (E)' },
   { cell: 'G41', alias: 'financialCorrectionsShown', kind: 'formula', type: 'amount', format: EUR, label: 'Finanzkorrekturen (H)' },
   { cell: 'G42', alias: 'residualErrorRate', kind: 'result', type: 'percent', format: RATE, label: 'Restfehlerquote nach Finanzkorrekturen' },
-  { cell: 'G43', alias: 'extrapolatedCorrection', kind: 'formula', type: 'amount', format: '#,##0.00" €";\\-#,##0.00" €";"nicht erforderlich"', label: 'Hochgerechnete Finanzkorrektur bis zur Signifikanzschwelle von 2 %' },
+  { cell: 'G43', alias: 'extrapolatedCorrection', kind: 'formula', type: 'amount', format: '#,##0.00" €";\\-#,##0.00" €";"nicht erforderlich"', label: 'Hochgerechnete Finanzkorrektur bis zur Signifikanzschwelle von 2 %', hint: 'Feste Schwelle von 2 % wie in der Vorlage (Anh. I Nr. 1 DelVO (EU) 2023/67).' },
   freeText('A45', 'conclusionText'),
 ]
 
@@ -134,7 +134,7 @@ export const definition: MethodDefinition = {
     rows: [
       { cell: 'G42', label: 'Restfehlerquote nach Finanzkorrekturen', strong: true },
       { cell: 'G35', label: 'Obere Fehlergrenze' },
-      { cell: 'G33', label: 'Hochgerechneter Fehler (angepasst nach Anhang III)' },
+      { cell: 'G33', label: 'Extrapolierter Fehler (angepasst nach Anhang III)' },
       { cell: 'G36', label: 'Fehlerbetrag einschließlich TH-Pauschale' },
       { cell: 'G43', label: 'Hochgerechnete Finanzkorrektur bis 2 %' },
     ],

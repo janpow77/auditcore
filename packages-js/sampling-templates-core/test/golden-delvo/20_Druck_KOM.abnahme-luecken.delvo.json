@@ -546,13 +546,34 @@
   "rule": "Anhang III Tabelle 2: Ersetzung"
  },
  {
+  "position": 266,
+  "name": "Abnahme 2: S18 A002 Kontext 05_MUS_2Z | OFG18=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 05_MUS_2Z!C87 negative",
+  "implausible": {
+   "05_MUS_2Z!C87": "negative"
+  }
+ },
+ {
+  "position": 267,
+  "name": "Abnahme 2: S18 A002 Kontext 05_MUS_2Z | OFG18 +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 05_MUS_2Z!C87 negative",
+  "implausible": {
+   "05_MUS_2Z!C87": "negative"
+  }
+ },
+ {
   "position": 280,
   "name": "Abnahme 2: S18 A005 Kontext 08_SRS_1Z | GFQ18=Schwelle",
   "cells": {
    "G34": 8440009.0839071,
    "G35": 0.01764551134627692
   },
-  "rule": "Anhang III Tabelle 2: Ersetzung"
+  "rule": "Anhang III Tabelle 2: Ersetzung; Eingabe unplausibel: 08_SRS_1Z!C45 negative",
+  "implausible": {
+   "08_SRS_1Z!C45": "negative"
+  }
  },
  {
   "position": 281,
@@ -561,7 +582,10 @@
    "G34": 8440009.0839071,
    "G35": 0.01764551134627842
   },
-  "rule": "Anhang III Tabelle 2: Ersetzung"
+  "rule": "Anhang III Tabelle 2: Ersetzung; Eingabe unplausibel: 08_SRS_1Z!C45 negative",
+  "implausible": {
+   "08_SRS_1Z!C45": "negative"
+  }
  },
  {
   "position": 282,
@@ -570,7 +594,10 @@
    "G34": 8440009.0839071,
    "G35": 0.01764551134627542
   },
-  "rule": "Anhang III Tabelle 2: Ersetzung"
+  "rule": "Anhang III Tabelle 2: Ersetzung; Eingabe unplausibel: 08_SRS_1Z!C45 negative",
+  "implausible": {
+   "08_SRS_1Z!C45": "negative"
+  }
  },
  {
   "position": 283,
@@ -579,7 +606,10 @@
    "G34": 8440009.0839071,
    "G35": 0.017645511347571276
   },
-  "rule": "Anhang III Tabelle 2: Ersetzung"
+  "rule": "Anhang III Tabelle 2: Ersetzung; Eingabe unplausibel: 08_SRS_1Z!C45 negative",
+  "implausible": {
+   "08_SRS_1Z!C45": "negative"
+  }
  },
  {
   "position": 284,
@@ -588,7 +618,10 @@
    "G34": 8440009.0839071,
    "G35": 0.014999349205905965
   },
-  "rule": "Anhang III Tabelle 2: Ersetzung"
+  "rule": "Anhang III Tabelle 2: Ersetzung; Eingabe unplausibel: 08_SRS_1Z!C45 negative",
+  "implausible": {
+   "08_SRS_1Z!C45": "negative"
+  }
  },
  {
   "position": 285,
@@ -597,49 +630,232 @@
    "G34": 8440009.0839071,
    "G35": 0.014999349205907465
   },
-  "rule": "Anhang III Tabelle 2: Ersetzung"
+  "rule": "Anhang III Tabelle 2: Ersetzung; Eingabe unplausibel: 08_SRS_1Z!C45 negative",
+  "implausible": {
+   "08_SRS_1Z!C45": "negative"
+  }
+ },
+ {
+  "position": 290,
+  "name": "Abnahme 2: S18 A006 Kontext 09_SRS_1Z_S | OFG18=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 09_SRS_1Z_S!C54 negative",
+  "implausible": {
+   "09_SRS_1Z_S!C54": "negative"
+  }
+ },
+ {
+  "position": 291,
+  "name": "Abnahme 2: S18 A006 Kontext 09_SRS_1Z_S | OFG18 +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 09_SRS_1Z_S!C54 negative",
+  "implausible": {
+   "09_SRS_1Z_S!C54": "negative"
+  }
+ },
+ {
+  "position": 292,
+  "name": "Abnahme 2: S18 A007 Kontext 10_SRS_2Z | GFQ18=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 10_SRS_2Z!C86 negative",
+  "implausible": {
+   "10_SRS_2Z!C86": "negative"
+  }
+ },
+ {
+  "position": 293,
+  "name": "Abnahme 2: S18 A007 Kontext 10_SRS_2Z | GFQ18 +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 10_SRS_2Z!C86 negative",
+  "implausible": {
+   "10_SRS_2Z!C86": "negative"
+  }
+ },
+ {
+  "position": 294,
+  "name": "Abnahme 2: S18 A007 Kontext 10_SRS_2Z | GFQ18 −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 10_SRS_2Z!C86 negative",
+  "implausible": {
+   "10_SRS_2Z!C86": "negative"
+  }
+ },
+ {
+  "position": 295,
+  "name": "Abnahme 2: S18 A007 Kontext 10_SRS_2Z | GFQ18 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 10_SRS_2Z!C86 negative",
+  "implausible": {
+   "10_SRS_2Z!C86": "negative"
+  }
+ },
+ {
+  "position": 296,
+  "name": "Abnahme 2: S18 A007 Kontext 10_SRS_2Z | OFG18=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 10_SRS_2Z!C86 negative",
+  "implausible": {
+   "10_SRS_2Z!C86": "negative"
+  }
+ },
+ {
+  "position": 297,
+  "name": "Abnahme 2: S18 A007 Kontext 10_SRS_2Z | OFG18 +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 10_SRS_2Z!C86 negative",
+  "implausible": {
+   "10_SRS_2Z!C86": "negative"
+  }
  },
  {
   "position": 298,
   "name": "Abnahme 2: S18 A008 Kontext 11_SRS_2Z_S | GFQ18=Schwelle",
   "cells": {},
-  "rule": "Anhang II: TE = AE im Verfahren 11_SRS_2Z_S",
-  "others": null
+  "rule": "Anhang II: TE = AE im Verfahren 11_SRS_2Z_S; Eingabe unplausibel: 11_SRS_2Z_S!C94 negative",
+  "others": null,
+  "implausible": {
+   "11_SRS_2Z_S!C94": "negative"
+  }
  },
  {
   "position": 299,
   "name": "Abnahme 2: S18 A008 Kontext 11_SRS_2Z_S | GFQ18 +1e-13",
   "cells": {},
-  "rule": "Anhang II: TE = AE im Verfahren 11_SRS_2Z_S",
-  "others": null
+  "rule": "Anhang II: TE = AE im Verfahren 11_SRS_2Z_S; Eingabe unplausibel: 11_SRS_2Z_S!C94 negative",
+  "others": null,
+  "implausible": {
+   "11_SRS_2Z_S!C94": "negative"
+  }
  },
  {
   "position": 300,
   "name": "Abnahme 2: S18 A008 Kontext 11_SRS_2Z_S | GFQ18 −1e-13",
   "cells": {},
-  "rule": "Anhang II: TE = AE im Verfahren 11_SRS_2Z_S",
-  "others": null
+  "rule": "Anhang II: TE = AE im Verfahren 11_SRS_2Z_S; Eingabe unplausibel: 11_SRS_2Z_S!C94 negative",
+  "others": null,
+  "implausible": {
+   "11_SRS_2Z_S!C94": "negative"
+  }
  },
  {
   "position": 301,
   "name": "Abnahme 2: S18 A008 Kontext 11_SRS_2Z_S | GFQ18 Cent",
   "cells": {},
-  "rule": "Anhang II: TE = AE im Verfahren 11_SRS_2Z_S",
-  "others": null
+  "rule": "Anhang II: TE = AE im Verfahren 11_SRS_2Z_S; Eingabe unplausibel: 11_SRS_2Z_S!C94 negative",
+  "others": null,
+  "implausible": {
+   "11_SRS_2Z_S!C94": "negative"
+  }
  },
  {
   "position": 302,
   "name": "Abnahme 2: S18 A008 Kontext 11_SRS_2Z_S | OFG18=Schwelle",
   "cells": {},
-  "rule": "Anhang II: TE = AE im Verfahren 11_SRS_2Z_S",
-  "others": null
+  "rule": "Anhang II: TE = AE im Verfahren 11_SRS_2Z_S; Eingabe unplausibel: 11_SRS_2Z_S!C94 negative",
+  "others": null,
+  "implausible": {
+   "11_SRS_2Z_S!C94": "negative"
+  }
  },
  {
   "position": 303,
   "name": "Abnahme 2: S18 A008 Kontext 11_SRS_2Z_S | OFG18 +1e-13",
   "cells": {},
-  "rule": "Anhang II: TE = AE im Verfahren 11_SRS_2Z_S",
-  "others": null
+  "rule": "Anhang II: TE = AE im Verfahren 11_SRS_2Z_S; Eingabe unplausibel: 11_SRS_2Z_S!C94 negative",
+  "others": null,
+  "implausible": {
+   "11_SRS_2Z_S!C94": "negative"
+  }
+ },
+ {
+  "position": 312,
+  "name": "Abnahme 2: S18 A012 Kontext 15_NS_PPS | GFQ18=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 15_NS_PPS!C27 negative",
+  "implausible": {
+   "15_NS_PPS!C27": "negative"
+  }
+ },
+ {
+  "position": 313,
+  "name": "Abnahme 2: S18 A012 Kontext 15_NS_PPS | GFQ18 +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 15_NS_PPS!C27 negative",
+  "implausible": {
+   "15_NS_PPS!C27": "negative"
+  }
+ },
+ {
+  "position": 314,
+  "name": "Abnahme 2: S18 A012 Kontext 15_NS_PPS | GFQ18 −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 15_NS_PPS!C27 negative",
+  "implausible": {
+   "15_NS_PPS!C27": "negative"
+  }
+ },
+ {
+  "position": 315,
+  "name": "Abnahme 2: S18 A012 Kontext 15_NS_PPS | GFQ18 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 15_NS_PPS!C27 negative",
+  "implausible": {
+   "15_NS_PPS!C27": "negative"
+  }
+ },
+ {
+  "position": 320,
+  "name": "Abnahme 2: S18 A014 Kontext 03_MUS_1Z | GFQ18=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D21 aboveBookValue",
+  "implausible": {
+   "D21": "aboveBookValue"
+  }
+ },
+ {
+  "position": 321,
+  "name": "Abnahme 2: S18 A014 Kontext 03_MUS_1Z | GFQ18 +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D21 aboveBookValue",
+  "implausible": {
+   "D21": "aboveBookValue"
+  }
+ },
+ {
+  "position": 322,
+  "name": "Abnahme 2: S18 A014 Kontext 03_MUS_1Z | GFQ18 −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D21 aboveBookValue",
+  "implausible": {
+   "D21": "aboveBookValue"
+  }
+ },
+ {
+  "position": 323,
+  "name": "Abnahme 2: S18 A014 Kontext 03_MUS_1Z | GFQ18 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D21 aboveBookValue",
+  "implausible": {
+   "D21": "aboveBookValue"
+  }
+ },
+ {
+  "position": 324,
+  "name": "Abnahme 2: S18 A014 Kontext 03_MUS_1Z | OFG18=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D21 aboveBookValue",
+  "implausible": {
+   "D21": "aboveBookValue"
+  }
+ },
+ {
+  "position": 325,
+  "name": "Abnahme 2: S18 A014 Kontext 03_MUS_1Z | OFG18 +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D21 aboveBookValue",
+  "implausible": {
+   "D21": "aboveBookValue"
+  }
  },
  {
   "position": 344,
@@ -696,6 +912,60 @@
   "rule": "Anhang III Tabelle 2: Ersetzung"
  },
  {
+  "position": 350,
+  "name": "Abnahme 2: S18 A021 Kontext 10_SRS_2Z | GFQ18=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 10_SRS_2Z!C86 negative",
+  "implausible": {
+   "10_SRS_2Z!C86": "negative"
+  }
+ },
+ {
+  "position": 351,
+  "name": "Abnahme 2: S18 A021 Kontext 10_SRS_2Z | GFQ18 +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 10_SRS_2Z!C86 negative",
+  "implausible": {
+   "10_SRS_2Z!C86": "negative"
+  }
+ },
+ {
+  "position": 352,
+  "name": "Abnahme 2: S18 A021 Kontext 10_SRS_2Z | GFQ18 −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 10_SRS_2Z!C86 negative",
+  "implausible": {
+   "10_SRS_2Z!C86": "negative"
+  }
+ },
+ {
+  "position": 353,
+  "name": "Abnahme 2: S18 A021 Kontext 10_SRS_2Z | GFQ18 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 10_SRS_2Z!C86 negative",
+  "implausible": {
+   "10_SRS_2Z!C86": "negative"
+  }
+ },
+ {
+  "position": 354,
+  "name": "Abnahme 2: S18 A021 Kontext 10_SRS_2Z | OFG18=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 10_SRS_2Z!C86 negative",
+  "implausible": {
+   "10_SRS_2Z!C86": "negative"
+  }
+ },
+ {
+  "position": 355,
+  "name": "Abnahme 2: S18 A021 Kontext 10_SRS_2Z | OFG18 +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 10_SRS_2Z!C86 negative",
+  "implausible": {
+   "10_SRS_2Z!C86": "negative"
+  }
+ },
+ {
   "position": 356,
   "name": "Abnahme 2: S18 A023 Kontext 12_SRS_3Z | GFQ18=Schwelle",
   "cells": {
@@ -738,7 +1008,10 @@
    "G34": 35632259.09731054,
    "G35": 0.01999816002180936
   },
-  "rule": "Anhang III Tabelle 2: Ersetzung"
+  "rule": "Anhang III Tabelle 2: Ersetzung; Eingabe unplausibel: 12_SRS_3Z!C130 negative",
+  "implausible": {
+   "12_SRS_3Z!C130": "negative"
+  }
  },
  {
   "position": 361,
@@ -747,7 +1020,64 @@
    "G34": 35632259.09731054,
    "G35": 0.019998160021811356
   },
-  "rule": "Anhang III Tabelle 2: Ersetzung"
+  "rule": "Anhang III Tabelle 2: Ersetzung; Eingabe unplausibel: 12_SRS_3Z!C130 negative",
+  "implausible": {
+   "12_SRS_3Z!C130": "negative"
+  }
+ },
+ {
+  "position": 374,
+  "name": "Abnahme 2: S18 A028 Kontext 03_MUS_1Z | GFQ18=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D21 aboveBookValue",
+  "implausible": {
+   "D21": "aboveBookValue"
+  }
+ },
+ {
+  "position": 375,
+  "name": "Abnahme 2: S18 A028 Kontext 03_MUS_1Z | GFQ18 +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D21 aboveBookValue",
+  "implausible": {
+   "D21": "aboveBookValue"
+  }
+ },
+ {
+  "position": 376,
+  "name": "Abnahme 2: S18 A028 Kontext 03_MUS_1Z | GFQ18 −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D21 aboveBookValue",
+  "implausible": {
+   "D21": "aboveBookValue"
+  }
+ },
+ {
+  "position": 377,
+  "name": "Abnahme 2: S18 A028 Kontext 03_MUS_1Z | GFQ18 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D21 aboveBookValue",
+  "implausible": {
+   "D21": "aboveBookValue"
+  }
+ },
+ {
+  "position": 378,
+  "name": "Abnahme 2: S18 A028 Kontext 03_MUS_1Z | OFG18=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D21 aboveBookValue",
+  "implausible": {
+   "D21": "aboveBookValue"
+  }
+ },
+ {
+  "position": 379,
+  "name": "Abnahme 2: S18 A028 Kontext 03_MUS_1Z | OFG18 +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D21 aboveBookValue",
+  "implausible": {
+   "D21": "aboveBookValue"
+  }
  },
  {
   "position": 398,

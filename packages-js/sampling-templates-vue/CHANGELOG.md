@@ -1,5 +1,62 @@
 # Changelog @auditcore/sampling-templates-vue
 
+## 0.1.19 – 2026-12-09
+
+Exakt an `@auditcore/sampling-templates-core` 0.1.16 gebunden. Rechtefrage
+(§ 43 UrhG) geklärt, Veröffentlichung am 09.12.2026 freigegeben.
+
+- README: Versionsangaben nachgezogen, Abschnitt „Lizenz und
+  Herkunftsnachweis“ mit der Freigabe.
+
+## 0.1.18 – 2026-12-09
+
+Exakt an `@auditcore/sampling-templates-core` 0.1.15 gebunden. Rechtefrage
+geklärt, Veröffentlichung am 09.12.2026 freigegeben; die Release-Sperre in
+`scripts/npm_publish.py` ist aufgehoben.
+
+- Die Sperrmeldung bei offenen ungültigen Eingaben steht außerhalb der
+  Schrittschaltfläche und damit auf jeder Seite, auch im Bericht.
+- „Verfahren ändern“ geht über den Schrittwächter: Ein ungültig getippter Wert
+  geht nicht mehr still verloren (Meldung und Fokus im Feld).
+
+## 0.1.17 – 2026-12-09
+
+Exakt an `@auditcore/sampling-templates-core` 0.1.15 gebunden (noch nicht
+veröffentlicht; Release-Sperre in `scripts/npm_publish.py`).
+
+- Ergebnis: Der Prüfstatus jedes Hinweises steht sichtbar als Wort („erfüllt“,
+  „nicht erfüllt“, „fachlich zu würdigen“), nicht nur als Farbe (WCAG 1.4.1).
+- „Weiter“ und die Schrittleiste wechseln den Schritt nicht, solange ungültige
+  Eingaben offen sind: Meldung (`role="alert"`) und Fokus im ersten
+  betroffenen Feld (`useStepGuard`); sonst gingen die Eingaben still verloren.
+- Feldfehler in einer eigenen höflichen Live-Region am Feld; die
+  Sammelansage wiederholt „Bitte prüfen“ nicht mehr (keine Doppelansage).
+- Freiwillige Optionsfelder: Auswahl „keine Angabe“ setzt das Feld wieder
+  auf leer.
+
+## 0.1.16 – 2026-12-09
+
+Exakt an `@auditcore/sampling-templates-core` 0.1.14 gebunden (noch nicht
+veröffentlicht; nur lokal gepackt). Formularführung nach dem Muster
+behördlicher Formulare; Rechenlogik unverändert.
+
+- Je Schritt ein Einleitungssatz und genau eine Hauptschaltfläche „Weiter zu
+  „…““; „Beispiel laden“ sichtbar im Kopf statt im Menü „Arbeitsstand“.
+- Eingaben gestapelt: Bezeichnung über dem Feld, darunter in gedämpfter Farbe
+  Vorgabe der Vorlage (mit Kennzeichen „Vorgabe“, solange unverändert),
+  Vorbelegung und Übernahme; freiwillige Angaben mit „(freiwillig)“, Hinweis
+  zu den Pflichtangaben am Formular.
+- € und % als Zusatz im Feld, Feldbreite nach Inhalt, Zahlen rechtsbündig mit
+  tabular-nums; nach dem Verlassen im deutschen Format.
+- Fehlermeldungen erst nach dem Verlassen, unter dem Feld, über
+  `aria-describedby` verbunden, `aria-invalid`; Prozentwerte über 100 %
+  werden abgelehnt.
+- Auswahl mit bis zu drei Möglichkeiten als Optionsfelder (`radiogroup`).
+- Fehlerfälle im Bericht: befüllte Zeilen und „Fehlerfall hinzufügen“;
+  Unterstichproben und Fehlerfälle auf schmalen Bildschirmen als Karten.
+- Formel und Fundstelle hinter dem Info-Symbol; Berichtsseite ohne
+  Eingabezeilen, Prüfsumme im zugeklappten „Technischen Nachweis“.
+
 ## 0.1.15 – 2026-11-29
 
 Bereiche der Abhängigkeiten erweitert: `@auditcore/ui` `>=0.4.0 <0.9.0`, `@auditcore/ui-core` `>=0.3.0 <0.8.0` (0.8.0 und 0.7.0 ergänzen die Eigenschaft `sanitize` in „PDF schwärzen“, die dieses Paket nicht nutzt); keine Änderung am Paket selbst.
@@ -11,6 +68,14 @@ Bereiche der Abhängigkeiten erweitert: `@auditcore/ui` `>=0.4.0 <0.8.0`, `@audi
 ## 0.1.13 – 2026-11-25
 
 Bereiche der Abhängigkeiten erweitert: `@auditcore/ui` `>=0.4.0 <0.7.0`, `@auditcore/ui-core` `>=0.3.0 <0.6.0` (0.6.0 und 0.5.0 ergänzen „PDF schwärzen“ und ändern Kennungsprüfung und RER-Anzeige, die dieses Paket nicht nutzt); keine Änderung am Paket selbst.
+
+## 0.1.13-lokal – 2026-11-23 (nur lokal gepackt für ECOHESION)
+
+Exakt an `@auditcore/sampling-templates-core` 0.1.13 gebunden (Befunde der
+Prüfung vom 23.11.2026: Plausibilität der Eingaben, Würdigung gegen höchstens
+2 %, Würdigung ohne obere Fehlergrenze, Konfidenzniveau bei mittlerer
+Zuverlässigkeit). Unplausible Eingaben erscheinen in Ergebnisspalte und
+Kennzahlenleiste als „Eingabe ungültig“ mit der verletzten Regel.
 
 ## 0.1.12 – 2026-10-18
 

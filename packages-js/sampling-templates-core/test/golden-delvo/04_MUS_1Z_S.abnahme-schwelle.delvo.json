@@ -1,0 +1,83 @@
+[
+ {
+  "position": 39,
+  "name": "Abnahme 3: C A036 iter | GFQ genau 0.02 aus Cent",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 40,
+  "name": "Abnahme 3: C A036 iter | GFQ genau + 1 Cent",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 41,
+  "name": "Abnahme 3: C A036 iter | GFQ genau − 1 Cent",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 42,
+  "name": "Abnahme 3: C A037 glatt | GFQ genau 0.02 aus Cent",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 43,
+  "name": "Abnahme 3: C A037 glatt | GFQ genau + 1 Cent",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 44,
+  "name": "Abnahme 3: C A037 glatt | GFQ genau − 1 Cent",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 51,
+  "name": "Abnahme 3: C A043 std | GFQ genau 0.02 aus Cent",
+  "cells": {
+   "C16": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: D45 aboveBookValue",
+  "implausible": {
+   "D45": "aboveBookValue"
+  }
+ },
+ {
+  "position": 52,
+  "name": "Abnahme 3: C A043 std | GFQ genau + 1 Cent",
+  "cells": {
+   "C16": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: D45 aboveBookValue",
+  "implausible": {
+   "D45": "aboveBookValue"
+  }
+ },
+ {
+  "position": 53,
+  "name": "Abnahme 3: C A043 std | GFQ genau − 1 Cent",
+  "cells": {
+   "C16": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: D45 aboveBookValue",
+  "implausible": {
+   "D45": "aboveBookValue"
+  }
+ }
+]

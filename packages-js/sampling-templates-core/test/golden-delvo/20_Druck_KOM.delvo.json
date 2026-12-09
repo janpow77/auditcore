@@ -1,5 +1,14 @@
 [
  {
+  "position": 15,
+  "name": "Fehlertabelle voll: Schreibweisen von „vorläufig“, Zeilen ohne Buchwert bzw. ohne Fehler",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D26 negative",
+  "implausible": {
+   "D26": "negative"
+  }
+ },
+ {
   "position": 20,
   "name": "SRS (08): extrapolierter Fehler bestimmt, Genauigkeit nicht",
   "cells": {

@@ -20,9 +20,9 @@ export const UPPER_LIMIT_INTERPRETATION_EN =
 
 /** MUS-Standardansatz: n schließt die hochwertigen Einheiten ein. */
 export const HIGH_VALUE_INTERPRETATION =
-  'Dass der Stichprobenumfang die hochwertigen Einheiten einschließt und die Zufallsschicht den Rest erhält (n_s = n − n_e), legt die Vorlage fest (wie EGESIF_16-0014-01); Art. 5 Abs. 2 DelVO regelt das nicht ausdrücklich.'
+  'Dass der Stichprobenumfang die hochwertigen Einheiten einschließt und die Zufallsschicht den Rest erhält (n_s = n − n_e), legt die Vorlage fest (wie EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt]); Art. 5 Abs. 2 DelVO regelt das nicht ausdrücklich.'
 export const HIGH_VALUE_INTERPRETATION_EN =
-  'That the sample size includes the high value units and the random stratum receives the rest (n_s = n − n_e) is laid down by the template (as in EGESIF_16-0014-01); Art. 5(2) of the Delegated Regulation does not expressly regulate this.'
+  'That the sample size includes the high value units and the random stratum receives the rest (n_s = n − n_e) is laid down by the template (as in EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt]); Art. 5(2) of the Delegated Regulation does not expressly regulate this.'
 
 /** Einfache Zufallsstichprobe: Anrechnung der umfassenden Schicht auf den Mindestumfang 30. */
 export const EXHAUSTIVE_MINIMUM_INTERPRETATION =

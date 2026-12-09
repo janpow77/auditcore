@@ -13,6 +13,7 @@ import { divide, eq, ge, gt, guard, isBlank, isNumber, lt, n, plus, required, ro
 import type { ZeroAssumption } from '../../model/sheet'
 import { STRATA_COLUMNS, TEMPLATE_STRATA, stratumCell, totalRow, usedStrata } from '../../model/strata'
 import type { CellAddress, CellMap, CellValue, Cells, SheetContext, WebHint } from '../../model/types'
+import { assessedMateriality, assessmentTextsEn, withCappedNote } from './statistical'
 
 type Value = CellValue | undefined
 
@@ -88,11 +89,14 @@ export function totalErrorRate(error: Value, systemic: Value, anomalous: Value, 
 /**
  * Würdigung gegen die Signifikanzschwelle:
  * `=IF(GFQ="";"";IF(GFQ>Schwelle;"✖ …";"✔ …"))`. Ohne Schwelle vergliche die
- * Vorlage gegen 0; die Webfassung zeigt „Angabe fehlt“.
+ * Vorlage gegen 0; die Webfassung zeigt „Angabe fehlt“. Gewürdigt wird gegen
+ * höchstens 2 % (`assessedMateriality`); die Vorlage nimmt auch eine
+ * unzulässige Schwelle.
  */
 export function assessment(rate: Value, materiality: Value): CellValue {
   if (!isNumber(rate) || !isNumber(materiality)) return null
-  return gt(rate, materiality) ? '✖ Gesamtfehlerquote über der Signifikanzschwelle' : '✔ Gesamtfehlerquote unter der Signifikanzschwelle'
+  const verdict = gt(rate, assessedMateriality(materiality)) ? '✖ Gesamtfehlerquote über der Signifikanzschwelle' : '✔ Gesamtfehlerquote unter der Signifikanzschwelle'
+  return withCappedNote(verdict, materiality)
 }
 
 /** Zellen eines Blatts, aus denen die Ergebnisübersicht N3–N11 entsteht. */
@@ -227,6 +231,8 @@ export const VALUES_EN: Readonly<Record<string, string>> = {
   '✖ < 3 Einheiten (Art. 5 Abs. 5)': '✖ < 3 units (Art. 5(5))',
   '✔ keine weitere Iteration': '✔ no further iteration',
   '⚠ Einheiten umgliedern und Intervall neu berechnen': '⚠ reassign units and recalculate the interval',
-  '✖ Gesamtfehlerquote über der Signifikanzschwelle': '✖ total error rate above the materiality threshold',
-  '✔ Gesamtfehlerquote unter der Signifikanzschwelle': '✔ total error rate below the materiality threshold',
+  ...assessmentTextsEn({
+    '✖ Gesamtfehlerquote über der Signifikanzschwelle': '✖ total error rate above the materiality threshold',
+    '✔ Gesamtfehlerquote unter der Signifikanzschwelle': '✔ total error rate below the materiality threshold',
+  }),
 }

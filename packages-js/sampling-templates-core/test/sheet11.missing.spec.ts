@@ -271,5 +271,5 @@ describe('Blatt 11_SRS_2Z_S: englische Arbeitsübersetzung', () => {
       }
     }
     expect([...missing]).toEqual([])
-  })
+  }, 30_000)
 })

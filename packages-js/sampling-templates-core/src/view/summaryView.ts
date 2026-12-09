@@ -4,16 +4,19 @@
  */
 import { formatPercent } from '@auditcore/common'
 import { isBlank, isNumber, toneOf } from '../excel/index'
-import { formatFieldValue } from '../format/numbers'
+import { PERCENT_DIGITS, formatFieldValue } from '../format/numbers'
 import type { Translate } from '../i18n/messages'
 import { cellsOf, fieldsOf, findField, inputFields, type FieldDefinition, type SummaryDefinition } from '../model/definition'
 import { evaluateSheet } from '../model/evaluate'
+import type { Implausibility } from '../model/plausibility'
 import type { AvailableSheet, SheetModule } from '../model/sheet'
 import { SHEETS } from '../sheets/registry'
 import { SIZE_NOT_APPLICABLE } from '../sheets/shared/periods'
+import { assessedMateriality } from '../sheets/shared/statistical'
 import { translateValue } from '../model/texts'
 import type { CellAddress, CellMap, CellValue, SheetContext, Tone } from '../model/types'
-import { carriedLimitations, inputName, isQualified, limitationsOf, type Limitation } from './limits'
+import { carriedLimitations, isQualified, limitationsOf, type Limitation } from './limits'
+import { implausibleHints, invalidInputName } from './plausibilityView'
 
 export interface HintView {
   id: string
@@ -58,7 +61,8 @@ export interface SummaryView {
 
 const GAUGE_MIN = 0.03
 
-const percent = (value: number): string => formatPercent(value, { digits: 2 })
+// Dieselben Nachkommastellen wie Kennzahlen und Zellen (`formatFieldValue`): eine Größe, ein Wert auf der Seite.
+const percent = (value: number): string => formatPercent(value, { digits: PERCENT_DIGITS })
 
 /** Bezeichnungen der Skala: Begriffe des Blatts, sonst die der Oberfläche; ohne obere Fehlergrenze im Blatt keine. */
 function gaugeLabels(gauge: NonNullable<SummaryDefinition['gauge']>, t: Translate): { rateLabel: string; upperLabel: string | null } {
@@ -70,10 +74,16 @@ function gaugeShown(threshold: CellValue | undefined, rate: CellValue | undefine
   return isNumber(threshold) && isNumber(rate) && !(hasUpper && isBlank(upper))
 }
 
+/** Schwelle der Skala: Eine eingegebene Signifikanzschwelle über 2 % ist unzulässig, die Skala zeigt wie die Würdigung 2 %. */
+function gaugeThreshold(sheet: AvailableSheet, cell: CellAddress, results: CellMap): CellValue | undefined {
+  const entered = results[cell]
+  return isNumber(entered) && findField(sheet.definition, cell)?.alias === 'materiality' ? assessedMateriality(entered) : entered
+}
+
 function gaugeOf(sheet: AvailableSheet, results: CellMap, t: Translate): GaugeView | null {
   const gauge = sheet.definition.summary.gauge
   if (!gauge) return null
-  const threshold = results[gauge.threshold]
+  const threshold = gaugeThreshold(sheet, gauge.threshold, results)
   const rate = results[gauge.rate]
   const upper = gauge.upper ? results[gauge.upper] : null
   if (!gaugeShown(threshold, rate, gauge.upper !== undefined, upper) || !isNumber(threshold) || !isNumber(rate)) return null
@@ -129,7 +139,8 @@ export function buildHints(sheet: AvailableSheet, inputs: CellMap, results: Cell
     })
   const limiting = (entries: readonly Limitation[]): HintView[] => entries.filter((entry) => entry.kind !== 'warning' && entry.kind !== 'interpretation').map((entry) => ({ id: entry.id, text: entry.text, tone: entry.tone, source: 'web' }))
   const web = (sheet.webHints?.(inputs, results, context) ?? []).map((hint): HintView => ({ ...hint, text: sheet.texts?.webHints?.[hint.id] ?? hint.text, source: 'web' }))
-  return [...template, ...limiting(own), ...web, ...carried.map((entry): HintView => ({ id: entry.id, text: entry.text, tone: entry.tone, source: 'web' }))]
+  const implausible = implausibleHints(sheet, evaluateSheet(sheet, inputs, context).implausible, t)
+  return [...template, ...implausible, ...limiting(own), ...web, ...carried.map((entry): HintView => ({ id: entry.id, text: entry.text, tone: entry.tone, source: 'web' }))]
 }
 
 /** Warum die Hauptgröße fehlt: TE = AE (Division durch null), ein Text der Vorlage oder die fehlenden Eingaben. */
@@ -140,7 +151,8 @@ function primaryNote(sheet: AvailableSheet, inputs: CellMap, context: SheetConte
   // Zeigt auch die Vorlage ohne die Eingabe keine Hauptgröße (z. B. Buchwert 0), nennt die Übersicht die ungültigen Eingaben des Blatts.
   const lacking = named.length ? named : [...invalid].filter((cell) => findField(sheet.definition, cell))
   if (lacking.length === 0) return ''
-  const names = (list: readonly string[]): string => list.map((input) => inputName(sheet, input)).join('; ')
+  const implausible = evaluateSheet(sheet, inputs, context).implausible
+  const names = (list: readonly string[]): string => [...new Set(list.map((input) => invalidInputName(sheet, input, implausible, t)))].join('; ')
   const unreadable = lacking.filter((input) => invalid.has(input))
   const missing = lacking.filter((input) => !invalid.has(input))
   // Eine nicht lesbare Eingabe ist ungültig, nicht fehlend.
@@ -177,15 +189,18 @@ function unreadableCells(sheet: AvailableSheet, inputs: CellMap, results: CellMa
   return found
 }
 
-/** „Eingabe ungültig. Ungültige Eingabe: …“ für die Übersicht, mit den Eingaben, die eine Kennzahl oder die Skala offen lassen. */
-function invalidNoteOf(sheet: AvailableSheet, unreadable: ReadonlyMap<CellAddress, readonly string[]>, t: Translate): string {
+/** „Bitte prüfen: …“ für die Übersicht, mit den Eingaben, die eine Kennzahl oder die Skala offen lassen. */
+function invalidNoteOf(sheet: AvailableSheet, unreadable: ReadonlyMap<CellAddress, readonly string[]>, t: Translate, implausible: ReadonlyMap<CellAddress, Implausibility>): string {
   const inputs = [...new Set([...unreadable.values()].flat())]
-  return inputs.length ? `${t('invalidInput')}. ${t('invalidInputs', { inputs: inputs.map((input) => inputName(sheet, input)).join('; ') })}` : ''
+  return inputs.length ? t('invalidInputs', { inputs: [...new Set(inputs.map((input) => invalidInputName(sheet, input, implausible, t)))].join('; ') }) : ''
 }
 
 /** Mitlaufende Ergebnisspalte eines Blatts. */
-export function buildSummary(sheet: AvailableSheet, inputs: CellMap, results: CellMap, context: SheetContext, t: Translate, invalid: ReadonlySet<string> = new Set()): SummaryView {
+export function buildSummary(sheet: AvailableSheet, inputs: CellMap, results: CellMap, context: SheetContext, t: Translate, unreadableInputs: ReadonlySet<string> = new Set()): SummaryView {
   const { primary, rows } = sheet.definition.summary
+  // Unplausible Eingaben (`model/plausibility.ts`) zählen wie nicht lesbare als ungültig.
+  const implausible = evaluateSheet(sheet, inputs, context).implausible
+  const invalid: ReadonlySet<string> = new Set([...unreadableInputs, ...implausible.keys()])
   const value = results[primary.cell] ?? null
   const field = findField(sheet.definition, primary.cell)
   const reason = primary.reason ? results[primary.reason] : null
@@ -203,9 +218,18 @@ export function buildSummary(sheet: AvailableSheet, inputs: CellMap, results: Ce
       if (isBlank(results[row.cell]) && unreadable.has(row.cell)) return { label: row.label, value: t('invalidInput'), strong: row.strong ?? false }
       return { label: row.label, value: rowField ? formatFieldValue(rowField, results[row.cell]) : '', strong: row.strong ?? false }
     }),
-    invalidNote: invalidNoteOf(sheet, unreadable, t),
+    invalidNote: invalidNoteOf(sheet, unreadable, t, implausible),
     gauge: gaugeOf(sheet, results, t),
     // Leeres Formular: keine Prüfhinweise der Vorlage. Ist ein Verfahren gewählt (Blatt 18, Bericht), bleiben die Hinweise der Webfassung in Warnfarbe – etwa, dass aus einer Altvorlage nichts übernommen wird.
-    hints: buildHints(sheet, inputs, results, context, t).filter((hint) => !empty || (context.method !== undefined && hint.source === 'web' && hint.tone !== 'neutral' && hint.tone !== 'success')),
+    hints: [...openAssessments(sheet, inputs, results, context, invalid, t), ...buildHints(sheet, inputs, results, context, t)].filter((hint) => !empty || (context.method !== undefined && hint.source === 'web' && hint.tone !== 'neutral' && hint.tone !== 'success')),
   }
+}
+
+/** Würdigung, die wegen einer ungültigen Eingabe nicht berechnet ist: als Einschränkung nennen, statt sie still wegzulassen. */
+function openAssessments(sheet: AvailableSheet, inputs: CellMap, results: CellMap, context: SheetContext, invalid: ReadonlySet<string>, t: Translate): HintView[] {
+  if (invalid.size === 0) return []
+  const lacking = evaluateSheet(sheet, inputs, context).lacking
+  return fieldsOf(sheet.definition)
+    .filter((field) => field.alias === 'assessment' && !field.columns && isBlank(results[field.cell]) && (lacking.get(field.cell) ?? []).some((input) => invalid.has(input)))
+    .map((field) => ({ id: field.cell, text: t('assessmentOpen'), tone: 'warning', source: 'web' }))
 }

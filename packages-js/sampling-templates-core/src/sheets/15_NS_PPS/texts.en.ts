@@ -29,7 +29,7 @@ export const en: SheetTexts = {
     C10: { label: 'Sample size (professional judgement, including high value units)' },
     C11: { label: 'Minimum coverage 10 % of the sampling units (rounded up)', hint: 'Art. 79(2) of Regulation (EU) 2021/1060; Art. 6(2) DR: units of exhaustive strata are included. Where the method is changed under Art. 6(3), the minimum size refers to the whole accounting year.' },
     C12: { label: 'Check of minimum coverage' },
-    C13: { label: 'Cut-off value for high value units (BV1/n1) (BV/n)', hint: 'Art. 5(2), second subparagraph: high value units above the interval of selection are audited in full.' },
+    C13: { label: 'Cut-off value for high value units (BV/n)', hint: 'Art. 5(2), second subparagraph: high value units above the interval of selection are audited in full.' },
     C14: { label: 'Number of high value units (BV > cut-off value) (n_e)' },
     C15: { label: 'Book value of the high value units (BV_e)' },
     C16: { label: 'Book value of the random stratum (low value units) (BV_s)' },

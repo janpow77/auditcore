@@ -45,6 +45,15 @@ describe('Kontextfluss Blatt 02 → Methodenblatt', () => {
     expect(rows.find((row) => row.cell === 'C8')?.link).toEqual({ sheet: population.id, overridden: false })
   })
 
+  it('eine Eingabe, die nur in der Rundung vom vorbelegten Wert abweicht, gilt nicht als überschrieben', () => {
+    const linked = computeWorkspace(state)[population.id]!.C51 as number
+    const nearly: WorkspaceState = { ...state, sheets: { ...state.sheets, [method.id]: { ...defaultInputs(method.definition), C7: linked + 2e-8 } } }
+    expect(linked + 2e-8).not.toBe(linked)
+    const results = computeWorkspace(nearly)
+    const rows = buildSections(method, nearly.sheets[method.id] as never, results[method.id]!, createContext({ sheets: results }), t).flatMap((section) => [...section.rows])
+    expect(rows.find((row) => row.cell === 'C7')?.link).toEqual({ sheet: population.id, overridden: false })
+  })
+
   it('ein leeres Blatt 02 liefert keinen Buchwert 0, sondern keinen Wert', () => {
     const results = computeWorkspace({ ...state, sheets: { [method.id]: defaultInputs(method.definition) } })
     expect(results[population.id]).toMatchObject({ C51: null, C52: null })
