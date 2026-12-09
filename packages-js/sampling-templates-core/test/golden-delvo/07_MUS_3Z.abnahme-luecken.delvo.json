@@ -1,0 +1,438 @@
+[
+ {
+  "position": 49,
+  "name": "Abnahme 2: L1 Lücke C7 (bv) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C138": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 71,
+  "name": "Abnahme 2: L1 Lücke C51 (bv) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C138": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 98,
+  "name": "Abnahme 2: L2 Lücke C8 (bv) Erhöhung bei begrenztem Umfang (Art. 5 Abs. 7 UAbs. 4 Buchst. a)",
+  "cells": {
+   "C138": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 146,
+  "name": "Abnahme 2: L3 Lücke C7 (bv) keine Neuberechnung",
+  "cells": {
+   "C138": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 147,
+  "name": "Abnahme 2: L3 Lücke C8 (bv) keine Neuberechnung",
+  "cells": {
+   "C138": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 217,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 218,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 219,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 220,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 221,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 222,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 223,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 224,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 225,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 226,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 227,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 228,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 229,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 230,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 231,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 232,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 233,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 234,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 235,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 236,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 237,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 238,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 239,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 240,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 253,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 254,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 255,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 256,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 257,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 258,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 259,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 260,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 261,
+  "name": "Abnahme 2: S A007 lim_cat4 | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 262,
+  "name": "Abnahme 2: S A007 lim_cat4 | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 263,
+  "name": "Abnahme 2: S A007 lim_cat4 | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 264,
+  "name": "Abnahme 2: S A007 lim_cat4 | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 273,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 274,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 275,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 276,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 285,
+  "name": "Abnahme 2: S A009 lim_nocat | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 286,
+  "name": "Abnahme 2: S A009 lim_nocat | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 287,
+  "name": "Abnahme 2: S A009 lim_nocat | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ },
+ {
+  "position": 288,
+  "name": "Abnahme 2: S A009 lim_nocat | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C130 negative",
+  "implausible": {
+   "C130": "negative"
+  }
+ }
+]

@@ -56,7 +56,7 @@ def test_corrected_anomalous_error_is_not_part_of_ter() -> None:
     result = run(sample(*BASE, unit)).total_error_rate
     assert result.anomalous_uncorrected == 0.0
     assert result.anomalous_corrected_excluded == 100.0
-    assert any("Korrigierte anomale" in line for line in result.explanation)
+    assert any("Berichtigte anomale" in line for line in result.explanation)
 
 
 def test_delimited_systemic_errors_are_added_not_projected() -> None:
@@ -163,3 +163,10 @@ def test_conservative_rejects_stratification_and_needs_sample_size() -> None:
         )
     with pytest.raises(ExtrapolationInputError, match="Stichprobenumfang"):
         project("mus.conservative", [one], confidence_level=0.9, factor_profile=KOM_TABLES)
+
+
+def test_konfidenzniveau_in_der_erlaeuterung_mit_leerzeichen() -> None:
+    from auditcore_extrapolation.evaluation import _percent
+
+    assert _percent(0.8) == "80 %"
+    assert _percent(0.955) == "95,5 %"

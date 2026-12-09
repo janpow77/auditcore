@@ -3,7 +3,7 @@
   "position": 15,
   "name": "TE ≤ AE, Stichprobenumfang nicht bestimmbar",
   "cells": {
-   "C23": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C23": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 90320.8414011618,
    "N7": 123623.123961054,
    "N10": 409,
@@ -74,10 +74,42 @@
   "position": 18,
   "name": "TE ≤ AE mit begrenztem Umfang",
   "cells": {
-   "C23": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C23": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "C29": 619
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+ },
+ {
+  "position": 19,
+  "name": "Wesentlichkeitsschwelle 2,01 % (unzulässig); gering mit 60 %",
+  "cells": {
+   "C138": "⚠ GFQ unter, obere Fehlergrenze über der Schwelle – weitere Würdigung – gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 20,
+  "name": "Mittel mit Eckwert 60 %",
+  "cells": {
+   "C17": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 21,
+  "name": "Mittel mit Eckwert 90 %",
+  "cells": {
+   "C17": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 25,
+  "name": "Weniger als 3 Einheiten in der Zufallsschicht von Zeitraum 3",
+  "cells": {
+   "C138": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  },
  {
   "position": 40,

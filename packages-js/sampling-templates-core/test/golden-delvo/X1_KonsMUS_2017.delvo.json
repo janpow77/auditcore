@@ -1,0 +1,11 @@
+[
+ {
+  "position": 22,
+  "name": "Buchwert 0: Division durch null",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C1 notPositive",
+  "implausible": {
+   "C1": "notPositive"
+  }
+ }
+]

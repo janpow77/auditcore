@@ -1,0 +1,204 @@
+[
+ {
+  "position": 2,
+  "name": "Zufall 003 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D26 negative, H26 negative",
+  "implausible": {
+   "D26": "negative",
+   "H26": "negative"
+  }
+ },
+ {
+  "position": 5,
+  "name": "Zufall 006 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: E26 negative",
+  "implausible": {
+   "E26": "negative"
+  }
+ },
+ {
+  "position": 13,
+  "name": "Zufall 014 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D26 negative",
+  "implausible": {
+   "D26": "negative"
+  }
+ },
+ {
+  "position": 15,
+  "name": "Zufall 016 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: J26 negative",
+  "implausible": {
+   "J26": "negative"
+  }
+ },
+ {
+  "position": 19,
+  "name": "Zufall 020 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D26 negative",
+  "implausible": {
+   "D26": "negative"
+  }
+ },
+ {
+  "position": 20,
+  "name": "Zufall 021 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D26 negative",
+  "implausible": {
+   "D26": "negative"
+  }
+ },
+ {
+  "position": 27,
+  "name": "Zufall 028 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: J26 negative",
+  "implausible": {
+   "J26": "negative"
+  }
+ },
+ {
+  "position": 34,
+  "name": "Zufall 035 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: E26 negative",
+  "implausible": {
+   "E26": "negative"
+  }
+ },
+ {
+  "position": 38,
+  "name": "Zufall 039 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: F26 negative",
+  "implausible": {
+   "F26": "negative"
+  }
+ },
+ {
+  "position": 44,
+  "name": "Zufall 045 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: F26 negative",
+  "implausible": {
+   "F26": "negative"
+  }
+ },
+ {
+  "position": 51,
+  "name": "Zufall 052 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: E26 negative",
+  "implausible": {
+   "E26": "negative"
+  }
+ },
+ {
+  "position": 57,
+  "name": "Zufall 058 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: E26 negative, F26 negative",
+  "implausible": {
+   "E26": "negative",
+   "F26": "negative"
+  }
+ },
+ {
+  "position": 58,
+  "name": "Zufall 059 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: E26 negative",
+  "implausible": {
+   "E26": "negative"
+  }
+ },
+ {
+  "position": 61,
+  "name": "Zufall 062 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D26 negative",
+  "implausible": {
+   "D26": "negative"
+  }
+ },
+ {
+  "position": 62,
+  "name": "Zufall 063 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: E26 negative",
+  "implausible": {
+   "E26": "negative"
+  }
+ },
+ {
+  "position": 64,
+  "name": "Zufall 065 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: E26 negative",
+  "implausible": {
+   "E26": "negative"
+  }
+ },
+ {
+  "position": 67,
+  "name": "Zufall 068 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: G26 negative",
+  "implausible": {
+   "G26": "negative"
+  }
+ },
+ {
+  "position": 70,
+  "name": "Zufall 071 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D26 negative",
+  "implausible": {
+   "D26": "negative"
+  }
+ },
+ {
+  "position": 103,
+  "name": "Zufall 104 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: G26 negative, I26 negative",
+  "implausible": {
+   "G26": "negative",
+   "I26": "negative"
+  }
+ },
+ {
+  "position": 104,
+  "name": "Zufall 105 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: H26 negative, J26 negative",
+  "implausible": {
+   "H26": "negative",
+   "J26": "negative"
+  }
+ },
+ {
+  "position": 108,
+  "name": "Zufall 109 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: I26 negative",
+  "implausible": {
+   "I26": "negative"
+  }
+ },
+ {
+  "position": 110,
+  "name": "Zufall 111 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: H26 negative",
+  "implausible": {
+   "H26": "negative"
+  }
+ }
+]

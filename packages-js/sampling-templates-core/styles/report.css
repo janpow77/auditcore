@@ -66,7 +66,19 @@
 /* Mit `.fa-st` davor, damit die Liste die Punkte behält, die der Rechner Listen sonst nimmt. */
 .fa-st .fa-st__report-hints,
 .fa-st__report-hints { display: flex; flex-direction: column; gap: 0.125rem; padding-left: var(--fa-space-4); list-style: disc; }
-.fa-st__report-identity { display: flex; flex-wrap: wrap; gap: 0 var(--fa-space-3); font-family: var(--fa-font-mono); overflow-wrap: anywhere; }
+.fa-st__report-identity { flex-wrap: wrap; gap: 0 var(--fa-space-3); overflow-wrap: anywhere; }
+.fa-st__report-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.fa-st__report-none { color: var(--fa-color-text-muted); font-style: italic; }
+/* Fehlerfälle: Texte brechen um statt abgeschnitten zu werden; Spalten oben bündig. */
+.fa-st__report-table--cases td:not(.fa-st__report-num) { white-space: normal; }
+
+/* Angaben zum Bericht (nur am Bildschirm): Freitexte und Fehlerfälle */
+.fa-st__report-edit { display: flex; flex-direction: column; gap: var(--fa-space-3); padding: var(--fa-space-4); }
+.fa-st__report-edit-heading { margin: var(--fa-space-2) 0 0; font-size: var(--fa-font-size-md); font-weight: 600; }
+.fa-st__report-free { display: flex; flex-direction: column; gap: var(--fa-space-1); }
+.fa-st__report-cases-table td { min-width: 9rem; vertical-align: top; }
+.fa-st__report-cases-table td.fa-st__report-num { min-width: 8rem; text-align: right; }
+.fa-st__report-cases-table th[scope='col'].fa-st__report-num { text-align: right; }
 .fa-st__report-footer { padding-top: var(--fa-space-1); border-top: 1px solid var(--fa-color-border); color: var(--fa-color-text-muted); }
 
 /* Schmale Behälter: Steuerfelder unter der Seite; die Tabellen rollen in ihrem eigenen Rahmen. */
@@ -125,6 +137,7 @@
   .fa-st__report-notes { margin-top: 2mm; font-size: 7.5pt; }
   .fa-st__report-screen { display: none !important; }
   .fa-st__report-print { display: block; }
+  .fa-st__report-identity.fa-st__report-print { display: flex; }
   /* Leerer Freitext: kein Platzhalter im Druck, nur eine Leerzeile. */
   .fa-st__report-blank { min-height: 1.3em; }
   td > .fa-st__report-print { display: inline; }
@@ -152,4 +165,10 @@
   .fa-st__report-heading { break-after: avoid; }
   /* Fußzeile am unteren Seitenrand, wie die Fußzeile der Vorlage auf jeder Seite. */
   .fa-st__report-footer { position: fixed; right: 0; bottom: 0; left: 0; background: var(--fa-color-surface); }
+}
+.fa-st__report-case-actions { margin-top: var(--fa-space-2); }
+@container fa-st (max-width: 35rem) {
+  /* Fehlerfälle als Karten: Felder über die volle Breite, Beschriftung links. */
+  .fa-st__report-cases-table td,
+  .fa-st__report-cases-table td.fa-st__report-num { min-width: 0; text-align: left; }
 }

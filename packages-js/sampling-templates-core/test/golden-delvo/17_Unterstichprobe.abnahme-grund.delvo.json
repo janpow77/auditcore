@@ -1,0 +1,137 @@
+[
+ {
+  "position": 2,
+  "name": "Abnahme 1: A002 beide",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C10 abovePopulation",
+  "implausible": {
+   "C10": "abovePopulation"
+  }
+ },
+ {
+  "position": 6,
+  "name": "Abnahme 1: A006 tiny",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C10 abovePopulation",
+  "implausible": {
+   "C10": "abovePopulation"
+  }
+ },
+ {
+  "position": 7,
+  "name": "Abnahme 1: A007 gw_zero_bv",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C12 aboveBookValue",
+  "implausible": {
+   "C12": "aboveBookValue"
+  }
+ },
+ {
+  "position": 18,
+  "name": "Abnahme 1: A018 tiny",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C10 abovePopulation",
+  "implausible": {
+   "C10": "abovePopulation"
+  }
+ },
+ {
+  "position": 19,
+  "name": "Abnahme 1: A019 gw_zero_bv",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C12 aboveBookValue",
+  "implausible": {
+   "C12": "aboveBookValue"
+  }
+ },
+ {
+  "position": 24,
+  "name": "Abnahme 1: A024 gw",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C10 abovePopulation",
+  "implausible": {
+   "C10": "abovePopulation"
+  }
+ },
+ {
+  "position": 31,
+  "name": "Abnahme 1: A031 gw_zero_bv",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C12 aboveBookValue",
+  "implausible": {
+   "C12": "aboveBookValue"
+  }
+ },
+ {
+  "position": 42,
+  "name": "Abnahme 1: A042 tiny",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C10 abovePopulation",
+  "implausible": {
+   "C10": "abovePopulation"
+  }
+ },
+ {
+  "position": 43,
+  "name": "Abnahme 1: A043 gw_zero_bv",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C12 aboveBookValue",
+  "implausible": {
+   "C12": "aboveBookValue"
+  }
+ },
+ {
+  "position": 50,
+  "name": "Abnahme 1: A050 beide",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C10 abovePopulation",
+  "implausible": {
+   "C10": "abovePopulation"
+  }
+ },
+ {
+  "position": 54,
+  "name": "Abnahme 1: A054 tiny",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C10 abovePopulation",
+  "implausible": {
+   "C10": "abovePopulation"
+  }
+ },
+ {
+  "position": 55,
+  "name": "Abnahme 1: A055 gw_zero_bv",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C12 aboveBookValue",
+  "implausible": {
+   "C12": "aboveBookValue"
+  }
+ },
+ {
+  "position": 59,
+  "name": "Abnahme 1: A059 err_missing",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C10 abovePopulation",
+  "implausible": {
+   "C10": "abovePopulation"
+  }
+ },
+ {
+  "position": 65,
+  "name": "Abnahme 1: A065 huge",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C10 abovePopulation",
+  "implausible": {
+   "C10": "abovePopulation"
+  }
+ },
+ {
+  "position": 67,
+  "name": "Abnahme 1: A067 gw_zero_bv",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C12 aboveBookValue",
+  "implausible": {
+   "C12": "aboveBookValue"
+  }
+ }
+]

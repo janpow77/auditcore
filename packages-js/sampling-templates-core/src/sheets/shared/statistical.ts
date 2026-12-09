@@ -6,27 +6,60 @@
  * Jedes Blatt ruft sie mit seinen Zellen auf; so stehen die Texte der Vorlage
  * genau einmal im Quelltext.
  */
-import { eq, ge, gt, guard, isNumber, le, lt, minus, n, ne, required, roundUp, sameNumber, sameText } from '../../excel/index'
+import { eq, ge, gt, guard, isNumber, le, minus, n, ne, required, roundUp, sameNumber, sameText } from '../../excel/index'
 import { unfounded } from '../../model/policy'
 import type { CellValue, SheetContext } from '../../model/types'
 import { SIZE_NOT_APPLICABLE } from './periods'
 
-/** Prüfung Konfidenzniveau gegen Systembewertung (Anh. I Nr. 2). */
+/** Mittlere Zuverlässigkeit, Konfidenzniveau mindestens 90 %: Es erfüllt auch die Anforderung bei geringer Zuverlässigkeit. */
+export const AVERAGE_AT_LEAST_90 = '✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit'
+/** Mittlere Zuverlässigkeit, Konfidenzniveau höchstens 60 %: das Niveau bei hoher Zuverlässigkeit. */
+export const AVERAGE_AT_MOST_60 = '⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen'
+
+/**
+ * Prüfung Konfidenzniveau gegen Systembewertung (Anh. I Nr. 2). Bei „mittel“
+ * legt Anh. I nur die Eckwerte fest (60 % bei hoher, 90 % bei geringer
+ * Zuverlässigkeit). Die Vorlage verlangt eine Begründung auch bei 90 % und
+ * mehr; ein solches Niveau erfüllt aber sogar die Anforderung bei geringer
+ * Zuverlässigkeit (✔). Zu begründen ist nur ein Niveau von 60 % oder weniger:
+ * Es liegt unter dem Niveau für mittlere Zuverlässigkeit (`docs/abweichungen.md`).
+ */
 export function checkConfidence(reliability: CellValue | undefined, confidence: CellValue | undefined): CellValue {
   if (typeof reliability !== 'string' || reliability === '' || !isNumber(confidence)) return null
   if (sameText(reliability, 'gering')) return ge(confidence, 0.9) ? '✔ mind. 90 % eingehalten' : '✖ gering: mind. 90 % erforderlich'
   if (sameText(reliability, 'hoch')) return ge(confidence, 0.6) ? '✔ mind. 60 % eingehalten' : '✖ hoch: mind. 60 % erforderlich'
-  return gt(confidence, 0.6) && lt(confidence, 0.9) ? '✔ mittel: Wert zwischen den Eckwerten' : '⚠ mittel: Wert zwischen 60 % und 90 % begründen'
+  if (ge(confidence, 0.9)) return AVERAGE_AT_LEAST_90
+  return gt(confidence, 0.6) ? '✔ mittel: Wert zwischen den Eckwerten' : AVERAGE_AT_MOST_60
 }
+
+/** Höchste zulässige Signifikanzschwelle (2 %). */
+export const MAX_MATERIALITY = 0.02
 
 /** Prüfung Signifikanzschwelle (höchstens 2 %). */
 export function checkMateriality(materiality: CellValue | undefined): CellValue {
   if (!isNumber(materiality)) return null
-  return le(materiality, 0.02) ? '✔ ≤ 2 %' : '✖ unzulässig: höchstens 2 %'
+  return le(materiality, MAX_MATERIALITY) ? '✔ ≤ 2 %' : '✖ unzulässig: höchstens 2 %'
+}
+
+/**
+ * Schwelle, gegen die gewürdigt wird: die eingegebene, höchstens aber 2 %. Die
+ * Vorlage würdigt gegen die eingegebene Schwelle, auch wenn sie unzulässig ist
+ * (dann „✔“ bei einer Gesamtfehlerquote von etwa 4 % gegen 5 %).
+ */
+export function assessedMateriality(materiality: CellValue | undefined): number {
+  return isNumber(materiality) && gt(materiality, MAX_MATERIALITY) ? MAX_MATERIALITY : n(materiality)
+}
+
+/** Zusatz der Würdigung, wenn die eingegebene Schwelle über 2 % liegt. */
+export const CAPPED_MATERIALITY = ' – gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)'
+
+/** Würdigung mit dem Zusatz bei unzulässiger Schwelle. */
+export function withCappedNote(verdict: CellValue, materiality: CellValue | undefined): CellValue {
+  return typeof verdict === 'string' && isNumber(materiality) && gt(materiality, MAX_MATERIALITY) ? `${verdict}${CAPPED_MATERIALITY}` : verdict
 }
 
 /** Prüfhinweis bei AE > TE (KOM-Leitfaden EGESIF_16-0014-01, 7.1); die Vorlage zeigt hier „✖ TE ≤ AE: Stichprobenumfang nicht bestimmbar“. */
-export const ANTICIPATED_ABOVE_TOLERABLE = '⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)'
+export const ANTICIPATED_ABOVE_TOLERABLE = '⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)'
 /** Prüfhinweis bei AE = TE. */
 export const TOLERABLE_EQUALS_ANTICIPATED = '✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)'
 
@@ -123,11 +156,44 @@ export function lowerErrorLimit(testType: CellValue | undefined, projected: Cell
   return guard(() => required(projected) - required(precision) + n(systemic) + n(anomalous))
 }
 
-/** Würdigung gegen die Signifikanzschwelle. */
+/** Würdigung ohne obere Fehlergrenze (keine Zahl): Die Vorlage meldet sie dann als „über der Schwelle“. */
+export const UPPER_LIMIT_UNDETERMINED = '⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung'
+
+/**
+ * Würdigung gegen die Signifikanzschwelle, höchstens 2 % (`assessedMateriality`).
+ * Die Vorlage vergleicht eine leere Zelle der oberen Fehlergrenze als Text, der
+ * größer ist als jede Zahl, und meldet „obere Fehlergrenze über der Schwelle“,
+ * obwohl es keine gibt; die Webfassung sagt „nicht bestimmbar“.
+ */
 export function assessment(totalErrorRate: CellValue | undefined, upperLimitRate: CellValue | undefined, materiality: CellValue | undefined): CellValue {
   if (!isNumber(totalErrorRate)) return null
-  if (gt(totalErrorRate, n(materiality))) return '✖ Gesamtfehlerquote über der Signifikanzschwelle'
-  // Wie in der Vorlage: Ein Text (hier die leere Zelle der oberen Fehlergrenze) ist im Vergleich größer als jede Zahl.
-  if (!isNumber(upperLimitRate) || gt(upperLimitRate, n(materiality))) return '⚠ GFQ unter, obere Fehlergrenze über der Schwelle – weitere Würdigung'
-  return '✔ GFQ und obere Fehlergrenze unter der Schwelle'
+  const threshold = assessedMateriality(materiality)
+  const verdict = (): string => {
+    if (gt(totalErrorRate, threshold)) return '✖ Gesamtfehlerquote über der Signifikanzschwelle'
+    if (!isNumber(upperLimitRate)) return UPPER_LIMIT_UNDETERMINED
+    return gt(upperLimitRate, threshold) ? '⚠ GFQ unter, obere Fehlergrenze über der Schwelle – weitere Würdigung' : '✔ GFQ und obere Fehlergrenze unter der Schwelle'
+  }
+  return withCappedNote(verdict(), materiality)
+}
+
+/** Englischer Zusatz zu `CAPPED_MATERIALITY`. */
+export const CAPPED_MATERIALITY_EN = ' – assessed against 2 % (materiality threshold entered is not permitted)'
+
+/** Übersetzungen der Würdigung samt der Fassung mit Zusatz bei unzulässiger Schwelle. */
+export function assessmentTextsEn(verdicts: Readonly<Record<string, string>>): Record<string, string> {
+  return Object.fromEntries(Object.entries(verdicts).flatMap(([de, en]) => [[de, en], [`${de}${CAPPED_MATERIALITY}`, `${en}${CAPPED_MATERIALITY_EN}`]]))
+}
+
+/** Englische Fassung der Würdigung (Blätter 03–12). */
+export const ASSESSMENT_EN: Readonly<Record<string, string>> = assessmentTextsEn({
+  '✖ Gesamtfehlerquote über der Signifikanzschwelle': '✖ total error rate above the materiality threshold',
+  '⚠ GFQ unter, obere Fehlergrenze über der Schwelle – weitere Würdigung': '⚠ total error rate below, upper error limit above the threshold – further assessment',
+  '✔ GFQ und obere Fehlergrenze unter der Schwelle': '✔ total error rate and upper error limit below the threshold',
+  [UPPER_LIMIT_UNDETERMINED]: '⚠ total error rate below the threshold, upper error limit cannot be determined – further assessment',
+})
+
+/** Englische Fassung der Prüfung des Konfidenzniveaus bei mittlerer Zuverlässigkeit (neue Texte der Webfassung). */
+export const CONFIDENCE_EN: Readonly<Record<string, string>> = {
+  [AVERAGE_AT_LEAST_90]: '✔ average: at least 90 % – also meets the requirement for low reliability',
+  [AVERAGE_AT_MOST_60]: '⚠ average: 60 % or less – below the level for average reliability, justify',
 }

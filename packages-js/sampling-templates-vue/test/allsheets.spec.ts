@@ -24,7 +24,8 @@ async function settle(): Promise<void> {
 }
 
 async function menu(wrapper: VueWrapper, action: string): Promise<void> {
-  await wrapper.get('.fa-st__menu-wrap > button').trigger('click')
+  // „Beispiel laden“ steht sichtbar im Kopf, alle anderen Einträge im Menü „Arbeitsstand“.
+  if (action !== 'sample') await wrapper.get('.fa-st__menu-wrap > button').trigger('click')
   await wrapper.get(`[data-action="${action}"]`).trigger('click')
   await settle()
 }
@@ -139,10 +140,10 @@ describe('Unterstichproben in einem geschichteten Verfahren', () => {
     await wrapper.get('[data-action="unit-add"]').trigger('click')
     for (const [cell, value] of [['C5', 'V-2'], ['C6', '100.000,00'], ['C10', '10'], ['C11', '50.000,00'], ['C12', '500,00']] as const) await input(wrapper, cell).setValue(value)
     await settle()
-    // Die Beispielwerte bringen eine Einheit ohne Schichtnummer mit; dazu kommt V-2.
-    expect(wrapper.get('[data-unassigned]').text()).toContain('2 Einheiten ohne Schicht')
+    // Die acht Einheiten des Beispiels tragen keine Schichtnummer (ungeschichtetes Beispiel); dazu kommt V-2.
+    expect(wrapper.get('[data-unassigned]').text()).toContain('9 Einheiten ohne Schicht')
     await wrapper.get('[data-action="unit-transfer"]').trigger('click')
-    expect(wrapper.get('[data-flash]').text()).toBe('Übernommen in Blatt 04: E46.')
+    expect(wrapper.get('[data-flash]').text()).toBe('In das Verfahren übernommen: Summe der Fehlerquoten der Zufallsschicht (Σ E/BV).')
     await wrapper.get('[data-step="method"]').trigger('click')
     expect(input(wrapper, 'E46').element.value).toBe('0,01')
   })

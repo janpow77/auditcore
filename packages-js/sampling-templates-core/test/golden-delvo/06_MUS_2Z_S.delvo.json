@@ -1,9 +1,36 @@
 [
  {
+  "position": 1,
+  "name": "Sieben Schichten (alle Spalten der Vorlage), Standardneuberechnung",
+  "cells": {},
+  "rule": "Eingabe unplausibel: I81 aboveBookValue",
+  "implausible": {
+   "I81": "aboveBookValue"
+  }
+ },
+ {
+  "position": 4,
+  "name": "Globale Neuberechnung, sieben Schichten",
+  "cells": {},
+  "rule": "Eingabe unplausibel: I81 aboveBookValue",
+  "implausible": {
+   "I81": "aboveBookValue"
+  }
+ },
+ {
+  "position": 16,
+  "name": "Begrenzt zulässig Kategorie 2: Summe der Schichtumfänge über dem begrenzten Umfang",
+  "cells": {},
+  "rule": "Eingabe unplausibel: I81 aboveBookValue",
+  "implausible": {
+   "I81": "aboveBookValue"
+  }
+ },
+ {
   "position": 17,
   "name": "TE ≤ AE, Stichprobenumfang nicht bestimmbar, sieben Schichten",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 140276.825657156,
    "N7": 133708.514574767,
    "N10": 469,
@@ -132,7 +159,10 @@
    "C97": 0.00207356726765936,
    "C98": 0.00405004198421172
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: I81 aboveBookValue",
+  "implausible": {
+   "I81": "aboveBookValue"
+  }
  },
  {
   "position": 18,
@@ -146,6 +176,22 @@
   "others": null
  },
  {
+  "position": 19,
+  "name": "Wesentlichkeitsschwelle 2,01 % (unzulässig); gering mit 60 %",
+  "cells": {
+   "C99": "✔ GFQ und obere Fehlergrenze unter der Schwelle – gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 20,
+  "name": "Mittel mit Eckwert 90 %",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
   "position": 35,
   "name": "Globale Neuberechnung mit TE = AE (aktualisiert)",
   "cells": {
@@ -153,5 +199,31 @@
   },
   "rule": "Anhang II: TE = AE (Division durch null)",
   "others": null
+ },
+ {
+  "position": 48,
+  "name": "Teilweise: sieben Schichten, voraussichtliche Standardabweichungen Zeitraum 1 und der Stichprobe fehlen",
+  "cells": {},
+  "rule": "Eingabe unplausibel: I81 aboveBookValue",
+  "implausible": {
+   "I81": "aboveBookValue"
+  }
+ },
+ {
+  "position": 49,
+  "name": "Teilweise: sieben Schichten, aktualisierte Standardabweichungen Zeitraum 2 fehlen",
+  "cells": {},
+  "rule": "Eingabe unplausibel: I81 aboveBookValue",
+  "implausible": {
+   "I81": "aboveBookValue"
+  }
+ },
+ {
+  "position": 56,
+  "name": "Teilweise: Konfidenzniveau fehlt",
+  "cells": {
+   "C99": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  }
 ]

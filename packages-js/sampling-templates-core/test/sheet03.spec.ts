@@ -16,9 +16,9 @@ describe('Blatt 03_MUS_1Z', () => {
     expect(result.sampleSize).toBe(92)
     expect(result.samplingInterval).toBeCloseTo(480681.82, 2)
     expect(result.projectedError).toBeCloseTo(316422.73, 2)
-    expect(result.precision).toBeCloseTo(210218.68, 2)
+    expect(result.precision).toBeCloseTo(140612.94, 2)
     expect(result.totalErrorRate).toBeCloseTo(0.00652, 5)
-    expect(result.upperErrorLimitRate).toBeCloseTo(0.01086, 5)
+    expect(result.upperErrorLimitRate).toBeCloseTo(0.00942, 5)
     expect(result.assessment).toBe('✔ GFQ und obere Fehlergrenze unter der Schwelle')
   })
 
@@ -68,7 +68,7 @@ describe('Blatt 03_MUS_1Z', () => {
  * (nicht im Repository). `AUDITCORE_SAMPLING_ENGINE03=/pfad/engine.js npm test`.
  */
 const enginePath = process.env.AUDITCORE_SAMPLING_ENGINE03 ?? ''
-describe.skipIf(!enginePath || !existsSync(enginePath))('Blatt 03: Parität mit dem Referenz-Rechenkern (lokal)', () => {
+describe.skipIf(!enginePath || !existsSync(enginePath))('Schritt „Verfahren“: Parität mit dem Referenz-Rechenkern (lokal)', () => {
   it('500 zufällige vollständige Belegungen stimmen überein', () => {
     const engine = createRequire(import.meta.url)(join(enginePath)) as {
       compute: (e: Record<string, CellValue>) => Record<string, CellValue>
