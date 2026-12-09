@@ -6,6 +6,7 @@ the example profiles (``data/profiles``) carry concrete machines.
 
 from __future__ import annotations
 
+import ipaddress
 import os
 import re
 from dataclasses import dataclass, field, replace
@@ -44,6 +45,32 @@ DEFAULT_EGRESS_HOSTS = (
 )
 DEFAULT_GITHUB_META = ("api", "web", "git", "packages", "actions")
 UV_CACHE_VOLUME = "auditcore-runner-uv"
+# BuildKit-Dienst (Docker-Builds ohne Docker-Socket im Runner): rootless, Version gepinnt.
+BUILDKIT_VERSION = "0.35.1"
+# Digests der rootless-Abbilder bekannter Versionen; andere Versionen laufen ohne Digest-Pin.
+BUILDKIT_DIGESTS = {"0.35.1": "sha256:7d02292556e66feea6d2d89b7ec143503b57e4f59a4efc6b7ece8547e4d3e5be"}
+BUILDKIT_LABEL = "docker-build"
+# Was Dockerfiles typischerweise laden: Registries, Paketquellen von Python, Node, Debian, Rust, GitHub.
+DEFAULT_BUILDKIT_EGRESS_HOSTS = (
+    "ghcr.io",
+    "pkg-containers.githubusercontent.com",
+    "registry-1.docker.io",
+    "auth.docker.io",
+    "production.cloudflare.docker.com",
+    "pypi.org",
+    "files.pythonhosted.org",
+    "registry.npmjs.org",
+    "deb.debian.org",
+    "security.debian.org",
+    "static.rust-lang.org",
+    "crates.io",
+    "index.crates.io",
+    "static.crates.io",
+    "github.com",
+    "codeload.github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+)
 
 
 def config_dir() -> Path:
@@ -159,6 +186,43 @@ class Network:
 
 
 @dataclass(frozen=True)
+class BuildKit:
+    """Gemeinsamer BuildKit-Dienst im Runner-Netz; Klassen mit ``label`` bekommen Zugang (mTLS).
+
+    ``address`` leer: letzte Host-Adresse des Runner-Subnetzes (feste IP für die Netzsperre).
+    ``uid``/``subuid``: eigene, auf dem Host unbenutzte Kennung für buildkitd und
+    deren Bereich untergeordneter Kennungen (65536) für die Build-Schritte; nicht
+    die UID 1000 des Abbilds, die auf vielen Hosts dem Docker-berechtigten Nutzer gehört.
+    """
+
+    enabled: bool = False
+    version: str = BUILDKIT_VERSION
+    image: str = ""
+    name: str = "auditcore-buildkit"
+    address: str = ""
+    port: int = 1234
+    cache_gb: int = 60
+    cpus: int = 4
+    memory_gb: int = 8
+    label: str = BUILDKIT_LABEL
+    apparmor: str = "rootlesskit"
+    uid: int = 61000
+    subuid: int = 400000
+    egress_hosts: tuple[str, ...] = DEFAULT_BUILDKIT_EGRESS_HOSTS
+
+    def image_ref(self) -> str:
+        if self.image:
+            return self.image
+        digest = BUILDKIT_DIGESTS.get(self.version)
+        base = f"moby/buildkit:v{self.version}-rootless"
+        return f"{base}@{digest}" if digest else base
+
+    @property
+    def endpoint(self) -> str:
+        return f"tcp://{self.name}:{self.port}"
+
+
+@dataclass(frozen=True)
 class ScaleSetSettings:
     """Backend ``scaleset``: one scale set per class, named ``<praefix>-<klasse>``."""
 
@@ -248,6 +312,7 @@ class Profile:
     reserve_cpus: int = 4
     reserve_memory_gb: int = 12
     network: Network = field(default_factory=Network)
+    buildkit: BuildKit = field(default_factory=BuildKit)
     source: TargetSource = field(default_factory=TargetSource)
     scaling: Scaling = field(default_factory=Scaling)
     classes: dict[str, RunnerClass] = field(default_factory=dict)
@@ -277,6 +342,38 @@ class Profile:
 
     def priority_of(self, name: str) -> Priority | None:
         return next((p for p in self.priorities if p.name == name), None)
+
+    def buildkit_classes(self) -> list[str]:
+        """Klassen, deren Container den BuildKit-Dienst erreichen dürfen (Label ``buildkit.label``)."""
+        if not self.buildkit.enabled:
+            return []
+        return sorted(name for name, c in self.classes.items() if self.buildkit.label in c.labels)
+
+    def buildkit_address(self) -> str:
+        """Feste IPv4-Adresse des BuildKit-Dienstes im Runner-Netz."""
+        if self.buildkit.address:
+            return self.buildkit.address
+        try:
+            subnet = ipaddress.ip_network(self.network.subnet)
+        except ValueError:
+            return ""
+        return str(subnet.broadcast_address - 1)
+
+    def dynamic_range(self) -> str:
+        """Bereich, aus dem Docker Runner-Adressen vergibt: untere Hälfte des Subnetzes.
+
+        Nur mit BuildKit-Dienst; dessen feste Adresse liegt außerhalb, damit kein
+        Runner sie vorher belegt. Leer: Docker vergibt aus dem ganzen Subnetz.
+        """
+        if not self.buildkit.enabled:
+            return ""
+        try:
+            subnet = ipaddress.ip_network(self.network.subnet)
+        except ValueError:
+            return ""
+        if subnet.prefixlen >= subnet.max_prefixlen:
+            return ""
+        return str(next(subnet.subnets(prefixlen_diff=1)))
 
     def pool_path(self) -> Path | None:
         """Pool file the supervisors obey, or None for static targets."""

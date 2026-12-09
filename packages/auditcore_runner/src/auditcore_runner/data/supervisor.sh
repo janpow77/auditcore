@@ -286,6 +286,24 @@ container_args() {
     args+=(--env PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True)
     args+=(--label "auditcore-runner.gpu=$GPU")
   fi
+  buildkit_args
+}
+
+# BuildKit-Zugang (Klassen mit dem Label aus buildkit.label): Client-Zertifikate
+# read-only und Endpunkt als Umgebung. Fehlen Zertifikate, läuft der Job ohne.
+buildkit_args() {
+  local line extra error
+  [[ "$(cfg '.buildkit.aktiv // false')" == "true" ]] || return 0
+  error="$(mktemp)"
+  if ! extra="$("$PROGRAM" buildkit runner-argumente "$CLASS" 2>"$error")"; then
+    log "ohne BuildKit-Zugang: $(head -n 1 "$error" 2>/dev/null)"
+    rm -f "$error"
+    return 0
+  fi
+  rm -f "$error"
+  while IFS= read -r line; do
+    if [[ -n "$line" ]]; then args+=("$line"); fi
+  done <<<"$extra"
 }
 
 run_one_job() {

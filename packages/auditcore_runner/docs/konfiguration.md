@@ -39,11 +39,39 @@ Webhook-Empfänger. Seine Einstellungen stehen außerhalb des Profils in
 | `netz` | `name`, `subnetz`, `bruecke`, `aktiv`, `sperre_pflicht` | eigenes Docker-Netz; Supervisor wartet auf die Netzsperre, wenn Pflicht | `auditcore-ci`, `172.30.250.0/24` |
 | | `egress` | `aus` (Internet offen, nur private Netze gesperrt) oder `allowlist` (nur die Ziele unten) | `aus` |
 | | `egress_hosts`, `egress_github_meta`, `egress_ports` | Hostnamen (GitHub, PyPI, npm, Container-Registrys), Bereiche aus `api.github.com/meta` (`api`, `web`, `git`, `packages`, `actions` …), erlaubte TCP-Ports | siehe `profil schema`, 80/443 |
+| `buildkit` | siehe unten | gemeinsamer BuildKit-Dienst für Docker-Builds ([buildkit.md](buildkit.md)) | aus |
 | `soll_quelle` | `art`, `datei` | `statisch`, `lokal` oder `datei` (externer Regler) | `statisch`, `~/.config/auditcore-runner/soll.json` |
 | `klassen.<k>` | `art`, `aktiv`, `cpus`, `speicher_gb`, `min_instanzen`, `max_instanzen` | Grenzen je Klasse; Name frei (a–z, 0–9, Bindestrich, ≤ 31 Zeichen), Vorlage `cpu`, `cpu-gross`, `gpu-16gb`, `gpu-8gb`; `art` `cpu` oder `gpu` (GPU-Runner bekommen je Job eine Karte) | – |
 | | `leise_max`, `vram_mb`, `labels`, `cpu_shares`, `nice`, `io_gewicht`, `uv_cache_volume` | Maximum im Leise-Modus (-1 = wie max), VRAM-Bedarf je GPU-Runner, Runner-Labels, Priorität | – |
 | `gpus[]` | `index`, `uuid`, `name`, `vram_mb`, `erlaubt`, `klasse` | erlaubte Karten; welche genutzt wird, entscheidet sich je Job | erkannt |
 | `prioritaeten[]` | `klasse`, `rang`, `verdraengbar`, `min` | Rangfolge (1 = höchste) von Klassen und Prüfprofilen; bei knapper Kapazität werden verdrängbare Klassen mit hohem Rang zuerst bis `min` gesenkt | [] |
+
+## BuildKit-Dienst (`buildkit`)
+
+Optional; fehlt der Block (Profile vor 0.1.18), ist der Dienst aus. Das Paket
+schreibt ihn nur, wenn er vom Standard abweicht; Profile ohne BuildKit behalten
+Inhalt und `profil_hash`. Das Schema bleibt `auditcore-runner/profil/3`; ältere
+Paketversionen lesen das Profil weiter (ihr Leser übergeht unbekannte
+Schlüssel), die JSON-Schema-Datei älterer Versionen würde den Block aber als
+unbekannt ablehnen. Das Schema prüft Typen und Wertebereiche, Bezüge prüft
+`profil pruefen`. Aufbau, Workflow-Muster und Sicherheit:
+[buildkit.md](buildkit.md).
+
+| Feld | Bedeutung | Standard |
+|---|---|---|
+| `aktiv` | Dienst betreiben; verlangt ein aktives Runner-Netz und mindestens eine Klasse mit `label` | `false` |
+| `version` | BuildKit-Version, Abbild `moby/buildkit:v<version>-rootless` (bekannte Versionen mit Digest gepinnt) | `0.35.1` |
+| `image` | eigenes Abbild statt `version`, nur mit Digest (`…@sha256:…`) | `""` |
+| `name`, `port` | Container- und DNS-Name im Runner-Netz (Hostname-Label: a–z, 0–9, Bindestrich), TCP-Port (Endpunkt `tcp://<name>:<port>`) | `auditcore-buildkit`, 1234 |
+| `adresse` | feste IPv4-Adresse im Runner-Subnetz (nicht Netz, Gateway, Broadcast, nicht in der unteren Hälfte, aus der Docker Runner-Adressen vergibt); leer = letzte Host-Adresse | `""` |
+| `cache_gb` | Obergrenze des Build-Caches (GC; 10 % bleiben immer, mindestens 20 GB des Datenträgers frei) | 60 |
+| `cpus`, `speicher_gb` | Grenzen des Dienst-Containers (nicht im Budget der Klassen) | 4, 8 |
+| `label` | Runner-Label der Klassen mit Zugang; in `klassen.<k>.labels` eintragen | `docker-build` |
+| `apparmor` | AppArmor-Profil mit Recht auf User-Namespaces; leer = `unconfined` | `rootlesskit` |
+| `uid`, `subuid` | eigene, auf dem Host unbenutzte UID/GID des Dienstes (ab 10000) und Beginn ihrer 65536 untergeordneten Kennungen (ab 100000, ohne die UID); dürfen keine Host-Bereiche überschneiden | 61000, 400000 |
+| `egress_hosts` | Ziele des Dienstes bei `netz.egress: allowlist` (eigenes ipset) | Registries, PyPI, npm, Debian, Rust, GitHub |
+
+Ein Label ohne aktiven Dienst gilt als Fehler (Jobs fänden sonst keinen Builder).
 
 ## Skalierung (`skalierung`, Soll-Quelle `lokal`)
 

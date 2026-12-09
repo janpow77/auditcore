@@ -13,11 +13,13 @@ import shlex
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
 from string import Template
 
+from .install_buildkit import buildkit_firewall, buildkit_hints, buildkit_start, buildkit_units, network_ip_range
 from .profile import Profile, config_dir, default_profile_path, state_dir
 from .webhook import configured as webhook_configured
 
@@ -146,6 +148,7 @@ def render_firewall(profile: Profile) -> dict[str, str]:
         "egress_hosts": " ".join(shlex.quote(host) for host in network.egress_hosts),
         "egress_meta": " ".join(shlex.quote(key) for key in network.egress_github_meta),
         "egress_installieren": _egress_install(base, allowlist),
+        **buildkit_firewall(profile),
     }
     scripts = {
         "auditcore-ci-firewall.sh": _render("firewall.sh", **values),
@@ -175,7 +178,11 @@ def cdi_ready(directories: tuple[Path, ...] = CDI_DIRS) -> bool:
     return False
 
 
-def hints(profile: Profile, directories: tuple[Path, ...] = CDI_DIRS) -> list[str]:
+def hints(
+    profile: Profile,
+    directories: tuple[Path, ...] = CDI_DIRS,
+    ip_range: Callable[[str], str | None] | None = None,
+) -> list[str]:
     """Prerequisites the user has to establish once (shown by install, never done here)."""
     found: list[str] = []
     uses_gpus = any(c.enabled and c.is_gpu and profile.gpus_of(name) for name, c in profile.classes.items())
@@ -184,6 +191,7 @@ def hints(profile: Profile, directories: tuple[Path, ...] = CDI_DIRS) -> list[st
             "GPU per CDI: einmalig `sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml` "
             "(Docker ab 28 nutzt CDI ohne weitere Einstellung)"
         )
+    found.extend(buildkit_hints(profile, ip_range or network_ip_range, firewall_command()))
     if profile.backend == "scaleset":
         found.append(
             "Scale-Sets: Workflows wählen sie mit `runs-on: <name>` (Namen: `auditcore-runner scaleset anzeigen`)"
@@ -210,6 +218,8 @@ def _helper_units(profile: Profile, profile_path: Path) -> list[tuple[str, str]]
         units.append((f"{UNIT_PREFIX}-scaleset.service", _render("scaleset.service", **values)))
     if webhook_configured():
         units.append((f"{UNIT_PREFIX}-webhook.service", _render("webhook.service", **values)))
+    if profile.buildkit.enabled:
+        units.extend(buildkit_units(profile, values, _render, data_text("templates", "buildkit-zertifikate.timer")))
     return units
 
 
@@ -246,6 +256,8 @@ def instance_steps(profile: Profile) -> list[Step]:
         unit = f"{UNIT_PREFIX}-webhook.service"
         steps.append(Step(("systemctl", "--user", "enable", "--now", unit), "Webhook-Empfänger"))
         steps.append(Step(("systemctl", "--user", "try-restart", unit), "Empfänger mit neuer Version"))
+    for unit, reason in buildkit_start(profile, UNIT_PREFIX):
+        steps.append(Step(("systemctl", "--user", "enable", "--now", unit), reason))
     for name, settings in sorted(profile.classes.items()):
         if not settings.enabled:
             continue
@@ -256,30 +268,27 @@ def instance_steps(profile: Profile) -> list[Step]:
     return steps
 
 
-def docker_steps(profile: Profile, has_image: bool, has_network: bool) -> list[Step]:
+def docker_steps(
+    profile: Profile,
+    has_image: bool,
+    has_network: bool,
+    present: Callable[[str], bool] | None = None,
+) -> list[Step]:
     steps: list[Step] = []
     if not has_image:
         context = str(files("auditcore_runner").joinpath("data"))
         steps.append(Step(("docker", "build", "--pull", "-t", profile.image, context), "Runner-Image bauen"))
+    if profile.buildkit.enabled and not (present or image_present)(profile.buildkit.image_ref()):
+        # Vorab laden: sonst zieht erst der Dienststart das Abbild (und scheitert offline im ExecStartPre).
+        steps.append(Step(("docker", "pull", profile.buildkit.image_ref()), "BuildKit-Abbild laden"))
     network = profile.network
     if network.enabled and not has_network:
-        steps.append(
-            Step(
-                (
-                    "docker",
-                    "network",
-                    "create",
-                    "--driver",
-                    "bridge",
-                    "--subnet",
-                    network.subnet,
-                    "--opt",
-                    f"com.docker.network.bridge.name={network.bridge}",
-                    network.name,
-                ),
-                "Runner-Netz anlegen",
-            )
-        )
+        command = ["docker", "network", "create", "--driver", "bridge", "--subnet", network.subnet]
+        if profile.dynamic_range():
+            # Mit BuildKit-Dienst vergibt Docker nur die untere Hälfte (feste Adresse liegt oben).
+            command += ["--ip-range", profile.dynamic_range()]
+        command += ["--opt", f"com.docker.network.bridge.name={network.bridge}", network.name]
+        steps.append(Step(tuple(command), "Runner-Netz anlegen"))
     return steps
 
 
