@@ -1,0 +1,139 @@
+[
+ {
+  "position": 9,
+  "name": "Zufall 010 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: I25 negative",
+  "implausible": {
+   "I25": "negative"
+  }
+ },
+ {
+  "position": 16,
+  "name": "Zufall 017 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: F25 negative",
+  "implausible": {
+   "F25": "negative"
+  }
+ },
+ {
+  "position": 21,
+  "name": "Zufall 022 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D25 negative",
+  "implausible": {
+   "D25": "negative"
+  }
+ },
+ {
+  "position": 35,
+  "name": "Zufall 036 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: H25 negative",
+  "implausible": {
+   "H25": "negative"
+  }
+ },
+ {
+  "position": 44,
+  "name": "Zufall 045 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D25 negative",
+  "implausible": {
+   "D25": "negative"
+  }
+ },
+ {
+  "position": 64,
+  "name": "Zufall 065 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: E25 negative",
+  "implausible": {
+   "E25": "negative"
+  }
+ },
+ {
+  "position": 68,
+  "name": "Zufall 069 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D25 negative, E25 negative, F25 negative",
+  "implausible": {
+   "D25": "negative",
+   "E25": "negative",
+   "F25": "negative"
+  }
+ },
+ {
+  "position": 76,
+  "name": "Zufall 077 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: F25 negative",
+  "implausible": {
+   "F25": "negative"
+  }
+ },
+ {
+  "position": 91,
+  "name": "Zufall 092 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: E25 negative",
+  "implausible": {
+   "E25": "negative"
+  }
+ },
+ {
+  "position": 92,
+  "name": "Zufall 093 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D25 negative",
+  "implausible": {
+   "D25": "negative"
+  }
+ },
+ {
+  "position": 93,
+  "name": "Zufall 094 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: G25 negative",
+  "implausible": {
+   "G25": "negative"
+  }
+ },
+ {
+  "position": 104,
+  "name": "Zufall 105 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D25 negative",
+  "implausible": {
+   "D25": "negative"
+  }
+ },
+ {
+  "position": 109,
+  "name": "Zufall 110 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: F25 negative",
+  "implausible": {
+   "F25": "negative"
+  }
+ },
+ {
+  "position": 112,
+  "name": "Zufall 113 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: J25 negative",
+  "implausible": {
+   "J25": "negative"
+  }
+ },
+ {
+  "position": 116,
+  "name": "Zufall 117 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: H25 negative",
+  "implausible": {
+   "H25": "negative"
+  }
+ }
+]

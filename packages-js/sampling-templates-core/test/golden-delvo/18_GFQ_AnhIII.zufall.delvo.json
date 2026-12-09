@@ -20,6 +20,24 @@
   "rule": "Anhang III Tabelle 2: Ersetzung"
  },
  {
+  "position": 26,
+  "name": "Zufall 027 (15_NS_PPS, Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 15_NS_PPS!C23 negative",
+  "implausible": {
+   "15_NS_PPS!C23": "negative"
+  }
+ },
+ {
+  "position": 27,
+  "name": "Zufall 028 (16_NS_PPS_S, Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 16_NS_PPS_S!D26 negative",
+  "implausible": {
+   "16_NS_PPS_S!D26": "negative"
+  }
+ },
+ {
   "position": 35,
   "name": "Zufall 036 (10_SRS_2Z, Startwert 20261013)",
   "cells": {
@@ -28,6 +46,15 @@
    "C30": "✔ unter der Signifikanzschwelle"
   },
   "rule": "Anhang III Tabelle 2: Ersetzung"
+ },
+ {
+  "position": 41,
+  "name": "Zufall 042 (16_NS_PPS_S, Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 16_NS_PPS_S!J26 negative",
+  "implausible": {
+   "16_NS_PPS_S!J26": "negative"
+  }
  },
  {
   "position": 47,
@@ -48,6 +75,33 @@
    "C30": "✖ Gesamtfehlerquote über der Signifikanzschwelle"
   },
   "rule": "Anhang III Tabelle 2: Ersetzung"
+ },
+ {
+  "position": 53,
+  "name": "Zufall 054 (14_NS_GW_S, Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 14_NS_GW_S!I25 negative",
+  "implausible": {
+   "14_NS_GW_S!I25": "negative"
+  }
+ },
+ {
+  "position": 55,
+  "name": "Zufall 056 (16_NS_PPS_S, Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 16_NS_PPS_S!H26 negative",
+  "implausible": {
+   "16_NS_PPS_S!H26": "negative"
+  }
+ },
+ {
+  "position": 57,
+  "name": "Zufall 058 (04_MUS_1Z_S, Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 04_MUS_1Z_S!E45 aboveBookValue",
+  "implausible": {
+   "04_MUS_1Z_S!E45": "aboveBookValue"
+  }
  },
  {
   "position": 61,
@@ -90,6 +144,15 @@
   "rule": "Anhang III Tabelle 2: Ersetzung"
  },
  {
+  "position": 92,
+  "name": "Zufall 093 (11_SRS_2Z_S, Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 11_SRS_2Z_S!C82 aboveBookValue",
+  "implausible": {
+   "11_SRS_2Z_S!C82": "aboveBookValue"
+  }
+ },
+ {
   "position": 103,
   "name": "Zufall 104 (08_SRS_1Z, Startwert 20261013)",
   "cells": {
@@ -98,6 +161,24 @@
    "C30": "✖ Gesamtfehlerquote über der Signifikanzschwelle"
   },
   "rule": "Anhang III Tabelle 2: Ersetzung"
+ },
+ {
+  "position": 106,
+  "name": "Zufall 107 (11_SRS_2Z_S, Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 11_SRS_2Z_S!C47 aboveBookValue",
+  "implausible": {
+   "11_SRS_2Z_S!C47": "aboveBookValue"
+  }
+ },
+ {
+  "position": 110,
+  "name": "Zufall 111 (15_NS_PPS, Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: 15_NS_PPS!C23 negative",
+  "implausible": {
+   "15_NS_PPS!C23": "negative"
+  }
  },
  {
   "position": 119,

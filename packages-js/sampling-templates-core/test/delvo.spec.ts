@@ -113,7 +113,7 @@ describe('Abweichungen der Vorlage von der DelVO: Hinweise in Warnfarbe', () => 
     expect(above.C59).toBe(Math.ceil(((z! * bookValue! * deviation!) / (tolerable! - anticipated!)) ** 2))
     const found = await trace(stateWith(sheet, { C26: GLOBAL, C51: 0.03 }))
     expect(found.method.find((hint) => hint.id === 'anticipated-above-tolerable-global')).toMatchObject({ tone: 'neutral' })
-    expect(textOf(found.method, 'anticipated-above-tolerable-global')).toContain('nach KOM-Leitfaden EGESIF_16-0014-01, Abschnitt 7.1, S. 183')
+    expect(textOf(found.method, 'anticipated-above-tolerable-global')).toContain('nach KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], Abschnitt 7.1, S. 183')
     expect(found.sheet18.map((hint) => hint.text).join('\n')).not.toContain('AE > TE')
     // AE = TE: Division durch null – „nicht anwendbar“, Folgegrößen und Würdigung offen, Warnhinweis mit Art. 5 Abs. 7 UAbs. 4 Buchst. a.
     const equal = sheet.compute({ ...sheet.sample.inputs, C26: GLOBAL, C51: 0.02 }, createContext())
@@ -130,7 +130,7 @@ describe('Abweichungen der Vorlage von der DelVO: Hinweise in Warnfarbe', () => 
     const above = sheet.compute({ ...sheet.sample.inputs, C20: 0.03 }, createContext())
     const [z, bookValue, deviation, tolerable, anticipated] = ['C15', 'C11', 'C25', 'C19', 'C21'].map((cell) => Number(above[cell]))
     expect(above.C27).toBe(Math.ceil(((z! * bookValue! * deviation!) / (anticipated! - tolerable!)) ** 2))
-    expect(above.C22).toBe('⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)')
+    expect(above.C22).toBe('⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)')
     const hints = (await trace(stateWith(sheet, { C20: 0.05 }))).method
     expect(hints.filter((hint) => hint.id.startsWith('anticipated-')).map((hint) => [hint.id, hint.tone])).toEqual([
       ['anticipated-above-tolerable', 'neutral'],
@@ -171,7 +171,7 @@ describe('Abweichungen der Vorlage von der DelVO: Hinweise in Warnfarbe', () => 
     const precision = textOf(replaced.sheet18, id ?? '')
     expect(precision).toMatch(/DelVO \(EU\) 2023\/67, Anhang III Tabelle 2.*Die Vorlage rechnet hier anders \(/)
     const approximation = textOf(replaced.sheet18, 'annex-iii-approximation')
-    expect(approximation).toContain('KOM-Leitfaden EGESIF_16-0014-01 (Abschnitt 7.10.2)')
+    expect(approximation).toContain('KOM-Leitfaden EGESIF_16-0014-01 (Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt; Abschnitt 7.10.2)')
     expect(textOf(replaced.method, 'annex-iii-approximation')).toBe(approximation)
     for (const text of [precision, approximation]) {
       expect(replaced.print.map((hint) => hint.text)).toContain(`Blatt 18: ${text}`)
@@ -183,10 +183,10 @@ describe('Abweichungen der Vorlage von der DelVO: Hinweise in Warnfarbe', () => 
 
   it('jeder neue Hinweis hat eine englische Fassung mit der Fundstelle', () => {
     const english = (id: string, hint: string): string => sheetOf(id).translations?.en?.webHints?.[hint] ?? ''
-    expect(english('05_MUS_2Z', 'anticipated-above-tolerable')).toContain('Commission guidance EGESIF_16-0014-01, section 7.1, p. 183')
+    expect(english('05_MUS_2Z', 'anticipated-above-tolerable')).toContain('Commission guidance EGESIF_16-0014-01 [guidance for 2014–2020, applied accordingly to 2021–2027], section 7.1, p. 183')
     expect(english('12_SRS_3Z', 'size-not-applicable-global-3')).toContain('Art. 5(7), fourth subparagraph, point (a)')
     expect(english('11_SRS_2Z_S', 'exclusion-reference-population')).toContain('Annex III, Tables 1 and 2')
-    expect(english('11_SRS_2Z_S', 'annex-iii-approximation')).toContain('EGESIF_16-0014-01 (section 7.10.2)')
+    expect(english('11_SRS_2Z_S', 'annex-iii-approximation')).toContain('EGESIF_16-0014-01 (guidance for 2014–2020, applied accordingly to 2021–2027; section 7.10.2)')
     expect(english('18_GFQ_AnhIII', 'replacement-precision-not-scaled')).toContain('Annex III, Table 2')
     expect(english('18_GFQ_AnhIII', 'exclusion-location-missing')).toContain('1.44 % in accordance with the Commission; as in the template 1.49 % without section C, 1.50 % with section C')
     expect(english('05_MUS_2Z', 'anticipated-above-tolerable-standard')).toContain('standard recalculation')

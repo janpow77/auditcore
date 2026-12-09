@@ -12,6 +12,14 @@ Bereiche der Abhängigkeiten erweitert: `@auditcore/ui` `>=0.4.0 <0.8.0`, `@audi
 
 Bereiche der Abhängigkeiten erweitert: `@auditcore/ui` `>=0.4.0 <0.7.0`, `@auditcore/ui-core` `>=0.3.0 <0.6.0` (0.6.0 und 0.5.0 ergänzen „PDF schwärzen“ und ändern Kennungsprüfung und RER-Anzeige, die dieses Paket nicht nutzt); keine Änderung am Paket selbst.
 
+## 0.1.13-lokal – 2026-11-23 (nur lokal gepackt für ECOHESION)
+
+Exakt an `@auditcore/sampling-templates-core` 0.1.13 gebunden (Befunde der
+Prüfung vom 23.11.2026: Plausibilität der Eingaben, Würdigung gegen höchstens
+2 %, Würdigung ohne obere Fehlergrenze, Konfidenzniveau bei mittlerer
+Zuverlässigkeit). Unplausible Eingaben erscheinen in Ergebnisspalte und
+Kennzahlenleiste als „Eingabe ungültig“ mit der verletzten Regel.
+
 ## 0.1.12 – 2026-10-18
 
 Exakt an `@auditcore/sampling-templates-core` 0.1.12 gebunden. Ergebnisspalte,

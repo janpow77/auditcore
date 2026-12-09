@@ -1,9 +1,25 @@
 [
  {
+  "position": 1,
+  "name": "Zufallsbelegung 002 (3 Schichten)",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 2,
+  "name": "Zufallsbelegung 003 (3 Schichten)",
+  "cells": {
+   "C16": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
   "position": 4,
   "name": "Zufallsbelegung 005 (7 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 289672.098328051,
    "N7": 39374.0783805992,
    "N10": 4594816,
@@ -144,10 +160,18 @@
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
  },
  {
+  "position": 8,
+  "name": "Zufallsbelegung 009 (7 Schichten)",
+  "cells": {
+   "C99": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
   "position": 10,
   "name": "Zufallsbelegung 011 (7 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 465152.192721266,
    "N7": 662083.120218997,
    "N10": 7485,
@@ -249,15 +273,19 @@
    "C95": 0.00289667181178308,
    "C96": 0.00203508170454354,
    "C97": 0.00203508170454354,
-   "C98": 0.00493175351632663
+   "C98": 0.00493175351632663,
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: F47 aboveBookValue",
+  "implausible": {
+   "F47": "aboveBookValue"
+  }
  },
  {
   "position": 11,
   "name": "Zufallsbelegung 012 (5 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 470086.921447479,
    "N7": 729634.688813498,
    "N10": 5007,
@@ -368,10 +396,28 @@
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
  },
  {
+  "position": 13,
+  "name": "Zufallsbelegung 014 (7 Schichten)",
+  "cells": {
+   "C16": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 14,
+  "name": "Zufallsbelegung 015 (3 Schichten)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: E81 aboveBookValue, F82 aboveUnits",
+  "implausible": {
+   "E81": "aboveBookValue",
+   "F82": "aboveUnits"
+  }
+ },
+ {
   "position": 16,
   "name": "Zufallsbelegung 017 (7 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 788539.789237764,
    "N7": 775481.41886612,
    "N10": 19239,
@@ -480,7 +526,7 @@
   "position": 20,
   "name": "Zufallsbelegung 021 (3 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "C29": 2777
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
@@ -489,7 +535,7 @@
   "position": 21,
   "name": "Zufallsbelegung 022 (4 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 3454554.39405266,
    "N7": 1204620.88837163,
    "N10": 422,
@@ -576,7 +622,7 @@
    "C96": 0.0194848709875563,
    "C97": 0.0194848709875563,
    "C98": 0.0262793457363823,
-   "C99": "✖ Gesamtfehlerquote über der Wesentlichkeitsschwelle"
+   "C99": "✖ Gesamtfehlerquote über der Signifikanzschwelle"
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
  },
@@ -593,7 +639,7 @@
   "position": 28,
   "name": "Zufallsbelegung 029 (1 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 34300.5187457258,
    "N7": 14921.2516308,
    "N10": 24486,
@@ -644,16 +690,43 @@
   "position": 29,
   "name": "Zufallsbelegung 030 (2 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
-   "C29": 22814
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
+   "C29": 22814,
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 30,
+  "name": "Zufallsbelegung 031 (1 Schichten)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D47 aboveBookValue",
+  "implausible": {
+   "D47": "aboveBookValue"
+  }
+ },
+ {
+  "position": 31,
+  "name": "Zufallsbelegung 032 (2 Schichten)",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 33,
+  "name": "Zufallsbelegung 034 (3 Schichten)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: F82 aboveUnits",
+  "implausible": {
+   "F82": "aboveUnits"
+  }
  },
  {
   "position": 38,
   "name": "Zufallsbelegung 039 (1 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 378135.997588231,
    "N7": 62408.3690888496,
    "N10": 4469,
@@ -695,15 +768,32 @@
    "C96": 0.0135493288817353,
    "C97": 0.0135493288817353,
    "C98": 0.0157855389308995,
-   "C99": "✖ Gesamtfehlerquote über der Wesentlichkeitsschwelle"
+   "C99": "✖ Gesamtfehlerquote über der Signifikanzschwelle"
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+ },
+ {
+  "position": 41,
+  "name": "Zufallsbelegung 042 (4 Schichten)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D48 aboveUnits",
+  "implausible": {
+   "D48": "aboveUnits"
+  }
+ },
+ {
+  "position": 43,
+  "name": "Zufallsbelegung 044 (3 Schichten)",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
  },
  {
   "position": 49,
   "name": "Zufallsbelegung 050 (4 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 2854645.19554527,
    "N7": 164657.811942307,
    "N10": 264,
@@ -771,33 +861,63 @@
    "C96": 0.017773624354576,
    "C97": 0.017773624354576,
    "C98": 0.0187988186943406,
-   "C99": "✖ Gesamtfehlerquote über der Wesentlichkeitsschwelle"
+   "C99": "✖ Gesamtfehlerquote über der Signifikanzschwelle"
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+ },
+ {
+  "position": 50,
+  "name": "Zufallsbelegung 051 (3 Schichten)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: F81 aboveBookValue",
+  "implausible": {
+   "F81": "aboveBookValue"
+  }
  },
  {
   "position": 51,
   "name": "Zufallsbelegung 052 (7 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
-   "C29": 43328
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
+   "C29": 43328,
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 52,
+  "name": "Zufallsbelegung 053 (4 Schichten)",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 53,
+  "name": "Zufallsbelegung 054 (4 Schichten)",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
  },
  {
   "position": 56,
   "name": "Zufallsbelegung 057 (7 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "C29": 1772
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: E81 aboveBookValue, E82 aboveUnits",
+  "implausible": {
+   "E81": "aboveBookValue",
+   "E82": "aboveUnits"
+  }
  },
  {
   "position": 58,
   "name": "Zufallsbelegung 059 (5 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 903886.450829458,
    "N7": 506990.981858744,
    "N10": 998,
@@ -906,7 +1026,7 @@
   "position": 62,
   "name": "Zufallsbelegung 063 (7 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 1691685.06625095,
    "N7": 1542372.23505104,
    "N10": 2463,
@@ -1042,10 +1162,18 @@
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
  },
  {
+  "position": 63,
+  "name": "Zufallsbelegung 064 (7 Schichten)",
+  "cells": {
+   "C99": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
   "position": 67,
   "name": "Zufallsbelegung 068 (3 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 106086.795537269,
    "N7": 99584.697542513,
    "N10": 42624,
@@ -1123,10 +1251,18 @@
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
  },
  {
+  "position": 69,
+  "name": "Zufallsbelegung 070 (2 Schichten)",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
   "position": 72,
   "name": "Zufallsbelegung 073 (7 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 4720861.70203484,
    "N7": 850292.317827525,
    "N10": 704,
@@ -1266,7 +1402,7 @@
    "C96": 0.0200697453999207,
    "C97": 0.0202209291289081,
    "C98": 0.0238357671418394,
-   "C99": "✖ Gesamtfehlerquote über der Wesentlichkeitsschwelle"
+   "C99": "✖ Gesamtfehlerquote über der Signifikanzschwelle"
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
  },
@@ -1274,7 +1410,7 @@
   "position": 73,
   "name": "Zufallsbelegung 074 (7 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 327049.373610544,
    "N7": 446797.867108931,
    "N10": 40297,
@@ -1407,7 +1543,10 @@
    "C97": 0.00125445880025716,
    "C98": 0.00259897737366312
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: J47 aboveBookValue",
+  "implausible": {
+   "J47": "aboveBookValue"
+  }
  },
  {
   "position": 74,
@@ -1421,19 +1560,28 @@
   "others": null
  },
  {
+  "position": 75,
+  "name": "Zufallsbelegung 076 (4 Schichten)",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
   "position": 77,
   "name": "Zufallsbelegung 078 (3 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
-   "C29": 16771
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
+   "C29": 16771,
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
  },
  {
   "position": 78,
   "name": "Zufallsbelegung 079 (7 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 321400.897039651,
    "N7": 263187.334048786,
    "N10": 154828,
@@ -1536,13 +1684,33 @@
    "C97": 0.00114035223871802,
    "C98": 0.00207415879728446
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: E81 aboveBookValue",
+  "implausible": {
+   "E81": "aboveBookValue"
+  }
+ },
+ {
+  "position": 81,
+  "name": "Zufallsbelegung 082 (5 Schichten)",
+  "cells": {
+   "C99": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung",
+   "C16": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze; Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 82,
+  "name": "Zufallsbelegung 083 (7 Schichten)",
+  "cells": {
+   "C16": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
  },
  {
   "position": 93,
   "name": "Zufallsbelegung 094 (7 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 1579822.50354985,
    "N7": 1715205.36476163,
    "N10": 1351,
@@ -1682,12 +1850,32 @@
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
  },
  {
+  "position": 97,
+  "name": "Zufallsbelegung 098 (4 Schichten)",
+  "cells": {
+   "C16": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
   "position": 98,
   "name": "Zufallsbelegung 099 (5 Schichten)",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "C29": 1510
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: E82 aboveUnits",
+  "implausible": {
+   "E82": "aboveUnits"
+  }
+ },
+ {
+  "position": 99,
+  "name": "Zufallsbelegung 100 (5 Schichten)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: G82 aboveUnits",
+  "implausible": {
+   "G82": "aboveUnits"
+  }
  }
 ]

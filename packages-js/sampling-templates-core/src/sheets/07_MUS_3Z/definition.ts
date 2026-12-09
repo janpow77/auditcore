@@ -59,7 +59,7 @@ const size: FieldDefinition[] = [
 ]
 
 const period1: FieldDefinition[] = [
-  { cell: 'C39', alias: 'cutOffPeriod1', kind: 'formula', type: 'amount', format: EUR, label: 'Grenzwert für hochwertige Einheiten (BV1/n1) (BV/n)', hint: 'Art. 5 Abs. 2 UAbs. 2: hochwertige Einheiten über dem Auswahlintervall werden vollständig geprüft.' },
+  { cell: 'C39', alias: 'cutOffPeriod1', kind: 'formula', type: 'amount', format: EUR, label: 'Grenzwert für hochwertige Einheiten (BV1/n1)', hint: 'Art. 5 Abs. 2 UAbs. 2: hochwertige Einheiten über dem Auswahlintervall werden vollständig geprüft.' },
   { cell: 'C40', alias: 'highValueUnitsPeriod1', kind: 'input', type: 'integer', format: INT, label: 'Anzahl hochwertiger Einheiten (BV > Grenzwert) (n_e)' },
   { cell: 'C41', alias: 'highValueBookValuePeriod1', kind: 'input', type: 'amount', format: EUR, label: 'Buchwert der hochwertigen Einheiten (BV_e)' },
   { cell: 'C42', alias: 'randomStratumBookValuePeriod1', kind: 'formula', type: 'amount', format: EUR, label: 'Buchwert der Zufallsschicht (niedrigwertige Einheiten) (BV_s)' },
@@ -104,7 +104,7 @@ const recalculation2: FieldDefinition[] = [
 ]
 
 const period2: FieldDefinition[] = [
-  { cell: 'C78', alias: 'cutOffPeriod2', kind: 'formula', type: 'amount', format: EUR, label: 'Grenzwert für hochwertige Einheiten (BV2/n2) (BV/n)', hint: 'Art. 5 Abs. 2 UAbs. 2: hochwertige Einheiten über dem Auswahlintervall werden vollständig geprüft.' },
+  { cell: 'C78', alias: 'cutOffPeriod2', kind: 'formula', type: 'amount', format: EUR, label: 'Grenzwert für hochwertige Einheiten (BV2/n2)', hint: 'Art. 5 Abs. 2 UAbs. 2: hochwertige Einheiten über dem Auswahlintervall werden vollständig geprüft.' },
   { cell: 'C79', alias: 'highValueUnitsPeriod2', kind: 'input', type: 'integer', format: INT, label: 'Anzahl hochwertiger Einheiten (BV > Grenzwert) (n_e)' },
   { cell: 'C80', alias: 'highValueBookValuePeriod2', kind: 'input', type: 'amount', format: EUR, label: 'Buchwert der hochwertigen Einheiten (BV_e)' },
   { cell: 'C81', alias: 'randomStratumBookValuePeriod2', kind: 'formula', type: 'amount', format: EUR, label: 'Buchwert der Zufallsschicht (niedrigwertige Einheiten) (BV_s)' },
@@ -144,7 +144,7 @@ const recalculation3: FieldDefinition[] = [
 ]
 
 const period3: FieldDefinition[] = [
-  { cell: 'C112', alias: 'cutOffPeriod3', kind: 'formula', type: 'amount', format: EUR, label: 'Grenzwert für hochwertige Einheiten (BV3/n3) (BV/n)', hint: 'Art. 5 Abs. 2 UAbs. 2: hochwertige Einheiten über dem Auswahlintervall werden vollständig geprüft.' },
+  { cell: 'C112', alias: 'cutOffPeriod3', kind: 'formula', type: 'amount', format: EUR, label: 'Grenzwert für hochwertige Einheiten (BV3/n3)', hint: 'Art. 5 Abs. 2 UAbs. 2: hochwertige Einheiten über dem Auswahlintervall werden vollständig geprüft.' },
   { cell: 'C113', alias: 'highValueUnitsPeriod3', kind: 'input', type: 'integer', format: INT, label: 'Anzahl hochwertiger Einheiten (BV > Grenzwert) (n_e)' },
   { cell: 'C114', alias: 'highValueBookValuePeriod3', kind: 'input', type: 'amount', format: EUR, label: 'Buchwert der hochwertigen Einheiten (BV_e)' },
   { cell: 'C115', alias: 'randomStratumBookValuePeriod3', kind: 'formula', type: 'amount', format: EUR, label: 'Buchwert der Zufallsschicht (niedrigwertige Einheiten) (BV_s)' },

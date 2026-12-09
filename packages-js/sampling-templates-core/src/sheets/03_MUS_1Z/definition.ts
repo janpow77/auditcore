@@ -104,7 +104,7 @@ const selection: FieldDefinition[] = [
     kind: 'formula',
     type: 'amount',
     format: EUR,
-    label: 'Grenzwert für hochwertige Einheiten (BV1/n1) (BV/n)',
+    label: 'Grenzwert für hochwertige Einheiten (BV/n)',
     hint: 'Art. 5 Abs. 2 UAbs. 2: hochwertige Einheiten über dem Auswahlintervall werden vollständig geprüft.',
   },
   { cell: 'C29', alias: 'highValueUnits', kind: 'input', type: 'integer', format: INT, label: 'Anzahl hochwertiger Einheiten (BV > Grenzwert) (n_e)' },

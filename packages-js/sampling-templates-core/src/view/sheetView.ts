@@ -11,6 +11,7 @@ import { cellsOf, type FieldDefinition, type FieldKind, type SubsampleRole, type
 import { evaluateSheet, type SheetEvaluation } from '../model/evaluate'
 import type { AvailableSheet, ZeroAssumption } from '../model/sheet'
 import { carriedLimitations, inputName, isQualified, limitationsOf } from './limits'
+import { invalidInputName } from './plausibilityView'
 
 export { inputName } from './limits'
 import { translateValue } from '../model/texts'
@@ -79,7 +80,7 @@ interface Scope {
   results: CellMap
   context: SheetContext
   t: Translate
-  /** Eingaben, deren Text gerade nicht als Zahl lesbar ist; sie gelten als leer. */
+  /** Eingaben, deren Text gerade nicht als Zahl lesbar ist (sie gelten als leer), und unplausible Eingaben. */
   invalid: ReadonlySet<CellAddress>
 }
 
@@ -110,7 +111,8 @@ function missingNote(scope: Scope, lacking: readonly string[]): string {
   const invalid = lacking.filter((input) => scope.invalid.has(input))
   const missing = lacking.filter((input) => !scope.invalid.has(input))
   const names = (inputs: readonly string[]): string => inputs.map((input) => inputName(scope.sheet, input)).join('; ')
-  return [invalid.length ? scope.t('invalidInputs', { inputs: names(invalid) }) : '', missing.length ? scope.t('missingInputs', { inputs: names(missing) }) : ''].filter(Boolean).join(' ')
+  const invalidNames = invalid.map((input) => invalidInputName(scope.sheet, input, scope.evaluation.implausible, scope.t)).join('; ')
+  return [invalid.length ? scope.t('invalidInputs', { inputs: invalidNames }) : '', missing.length ? scope.t('missingInputs', { inputs: names(missing) }) : ''].filter(Boolean).join(' ')
 }
 
 /**
@@ -120,6 +122,11 @@ function missingNote(scope: Scope, lacking: readonly string[]): string {
  */
 function isRestricted(scope: Scope, field: FieldDefinition, cell: CellAddress, tone: Tone): boolean {
   return tone === 'success' && ((scope.qualified && field.alias === ASSESSMENT) || scope.evaluation.withoutBasis.includes(cell))
+}
+
+/** Hinweis am Feld; bei einer unplausiblen Eingabe nennt das Feld selbst die Regel. */
+function fieldNote(scope: Scope, cell: CellAddress, isInput: boolean, lacking: readonly string[]): string {
+  return isInput && scope.evaluation.implausible.has(cell) ? missingNote(scope, [cell]) : missingNote(scope, lacking)
 }
 
 function cellOf(scope: Scope, field: FieldDefinition, cell: CellAddress, isInput: boolean): CellView {
@@ -135,7 +142,7 @@ function cellOf(scope: Scope, field: FieldDefinition, cell: CellAddress, isInput
     display: displayOf(scope, field, value, lacking),
     tone: caveat ? 'warning' : tone,
     missing: lacking.length > 0,
-    missingNote: missingNote(scope, lacking),
+    missingNote: fieldNote(scope, cell, isInput, lacking),
     zeroNote: assumed.length ? scope.t('zeroAssumedInput', { input: assumed.map((input) => inputName(scope.sheet, input)).join('; ') }) : '',
     caveatNote: caveat ? scope.t('qualifiedNote') : '',
   }
@@ -191,7 +198,9 @@ export function assumedCells(assumed: readonly ZeroAssumption[]): Map<CellAddres
 export function buildSections(sheet: AvailableSheet, inputs: CellMap, results: CellMap, context: SheetContext, t: Translate, invalid: ReadonlySet<CellAddress> = new Set()): SectionView[] {
   const evaluation = evaluateSheet(sheet, inputs, context)
   const qualified = isQualified([...limitationsOf(sheet, inputs, results, context, t), ...carriedLimitations(sheet, context, t)])
-  const scope: Scope = { sheet, inputs, results, context, t, assumed: assumedCells(evaluation.assumed), evaluation, qualified, invalid }
+  // Unplausible Eingaben (`model/plausibility.ts`) zählen wie nicht lesbare als ungültig.
+  const all = new Set([...invalid, ...evaluation.implausible.keys()])
+  const scope: Scope = { sheet, inputs, results, context, t, assumed: assumedCells(evaluation.assumed), evaluation, qualified, invalid: all }
   return sheet.definition.sections.map((section) => ({
     id: section.id,
     title: section.title,

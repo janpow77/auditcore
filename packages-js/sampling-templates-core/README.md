@@ -10,7 +10,7 @@ Ergebnisse herunterladen, den Arbeitsstand als Datei speichern und später
 wieder öffnen – ohne Server, ohne Anmeldung, ohne Netzanfragen. Die Oberfläche
 liegt in [`@auditcore/sampling-templates-vue`](../sampling-templates-vue/README.md).
 
-**Stand 0.1.12:** Alle Blätter der Vorlage sind gebaut und gegen sie
+**Stand 0.1.13:** Alle Blätter der Vorlage sind gebaut und gegen sie
 abgeglichen: Grundgesamtheit (02), MUS-Standardansatz (03–07), einfaches
 Zufallsstichprobenverfahren (08–12), nichtstatistische Verfahren (13–16),
 Unterstichproben (17), Gesamtfehlerquote nach Anhang III (18), Bericht (20) und
@@ -44,10 +44,10 @@ GitHub-Release von auditcore; dann gehört jedes Paket der Hülle ausdrücklich
 in die `package.json`:
 
 ```sh
-npm install @auditcore/sampling-templates-core@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-sampling-templates-core-0.1.12.tgz
+npm install @auditcore/sampling-templates-core@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-sampling-templates-core-0.1.13.tgz
 ```
 
-Version 0.1.12 ist noch nicht veröffentlicht (siehe „Lizenz und
+Version 0.1.13 ist noch nicht veröffentlicht (siehe „Lizenz und
 Herkunftsnachweis“). Anleitung mit Integritätsprüfung und `vendor/`-Ablage:
 [frontend-installation.md](../../docs/deployment/frontend-installation.md).
 
@@ -436,9 +436,19 @@ Druckbild. Einzelheiten: [PROVENANCE.md](PROVENANCE.md),
 ## Bewusste Verhaltensabweichungen
 
 Die Webfassung zeigt nie einen anderen Wert als die Vorlage, an manchen
-Stellen keinen – mit zwei Ausnahmen, an denen sie nach Entscheidung des
-Inhabers vom 17.10.2026 nach der DelVO rechnet (Genauigkeit bei Ersetzung in
-Tabelle 2, globale Neuberechnung bei AE ≥ TE; `docs/abweichungen.md` Nr. 16). Nach der geltenden Richtlinie (vorläufige Vorgabe des
+Stellen keinen – mit zwei Ausnahmen im Rechenweg und den unten genannten
+Würdigungen. Nach Entscheidung des Inhabers vom 17.10.2026 rechnet sie nach den
+Vorgaben der KOM (DelVO (EU) 2023/67 und KOM-Leitfaden EGESIF_16-0014-01
+[Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt]): Genauigkeit bei Ersetzung in Tabelle 2 und
+Planung bei AE > TE mit der geplanten Genauigkeit |TE − AE| (bei AE = TE ist
+der Umfang „nicht anwendbar“; `docs/abweichungen.md` Nr. 16). Unplausible
+Eingaben (negativer Buchwert, Fehler über dem Buchwert, Umfang über der
+Grundgesamtheit, Wert außerhalb der Auswahlliste) lassen die abhängigen
+Ergebnisse offen und werden mit Eingabe und Regel genannt. Anders als die
+Vorlage würdigt die Webfassung eine Signifikanzschwelle über 2 % gegen 2 %,
+meldet ohne obere Fehlergrenze „nicht bestimmbar“ statt „über der Schwelle“ und
+misst das Konfidenzniveau bei mittlerer Zuverlässigkeit an 60 % und 90 %
+(`docs/abweichungen.md` Nr. 17). Nach der geltenden Richtlinie (vorläufige Vorgabe des
 Auftraggebers): „Angabe fehlt“ mit Nennung der Eingabe, wo die Vorlage wegen
 einer fehlenden Pflichteingabe mit 0 weiterrechnet; kein Wert, wo die Vorlage
 einen ohne Grundlage zeigt (bestandener Prüfhinweis ohne geprüfte Größe,

@@ -120,6 +120,12 @@ export interface MissingPolicy {
   partialErrorSum: MissingTreatment
   /** Wert der Vorlage ohne Grundlage (bestandener Prüfhinweis ohne geprüfte Größe, Summe 0 über leere Schichten): offen lassen oder wie die Vorlage zeigen. */
   withoutBasis: 'open' | 'template'
+  /**
+   * Unplausible Eingabe (`model/plausibility.ts`, etwa ein negativer Buchwert):
+   * abhängige Zellen offen lassen (`open`, Vorgabe) oder wie die Vorlage
+   * weiterrechnen (`template`, nur für den Abgleich mit der Vorlage).
+   */
+  implausibleInput?: 'open' | 'template'
 }
 
 /** Rechenkern eines Blatts: reine Funktion ohne Seiteneffekte. */

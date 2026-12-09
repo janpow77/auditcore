@@ -1,5 +1,34 @@
 # Changelog @auditcore/sampling-templates-core
 
+## 0.1.13 – 2026-11-23
+
+Befunde aus der Prüfung des Stichprobenrechners vom 23.11.2026 (noch nicht
+veröffentlicht; nur lokal gepackt). Einzelheiten in `docs/abweichungen.md`
+Nr. 17. Golden-Abgleich: 0 unbegründet, 0 „wie die Vorlage“.
+
+- Signifikanzschwelle über 2 %: Würdigung gegen höchstens 2 % mit Zusatz
+  „– gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)“, auch in
+  Blatt 18, Blatt 20 (Satz zur Schwelle) und auf der Skala der Ergebnisspalte.
+- Plausibilitätsprüfung der Eingaben (`model/plausibility.ts`): negative Werte,
+  Buchwert ≤ 0, Quoten über 100 %, nicht ganzzahlige Anzahlen, Fehler über dem
+  Buchwert, Stichprobe über der Grundgesamtheit, Auswahlwert außerhalb der
+  Liste. Abhängige Zellen bleiben offen, `SummaryView.invalidNote` und ein
+  Prüfhinweis nennen Eingabe und Regel; `SheetEvaluation.implausible`.
+  `dependentCells` prüft zusätzlich leeres Feld, 0 und den Beispielwert.
+  Blatt 18 rechnet ein unplausibles Methodenblatt nicht als 0.
+- Ohne obere Fehlergrenze kein „obere Fehlergrenze über der Schwelle“, sondern
+  „⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere
+  Würdigung“.
+- Konfidenzniveau bei mittlerer Zuverlässigkeit: ab 90 % ✔, über 60 % ✔
+  zwischen den Eckwerten, bis 60 % ⚠ „unter dem Niveau für mittlere
+  Zuverlässigkeit“.
+- KOM-Leitfaden EGESIF_16-0014-01 überall mit dem Zusatz „(Leitfaden
+  2014–2020, für 2021–2027 entsprechend angewandt)“; Fundstellen ohne
+  Doppelklammern.
+- Bezeichnungen ohne doppeltes Kurzzeichen, deutsch und englisch (03 C28 und
+  15 C13 „(BV/n)“, 05/07 je Zeitraum „(BV1/n1)“ bis „(BV3/n3)“; Test über alle
+  Blätter); Prozentwerte der Skala mit drei Nachkommastellen wie die Kennzahlen.
+
 ## 0.1.12 – 2026-10-18
 
 Rest aus dem Browsertest von 0.1.11 (noch nicht veröffentlicht). Rechenwerte

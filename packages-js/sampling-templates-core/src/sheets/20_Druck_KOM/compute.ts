@@ -11,6 +11,7 @@ import { unfounded } from '../../model/policy'
 import { resolveInputs } from '../../model/sheet'
 import type { CellMap, CellValue, Cells, SheetContext } from '../../model/types'
 import { CASE_ROWS, definition } from './definition'
+import { MAX_MATERIALITY, assessedMateriality } from '../shared/statistical'
 
 const POPULATION_SHEET = '02_Grundgesamtheit'
 const TOTAL_ERROR_RATE_SHEET = '18_GFQ_AnhIII'
@@ -105,10 +106,18 @@ function numberOrNote(value: CellValue | undefined, context: SheetContext): Cell
   return isBlank(value) ? unfounded(context, NOT_CALCULATED) : NOT_CALCULATED
 }
 
-/** A37: Satz zur Würdigung gegen die Signifikanzschwelle aus Blatt 18. */
+/** A37 bei einer eingegebenen Schwelle über 2 %: gewürdigt gegen 2 % (`assessedMateriality`). */
+export const CAPPED_STATEMENT = {
+  above: 'Die Gesamtfehlerquote liegt über der Signifikanzschwelle von 2 %; die eingegebene Schwelle über 2 % ist unzulässig.',
+  below: 'Die Gesamtfehlerquote liegt unter der Signifikanzschwelle von 2 %; die eingegebene Schwelle über 2 % ist unzulässig.',
+} as const
+
+/** A37: Satz zur Würdigung gegen die Signifikanzschwelle aus Blatt 18, höchstens 2 %. */
 function statement(rate: CellValue | undefined, threshold: CellValue | undefined): CellValue {
   if (!isNumber(rate) || !isNumber(threshold)) return null
-  return gt(rate, threshold) ? 'Die Gesamtfehlerquote liegt über der Signifikanzschwelle.' : 'Die Gesamtfehlerquote liegt unter der Signifikanzschwelle.'
+  const above = gt(rate, assessedMateriality(threshold))
+  if (gt(threshold, MAX_MATERIALITY)) return above ? CAPPED_STATEMENT.above : CAPPED_STATEMENT.below
+  return above ? 'Die Gesamtfehlerquote liegt über der Signifikanzschwelle.' : 'Die Gesamtfehlerquote liegt unter der Signifikanzschwelle.'
 }
 
 /** Abschnitt 3: Kennzahlen aus Blatt 18 (G32–A37). */

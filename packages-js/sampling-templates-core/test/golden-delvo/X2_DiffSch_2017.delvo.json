@@ -1,0 +1,20 @@
+[
+ {
+  "position": 25,
+  "name": "Buchwert 0: Division durch null",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C1 notPositive",
+  "implausible": {
+   "C1": "notPositive"
+  }
+ },
+ {
+  "position": 27,
+  "name": "Fehler zugunsten des Haushalts überwiegen (negativer Stichprobenfehler)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C13 negative",
+  "implausible": {
+   "C13": "negative"
+  }
+ }
+]

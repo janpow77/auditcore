@@ -16,6 +16,7 @@ import { resolveInputs } from '../../model/sheet'
 import type { CellMap, CellValue, Cells, MethodSummary, SheetContext } from '../../model/types'
 import { NOT_APPLICABLE, adjustedError, adjustedPrecision, isExclusion, randomStratum } from './annex'
 import { definition } from './definition'
+import { assessedMateriality, withCappedNote } from '../shared/statistical'
 
 export { NOT_APPLICABLE, isReplacementTable2 } from './annex'
 
@@ -84,14 +85,16 @@ function upperLimit(c: Cells, context: SheetContext): CellValue {
   return guard(() => divide(plus(plus(plus(required(c.C24), required(c.C25)), n(c.C9)), n(c.C10)), required(c.C14)))
 }
 
-/** C30: Würdigung gegen die Signifikanzschwelle. */
+/** C30: Würdigung gegen die Signifikanzschwelle, höchstens 2 % (`assessedMateriality`). */
 function assessment(c: Cells, context: SheetContext): CellValue {
   if (!isNumber(c.C26) || !isNumber(c.C29)) return null
-  if (gt(c.C26, c.C29)) return '✖ Gesamtfehlerquote über der Signifikanzschwelle'
-  if (isNumber(c.C28)) return gt(c.C28, c.C29) ? '⚠ GFQ unter, obere Fehlergrenze über der Schwelle' : '✔ unter der Signifikanzschwelle'
+  const threshold = assessedMateriality(c.C29)
+  if (gt(c.C26, threshold)) return withCappedNote('✖ Gesamtfehlerquote über der Signifikanzschwelle', c.C29)
+  if (isNumber(c.C28)) return withCappedNote(gt(c.C28, threshold) ? '⚠ GFQ unter, obere Fehlergrenze über der Schwelle' : '✔ unter der Signifikanzschwelle', c.C29)
   // Ohne obere Fehlergrenze (Text „n. a.“) prüft die Vorlage nur die Gesamtfehlerquote. Fehlt sie nur, weil das
   // Methodenblatt noch keine Genauigkeit liefert, hätte der bestandene Hinweis keine Grundlage.
-  return isBlank(c.C28) ? unfounded(context, '✔ unter der Signifikanzschwelle') : '✔ unter der Signifikanzschwelle'
+  const below = withCappedNote('✔ unter der Signifikanzschwelle', c.C29)
+  return isBlank(c.C28) ? unfounded(context, below) : below
 }
 
 /** Abschnitte C bis E: hochwertige Schicht, Anpassung nach Anhang III, Gesamtfehlerquote und Würdigung (C23–C30). */
