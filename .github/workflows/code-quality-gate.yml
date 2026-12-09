@@ -22,6 +22,9 @@ jobs:
   code-quality-gate:
     runs-on: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || github.actor == 'dependabot[bot]' || (github.event_name == 'workflow_dispatch' && inputs.runner_fallback == 'ubuntu-latest')) && 'ubuntu-latest' || fromJSON(vars.AUDITCORE_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 60
+    env:
+      # venv auf dem Python von setup-python, nicht auf einem uv-verwalteten aus /opt/python.
+      UV_PYTHON_PREFERENCE: only-system
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
