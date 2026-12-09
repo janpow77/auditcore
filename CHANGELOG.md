@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+## v0.21.0 – 2026-12-09
+
+Versionen: `@auditcore/sampling-templates-core` 0.1.16 und
+`@auditcore/sampling-templates-vue` 0.1.19 (amtliche Begriffe, durchgehendes
+Beispiel, Plausibilitätsprüfung und Formularführung, #374), `auditcore_runner`
+0.1.18 (#365, #366, #367, #372, #373). Die übrigen Pakete bleiben auf dem Stand
+von v0.20.0. Ihre README-Installationszeilen (#362) und Tests haben sich seitdem
+geändert, ihre Versionen nicht; die Release-Dateien sind deshalb aus dem Stand
+von v0.20.0 gebaut und bytegleich. Die neuen Texte der Auswertungserläuterung in
+`auditcore_extrapolation` (#374, im Paket-CHANGELOG „Unveröffentlicht“) sind
+nicht enthalten; sie erscheinen mit einer eigenen Version 0.3.2.
+
+- Stichprobenrechner (`@auditcore/sampling-templates-core` 0.1.16,
+  `@auditcore/sampling-templates-vue` 0.1.19, #374): Begriffe nach der DelVO
+  (EU) 2023/67 und der VO (EU) 2021/1060 mit Begriffsverzeichnis
+  (`docs/begriffe.md`), etwa „Extrapolierter Fehler (angepasst nach Anhang III)“
+  statt „Hochgerechneter Fehler“. Ein durchgehendes Beispiel (Blatt 17 mit acht
+  Einheiten) läuft bis in den Bericht. Unplausible Eingaben (negative Werte,
+  Quoten über 100 %, Stichprobe über der Grundgesamtheit u. a.) lassen die
+  abhängigen Zellen offen und werden mit Regel benannt; eine Signifikanzschwelle
+  über 2 % wird gegen 2 % gewürdigt. Das Formular führt Schritt für Schritt mit
+  einer Hauptschaltfläche, Vorgaben der Vorlage, freiwilligen Angaben und
+  Feldfehlern am Feld; ungültige Eingaben blockieren den Schrittwechsel, statt
+  still verloren zu gehen. Excel-Interna wie Blattnummern und Zellbezüge
+  erscheinen nur noch im Excel-Export. Rechenwege, Excel-Golden- und
+  KOM-Sollwerte sind unverändert. Die Rechtefrage ist geklärt, die
+  Veröffentlichung auf npm am 09.12.2026 freigegeben; `HELD` in
+  `scripts/npm_publish.py` ist leer.
+- Runner (`auditcore_runner` 0.1.14 bis 0.1.18): sparsamere
+  Warteschlangenabfrage (0.1.14), PostgreSQL mit TimescaleDB, PostGIS und
+  pgvector sowie tesseract-ocr im Runner-Image (0.1.15), Erneuerung des
+  GitHub-Tokens wartender Runner (0.1.16), Webhook-Zuteilung für den Repo-Pool
+  (0.1.17) und ein rootless BuildKit-Dienst für Docker-Builds ohne Docker-Socket
+  (0.1.18).
+
 ## v0.20.0 – 2026-11-29
 
 Versionen: `@auditcore/ui-core` 0.7.0, `@auditcore/ui` 0.8.0,

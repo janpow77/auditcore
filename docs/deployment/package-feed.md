@@ -1,47 +1,71 @@
 # Öffentliche Preview-Paketquelle verwenden
 
-**Aktuell: [Pre-release v0.20.0](https://github.com/janpow77/auditcore/releases/tag/v0.20.0)**
+**Aktuell: [Pre-release v0.21.0](https://github.com/janpow77/auditcore/releases/tag/v0.21.0)**
 mit 38 Python-Bibliotheken, 12 npm-Paketen und 254 Release-Dateien mit signierten Prüfsummen.
-Neu ist, dass eine Anwendung in „PDF schwärzen“ die Bereinigung festlegen kann
-(`sanitize`): `@auditcore/ui-core` 0.6.0 → 0.7.0, `@auditcore/ui` 0.7.0 → 0.8.0
-und `@auditcore/ui-react` 1.5.0 → 1.6.0. Ist der Wert gesetzt, ist das Häkchen
-„Bereinigen“ gesperrt und benennt die Festlegung; als HTML-Attribut schaltet
-nur `"false"` die Bereinigung ab. Die Sperre ist eine Bedienvorgabe, durchsetzen
-muss sie der Dienst. Neu im Controller ist `fixSanitize`. Hinweis für Nutzer,
-die `RedactionData` selbst als Literal bauen: Das neue Pflichtfeld
-`sanitizeFixed` muss ergänzt werden.
-`auditcore_runner` 0.1.12 → 0.1.13 bündelt die Stile aus ui-core 0.7.0.
-`@auditcore/bpmn-vue` 0.5.5, `@auditcore/bpmn-react` 0.5.5 und
-`@auditcore/layout` 0.1.5 ziehen nur die exakten Bindungen nach,
-`@auditcore/sampling-templates-vue` 0.1.15 erweitert nur die Versionsbereiche.
+Neu ist der überarbeitete Stichprobenrechner: `@auditcore/sampling-templates-core`
+0.1.12 → 0.1.16 und `@auditcore/sampling-templates-vue` 0.1.15 → 0.1.19. Er
+verwendet die Begriffe der DelVO (EU) 2023/67 und der VO (EU) 2021/1060 (mit
+Begriffsverzeichnis), führt ein durchgehendes Beispiel bis in den Bericht, lässt
+bei unplausiblen Eingaben die abhängigen Werte offen und benennt die verletzte
+Regel. Das Formular führt Schritt für Schritt; ungültige Eingaben blockieren den
+Schrittwechsel, statt still verloren zu gehen. Blattnummern und Zellbezüge
+stehen nur noch im Excel-Export. Rechenwege, Excel-Golden- und KOM-Sollwerte
+sind unverändert. Die Rechtefrage ist geklärt, die Veröffentlichung auf npm
+wurde am 09.12.2026 freigegeben.
+`auditcore_runner` 0.1.13 → 0.1.18 bringt eine sparsamere Warteschlangenabfrage,
+eine Datenbank im Runner-Image, die Erneuerung des GitHub-Tokens wartender
+Runner, die Webhook-Zuteilung für den Repo-Pool und einen rootless
+BuildKit-Dienst für Docker-Builds ohne Docker-Socket.
 
-Alle übrigen Python-Bibliotheken und npm-Pakete sind gegenüber v0.19.0
+Alle übrigen Python-Bibliotheken und npm-Pakete sind gegenüber v0.20.0
 unverändert; ihre Wheels, Debian-Pakete und npm-Tarballs sind bytegleich, die
-SDists inhaltsgleich (nur Zeitstempel abweichend). Gebaut wurde wie bei den
-Vorgängern mit setuptools 84.0.0 (der CI-Lock führt 84.2.1, das nur die Zeile
-`Generator` in der Datei `WHEEL` ändert).
+SDists inhaltsgleich (nur Zeitstempel abweichend). Seit v0.20.0 haben sich bei
+ihnen nur README-Installationszeilen und Tests geändert, nicht die Versionen;
+gebaut wurden sie daher aus dem Stand von v0.20.0, wie bei den Vorgängern mit
+setuptools 84.0.0. Diesen Quellstand hält der Commit `a85ed4b8` fest (Branch
+`release/v0.21.0-quellstand`, `source_commit` in `npm-packages.json`). Die neuen Texte der Auswertungserläuterung in
+`auditcore_extrapolation` (#374) sind noch nicht enthalten; sie erscheinen mit
+einer eigenen Version 0.3.2.
 
 Die Versionen und Prüfsummen stehen im
-[Release-Manifest](https://github.com/janpow77/auditcore/releases/download/v0.20.0/preview-manifest.json)
+[Release-Manifest](https://github.com/janpow77/auditcore/releases/download/v0.21.0/preview-manifest.json)
 und in den signierten
-[SHA256SUMS](https://github.com/janpow77/auditcore/releases/download/v0.20.0/SHA256SUMS).
+[SHA256SUMS](https://github.com/janpow77/auditcore/releases/download/v0.21.0/SHA256SUMS).
 Der bestehende Signaturschlüssel bleibt unverändert:
 `E427F95CC37CBFD0876314CA0D1580A6CAE37327`.
 
 ```bash
-python -m pip install -r https://github.com/janpow77/auditcore/releases/download/v0.20.0/requirements-auditcore_pdf.txt
+npm install @auditcore/sampling-templates-vue@0.1.19
+python -m pip install -r https://github.com/janpow77/auditcore/releases/download/v0.21.0/requirements-auditcore_runner.txt
 ```
 
-Vor der Veröffentlichung am 29.11.2026 bestanden Paketbau, selektive
+Vor der Veröffentlichung bestanden am 09.12.2026 Paketbau, selektive
 pip-Installation mit Funktionsprüfung und Entfernung, APT-Installation, Upgrade
-und Entfernung (zusammen 283 Prüfschritte) sowie die PDF-/Excel-Ausgabe. Alle
-254 hochgeladenen Dateien stimmen mit den lokalen überein; die 252 in den
-signierten SHA256SUMS geführten Prüfsummen passen. Die Workflows `package-index` und `npm-publish` liefen grün;
-veröffentlicht wurden die sieben geänderten npm-Pakete, die übrigen fünf waren
-bereits vorhanden.
+und Entfernung (zusammen 283 Prüfschritte) sowie die PDF-/Excel-Ausgabe.
+Alle 254 Dateien stimmen mit den signierten SHA256SUMS überein; 159 Dateien
+sind bytegleich zu v0.20.0, die 37 SDists der unveränderten Pakete
+inhaltsgleich. Der Probelauf von `scripts/npm_publish.py` plant
+`sampling-templates-core` 0.1.16 und `sampling-templates-vue` 0.1.19 zur
+Veröffentlichung; die übrigen zehn npm-Pakete sind mit gleicher Integrität
+bereits vorhanden. Hochladen und die Workflows `package-index` und
+`npm-publish` stehen noch aus.
 Ein anonymer Installationsnachweis gegen den öffentlichen Pfad liegt für
-v0.20.0 nicht vor. Der Bibliotheksrelease stellt produktive Anwendungen nicht
+v0.21.0 nicht vor. Der Bibliotheksrelease stellt produktive Anwendungen nicht
 automatisch um.
+
+## Historischer Stand v0.20.0
+
+**[Pre-release v0.20.0](https://github.com/janpow77/auditcore/releases/tag/v0.20.0)** (29.11.2026)
+mit der festlegbaren Bereinigung in „PDF schwärzen“ (`sanitize`):
+`@auditcore/ui-core` 0.7.0, `@auditcore/ui` 0.8.0 und `@auditcore/ui-react`
+1.6.0. Ist der Wert gesetzt, ist das Häkchen „Bereinigen“ gesperrt; als
+HTML-Attribut schaltet nur `"false"` die Bereinigung ab. Neu im Controller ist
+`fixSanitize`, `RedactionData` hat das Pflichtfeld `sanitizeFixed`. Dazu
+`auditcore_runner` 0.1.13; `@auditcore/bpmn-vue` 0.5.5, `@auditcore/bpmn-react`
+0.5.5, `@auditcore/layout` 0.1.5 und `@auditcore/sampling-templates-vue` 0.1.15
+zogen nur Bindungen und Versionsbereiche nach. Bei allen übrigen Paketen waren
+Wheels, Debian-Pakete und npm-Tarballs gegenüber v0.19.0 bytegleich. Die
+Workflows `package-index` und `npm-publish` liefen grün.
 
 ## Historischer Stand v0.19.0
 
