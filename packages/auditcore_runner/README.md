@@ -28,7 +28,7 @@ Direkt-URL und `sha256` stehen nach dem Release im Index unter
 `https://janpow77.github.io/auditcore/simple/auditcore-runner/`):
 
 ```text
-auditcore_runner @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_runner-0.1.17-py3-none-any.whl#sha256=<sha256>
+auditcore_runner @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_runner-0.1.18-py3-none-any.whl#sha256=<sha256>
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -108,8 +108,11 @@ JSON-API der lokalen Oberfläche, Status-Datei und Exit-Codes:
 | `auditcore_runner.auth_setup` | Which credentials a new profile uses (RUN-022): GitHub App, then fine-grained PAT, then ``gh``. |
 | `auditcore_runner.autoscaler` | Built-in autoscaler for target source ``lokal``: signals → rules → pool file. |
 | `auditcore_runner.backend` | How a runner instance obtains jobs – behind one interface. |
+| `auditcore_runner.buildkit` | BuildKit-Dienst für Docker-Builds der Runner, ohne Docker-Socket im Runner-Container. |
+| `auditcore_runner.buildkit_certs` | Zertifikate des BuildKit-Dienstes: eigene CA, Server- und Client-Paar (Aufbau: ``buildkit``). |
 | `auditcore_runner.cli` | Command line ``auditcore-runner``. |
 | `auditcore_runner.codemods` | Transactional ast-grep and LibCST codemods guarded by auditcore-refactor. |
+| `auditcore_runner.commands_buildkit` | CLI-Gruppe ``buildkit``: Zertifikate, Dienst und Runner-Zugang für Docker-Builds. |
 | `auditcore_runner.commands_scaleset` | CLI group ``scaleset``: listener, JIT configuration and clean-up for the scale set backend. |
 | `auditcore_runner.commands_tools` | CLI commands for checks: ``lokal``, ``befunde``, ``workflows``, ``image``, ``messen``, ``hook``. |
 | `auditcore_runner.commands_webhook` | CLI group ``webhook``: receiver, idempotent setup of the GitHub App webhook and a check. |
@@ -118,6 +121,7 @@ JSON-API der lokalen Oberfläche, Status-Datei und Exit-Codes:
 | `auditcore_runner.hardware` | Detect the host resources a runner profile is sized against. |
 | `auditcore_runner.image` | Runner image: version check against GitHub's runner releases and rebuild. |
 | `auditcore_runner.install` | Turn a profile into systemd user units, Docker network/image and root scripts. |
+| `auditcore_runner.install_buildkit` | Installationsteile des BuildKit-Dienstes: Werte für die Netzsperre, Hinweise, Startreihenfolge. |
 | `auditcore_runner.measure` | Repeatable baseline measurement: CI durations (via ``gh``) and LLM token usage. |
 | `auditcore_runner.nachfrage` | Demand file: jobs waiting per class, written by the scale set listener or the local regulator. |
 | `auditcore_runner.pool` | Target instance counts per class – the contract with an external regulator. |
@@ -155,6 +159,10 @@ JSON-API der lokalen Oberfläche, Status-Datei und Exit-Codes:
 - **Backend** `jit` (Standard, REST-JIT je Job) oder `scaleset` (Runner-Scale-Set
   je Klasse mit Listener; `runs-on: <praefix>-<klasse>`), siehe
   [docs/backends.md](docs/backends.md). GPU-Zugriff per CDI.
+- **Docker-Builds ohne Docker-Socket:** optionaler BuildKit-Dienst
+  (`buildkit`, rootless, mTLS) im Runner-Netz; Klassen mit dem Label
+  `docker-build` bauen per `docker/setup-buildx-action` (Treiber `remote`) und
+  pushen nach GHCR, siehe [docs/buildkit.md](docs/buildkit.md).
 - **Soll-Quelle** `statisch` (Maximum), `lokal` (eingebauter Autoskalierer
   `auditcore-runner regler`) oder `datei` (externer Regler, Vertrag
   `data/schemas/runner-pool.schema.json`).

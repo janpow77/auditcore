@@ -17,7 +17,7 @@ from auditcore_runner.werkzeuge import Finding, Registry, deduplicate, to_sarif
 
 def main() -> None:
     package = distribution("auditcore_runner")
-    assert package.version == "0.1.17"
+    assert package.version == "0.1.18"
     assert [r for r in package.requires or [] if "extra ==" not in r] == []
     assert find_spec("auditcore") is None
     data = files("auditcore_runner").joinpath("data")
@@ -33,6 +33,8 @@ def main() -> None:
         "workflows/runner-wahl.yml",
         "templates/scaleset.service",
         "templates/auditcore-ci-egress.timer",
+        "templates/buildkit.service",
+        "buildkit/seccomp.json",
     ):
         assert data.joinpath(name).is_file(), name
     profile = from_json(json.loads(data.joinpath("beispiele", "workstation-2gpu.json").read_text(encoding="utf-8")))

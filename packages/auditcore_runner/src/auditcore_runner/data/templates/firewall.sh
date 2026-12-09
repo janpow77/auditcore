@@ -9,6 +9,9 @@
 # außerdem nur die unten eingetragenen Ziele (aufgelöst in das ipset
 # ${ipset}) auf den genannten TCP-Ports erreichbar; DNS läuft über den
 # Docker-Resolver auf dem Host und ist davon nicht betroffen.
+# Ein BuildKit-Dienst (feste Adresse) ist für die Runner auf seinem Port
+# erreichbar; mit Egress „allowlist“ hat er eine eigene Zielliste (ipset
+# ${buildkit_ipset}) statt der Runner-Liste.
 set -euo pipefail
 
 SUBNET="${subnetz}"
@@ -21,6 +24,10 @@ EGRESS_SET="${ipset}"
 EGRESS_PORTS="${egress_ports}"
 EGRESS_HOSTS=(${egress_hosts})
 EGRESS_META=(${egress_meta})
+BUILDKIT_IP="${buildkit_ip}"
+BUILDKIT_PORT="${buildkit_port}"
+BUILDKIT_SET="${buildkit_ipset}"
+BUILDKIT_HOSTS=(${buildkit_hosts})
 
 remove_rules() {
   iptables -D DOCKER-USER -s "$SUBNET" -j "$CHAIN" 2>/dev/null || true
@@ -31,11 +38,13 @@ remove_rules() {
   rm -f "$MARKER"
 }
 
+# $1: ipset, weitere Argumente: Hostnamen.
 add_resolved_hosts() {
-  local host ip
-  for host in "${EGRESS_HOSTS[@]}"; do
+  local set="$1" host ip
+  shift
+  for host in "$@"; do
     while read -r ip; do
-      ipset add "$1" "$ip" -exist && added=$((added + 1))
+      ipset add "$set" "$ip" -exist && added=$((added + 1))
     done < <(getent ahostsv4 "$host" | awk '{print $1}' | sort -u)
   done
 }
@@ -52,22 +61,29 @@ add_github_meta() {
 }
 
 # Allowlist neu auflösen; eine leere Auflösung (Netz weg) ersetzt die alte nicht.
-refresh_allowlist() {
-  local fresh="$EGRESS_SET-neu"
+# $1: ipset, $2: mit GitHub-Meta (ja/nein), weitere Argumente: Hostnamen.
+refresh_set() {
+  local target="$1" meta="$2" fresh="$1-neu"
+  shift 2
   added=0
-  ipset create "$EGRESS_SET" hash:net maxelem 262144 -exist
+  ipset create "$target" hash:net maxelem 262144 -exist
   ipset create "$fresh" hash:net maxelem 262144 -exist
   ipset flush "$fresh"
-  add_resolved_hosts "$fresh"
-  add_github_meta "$fresh"
+  add_resolved_hosts "$fresh" "$@"
+  if [[ "$meta" == ja ]]; then add_github_meta "$fresh"; fi
   if (( added == 0 )); then
     ipset destroy "$fresh"
-    echo "Allowlist nicht aufgelöst – bisherige bleibt." >&2
+    echo "Allowlist $target nicht aufgelöst – bisherige bleibt." >&2
     return 0
   fi
-  ipset swap "$fresh" "$EGRESS_SET"
+  ipset swap "$fresh" "$target"
   ipset destroy "$fresh"
-  echo "Allowlist $EGRESS_SET: $added Einträge."
+  echo "Allowlist $target: $added Einträge."
+}
+
+refresh_allowlist() {
+  refresh_set "$EGRESS_SET" ja "${EGRESS_HOSTS[@]}"
+  if [[ -n "$BUILDKIT_IP" ]]; then refresh_set "$BUILDKIT_SET" nein "${BUILDKIT_HOSTS[@]}"; fi
 }
 
 apply_rules() {
@@ -75,9 +91,18 @@ apply_rules() {
   if [[ "$EGRESS" == "allowlist" ]]; then refresh_allowlist; fi
   iptables -N "$CHAIN"
   iptables -A "$CHAIN" -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+  if [[ -n "$BUILDKIT_IP" ]]; then
+    # Runner → BuildKit (nur wirksam, wenn Brückenverkehr iptables durchläuft, br_netfilter).
+    iptables -A "$CHAIN" -d "$BUILDKIT_IP" -p tcp --dport "$BUILDKIT_PORT" -j RETURN
+  fi
   for net in "${BLOCKED[@]}"; do
     iptables -A "$CHAIN" -d "$net" -j REJECT --reject-with icmp-net-prohibited
   done
+  if [[ "$EGRESS" == "allowlist" && -n "$BUILDKIT_IP" ]]; then
+    iptables -A "$CHAIN" -s "$BUILDKIT_IP" -p tcp -m multiport --dports "$EGRESS_PORTS" \
+      -m set --match-set "$BUILDKIT_SET" dst -j RETURN
+    iptables -A "$CHAIN" -s "$BUILDKIT_IP" -j REJECT --reject-with icmp-admin-prohibited
+  fi
   if [[ "$EGRESS" == "allowlist" ]]; then
     iptables -A "$CHAIN" -p tcp -m multiport --dports "$EGRESS_PORTS" -m set --match-set "$EGRESS_SET" dst -j RETURN
     iptables -A "$CHAIN" -j REJECT --reject-with icmp-admin-prohibited
@@ -97,6 +122,7 @@ case "${1:-anwenden}" in
   entfernen)
     remove_rules
     ipset destroy "$EGRESS_SET" 2>/dev/null || true
+    ipset destroy "$BUILDKIT_SET" 2>/dev/null || true
     echo "Netzsperre entfernt."
     ;;
   *) echo "Aufruf: $0 anwenden|aktualisieren|entfernen" >&2; exit 2 ;;
