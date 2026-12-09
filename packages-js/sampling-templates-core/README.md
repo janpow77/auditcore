@@ -10,7 +10,7 @@ Ergebnisse herunterladen, den Arbeitsstand als Datei speichern und später
 wieder öffnen – ohne Server, ohne Anmeldung, ohne Netzanfragen. Die Oberfläche
 liegt in [`@auditcore/sampling-templates-vue`](../sampling-templates-vue/README.md).
 
-**Stand 0.1.13:** Alle Blätter der Vorlage sind gebaut und gegen sie
+**Stand 0.1.16:** Alle Blätter der Vorlage sind gebaut und gegen sie
 abgeglichen: Grundgesamtheit (02), MUS-Standardansatz (03–07), einfaches
 Zufallsstichprobenverfahren (08–12), nichtstatistische Verfahren (13–16),
 Unterstichproben (17), Gesamtfehlerquote nach Anhang III (18), Bericht (20) und
@@ -44,10 +44,10 @@ GitHub-Release von auditcore; dann gehört jedes Paket der Hülle ausdrücklich
 in die `package.json`:
 
 ```sh
-npm install @auditcore/sampling-templates-core@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-sampling-templates-core-0.1.13.tgz
+npm install @auditcore/sampling-templates-core@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-sampling-templates-core-0.1.16.tgz
 ```
 
-Version 0.1.13 ist noch nicht veröffentlicht (siehe „Lizenz und
+Version 0.1.16: Rechtefrage (§ 43 UrhG) geklärt, Veröffentlichung am 09.12.2026 freigegeben (siehe „Lizenz und
 Herkunftsnachweis“). Anleitung mit Integritätsprüfung und `vendor/`-Ablage:
 [frontend-installation.md](../../docs/deployment/frontend-installation.md).
 
@@ -501,9 +501,8 @@ Prüfungsentscheidung.
 ## Lizenz und Herkunftsnachweis
 
 MIT (`LICENSE`), wie es das Repository für alle Workspace-Pakete vorschreibt.
-Offen vor einer Veröffentlichung: Bezeichnungen, Fundstellen, Prüfhinweistexte
-und Rechenwege sind aus dem Arbeitsentwurf einer Behörde abgeleitet; die
-Zustimmung des Dienstherrn (§ 43 UrhG) steht aus, das Ausgangsmaterial sah
+Bezeichnungen, Fundstellen, Prüfhinweistexte und Rechenwege sind aus dem
+Arbeitsentwurf einer Behörde abgeleitet. Rechtefrage (§ 43 UrhG) geklärt, Veröffentlichung am 09.12.2026 freigegeben. Das Ausgangsmaterial sah
 EUPL-1.2 vor. Welche Inhalte der Vorlage im Paket stecken: `PROVENANCE.md`.
 
 ## Änderungen

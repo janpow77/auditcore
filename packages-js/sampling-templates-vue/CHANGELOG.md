@@ -1,5 +1,13 @@
 # Changelog @auditcore/sampling-templates-vue
 
+## 0.1.19 – 2026-12-09
+
+Exakt an `@auditcore/sampling-templates-core` 0.1.16 gebunden. Rechtefrage
+(§ 43 UrhG) geklärt, Veröffentlichung am 09.12.2026 freigegeben.
+
+- README: Versionsangaben nachgezogen, Abschnitt „Lizenz und
+  Herkunftsnachweis“ mit der Freigabe.
+
 ## 0.1.18 – 2026-12-09
 
 Exakt an `@auditcore/sampling-templates-core` 0.1.15 gebunden. Rechtefrage

@@ -1,5 +1,15 @@
 # Changelog @auditcore/sampling-templates-core
 
+## 0.1.16 – 2026-12-09
+
+Rechtefrage (§ 43 UrhG) geklärt, Veröffentlichung am 09.12.2026 freigegeben.
+Rechenwege, Excel-Golden- und KOM-Sollwerte unverändert.
+
+- README und `PROVENANCE.md`: Abschnitt „Offen vor einer Veröffentlichung“
+  ersetzt durch „Veröffentlichung“ mit der Freigabe; Herkunft der Inhalte
+  (Arbeitsentwurf einer Behörde) bleibt genannt. Versionsangaben der README
+  nachgezogen.
+
 ## 0.1.15 – 2026-12-09
 
 Nachbesserungen aus der Durchsicht (noch nicht veröffentlicht; Release-Sperre

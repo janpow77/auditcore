@@ -1,6 +1,6 @@
 # Begriffsverzeichnis
 
-Stand: Fassung 0.1.15 (Dezember 2026).
+Stand: Fassung 0.1.16 (Dezember 2026).
 
 Dieses Verzeichnis legt fest, welche Begriffe der Stichprobenrechner und die
 Fehlerhochrechnung verwenden und worauf sie sich stützen. Maßgeblich ist der
