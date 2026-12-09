@@ -1,0 +1,10 @@
+[
+ {
+  "position": 6,
+  "name": "Fehlend: Konfidenzniveau fehlt, begrenzt zulässig, globale Neuberechnung",
+  "cells": {
+   "C138": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ }
+]

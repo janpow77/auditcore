@@ -3,7 +3,7 @@
   "position": 7,
   "name": "TE ≤ AE, Stichprobenumfang nicht bestimmbar",
   "cells": {
-   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C22": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 62157.7925519102,
    "N7": 79706.1007986693,
    "N10": 603,
@@ -46,5 +46,21 @@
    "C62": 0.00292502872887793
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+ },
+ {
+  "position": 9,
+  "name": "Gering mit 60 %: Konfidenzniveau zu niedrig; Wesentlichkeitsschwelle 3 %",
+  "cells": {
+   "C63": "✖ Gesamtfehlerquote über der Signifikanzschwelle – gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 21,
+  "name": "Teilweise: Konfidenzniveau fehlt",
+  "cells": {
+   "C63": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  }
 ]

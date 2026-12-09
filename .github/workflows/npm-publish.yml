@@ -6,6 +6,10 @@ name: npm-publish
 # Reihenfolge nach Abhängigkeiten; bereits veröffentlichte Versionen mit
 # gleicher Integrität werden übersprungen. Vorabversionen (x.y.z-…) erhalten
 # den dist-tag "next", sonst "latest".
+# Release-Sperre: Pakete in HELD (scripts/npm_publish.py) werden nie
+# veröffentlicht; der Plan führt sie als "held", der Lauf gelingt trotzdem.
+# Derzeit leer: Rechtefrage der sampling-templates-Pakete geklärt,
+# Veröffentlichung am 09.12.2026 freigegeben.
 # Anmeldung: Trusted Publishing (OIDC) für janpow77/auditcore und diese Datei;
 # ersatzweise das Secret NPM_TOKEN (nur für die Erstveröffentlichung).
 # Einrichtung: docs/deployment/npm-veroeffentlichung.md

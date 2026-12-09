@@ -16,6 +16,7 @@ import { createContext, type AvailableSheet, type SheetModule } from '../model/s
 import { translateValue } from '../model/texts'
 import type { CellMap, SheetContext, SheetId, Tone } from '../model/types'
 import { SHEETS, findAvailableSheet } from '../sheets/registry'
+import { stepName } from './steps'
 import { GENERAL_INTERPRETATIONS } from '../sheets/shared/interpretations'
 
 export type LimitationKind = 'zero' | 'missing' | 'withoutBasis' | 'negative' | 'range' | 'warning' | 'interpretation' | 'legacy'
@@ -45,7 +46,7 @@ function stratumOf(field: FieldDefinition | undefined, cell: string): number {
 export function inputName(sheet: AvailableSheet, reference: string, t?: Translate): string {
   const field = reference.includes('!') ? undefined : findField(sheet.definition, reference)
   const stratum = t ? stratumOf(field, reference) : 0
-  return field ? `${stratum ? `${t!('stratum', { number: stratum })}: ` : ''}${field.label} (${reference})` : reference
+  return field ? `${stratum ? `${t!('stratum', { number: stratum })}: ` : ''}${field.label}` : reference
 }
 
 /** Zufallsschicht: Stichprobenumfang abzüglich der hochwertigen Einheiten. */
@@ -152,7 +153,7 @@ function sourcesOf(sheet: SheetId, context: SheetContext): SheetId[] {
 
 /**
  * Einschränkungen, die ein Blatt von den Blättern übernimmt, aus denen es sein
- * Ergebnis bezieht – je mit der Blattnummer davor („Blatt 03: …“). Die
+ * Ergebnis bezieht – je mit dem Namen des Arbeitsschritts davor („Schritt „Verfahren“: …“). Die
  * liefernden Blätter werden dafür auf ihren Zellwerten aus dem Kontext gerechnet.
  */
 export function carriedLimitations(sheet: AvailableSheet, context: SheetContext, t: Translate, sheets: readonly SheetModule[] = SHEETS): Limitation[] {
@@ -161,7 +162,7 @@ export function carriedLimitations(sheet: AvailableSheet, context: SheetContext,
     const cells = context.sheets[id]
     if (!source || !cells) return []
     const own = createContext({ parameters: context.parameters, sheets: context.sheets, policy: context.policy, ...(id === TOTAL_ERROR_RATE_SHEET ? { method: context.method } : {}) })
-    const prefix = t('sheetNumber', { number: source.definition.number })
+    const prefix = t('stepPrefix', { step: stepName(id, t) })
     return limitationsOf(source, cells, cells, own, t)
       .filter((entry) => !entry.local)
       .map((entry) => ({ ...entry, id: `${id}-${entry.id}`, text: `${prefix}: ${entry.text}` }))

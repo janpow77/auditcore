@@ -150,16 +150,16 @@ describe('Blatt 20: Berichtsansicht', () => {
       'Zahlungsanträge insgesamt (SFC2021): 432 | 49.200.000,00 €',
       'Positive Grundgesamtheit (Artikel 3 Absatz 4 DelVO): 420 | 48.500.000,00 €',
       'Negative Werte und Nullwerte: 12 | 0,00 €',
-      'Stichprobe (Einheiten / geprüfte Ausgaben): 92 | 5.300.000,00 €',
+      'Stichprobe (Einheiten / geprüfte Ausgaben): 92 | 18.600.000,00 €',
       'Stichprobenverfahren: MUS-Standardansatz, 1 Zeitraum',
     ])
     expect(first!.rows[4]!.cells[0]!.span).toBe(2)
     const [cases] = tables(page.sections[1]!.blocks)
     expect(cases!.columns.map((column) => column.label)).toEqual(['VP', 'FÖPG', 'Buchwert', 'Fehler', 'Quote', 'Art des Fehlers', 'Stand'])
     expect(cases!.rows).toHaveLength(8)
-    expect(cases!.rows[0]!.cells.map((cell) => (cell.input ? 'Eingabe' : nbsp(cell.text)))).toEqual(['Eingabe', 'Eingabe', 'Eingabe', 'Eingabe', '1,7 %', 'Eingabe', 'Eingabe'])
-    expect(cases!.rows[0]!.cells[2]!.input).toMatchObject({ cell: 'C20', label: 'Buchwert 1', control: 'number', inputText: '250.000,00' })
-    expect(`${cases!.foot!.header}: ${cases!.foot!.cells.map((cell) => nbsp(cell.text)).join(' | ')}`).toBe('Summe:  | 730.000,00 € | 5.350,00 € |  | davon vorläufig:  | 4.200,00 €')
+    expect(cases!.rows[0]!.cells.map((cell) => (cell.input ? 'Eingabe' : nbsp(cell.text)))).toEqual(['Eingabe', 'Eingabe', 'Eingabe', 'Eingabe', '0,6 %', 'Eingabe', 'Eingabe'])
+    expect(cases!.rows[0]!.cells[2]!.input).toMatchObject({ cell: 'C20', label: 'Buchwert 1', control: 'number', inputText: '2.150.000,00' })
+    expect(`${cases!.foot!.header}: ${cases!.foot!.cells.map((cell) => nbsp(cell.text)).join(' | ')}`).toBe('Summe:  | 4.675.000,00 € | 162.540,00 € |  | davon vorläufig:  | 46.400,00 €')
     const [figures] = tables(page.sections[2]!.blocks)
     expect(figures!.columns).toEqual([])
     expect(nbsp(figures!.rows[0]!.cells[0]!.text)).toMatch(/^0,\d\d %$/)
@@ -174,7 +174,7 @@ describe('Blatt 20: Berichtsansicht', () => {
     const text = page.sections[0]!.blocks[0]!
     expect(text).toMatchObject({ kind: 'text', text: 'Zahlungsantrag Nr. 4 (Beispiel).', field: { cell: 'A9', control: 'text' } })
     expect(text.kind === 'text' && text.placeholder).toMatch(/^\[Zahlungsanträge mit Nummer und Datum\..*\]$/)
-    expect(page.sections[3]!.blocks[1]).toMatchObject({ kind: 'text', text: '', placeholder: '[Bewertung der Ergebnisse, systembedingte oder anomale Fehler, vorgesehene Korrekturen und weiteres Vorgehen.]' })
+    expect(page.sections[3]!.blocks[1]).toMatchObject({ kind: 'text', text: expect.stringMatching(/^Beispiel: /), placeholder: '[Bewertung der Ergebnisse, systembedingte oder anomale Fehler, vorgesehene Korrekturen und weiteres Vorgehen.]' })
     expect(page.asOf).toBe('Stand 13.10.2026')
     expect(report(workspace({ [sheet.id]: { ...sheet.sample.inputs, J4: null } })).asOf).toBe('')
   })
@@ -188,11 +188,11 @@ describe('Blatt 20: Berichtsansicht', () => {
     const warned = (hint: { printed: boolean; tone: string }): boolean => hint.printed && hint.tone === 'warning'
     const page = report(workspace({ [mus.id]: { ...mus.sample.inputs, C39: null } }))
     expect(page.hints.filter(warned)).toEqual([
-      { id: '03_MUS_1Z-zero-C39', tone: 'warning', printed: true, text: `Blatt 03: Keine Angabe, daher mit 0 berechnet: ${mus.definition.sections.flatMap((section) => [...section.fields]).find((field) => field.cell === 'C39')!.label} (C39)` },
+      { id: '03_MUS_1Z-zero-C39', tone: 'warning', printed: true, text: `Schritt „Verfahren“: Keine Angabe, daher mit 0 berechnet: ${mus.definition.sections.flatMap((section) => [...section.fields]).find((field) => field.cell === 'C39')!.label}` },
     ])
     const none = report(workspace({}, null))
     expect(none.hints.filter(warned).map((hint) => hint.id)).toEqual(['18_GFQ_AnhIII-no-method'])
-    expect(none.hints.find(warned)!.text).toMatch(/^Blatt 18: Kein Verfahren gewählt/)
+    expect(none.hints.find(warned)!.text).toMatch(/^Schritt „Gesamtfehlerquote“: Kein Verfahren gewählt/)
     const legacy = report(workspace({}, 'X2_DiffSch_2017'))
     expect(legacy.hints.filter(warned).map((hint) => hint.id)).toEqual(['X2_DiffSch_2017-legacy', '18_GFQ_AnhIII-method-without-summary'])
   })

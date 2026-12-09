@@ -12,10 +12,10 @@ oder aus `.vorlage/` (von git ausgeschlossen); die Tests laufen ohne sie.
 
 ## Was aus der Vorlage im Paket steckt
 
-| Inhalt | Ort | Umfang in 0.1.12 |
+| Inhalt | Ort | Umfang in 0.1.16 |
 |---|---|---|
 | Rechenwege (Formeln als TypeScript, Zelle für Zelle) | `src/sheets/<Blatt>/compute*.ts`, `src/sheets/shared/*.ts` | alle Blätter: 02–18, 20, X1–X4 |
-| Bezeichnungen (Spalte B), Fundstellen und Hinweise (Spalte D bzw. K), Abschnittstitel, Zahlenformate, Vorgaben | `src/sheets/<Blatt>/definition*.ts` | alle Blätter, wörtlich; Bezeichnungen mit Formel in Bezeichnung und Kurzformel getrennt. Altvorlagen: englischer Wortlaut der Vorlage von 2017 |
+| Bezeichnungen (Spalte B), Fundstellen und Hinweise (Spalte D bzw. K), Abschnittstitel, Zahlenformate, Vorgaben | `src/sheets/<Blatt>/definition*.ts` | alle Blätter, wörtlich, außer wo die Vorlage vom amtlichen Begriff abweicht (Begriffsverzeichnis `docs/begriffe.md`, etwa „Signifikanzschwelle“ statt „Wesentlichkeitsschwelle“, „extrapolierter Fehler“ statt „hochgerechneter Fehler“); Bezeichnungen mit Formel in Bezeichnung und Kurzformel getrennt. Altvorlagen: englischer Wortlaut der Vorlage von 2017 |
 | Prüfhinweistexte (✔/⚠/✖), wortgleich | `src/sheets/<Blatt>/compute*.ts`, `src/sheets/shared/*.ts` | alle Blätter |
 | Texte und Aufbau der Druckfassung (Blatt 20); Programm und Behörde sind Angaben der Prüfbehörde, kein fester Text | `src/sheets/20_Druck_KOM/` | vollständig |
 | Tabelle der Zuverlässigkeitsfaktoren (Blatt X1a), 574 Zellen | `src/sheets/X1a_RF_2017/table.ts` | vollständig |
@@ -78,14 +78,15 @@ bleibt zum Vergleich erhalten. Blatt 03 stimmt zusätzlich in 500
 zufälligen vollständigen Belegungen mit dem Referenz-Rechenkern `engine.js`
 des Ausgangsmaterials überein (lokaler Test, `AUDITCORE_SAMPLING_ENGINE03`).
 
-## Offen vor einer Veröffentlichung
+## Veröffentlichung
 
-- Zustimmung des Dienstherrn zur Veröffentlichung der aus der Vorlage
-  abgeleiteten Inhalte (§ 43 UrhG).
+- Rechtefrage (§ 43 UrhG) geklärt, Veröffentlichung am 09.12.2026 freigegeben. Grundlage: Auskunft des Inhabers vom 09.12.2026 („Ja, Rechte
+  geklärt“; zur Veröffentlichung auf npm: „ja freigabe hast du“).
 - Lizenz: Das Ausgangsmaterial sah EUPL-1.2 vor; das Repository verlangt MIT
   für alle Workspace-Pakete (`npm run license-check`, `tests/test_npm_publish.py`).
+  Die Pakete stehen unter MIT.
 - Jedes Paket unter `packages-js/` wird vom Release-Werkzeug gepackt und
-  veröffentlicht; bis zur Klärung darf dieser Stand nicht in ein Release gehen.
-- Auslieferung vorab: Die Pakete werden als lokal gepackte Tarballs in eine
-  private Anwendung eingebunden (ECOHESION im audit_designer), nicht über ein
-  auditcore-Release.
+  veröffentlicht; die frühere Release-Sperre (`HELD` in
+  `scripts/npm_publish.py`) ist aufgehoben.
+- Bis zum ersten Release werden die Pakete zusätzlich als lokal gepackte
+  Tarballs in eine private Anwendung eingebunden (ECOHESION im audit_designer).

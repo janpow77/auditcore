@@ -1,12 +1,57 @@
 [
  {
+  "position": 9,
+  "name": "Abnahme 2: L0 Lücke C17 (conf) ",
+  "cells": {
+   "C62": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 34,
+  "name": "Abnahme 2: S A000 std | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 35,
+  "name": "Abnahme 2: S A000 std | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 36,
+  "name": "Abnahme 2: S A000 std | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 37,
+  "name": "Abnahme 2: S A000 std | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
   "position": 38,
   "name": "Abnahme 2: S A001 te_eq_ae | GFQ=Schwelle (volle Genauigkeit)",
   "cells": {
    "C31": "✖ nicht anwendbar (Division durch null)",
-   "C26": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)"
+   "C26": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)",
+   "C62": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
   },
-  "rule": "Anhang II: TE = AE (Division durch null)"
+  "rule": "Anhang II: TE = AE (Division durch null); Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  },
  {
   "position": 39,
@@ -22,9 +67,10 @@
   "name": "Abnahme 2: S A001 te_eq_ae | GFQ=Schwelle −1e-13",
   "cells": {
    "C31": "✖ nicht anwendbar (Division durch null)",
-   "C26": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)"
+   "C26": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)",
+   "C62": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
   },
-  "rule": "Anhang II: TE = AE (Division durch null)"
+  "rule": "Anhang II: TE = AE (Division durch null); Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  },
  {
   "position": 41,
@@ -40,18 +86,20 @@
   "name": "Abnahme 2: S A001 te_eq_ae | GFQ=Schwelle −3e-15",
   "cells": {
    "C31": "✖ nicht anwendbar (Division durch null)",
-   "C26": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)"
+   "C26": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)",
+   "C62": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
   },
-  "rule": "Anhang II: TE = AE (Division durch null)"
+  "rule": "Anhang II: TE = AE (Division durch null); Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  },
  {
   "position": 43,
   "name": "Abnahme 2: S A001 te_eq_ae | GFQ Schwelle auf Cent gerundet",
   "cells": {
    "C31": "✖ nicht anwendbar (Division durch null)",
-   "C26": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)"
+   "C26": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)",
+   "C62": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
   },
-  "rule": "Anhang II: TE = AE (Division durch null)"
+  "rule": "Anhang II: TE = AE (Division durch null); Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  },
  {
   "position": 44,
@@ -67,15 +115,16 @@
   "name": "Abnahme 2: S A001 te_eq_ae | GFQ Schwelle −1 Cent",
   "cells": {
    "C31": "✖ nicht anwendbar (Division durch null)",
-   "C26": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)"
+   "C26": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)",
+   "C62": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
   },
-  "rule": "Anhang II: TE = AE (Division durch null)"
+  "rule": "Anhang II: TE = AE (Division durch null); Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  },
  {
   "position": 46,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle (volle Genauigkeit)",
   "cells": {
-   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 186386.744670897,
    "N10": 188,
    "C31": 180,
@@ -99,7 +148,7 @@
   "position": 47,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle +1e-13",
   "cells": {
-   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 186386.744670897,
    "N10": 188,
    "C31": 180,
@@ -123,7 +172,7 @@
   "position": 48,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle −1e-13",
   "cells": {
-   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 186386.744670897,
    "N10": 188,
    "C31": 180,
@@ -147,7 +196,7 @@
   "position": 49,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle +3e-15",
   "cells": {
-   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 186386.744670897,
    "N10": 188,
    "C31": 180,
@@ -171,7 +220,7 @@
   "position": 50,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle −3e-15",
   "cells": {
-   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 186386.744670897,
    "N10": 188,
    "C31": 180,
@@ -195,7 +244,7 @@
   "position": 51,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ Schwelle auf Cent gerundet",
   "cells": {
-   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 186386.744670897,
    "N10": 188,
    "C31": 180,
@@ -219,7 +268,7 @@
   "position": 52,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ Schwelle +1 Cent",
   "cells": {
-   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 186386.744670897,
    "N10": 188,
    "C31": 180,
@@ -243,7 +292,7 @@
   "position": 53,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ Schwelle −1 Cent",
   "cells": {
-   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 186386.744670897,
    "N10": 188,
    "C31": 180,
@@ -262,5 +311,473 @@
    "C61": 0.0306204641601645
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+ },
+ {
+  "position": 66,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 67,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle +1e-13",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 68,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle −1e-13",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 69,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle +3e-15",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 70,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle −3e-15",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 71,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ Schwelle auf Cent gerundet",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 72,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ Schwelle +1 Cent",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 73,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ Schwelle −1 Cent",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 74,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG=Schwelle",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 75,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG=Schwelle +1e-13",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 76,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG=Schwelle −1e-13",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 77,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG Schwelle Cent",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 78,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 79,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 80,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 81,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 82,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 83,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 84,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 85,
+  "name": "Abnahme 2: S A005 lim_cat2 | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 86,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 87,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 88,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 89,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 90,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 91,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 92,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 93,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 94,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 95,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 96,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 97,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 98,
+  "name": "Abnahme 2: S A006 lim_cat3 | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 99,
+  "name": "Abnahme 2: S A006 lim_cat3 | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 100,
+  "name": "Abnahme 2: S A006 lim_cat3 | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 101,
+  "name": "Abnahme 2: S A006 lim_cat3 | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 102,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 103,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ=Schwelle +1e-13",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 104,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ=Schwelle −1e-13",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 105,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ=Schwelle +3e-15",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 106,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ=Schwelle −3e-15",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 107,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ Schwelle auf Cent gerundet",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 108,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ Schwelle +1 Cent",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 109,
+  "name": "Abnahme 2: S A007 lim_cat4 | GFQ Schwelle −1 Cent",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 110,
+  "name": "Abnahme 2: S A007 lim_cat4 | OFG=Schwelle",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 111,
+  "name": "Abnahme 2: S A007 lim_cat4 | OFG=Schwelle +1e-13",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 112,
+  "name": "Abnahme 2: S A007 lim_cat4 | OFG=Schwelle −1e-13",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 113,
+  "name": "Abnahme 2: S A007 lim_cat4 | OFG Schwelle Cent",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 122,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 123,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 124,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
+ },
+ {
+  "position": 125,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C54 negative",
+  "implausible": {
+   "C54": "negative"
+  }
  }
 ]

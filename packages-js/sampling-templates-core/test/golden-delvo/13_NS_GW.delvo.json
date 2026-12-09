@@ -1,0 +1,21 @@
+[
+ {
+  "position": 24,
+  "name": "Fehler der umfassenden Schicht und der Zufallsschicht heben sich auf",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C18 negative, C19 aboveBookValue",
+  "implausible": {
+   "C18": "negative",
+   "C19": "aboveBookValue"
+  }
+ },
+ {
+  "position": 26,
+  "name": "Summe der Buchwerte der Stichprobe = 0 (Division durch null)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C18 aboveBookValue",
+  "implausible": {
+   "C18": "aboveBookValue"
+  }
+ }
+]

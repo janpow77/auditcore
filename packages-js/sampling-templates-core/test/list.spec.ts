@@ -93,7 +93,7 @@ describe('Liste der Stichprobeneinheiten', () => {
     expect(applied.inputs.E46).toBeUndefined()
     const view = buildListView(sheet, units, stratified, context, t)
     expect(view).toMatchObject({ transferable: true, unassigned: 1 })
-    expect(view.totals.map((total) => total.target)).toEqual(['Summe der Fehler in hochwertigen Einheiten (ΣE_eh) (D45 ff., je Schicht)', 'Summe der Fehlerquoten der Zufallsschicht (Σ E/BV) (D46 ff., je Schicht)'])
+    expect(view.totals.map((total) => total.target)).toEqual(['Summe der Fehler in hochwertigen Einheiten (ΣE_eh) (je Schicht)', 'Summe der Fehlerquoten der Zufallsschicht (Σ E/BV) (je Schicht)'])
     // Ohne Unterscheidung (ungeschichtetes Verfahren) zählt dieselbe Liste vollständig.
     expect(sheet.totals!(units, context).unassigned).toBeUndefined()
   })

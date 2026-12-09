@@ -1,0 +1,38 @@
+[
+ {
+  "position": 21,
+  "name": "Zufall 022 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 35,
+  "name": "Zufall 036 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 38,
+  "name": "Zufall 039 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 55,
+  "name": "Zufall 056 (Startwert 20261013)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ }
+]

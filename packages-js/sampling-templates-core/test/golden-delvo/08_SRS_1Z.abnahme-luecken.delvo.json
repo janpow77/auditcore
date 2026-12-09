@@ -1,12 +1,49 @@
 [
  {
+  "position": 30,
+  "name": "Abnahme 2: S A000 std | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 31,
+  "name": "Abnahme 2: S A000 std | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 32,
+  "name": "Abnahme 2: S A000 std | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 33,
+  "name": "Abnahme 2: S A000 std | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
   "position": 34,
   "name": "Abnahme 2: S A001 te_eq_ae | GFQ=Schwelle (volle Genauigkeit)",
   "cells": {
    "C26": "✖ nicht anwendbar (Division durch null)",
-   "C24": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)"
+   "C24": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)",
+   "C53": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
   },
-  "rule": "Anhang II: TE = AE (Division durch null)"
+  "rule": "Anhang II: TE = AE (Division durch null); Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  },
  {
   "position": 35,
@@ -22,9 +59,10 @@
   "name": "Abnahme 2: S A001 te_eq_ae | GFQ=Schwelle −1e-13",
   "cells": {
    "C26": "✖ nicht anwendbar (Division durch null)",
-   "C24": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)"
+   "C24": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)",
+   "C53": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
   },
-  "rule": "Anhang II: TE = AE (Division durch null)"
+  "rule": "Anhang II: TE = AE (Division durch null); Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  },
  {
   "position": 37,
@@ -40,9 +78,10 @@
   "name": "Abnahme 2: S A001 te_eq_ae | GFQ=Schwelle −3e-15",
   "cells": {
    "C26": "✖ nicht anwendbar (Division durch null)",
-   "C24": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)"
+   "C24": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)",
+   "C53": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
   },
-  "rule": "Anhang II: TE = AE (Division durch null)"
+  "rule": "Anhang II: TE = AE (Division durch null); Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  },
  {
   "position": 39,
@@ -67,15 +106,16 @@
   "name": "Abnahme 2: S A001 te_eq_ae | GFQ Schwelle −1 Cent",
   "cells": {
    "C26": "✖ nicht anwendbar (Division durch null)",
-   "C24": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)"
+   "C24": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)",
+   "C53": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
   },
-  "rule": "Anhang II: TE = AE (Division durch null)"
+  "rule": "Anhang II: TE = AE (Division durch null); Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  },
  {
   "position": 42,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle (volle Genauigkeit)",
   "cells": {
-   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 3751.78347876343,
    "N10": 91914,
    "C26": 91914,
@@ -87,13 +127,16 @@
    "C49": 0.00265684447007265,
    "C52": 0.0226568444700726
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
  },
  {
   "position": 43,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle +1e-13",
   "cells": {
-   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 3751.78347876343,
    "N10": 91914,
    "C26": 91914,
@@ -105,13 +148,16 @@
    "C49": 0.00265684447007265,
    "C52": 0.0226568444700746
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
  },
  {
   "position": 44,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle −1e-13",
   "cells": {
-   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 3751.78347876343,
    "N10": 91914,
    "C26": 91914,
@@ -123,13 +169,16 @@
    "C49": 0.00265684447007265,
    "C52": 0.0226568444700706
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
  },
  {
   "position": 45,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle +3e-15",
   "cells": {
-   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 3751.78347876343,
    "N10": 91914,
    "C26": 91914,
@@ -141,13 +190,16 @@
    "C49": 0.00265684447007265,
    "C52": 0.0226568444700727
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
  },
  {
   "position": 46,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle −3e-15",
   "cells": {
-   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 3751.78347876343,
    "N10": 91914,
    "C26": 91914,
@@ -159,13 +211,16 @@
    "C49": 0.00265684447007265,
    "C52": 0.0226568444700726
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
  },
  {
   "position": 47,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ Schwelle auf Cent gerundet",
   "cells": {
-   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 3751.78347876343,
    "N10": 91914,
    "C26": 91914,
@@ -177,13 +232,16 @@
    "C49": 0.00265684447007265,
    "C52": 0.0226568464127764
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
  },
  {
   "position": 48,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ Schwelle +1 Cent",
   "cells": {
-   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 3751.78347876343,
    "N10": 91914,
    "C26": 91914,
@@ -195,13 +253,16 @@
    "C49": 0.00265684447007265,
    "C52": 0.0226568534943271
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
  },
  {
   "position": 49,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ Schwelle −1 Cent",
   "cells": {
-   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C24": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 3751.78347876343,
    "N10": 91914,
    "C26": 91914,
@@ -213,6 +274,1689 @@
    "C49": 0.00265684447007265,
    "C52": 0.0226568393312258
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 50,
+  "name": "Abnahme 2: S A003 ae_knapp | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 51,
+  "name": "Abnahme 2: S A003 ae_knapp | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 52,
+  "name": "Abnahme 2: S A003 ae_knapp | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 53,
+  "name": "Abnahme 2: S A003 ae_knapp | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 54,
+  "name": "Abnahme 2: S A003 ae_knapp | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 55,
+  "name": "Abnahme 2: S A003 ae_knapp | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 56,
+  "name": "Abnahme 2: S A003 ae_knapp | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 57,
+  "name": "Abnahme 2: S A003 ae_knapp | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 58,
+  "name": "Abnahme 2: S A003 ae_knapp | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 59,
+  "name": "Abnahme 2: S A003 ae_knapp | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 60,
+  "name": "Abnahme 2: S A003 ae_knapp | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 61,
+  "name": "Abnahme 2: S A003 ae_knapp | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 70,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 71,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 72,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 73,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 82,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 83,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 84,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 85,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 86,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 87,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle +1e-13",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 88,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle −1e-13",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 89,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle +3e-15",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 90,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle −3e-15",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 91,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ Schwelle auf Cent gerundet",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 92,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ Schwelle +1 Cent",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 93,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ Schwelle −1 Cent",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 94,
+  "name": "Abnahme 2: S A006 lim_cat3 | OFG=Schwelle",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 95,
+  "name": "Abnahme 2: S A006 lim_cat3 | OFG=Schwelle +1e-13",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 96,
+  "name": "Abnahme 2: S A006 lim_cat3 | OFG=Schwelle −1e-13",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 97,
+  "name": "Abnahme 2: S A006 lim_cat3 | OFG Schwelle Cent",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 106,
+  "name": "Abnahme 2: S A007 lim_cat4 | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 107,
+  "name": "Abnahme 2: S A007 lim_cat4 | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 108,
+  "name": "Abnahme 2: S A007 lim_cat4 | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 109,
+  "name": "Abnahme 2: S A007 lim_cat4 | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 110,
+  "name": "Abnahme 2: S A008 lim_art83 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 111,
+  "name": "Abnahme 2: S A008 lim_art83 | GFQ=Schwelle +1e-13",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 112,
+  "name": "Abnahme 2: S A008 lim_art83 | GFQ=Schwelle −1e-13",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 113,
+  "name": "Abnahme 2: S A008 lim_art83 | GFQ=Schwelle +3e-15",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 114,
+  "name": "Abnahme 2: S A008 lim_art83 | GFQ=Schwelle −3e-15",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 115,
+  "name": "Abnahme 2: S A008 lim_art83 | GFQ Schwelle auf Cent gerundet",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 116,
+  "name": "Abnahme 2: S A008 lim_art83 | GFQ Schwelle +1 Cent",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 117,
+  "name": "Abnahme 2: S A008 lim_art83 | GFQ Schwelle −1 Cent",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 118,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG=Schwelle",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 119,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG=Schwelle +1e-13",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 120,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG=Schwelle −1e-13",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 121,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG Schwelle Cent",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 122,
+  "name": "Abnahme 2: G0 n=39 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 123,
+  "name": "Abnahme 2: G0 n=39 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 124,
+  "name": "Abnahme 2: G0 n=39 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 125,
+  "name": "Abnahme 2: G0 n=39 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 126,
+  "name": "Abnahme 2: G0 n=39 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 127,
+  "name": "Abnahme 2: G0 n=39 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 128,
+  "name": "Abnahme 2: G1 n=30 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 129,
+  "name": "Abnahme 2: G1 n=30 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 130,
+  "name": "Abnahme 2: G1 n=30 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 131,
+  "name": "Abnahme 2: G1 n=30 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 132,
+  "name": "Abnahme 2: G1 n=30 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 133,
+  "name": "Abnahme 2: G1 n=30 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 140,
+  "name": "Abnahme 2: G3 n=100 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 141,
+  "name": "Abnahme 2: G3 n=100 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 142,
+  "name": "Abnahme 2: G3 n=100 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 143,
+  "name": "Abnahme 2: G3 n=100 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 144,
+  "name": "Abnahme 2: G3 n=100 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 145,
+  "name": "Abnahme 2: G3 n=100 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 146,
+  "name": "Abnahme 2: G4 n=1000 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 147,
+  "name": "Abnahme 2: G4 n=1000 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 148,
+  "name": "Abnahme 2: G4 n=1000 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 149,
+  "name": "Abnahme 2: G4 n=1000 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 150,
+  "name": "Abnahme 2: G4 n=1000 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 151,
+  "name": "Abnahme 2: G4 n=1000 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 158,
+  "name": "Abnahme 2: G6 n=100 genau",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 159,
+  "name": "Abnahme 2: G6 n=100 +1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 160,
+  "name": "Abnahme 2: G6 n=100 −1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 161,
+  "name": "Abnahme 2: G6 n=100 +2e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 162,
+  "name": "Abnahme 2: G6 n=100 +6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 163,
+  "name": "Abnahme 2: G6 n=100 −6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 182,
+  "name": "Abnahme 2: G10 n=39 genau",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 183,
+  "name": "Abnahme 2: G10 n=39 +1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 184,
+  "name": "Abnahme 2: G10 n=39 −1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 185,
+  "name": "Abnahme 2: G10 n=39 +2e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 186,
+  "name": "Abnahme 2: G10 n=39 +6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 187,
+  "name": "Abnahme 2: G10 n=39 −6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 188,
+  "name": "Abnahme 2: G11 n=250 genau",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 189,
+  "name": "Abnahme 2: G11 n=250 +1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 190,
+  "name": "Abnahme 2: G11 n=250 −1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 191,
+  "name": "Abnahme 2: G11 n=250 +2e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 192,
+  "name": "Abnahme 2: G11 n=250 +6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 193,
+  "name": "Abnahme 2: G11 n=250 −6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 194,
+  "name": "Abnahme 2: G12 n=12345 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 195,
+  "name": "Abnahme 2: G12 n=12345 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 196,
+  "name": "Abnahme 2: G12 n=12345 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 197,
+  "name": "Abnahme 2: G12 n=12345 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 198,
+  "name": "Abnahme 2: G12 n=12345 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 199,
+  "name": "Abnahme 2: G12 n=12345 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 200,
+  "name": "Abnahme 2: G13 n=64 genau",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 201,
+  "name": "Abnahme 2: G13 n=64 +1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 202,
+  "name": "Abnahme 2: G13 n=64 −1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 203,
+  "name": "Abnahme 2: G13 n=64 +2e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 204,
+  "name": "Abnahme 2: G13 n=64 +6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 205,
+  "name": "Abnahme 2: G13 n=64 −6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 206,
+  "name": "Abnahme 2: G14 n=250 genau",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 207,
+  "name": "Abnahme 2: G14 n=250 +1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 208,
+  "name": "Abnahme 2: G14 n=250 −1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 209,
+  "name": "Abnahme 2: G14 n=250 +2e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 210,
+  "name": "Abnahme 2: G14 n=250 +6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 211,
+  "name": "Abnahme 2: G14 n=250 −6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 212,
+  "name": "Abnahme 2: G15 n=30 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 213,
+  "name": "Abnahme 2: G15 n=30 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 214,
+  "name": "Abnahme 2: G15 n=30 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 215,
+  "name": "Abnahme 2: G15 n=30 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 216,
+  "name": "Abnahme 2: G15 n=30 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 217,
+  "name": "Abnahme 2: G15 n=30 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 224,
+  "name": "Abnahme 2: G17 n=31 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 225,
+  "name": "Abnahme 2: G17 n=31 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 226,
+  "name": "Abnahme 2: G17 n=31 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 227,
+  "name": "Abnahme 2: G17 n=31 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 228,
+  "name": "Abnahme 2: G17 n=31 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 229,
+  "name": "Abnahme 2: G17 n=31 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 236,
+  "name": "Abnahme 2: G19 n=4096 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 237,
+  "name": "Abnahme 2: G19 n=4096 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 238,
+  "name": "Abnahme 2: G19 n=4096 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 239,
+  "name": "Abnahme 2: G19 n=4096 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 240,
+  "name": "Abnahme 2: G19 n=4096 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 241,
+  "name": "Abnahme 2: G19 n=4096 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 242,
+  "name": "Abnahme 2: G20 n=4096 genau",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 243,
+  "name": "Abnahme 2: G20 n=4096 +1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 244,
+  "name": "Abnahme 2: G20 n=4096 −1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 245,
+  "name": "Abnahme 2: G20 n=4096 +2e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 246,
+  "name": "Abnahme 2: G20 n=4096 +6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 247,
+  "name": "Abnahme 2: G20 n=4096 −6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 248,
+  "name": "Abnahme 2: G21 n=121 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 249,
+  "name": "Abnahme 2: G21 n=121 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 250,
+  "name": "Abnahme 2: G21 n=121 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 251,
+  "name": "Abnahme 2: G21 n=121 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 252,
+  "name": "Abnahme 2: G21 n=121 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 253,
+  "name": "Abnahme 2: G21 n=121 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 254,
+  "name": "Abnahme 2: G22 n=250 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 255,
+  "name": "Abnahme 2: G22 n=250 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 256,
+  "name": "Abnahme 2: G22 n=250 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 257,
+  "name": "Abnahme 2: G22 n=250 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 258,
+  "name": "Abnahme 2: G22 n=250 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 259,
+  "name": "Abnahme 2: G22 n=250 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 260,
+  "name": "Abnahme 2: G23 n=64 genau",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 261,
+  "name": "Abnahme 2: G23 n=64 +1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 262,
+  "name": "Abnahme 2: G23 n=64 −1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 263,
+  "name": "Abnahme 2: G23 n=64 +2e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 264,
+  "name": "Abnahme 2: G23 n=64 +6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 265,
+  "name": "Abnahme 2: G23 n=64 −6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 272,
+  "name": "Abnahme 2: G25 n=39 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 273,
+  "name": "Abnahme 2: G25 n=39 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 274,
+  "name": "Abnahme 2: G25 n=39 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 275,
+  "name": "Abnahme 2: G25 n=39 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 276,
+  "name": "Abnahme 2: G25 n=39 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 277,
+  "name": "Abnahme 2: G25 n=39 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 278,
+  "name": "Abnahme 2: G26 n=31 genau",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 279,
+  "name": "Abnahme 2: G26 n=31 +1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 280,
+  "name": "Abnahme 2: G26 n=31 −1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 281,
+  "name": "Abnahme 2: G26 n=31 +2e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 282,
+  "name": "Abnahme 2: G26 n=31 +6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 283,
+  "name": "Abnahme 2: G26 n=31 −6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 284,
+  "name": "Abnahme 2: G27 n=1000 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 285,
+  "name": "Abnahme 2: G27 n=1000 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 286,
+  "name": "Abnahme 2: G27 n=1000 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 287,
+  "name": "Abnahme 2: G27 n=1000 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 288,
+  "name": "Abnahme 2: G27 n=1000 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 289,
+  "name": "Abnahme 2: G27 n=1000 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 290,
+  "name": "Abnahme 2: G28 n=12345 genau",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 291,
+  "name": "Abnahme 2: G28 n=12345 +1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 292,
+  "name": "Abnahme 2: G28 n=12345 −1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 293,
+  "name": "Abnahme 2: G28 n=12345 +2e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 294,
+  "name": "Abnahme 2: G28 n=12345 +6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 295,
+  "name": "Abnahme 2: G28 n=12345 −6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 296,
+  "name": "Abnahme 2: G29 n=31 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 297,
+  "name": "Abnahme 2: G29 n=31 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 298,
+  "name": "Abnahme 2: G29 n=31 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 299,
+  "name": "Abnahme 2: G29 n=31 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 300,
+  "name": "Abnahme 2: G29 n=31 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 301,
+  "name": "Abnahme 2: G29 n=31 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 308,
+  "name": "Abnahme 2: G31 n=39 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 309,
+  "name": "Abnahme 2: G31 n=39 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 310,
+  "name": "Abnahme 2: G31 n=39 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 311,
+  "name": "Abnahme 2: G31 n=39 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 312,
+  "name": "Abnahme 2: G31 n=39 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 313,
+  "name": "Abnahme 2: G31 n=39 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 314,
+  "name": "Abnahme 2: G32 n=4096 genau",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 315,
+  "name": "Abnahme 2: G32 n=4096 +1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 316,
+  "name": "Abnahme 2: G32 n=4096 −1e-10",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 317,
+  "name": "Abnahme 2: G32 n=4096 +2e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 318,
+  "name": "Abnahme 2: G32 n=4096 +6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 319,
+  "name": "Abnahme 2: G32 n=4096 −6e-12",
+  "cells": {
+   "C18": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 320,
+  "name": "Abnahme 2: G33 n=50 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 321,
+  "name": "Abnahme 2: G33 n=50 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 322,
+  "name": "Abnahme 2: G33 n=50 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 323,
+  "name": "Abnahme 2: G33 n=50 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 324,
+  "name": "Abnahme 2: G33 n=50 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 325,
+  "name": "Abnahme 2: G33 n=50 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 326,
+  "name": "Abnahme 2: G34 n=50 genau",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 327,
+  "name": "Abnahme 2: G34 n=50 +1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 328,
+  "name": "Abnahme 2: G34 n=50 −1e-10",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 329,
+  "name": "Abnahme 2: G34 n=50 +2e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 330,
+  "name": "Abnahme 2: G34 n=50 +6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 331,
+  "name": "Abnahme 2: G34 n=50 −6e-12",
+  "cells": {
+   "C18": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
  }
 ]

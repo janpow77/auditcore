@@ -3,7 +3,7 @@
   "position": 12,
   "name": "TE ≤ AE, Stichprobenumfang nicht bestimmbar",
   "cells": {
-   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 64687.9249789589,
    "N10": 285,
    "C31": 280,
@@ -26,17 +26,66 @@
   "name": "TE = AE genau auf der Schwelle",
   "cells": {
    "C31": "✖ nicht anwendbar (Division durch null)",
-   "C26": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)"
+   "C26": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)",
+   "C62": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
   },
-  "rule": "Anhang II: TE = AE (Division durch null)"
+  "rule": "Anhang II: TE = AE (Division durch null); Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  },
  {
   "position": 15,
   "name": "TE ≤ AE mit begrenztem Umfang Kategorie 2",
   "cells": {
-   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C26": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "C31": 70
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+ },
+ {
+  "position": 16,
+  "name": "Gering mit 60 %: Konfidenzniveau zu niedrig; Wesentlichkeitsschwelle 3 %",
+  "cells": {
+   "C62": "✔ GFQ und obere Fehlergrenze unter der Schwelle – gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 21,
+  "name": "Mittel mit 90 % zweiseitig: zu begründen",
+  "cells": {
+   "C20": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 22,
+  "name": "Mittel mit 60 %: zu begründen",
+  "cells": {
+   "C20": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 25,
+  "name": "Wesentlichkeitsschwelle knapp über 2 %",
+  "cells": {
+   "C62": "✔ GFQ und obere Fehlergrenze unter der Schwelle – gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 35,
+  "name": "Hochwertige Einheiten zehren den begrenzten Umfang auf",
+  "cells": {
+   "C62": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 52,
+  "name": "Teilweise: Konfidenzniveau fehlt",
+  "cells": {
+   "C62": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  }
 ]

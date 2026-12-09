@@ -4,13 +4,15 @@
  * damit Vue (und später React) nur noch darstellen. Für eine andere Sprache
  * das Blatt vorher mit `localizeSheet` übersetzen.
  */
-import { isBlank, toneOf } from '../excel/index'
+import { isBlank, sameNumber, toneOf } from '../excel/index'
 import { fieldOptions, formatFieldInput, formatFieldValue, type ChoiceOption } from '../format/numbers'
 import type { Translate } from '../i18n/messages'
+import { optionalOf } from '../model/dependence'
 import { cellsOf, type FieldDefinition, type FieldKind, type SubsampleRole, type ValueType } from '../model/definition'
 import { evaluateSheet, type SheetEvaluation } from '../model/evaluate'
 import type { AvailableSheet, ZeroAssumption } from '../model/sheet'
 import { carriedLimitations, inputName, isQualified, limitationsOf } from './limits'
+import { invalidInputName } from './plausibilityView'
 
 export { inputName } from './limits'
 import { translateValue } from '../model/texts'
@@ -54,6 +56,12 @@ export interface RowView extends CellView {
   web: boolean
   /** Feld nimmt eine Summe aus den Unterstichproben auf. */
   subsample: SubsampleRole | null
+  /** Freiwillige Angabe (leer heißt „gibt es nicht“); alle anderen Eingaben sind Pflichtangaben. */
+  optional: boolean
+  /** Vorgabe der Vorlage mit Einheit („2 %“), sonst leer. */
+  defaultText: string
+  /** Das Feld trägt noch die Vorgabe der Vorlage. */
+  isDefault: boolean
   /** Verknüpfung: Quelle und ob die Vorbelegung überschrieben ist. */
   link: { sheet: SheetId; overridden: boolean } | null
   /** Schichtzeile: Summenzelle (falls vorhanden) und je Schichtspalte eine Zelle. */
@@ -79,7 +87,7 @@ interface Scope {
   results: CellMap
   context: SheetContext
   t: Translate
-  /** Eingaben, deren Text gerade nicht als Zahl lesbar ist; sie gelten als leer. */
+  /** Eingaben, deren Text gerade nicht als Zahl lesbar ist (sie gelten als leer), und unplausible Eingaben. */
   invalid: ReadonlySet<CellAddress>
 }
 
@@ -109,8 +117,10 @@ function displayOf(scope: Scope, field: FieldDefinition, value: CellValue, missi
 function missingNote(scope: Scope, lacking: readonly string[]): string {
   const invalid = lacking.filter((input) => scope.invalid.has(input))
   const missing = lacking.filter((input) => !scope.invalid.has(input))
-  const names = (inputs: readonly string[]): string => inputs.map((input) => inputName(scope.sheet, input)).join('; ')
-  return [invalid.length ? scope.t('invalidInputs', { inputs: names(invalid) }) : '', missing.length ? scope.t('missingInputs', { inputs: names(missing) }) : ''].filter(Boolean).join(' ')
+  // Ohne Zellbezug können zwei Zellen gleich heißen; jede Bezeichnung steht nur einmal da.
+  const names = (inputs: readonly string[]): string => [...new Set(inputs.map((input) => inputName(scope.sheet, input)))].join('; ')
+  const invalidNames = [...new Set(invalid.map((input) => invalidInputName(scope.sheet, input, scope.evaluation.implausible, scope.t)))].join('; ')
+  return [invalid.length ? scope.t('invalidInputs', { inputs: invalidNames }) : '', missing.length ? scope.t('missingInputs', { inputs: names(missing) }) : ''].filter(Boolean).join(' ')
 }
 
 /**
@@ -120,6 +130,11 @@ function missingNote(scope: Scope, lacking: readonly string[]): string {
  */
 function isRestricted(scope: Scope, field: FieldDefinition, cell: CellAddress, tone: Tone): boolean {
   return tone === 'success' && ((scope.qualified && field.alias === ASSESSMENT) || scope.evaluation.withoutBasis.includes(cell))
+}
+
+/** Hinweis am Feld; bei einer unplausiblen Eingabe nennt das Feld selbst die Regel. */
+function fieldNote(scope: Scope, cell: CellAddress, isInput: boolean, lacking: readonly string[]): string {
+  return isInput && scope.evaluation.implausible.has(cell) ? missingNote(scope, [cell]) : missingNote(scope, lacking)
 }
 
 function cellOf(scope: Scope, field: FieldDefinition, cell: CellAddress, isInput: boolean): CellView {
@@ -135,7 +150,7 @@ function cellOf(scope: Scope, field: FieldDefinition, cell: CellAddress, isInput
     display: displayOf(scope, field, value, lacking),
     tone: caveat ? 'warning' : tone,
     missing: lacking.length > 0,
-    missingNote: missingNote(scope, lacking),
+    missingNote: fieldNote(scope, cell, isInput, lacking),
     zeroNote: assumed.length ? scope.t('zeroAssumedInput', { input: assumed.map((input) => inputName(scope.sheet, input)).join('; ') }) : '',
     caveatNote: caveat ? scope.t('qualifiedNote') : '',
   }
@@ -145,7 +160,7 @@ function cellOf(scope: Scope, field: FieldDefinition, cell: CellAddress, isInput
 const ASSESSMENT = 'assessment'
 
 /** Unveränderliche Angaben der Zeile aus der Definition. */
-function textsOf(field: FieldDefinition): Pick<RowView, 'kind' | 'type' | 'label' | 'hint' | 'formula' | 'interpretation' | 'key' | 'web' | 'subsample'> {
+function textsOf(field: FieldDefinition): Pick<RowView, 'kind' | 'type' | 'label' | 'hint' | 'formula' | 'interpretation' | 'key' | 'web' | 'subsample' | 'optional' | 'defaultText'> {
   return {
     kind: field.kind,
     type: field.type,
@@ -156,11 +171,35 @@ function textsOf(field: FieldDefinition): Pick<RowView, 'kind' | 'type' | 'label
     key: field.kind === 'result',
     web: field.web === true,
     subsample: field.subsample ?? null,
+    // Freiwillig nach der Definition bzw. dem Feldnamen (`optionalOf`); Freitexte wie die Prüfbehörde bleiben Pflicht für einen vollständigen Bericht.
+    optional: (field.kind === 'input' || field.kind === 'link') && optionalOf(field) !== undefined,
+    defaultText: defaultTextOf(field),
   }
+}
+
+/** Einheit hinter einem Zahlenwert im Eingabefeld. */
+const UNITS: Partial<Record<ValueType, string>> = { percent: ' %', amount: ' €' }
+
+/** Vorgabe der Vorlage, wie sie im Feld stünde, mit Einheit. */
+function defaultTextOf(field: FieldDefinition): string {
+  if (field.default === undefined || isBlank(field.default)) return ''
+  return `${formatFieldInput(field, field.default)}${typeof field.default === 'number' ? (UNITS[field.type] ?? '') : ''}`
 }
 
 function optionsOf(scope: Scope, field: FieldDefinition): ChoiceOption[] {
   return fieldOptions(field, scope.context.parameters, scope.t('outsideAnnex')).map((option) => ({ ...option, label: translateValue(scope.sheet.texts, option.label) }))
+}
+
+/**
+ * Vorbelegung überschrieben: Eine eigene Eingabe weicht vom Wert des verknüpften
+ * Blatts ab. Stimmt sie mit ihm überein (etwa im Beispiel), ist nichts überschrieben.
+ */
+function isOverridden(scope: Scope, cell: CellAddress, link: { sheet: SheetId; cell: CellAddress }): boolean {
+  const own = scope.inputs[cell]
+  if (isBlank(own)) return false
+  const linked = scope.context.sheets[link.sheet]?.[link.cell]
+  // Zahlen mit der Toleranz der Tabellenkalkulation vergleichen: 0,1 + 0,2 und 0,3 gelten als gleich.
+  return isBlank(linked) || (linked !== own && !sameNumber(linked, own))
 }
 
 function rowOf(scope: Scope, field: FieldDefinition): RowView {
@@ -173,7 +212,8 @@ function rowOf(scope: Scope, field: FieldDefinition): RowView {
     ...textsOf(field),
     control: controlOf(field),
     options: optionsOf(scope, field),
-    link: field.link ? { sheet: field.link.sheet, overridden: !isBlank(scope.inputs[field.cell]) } : null,
+    link: field.link ? { sheet: field.link.sheet, overridden: isOverridden(scope, field.cell, field.link) } : null,
+    isDefault: field.default !== undefined && !isBlank(field.default) && scope.inputs[field.cell] === field.default,
     strata,
   }
 }
@@ -191,7 +231,9 @@ export function assumedCells(assumed: readonly ZeroAssumption[]): Map<CellAddres
 export function buildSections(sheet: AvailableSheet, inputs: CellMap, results: CellMap, context: SheetContext, t: Translate, invalid: ReadonlySet<CellAddress> = new Set()): SectionView[] {
   const evaluation = evaluateSheet(sheet, inputs, context)
   const qualified = isQualified([...limitationsOf(sheet, inputs, results, context, t), ...carriedLimitations(sheet, context, t)])
-  const scope: Scope = { sheet, inputs, results, context, t, assumed: assumedCells(evaluation.assumed), evaluation, qualified, invalid }
+  // Unplausible Eingaben (`model/plausibility.ts`) zählen wie nicht lesbare als ungültig.
+  const all = new Set([...invalid, ...evaluation.implausible.keys()])
+  const scope: Scope = { sheet, inputs, results, context, t, assumed: assumedCells(evaluation.assumed), evaluation, qualified, invalid: all }
   return sheet.definition.sections.map((section) => ({
     id: section.id,
     title: section.title,

@@ -1,0 +1,362 @@
+[
+ {
+  "position": 20,
+  "name": "Abnahme 2: S A001 N299 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 21,
+  "name": "Abnahme 2: S A001 N299 | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 22,
+  "name": "Abnahme 2: S A001 N299 | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 23,
+  "name": "Abnahme 2: S A001 N299 | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 24,
+  "name": "Abnahme 2: S A001 N299 | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 25,
+  "name": "Abnahme 2: S A001 N299 | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 26,
+  "name": "Abnahme 2: S A001 N299 | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 27,
+  "name": "Abnahme 2: S A001 N299 | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 28,
+  "name": "Abnahme 2: S A002 N300 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 29,
+  "name": "Abnahme 2: S A002 N300 | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 30,
+  "name": "Abnahme 2: S A002 N300 | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 31,
+  "name": "Abnahme 2: S A002 N300 | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 32,
+  "name": "Abnahme 2: S A002 N300 | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 33,
+  "name": "Abnahme 2: S A002 N300 | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 34,
+  "name": "Abnahme 2: S A002 N300 | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 35,
+  "name": "Abnahme 2: S A002 N300 | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 44,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 45,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 46,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 47,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 48,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 49,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 50,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 51,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 76,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 77,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 78,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 79,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 80,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 81,
+  "name": "Abnahme 2: S A008 big_err | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 82,
+  "name": "Abnahme 2: S A008 big_err | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 83,
+  "name": "Abnahme 2: S A008 big_err | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 92,
+  "name": "Abnahme 2: S A010 miss_n | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 93,
+  "name": "Abnahme 2: S A010 miss_n | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 94,
+  "name": "Abnahme 2: S A010 miss_n | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 95,
+  "name": "Abnahme 2: S A010 miss_n | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 96,
+  "name": "Abnahme 2: S A010 miss_n | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 97,
+  "name": "Abnahme 2: S A010 miss_n | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 98,
+  "name": "Abnahme 2: S A010 miss_n | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ },
+ {
+  "position": 99,
+  "name": "Abnahme 2: S A010 miss_n | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C23 negative",
+  "implausible": {
+   "C23": "negative"
+  }
+ }
+]
