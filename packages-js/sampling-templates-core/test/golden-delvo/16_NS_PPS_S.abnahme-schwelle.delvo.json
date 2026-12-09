@@ -1,0 +1,56 @@
+[
+ {
+  "position": 6,
+  "name": "Abnahme 3: C A002 N300 | GFQ genau 0.02 aus Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D25 aboveBookValue",
+  "implausible": {
+   "D25": "aboveBookValue"
+  }
+ },
+ {
+  "position": 7,
+  "name": "Abnahme 3: C A002 N300 | GFQ genau + 1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D25 aboveBookValue",
+  "implausible": {
+   "D25": "aboveBookValue"
+  }
+ },
+ {
+  "position": 8,
+  "name": "Abnahme 3: C A002 N300 | GFQ genau − 1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D25 aboveBookValue",
+  "implausible": {
+   "D25": "aboveBookValue"
+  }
+ },
+ {
+  "position": 51,
+  "name": "Abnahme 3: C A028 cov_exact | GFQ genau 0.02 aus Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D25 aboveBookValue",
+  "implausible": {
+   "D25": "aboveBookValue"
+  }
+ },
+ {
+  "position": 52,
+  "name": "Abnahme 3: C A028 cov_exact | GFQ genau + 1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D25 aboveBookValue",
+  "implausible": {
+   "D25": "aboveBookValue"
+  }
+ },
+ {
+  "position": 53,
+  "name": "Abnahme 3: C A028 cov_exact | GFQ genau − 1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: D25 aboveBookValue",
+  "implausible": {
+   "D25": "aboveBookValue"
+  }
+ }
+]

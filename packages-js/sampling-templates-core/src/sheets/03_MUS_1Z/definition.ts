@@ -72,7 +72,7 @@ const parameters: FieldDefinition[] = [
 const size: FieldDefinition[] = [
   { cell: 'C21', alias: 'computedSampleSize', kind: 'formula', type: 'integer', format: INT, label: 'Rechnerischer Stichprobenumfang', formula: 'n = (z · BV · σ_r / (TE − AE))²', hint: 'Anh. II Nr. 1.1, nicht geschichtet.', interpretation: ROUNDING_INTERPRETATION },
   { cell: 'C22', alias: 'programmeCategory', kind: 'input', type: 'choice', list: 'category', label: 'Kategorie des Programms nach Anh. XI Tabelle 2 VO (EU) 2021/1060 (1–4)', hint: 'Art. 5 Abs. 7 UAbs. 1 DelVO; ErwG 10.' },
-  { cell: 'C23', alias: 'article83', kind: 'input', type: 'choice', format: '@', list: 'yesNo', default: 'Nein', label: 'Verbesserte angemessene Regelungen nach Art. 83 VO (EU) 2021/1060 (Ja/Nein)', hint: 'Anh. I Buchst. a DelVO: Stichprobe von 30 Einheiten.' },
+  { cell: 'C23', alias: 'article83', kind: 'input', type: 'choice', format: '@', list: 'yesNo', default: 'Nein', label: 'Verbesserte angemessene Regelungen nach Art. 83 VO (EU) 2021/1060 (Ja/Nein)', hint: 'Art. 83 UAbs. 1 Buchst. b VO (EU) 2021/1060: statistische Auswahl von 30 Stichprobeneinheiten; Anhang I DelVO gilt dann nicht (Anhang I Buchst. a).' },
   {
     cell: 'C24',
     alias: 'applyLimitedSize',
@@ -104,7 +104,7 @@ const selection: FieldDefinition[] = [
     kind: 'formula',
     type: 'amount',
     format: EUR,
-    label: 'Grenzwert für hochwertige Einheiten (BV1/n1) (BV/n)',
+    label: 'Grenzwert für hochwertige Einheiten (BV/n)',
     hint: 'Art. 5 Abs. 2 UAbs. 2: hochwertige Einheiten über dem Auswahlintervall werden vollständig geprüft.',
   },
   { cell: 'C29', alias: 'highValueUnits', kind: 'input', type: 'integer', format: INT, label: 'Anzahl hochwertiger Einheiten (BV > Grenzwert) (n_e)' },
@@ -134,7 +134,7 @@ const findings: FieldDefinition[] = [
     format: EUR,
     subsample: 'highValueErrors',
     label: 'Summe der Fehler in den hochwertigen Einheiten (ΣE_e)',
-    hint: 'Bei Unterstichproben: auf die Stichprobeneinheit hochgerechneter Fehler (Art. 8 Abs. 3; Blatt 17).',
+    hint: 'Bei Unterstichproben: auf die Stichprobeneinheit extrapolierter Fehler (Art. 8 Abs. 3; Blatt 17).',
   },
   { cell: 'C38', alias: 'errorRateSum', kind: 'input', type: 'decimal', format: DEC4, subsample: 'errorRateSum', label: 'Summe der Fehlerquoten der Stichprobe der Zufallsschicht (Σ E_i/BV_i)' },
   { cell: 'C39', alias: 'sampleDeviation', kind: 'input', type: 'decimal', format: DEC4, label: 'Standardabweichung der Fehlerquoten in der Stichprobe der Zufallsschicht (s_r)', hint: 'Aus derselben Stichprobe wie die Hochrechnung (Anh. II Nr. 1).' },

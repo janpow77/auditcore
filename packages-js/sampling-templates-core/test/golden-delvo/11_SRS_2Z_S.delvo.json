@@ -1,9 +1,49 @@
 [
  {
+  "position": 6,
+  "name": "Gering mit 60 %: Konfidenzniveau zu niedrig; Wesentlichkeitsschwelle 3 %",
+  "cells": {
+   "C102": "✔ GFQ und obere Fehlergrenze unter der Schwelle – gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 11,
+  "name": "Mittel mit 90 % zweiseitig: zu begründen",
+  "cells": {
+   "C21": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 12,
+  "name": "Mittel mit 60 %: zu begründen",
+  "cells": {
+   "C21": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 14,
+  "name": "Wesentlichkeitsschwelle knapp über 2 %",
+  "cells": {
+   "C102": "✔ GFQ und obere Fehlergrenze unter der Schwelle – gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 25,
+  "name": "Hochwertige Einheiten zehren den begrenzten Umfang auf",
+  "cells": {
+   "C102": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
   "position": 28,
   "name": "TE ≤ AE, Standardansatz",
   "cells": {
-   "C27": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C27": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 72172.6099710493,
    "N10": 305,
    "C34": 335,
@@ -50,7 +90,7 @@
   "position": 29,
   "name": "TE ≤ AE, global",
   "cells": {
-   "C27": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C27": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 69408.6118836876,
    "N10": 324,
    "C34": 335,
@@ -93,7 +133,7 @@
   "position": 30,
   "name": "TE ≤ AE, Erhöhung",
   "cells": {
-   "C27": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C27": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 66444.7685707051,
    "N10": 351,
    "C34": 335,
@@ -141,7 +181,7 @@
   "position": 31,
   "name": "TE ≤ AE, keine Neuberechnung",
   "cells": {
-   "C27": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C27": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 67003.0676138377,
    "N10": 345,
    "C34": 335,
@@ -211,7 +251,7 @@
   "position": 35,
   "name": "TE ≤ AE mit begrenztem Umfang Kategorie 2",
   "cells": {
-   "C27": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C27": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "C34": 84
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
@@ -220,7 +260,7 @@
   "position": 36,
   "name": "TE ≤ AE in Abschnitt I, aktualisierte Fehlerquote darunter",
   "cells": {
-   "C27": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C27": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 181360.792028856,
    "N10": 193,
    "C34": 335,
@@ -258,5 +298,13 @@
    "C101": 0.00794815118625423
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+ },
+ {
+  "position": 88,
+  "name": "Teilweise: alles ausgefüllt außer dem Konfidenzniveau",
+  "cells": {
+   "C102": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  }
 ]

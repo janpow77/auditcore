@@ -6,6 +6,7 @@
 import { isBlank } from '../excel/index'
 import { inputFields, rowNumber, strataColumnsOf } from './definition'
 import { dependentCells, silentInputs } from './dependence'
+import { implausibleInputs, type Implausibility } from './plausibility'
 import { policyOf } from './policy'
 import { UNREADABLE_INPUT, isEmptyReference, type AvailableSheet, type ZeroAssumption } from './sheet'
 import type { CellAddress, CellMap, CellValue, Cells, Deviation, MissingPolicy, SheetContext, SheetId } from './types'
@@ -32,6 +33,12 @@ export interface SheetEvaluation {
   silent: readonly CellAddress[]
   /** Alle Pflichteingaben des Blatts und der Blätter, aus denen es Werte bezieht, sind vorhanden. */
   complete: boolean
+  /**
+   * Unplausible Eingaben mit der verletzten Regel (`model/plausibility.ts`).
+   * Ihre Folgegrößen sind offen und nennen sie in `lacking`; die Anzeige meldet
+   * sie wie eine ungültige Eingabe, mit der Regel.
+   */
+  implausible: ReadonlyMap<CellAddress, Implausibility>
 }
 
 /** Rechnet das Blatt noch einmal; die genannten leeren Eingaben zählen dabei wie in der Vorlage als 0. */
@@ -180,14 +187,21 @@ function isComplete(sheet: AvailableSheet, base: CellMap, context: SheetContext)
  * nur offen, solange eine Eingabe fehlt; bei vollständigen Eingaben erscheinen
  * sie wie in der Vorlage und werden als solche gemeldet.
  */
-function computeShown(sheet: AvailableSheet, inputs: CellMap, context: SheetContext, policy: MissingPolicy): { base: CellMap; withoutBasis: CellAddress[]; complete: boolean; used: SheetContext } {
+function computeShown(sheet: AvailableSheet, inputs: CellMap, context: SheetContext, policy: MissingPolicy): { base: CellMap; withoutBasis: CellAddress[]; complete: boolean; used: SheetContext; implausible: ReadonlyMap<CellAddress, Implausibility> } {
   const open = sheet.compute(inputs, context)
-  // Eine ungültige Eingabe ist keine vollständige Angabe: Werte ohne Grundlage bleiben dann offen.
-  const complete = isComplete(sheet, open, context) && !Object.values(inputs).includes(UNREADABLE_INPUT)
-  if (policy.withoutBasis !== 'open' || !complete) return { base: open, withoutBasis: [], complete, used: context }
+  const check = (values: CellMap): ReadonlyMap<CellAddress, Implausibility> => (policy.implausibleInput === 'template' ? new Map() : implausibleInputs(sheet, values, context))
+  // Eine ungültige oder unplausible Eingabe ist keine vollständige Angabe: Werte ohne Grundlage bleiben dann offen.
+  const readable = isComplete(sheet, open, context) && !Object.values(inputs).includes(UNREADABLE_INPUT)
+  if (policy.withoutBasis !== 'open') {
+    const implausible = check(open)
+    return { base: open, withoutBasis: [], complete: readable && implausible.size === 0, used: context, implausible }
+  }
   const used = { ...context, policy: { ...policy, withoutBasis: 'template' as const } }
   const shown = sheet.compute(inputs, used)
-  return { base: shown, withoutBasis: Object.keys(shown).filter((cell) => isBlank(open[cell]) && !isBlank(shown[cell])), complete, used }
+  // Vergleichsgrößen ohne Grundlage (etwa die Einheiten der Zufallsschicht) zählen wie in der Vorlage, auch solange eine andere Angabe fehlt.
+  const implausible = check(shown)
+  if (!readable || implausible.size > 0) return { base: open, withoutBasis: [], complete: false, used: context, implausible }
+  return { base: shown, withoutBasis: Object.keys(shown).filter((cell) => isBlank(open[cell]) && !isBlank(shown[cell])), complete: true, used, implausible }
 }
 
 /**
@@ -196,8 +210,9 @@ function computeShown(sheet: AvailableSheet, inputs: CellMap, context: SheetCont
  * Vorbelegung noch Gruppe „keine“). Jede abhängige Zelle bleibt offen und nennt
  * die Eingabe; die Anzeige meldet sie als ungültig.
  */
-function applyUnreadable(sheet: AvailableSheet, inputs: CellMap, base: CellMap, context: SheetContext, cells: Cells, lacking: Lacking): ReadonlySet<CellAddress> {
-  const unreadable = new Set(Object.keys(inputs).filter((cell) => inputs[cell] === UNREADABLE_INPUT))
+function applyUnreadable(sheet: AvailableSheet, inputs: CellMap, base: CellMap, context: SheetContext, cells: Cells, lacking: Lacking, implausible: ReadonlyMap<CellAddress, Implausibility>): ReadonlySet<CellAddress> {
+  // Unplausible Eingaben (`plausibility.ts`) wie nicht lesbare: Sie sind lesbar, aber ohne Aussage.
+  const unreadable = new Set([...Object.keys(inputs).filter((cell) => inputs[cell] === UNREADABLE_INPUT), ...implausible.keys()])
   for (const input of unreadable) {
     for (const cell of dependentCells(sheet, inputs, input, base, context)) {
       cells[cell] = null
@@ -209,7 +224,7 @@ function applyUnreadable(sheet: AvailableSheet, inputs: CellMap, base: CellMap, 
 
 function evaluate(sheet: AvailableSheet, inputs: CellMap, context: SheetContext, notes: boolean): SheetEvaluation {
   const policy = policyOf(context)
-  const { base, withoutBasis, complete, used } = computeShown(sheet, inputs, context, policy)
+  const { base, withoutBasis, complete, used, implausible } = computeShown(sheet, inputs, context, policy)
   const cells: Cells = { ...base }
   const lacking: Lacking = new Map()
   const assumed = applyReported(sheet, base, cells, policy, lacking)
@@ -222,8 +237,8 @@ function evaluate(sheet: AvailableSheet, inputs: CellMap, context: SheetContext,
       for (const input of entry.inputs) merge(assumed, input, entry.cell)
     }
   }
-  const unreadable = applyUnreadable(sheet, inputs, base, used, cells, lacking)
+  const unreadable = applyUnreadable(sheet, inputs, base, used, cells, lacking, implausible)
   const reported = assumed.filter((entry) => !unreadable.has(entry.input))
   const silent = notes ? silentInputs(sheet, inputs, base, used, new Set([...reported.map((entry) => entry.input), ...unreadable])) : []
-  return { cells, assumed: reported, lacking, withoutBasis, silent, complete }
+  return { cells, assumed: reported, lacking, withoutBasis, silent, complete, implausible }
 }

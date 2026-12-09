@@ -21,6 +21,21 @@ LibreOffice-Kontrollwerten (test/golden-delvo/lo, erzeugt mit scripts/kom_lo.py)
    Golden-Fälle erfassen keine Lage der berührten Einheiten). Daraus obere
    Fehlergrenze (C28) und Würdigung (C30); Blatt 20 G34/G35.
 
+3. Würdigung gegen höchstens 2 % (Höchstwert der Signifikanzschwelle, den die
+   Vorlage selbst prüft: „✖ unzulässig: höchstens 2 %“; Befund 1 der Prüfung
+   vom 23.11.2026): Liegt die
+   eingegebene Schwelle über 2 %, wird gegen 2 % gewürdigt und der Zusatz
+   „gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)“ angehängt
+   (Methodenblätter, Blatt 13–16 und 18; Blatt 20 A37 mit eigenem Satz).
+4. Ohne obere Fehlergrenze (keine Zahl) meldet die Vorlage „obere Fehlergrenze
+   über der Schwelle“; Soll: „obere Fehlergrenze nicht bestimmbar“.
+5. Konfidenzniveau bei mittlerer Zuverlässigkeit (Anh. I DelVO (EU) 2023/67):
+   ab 90 % „✔“ (erfüllt auch die Anforderung bei geringer Zuverlässigkeit),
+   bis 60 % „⚠ … unter dem Niveau für mittlere Zuverlässigkeit“.
+6. Unplausible Eingaben (`delvo_plausibility.py`): Abhängige Zellen bleiben
+   offen (`implausible` nennt Zelle und Regel; jede abweichende Zelle darf leer
+   sein, eine gezeigte Zahl muss stimmen).
+
 Vergleiche wie in Excel nach Rundung auf 15 geltende Stellen.
 """
 
@@ -29,6 +44,9 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from delvo_plausibility import implausible  # noqa: E402
 
 PACKAGE = Path(__file__).resolve().parent.parent
 GOLDEN = PACKAGE / "test" / "golden"
@@ -39,7 +57,8 @@ LO = TARGET / "lo"
 SIZE_NOT_APPLICABLE = "✖ nicht anwendbar (Division durch null)"
 ABOVE = (
     "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| "
-    "(KOM-Leitfaden EGESIF_16-0014-01, 7.1)"
+    "(KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], "
+    "7.1)"
 )
 EQUAL_RULE = "Anhang II: TE = AE (Division durch null)"
 EQUAL = "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)"
@@ -120,6 +139,54 @@ TEMPLATE_ASSESSMENT = (
 )
 
 
+MAX_MATERIALITY = 0.02
+CAPPED = " – gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)"
+UNDETERMINED = "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+# Nicht statistische Blätter: (Zelle, Gesamtfehlerquote, Schwelle).
+NONSTATISTICAL = {
+    "13_NS_GW": ("C28", "C26", "C27"),
+    "14_NS_GW_S": ("C35", "C33", "C34"),
+    "15_NS_PPS": ("C32", "C30", "C31"),
+    "16_NS_PPS_S": ("C36", "C34", "C35"),
+}
+
+
+def capped(threshold: float) -> bool:
+    return r15(threshold) > MAX_MATERIALITY
+
+
+def assessed(threshold: float) -> float:
+    return MAX_MATERIALITY if capped(threshold) else threshold
+
+
+def with_note(verdict: str, threshold: float) -> str:
+    return verdict + CAPPED if capped(threshold) else verdict
+
+
+def statistical_assessment(rate: float, upper: object, threshold: float) -> str:
+    """Methodenblätter: gegen höchstens 2 %; ohne obere Fehlergrenze „nicht bestimmbar“."""
+    limit = assessed(threshold)
+    if r15(rate) > r15(limit):
+        verdict = TEMPLATE_ASSESSMENT[0].replace("Wesentlichkeitsschwelle", "Signifikanzschwelle")
+    elif not number(upper):
+        verdict = UNDETERMINED
+    else:
+        verdict = TEMPLATE_ASSESSMENT[1 if r15(upper) > r15(limit) else 2]  # type: ignore[arg-type]
+    return with_note(verdict, threshold)
+
+
+def threshold_of(sheet: str, inputs: dict, cell: str) -> object:
+    """Eingegebene Schwelle.
+
+    Nicht angegeben: Vorgabe 2 %; ausdrücklich leer: 0 wie in der Vorlage.
+    """
+    key = cell if cell in inputs else f"{sheet}!{cell}"
+    if key not in inputs:
+        return 0.02
+    value = inputs[key]
+    return n(value) if value is None or number(value) else value
+
+
 def excel_assessment(sheet: str, values: dict, cells: dict) -> None:
     """Würdigung aus LibreOffice mit der Vergleichsregel von Excel (15 Stellen) nachziehen.
 
@@ -131,10 +198,128 @@ def excel_assessment(sheet: str, values: dict, cells: dict) -> None:
         return
     found = [cells.get(name, values.get(f"{sheet}!{name}")) for name in (rate, upper)]
     limit = values.get(f"{sheet}!{threshold}", 0.02)
-    if not (all(number(value) for value in found) and number(limit)):
+    # Ohne obere Fehlergrenze würdigt die Webfassung „nicht bestimmbar“ (Befund 4),
+    # nicht wie Excel „über“.
+    if not (number(found[0]) and number(limit)):
         return
-    over_rate, over_upper = (r15(value) > r15(limit) for value in found)
-    cells[cell] = TEMPLATE_ASSESSMENT[0 if over_rate else 1 if over_upper else 2]
+    cells[cell] = statistical_assessment(found[0], found[1], limit)
+
+
+def normalized(value: object) -> object:
+    return (
+        value.replace("Wesentlichkeitsschwelle", "Signifikanzschwelle")
+        if isinstance(value, str)
+        else value
+    )
+
+
+def global_blocked(sheet: str, case: dict, cells: dict) -> bool:
+    """Globaler Ansatz und eine Neuberechnung nicht anwendbar (AE = TE)."""
+    approach_cell, recalculations = GLOBAL[sheet]
+    approach = case["eingaben"].get(approach_cell)
+    if not (isinstance(approach, str) and approach.lower().startswith("global")):
+        return False
+    return any(cells.get(size) == SIZE_NOT_APPLICABLE for size, _, _ in recalculations)
+
+
+def assessment_entry(sheet: str, case: dict, found: dict | None) -> dict | None:
+    """Würdigung gegen höchstens 2 % und ohne obere Fehlergrenze (Befunde 1 und 4)."""
+    expected = case["erwartet"]
+    cells_known = (found or {}).get("cells", {})
+    if sheet in GLOBAL and global_blocked(sheet, case, cells_known):
+        # Globale Neuberechnung bei AE = TE: Die Würdigung bleibt offen (`others`).
+        return None
+    if found and "others" in found and sheet not in GLOBAL:
+        # „others“: Nicht genannte Zellen bleiben nach KOM offen.
+        get = lambda cell: cells_known.get(cell)  # noqa: E731
+    else:
+        get = lambda cell: cells_known.get(cell, expected.get(f"{sheet}!{cell}"))  # noqa: E731
+    if sheet in ASSESSMENT:
+        cell, rate, upper, threshold_cell = ASSESSMENT[sheet]
+        threshold = threshold_of(sheet, case["eingaben"], threshold_cell)
+        if cell in cells_known or not number(get(rate)) or not number(threshold):
+            return None
+        verdict = statistical_assessment(get(rate), get(upper), threshold)
+    elif sheet in NONSTATISTICAL:
+        cell, rate, threshold_cell = NONSTATISTICAL[sheet]
+        threshold = threshold_of(sheet, case["eingaben"], threshold_cell)
+        if not (number(get(rate)) and number(threshold)) or not capped(threshold):
+            return None
+        over = r15(get(rate)) > MAX_MATERIALITY
+        verdict = with_note(
+            f"{'✖' if over else '✔'} Gesamtfehlerquote "
+            f"{'über' if over else 'unter'} der Signifikanzschwelle",
+            threshold,
+        )
+    elif sheet == "18_GFQ_AnhIII":
+        cell = "C30"
+        threshold = threshold_of(sheet, case["eingaben"], "C29")
+        if (
+            cell in cells_known
+            or not number(get("C26"))
+            or not number(threshold)
+            or not capped(threshold)
+        ):
+            return None
+        verdict = assessment(get("C26"), get("C28"), threshold)
+    elif sheet == "20_Druck_KOM":
+        cell = "A37"
+        threshold = threshold_of("18_GFQ_AnhIII", case["eingaben"], "18_GFQ_AnhIII!C29")
+        if not number(get("G32")) or not number(threshold) or not capped(threshold):
+            return None
+        side = "über" if r15(get("G32")) > MAX_MATERIALITY else "unter"
+        verdict = (
+            f"Die Gesamtfehlerquote liegt {side} der Signifikanzschwelle von 2 %; "
+            "die eingegebene Schwelle über 2 % ist unzulässig."
+        )
+    else:
+        return None
+    if verdict == normalized(expected.get(f"{sheet}!{cell}")):
+        return None
+    return {
+        "cells": {cell: verdict},
+        "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze",
+    }
+
+
+# Prüfung des Konfidenzniveaus: (Ergebnis, Zuverlässigkeit, Konfidenzniveau).
+CONFIDENCE = {
+    "03_MUS_1Z": ("C13", "C9", "C10"),
+    "04_MUS_1Z_S": ("C16", "C12", "C13"),
+    "05_MUS_2Z": ("C16", "C12", "C13"),
+    "06_MUS_2Z_S": ("C16", "C12", "C13"),
+    "07_MUS_3Z": ("C17", "C13", "C14"),
+    "08_SRS_1Z": ("C18", "C14", "C15"),
+    "09_SRS_1Z_S": ("C20", "C16", "C17"),
+    "10_SRS_2Z": ("C22", "C18", "C19"),
+    "11_SRS_2Z_S": ("C21", "C17", "C18"),
+    "12_SRS_3Z": ("C24", "C20", "C21"),
+}
+AT_LEAST_90 = "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+AT_MOST_60 = "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+
+
+def confidence_entry(sheet: str, case: dict) -> dict | None:
+    """Mittlere Zuverlässigkeit: ab 90 % erfüllt, bis 60 % unter dem Niveau (Befund 7)."""
+    if sheet not in CONFIDENCE:
+        return None
+    cell, reliability, confidence = CONFIDENCE[sheet]
+    inputs = case["eingaben"]
+    level, value = inputs.get(reliability), inputs.get(confidence)
+    if not (isinstance(level, str) and level.lower() == "mittel" and number(value)):
+        return None
+    if r15(value) >= 0.9:
+        verdict = AT_LEAST_90
+    elif r15(value) > 0.6:
+        return None
+    else:
+        verdict = AT_MOST_60
+    if verdict == case["erwartet"].get(f"{sheet}!{cell}"):
+        return None
+    return {
+        "cells": {cell: verdict},
+        "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit",
+    }
 
 
 def first_entry(sheet: str, case: dict, recalculated: dict | None) -> dict | None:
@@ -228,12 +413,16 @@ def population_units(inputs: dict) -> tuple[float | None, float]:
     return units, n(get("C42")) + n(get("C45"))
 
 
-def assessment(rate: float, upper: float, threshold: float) -> str:
-    if r15(rate) > r15(threshold):
-        return "✖ Gesamtfehlerquote über der Signifikanzschwelle"
-    if r15(upper) > r15(threshold):
-        return "⚠ GFQ unter, obere Fehlergrenze über der Schwelle"
-    return "✔ unter der Signifikanzschwelle"
+def assessment(rate: float, upper: object, threshold: float) -> str:
+    """Blatt 18 C30: gegen höchstens 2 %, mit Zusatz bei unzulässiger Schwelle."""
+    limit = assessed(threshold)
+    if r15(rate) > r15(limit):
+        verdict = "✖ Gesamtfehlerquote über der Signifikanzschwelle"
+    elif number(upper) and r15(upper) > r15(limit):  # type: ignore[arg-type]
+        verdict = "⚠ GFQ unter, obere Fehlergrenze über der Schwelle"
+    else:
+        verdict = "✔ unter der Signifikanzschwelle"
+    return with_note(verdict, threshold)
 
 
 def replacement_entry(case: dict) -> dict | None:
@@ -324,14 +513,68 @@ def merge(*found: dict | None) -> dict | None:
     merged: dict = {"cells": cells, "rule": "; ".join(entry["rule"] for entry in present)}
     if any("others" in entry for entry in present):
         merged["others"] = None
+    marked = {
+        cell: rule for entry in present for cell, rule in entry.get("implausible", {}).items()
+    }
+    if marked:
+        merged["implausible"] = dict(sorted(marked.items()))
     return merged
+
+
+# Blätter, deren Werte ein Blatt liest (außer dem eigenen und dem gewählten Methodenblatt).
+POPULATION = "02_Grundgesamtheit"
+TOTAL_ERROR_RATE = "18_GFQ_AnhIII"
+
+
+# Verknüpfungen mit Blatt 02 (Buchwert, Anzahl): Ist die Quelle leer, zeigt
+# Excel 0, die Webfassung keinen Wert.
+LINKED = {sheet: {"C7", "C8"} for sheet in ("03_MUS_1Z", "08_SRS_1Z", "13_NS_GW", "15_NS_PPS")}
+
+
+def implausible_entry(sheet: str, case: dict, kom: dict | None) -> dict | None:
+    """Unplausible Eingaben des Blatts und der Blätter, aus denen es liest (Befund 2).
+
+    Vergleichsgrößen, die die Webfassung nach den Vorgaben der KOM anders rechnet
+    (Umfang und Zufallsschicht bei AE > TE), stammen aus den Sollwerten nach KOM.
+    """
+    inputs, expected = case["eingaben"], case["erwartet"]
+    own = {key: value for key, value in inputs.items() if "!" not in key}
+    recalculated = (kom or {}).get("cells", {})
+
+    def own_value(cell: str) -> object:
+        if cell in own:
+            return own[cell]
+        if cell in recalculated:
+            return recalculated[cell]
+        value = expected.get(f"{sheet}!{cell}")
+        return None if cell in LINKED.get(sheet, set()) and value == 0 else value
+
+    found = {cell: rule for cell, rule in implausible(sheet, own_value, True).items()}
+    others = [POPULATION]
+    if sheet == TOTAL_ERROR_RATE:
+        others.append(str(inputs.get("C4") or ""))
+    if sheet == "20_Druck_KOM":
+        others += [str(inputs.get(f"{TOTAL_ERROR_RATE}!C4") or ""), TOTAL_ERROR_RATE]
+    for other in others:
+        if other and other != sheet:
+            values = lambda cell, other=other: inputs.get(f"{other}!{cell}")  # noqa: E731
+            found.update(
+                {
+                    f"{other}!{cell}": rule
+                    for cell, rule in implausible(other, values, False).items()
+                }
+            )
+    if not found:
+        return None
+    rules = ", ".join(f"{cell} {rule}" for cell, rule in sorted(found.items()))
+    return {"cells": {}, "implausible": found, "rule": f"Eingabe unplausibel: {rules}"}
 
 
 def lo_entry(cells: dict | None) -> dict | None:
     return {"cells": cells, "rule": "KOM-Leitfaden 7.1: AE > TE im Verfahren"} if cells else None
 
 
-def case_entry(sheet: str, case: dict, lo: dict | None) -> dict | None:
+def kom_entry(sheet: str, case: dict, lo: dict | None) -> dict | None:
     if sheet in FIRST:
         first = first_entry(sheet, case, lo)
         return merge(first, global_entry(sheet, case) if sheet in GLOBAL else None)
@@ -342,6 +585,16 @@ def case_entry(sheet: str, case: dict, lo: dict | None) -> dict | None:
         method = case["eingaben"].get("18_GFQ_AnhIII!C4")
         return merge(lo_entry(lo), method_entry(case, method), report_entry(case))
     return None
+
+
+def case_entry(sheet: str, case: dict, lo: dict | None) -> dict | None:
+    kom = kom_entry(sheet, case, lo)
+    return merge(
+        kom,
+        assessment_entry(sheet, case, kom),
+        confidence_entry(sheet, case),
+        implausible_entry(sheet, case, kom),
+    )
 
 
 def entries(path: Path) -> list[dict]:

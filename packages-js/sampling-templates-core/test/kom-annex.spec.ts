@@ -117,7 +117,7 @@ describe('Anhang III nach KOM-Leitfaden 7.10.3: Belegrechnungen', () => {
 
   it('jeder Hinweis zur Lage hat eine englische Fassung', () => {
     for (const id of ['replacement-precision-not-scaled', 'replacement-precision-reduced', 'replacement-location-missing', 'exclusion-by-stratum', 'exclusion-location-missing', 'annex-iii-approximation']) {
-      expect(en.webHints?.[id], id).toMatch(/EGESIF_16-0014-01|Annex III/)
+      expect(en.webHints?.[id], id).toMatch(/EGESIF_16-0014-01 [([]guidance for 2014–2020, applied accordingly to 2021–2027|Annex III/)
     }
   })
 

@@ -82,7 +82,7 @@ export const REPORT_LAYOUT = {
           columns: [],
           rows: [
             figure('Gesamtfehlerquote', 'G32'),
-            figure('Hochgerechneter Fehler (angepasst nach Anhang III)', 'G33'),
+            figure('Extrapolierter Fehler (angepasst nach Anhang III)', 'G33'),
             figure('Genauigkeit der Stichprobe', 'G34'),
             figure('Obere Fehlergrenze', 'G35'),
             figure('Fehlerbetrag einschließlich Pauschale der technischen Hilfe (Artikel 8 Absatz 5 DelVO)', 'G36'),

@@ -15,7 +15,7 @@ import type { FieldTexts } from '../../model/texts'
 import type { CellAddress, CellMap, CellValue, Cells, SheetContext, WebHint } from '../../model/types'
 import { appliedPeriodSize as periodSize, SIZE_NOT_APPLICABLE, SIZE_NOT_APPLICABLE_EN, globalBlocked, NOT_APPLICABLE } from './periods'
 import { appliedSampleSize, assessment, checkIteration, checkMinimumUnits, lowerErrorLimit } from './statistical'
-import { ANTICIPATED_ABOVE_TOLERABLE, TOLERABLE_EQUALS_ANTICIPATED } from './statistical'
+import { ANTICIPATED_ABOVE_TOLERABLE, ASSESSMENT_EN, CONFIDENCE_EN, TOLERABLE_EQUALS_ANTICIPATED } from './statistical'
 
 type Value = CellValue | undefined
 
@@ -235,7 +235,7 @@ export const VALUES_EN: Readonly<Record<string, string>> = {
   '✔ ≤ 2 %': '✔ ≤ 2 %',
   '✖ unzulässig: höchstens 2 %': '✖ not permitted: maximum 2 %',
   '✔ TE > AE': '✔ TE > AE',
-  [ANTICIPATED_ABOVE_TOLERABLE]: '⚠ AE > TE: sample size with the planned precision |TE − AE| (Commission guidance EGESIF_16-0014-01, 7.1)',
+  [ANTICIPATED_ABOVE_TOLERABLE]: '⚠ AE > TE: sample size with the planned precision |TE − AE| (Commission guidance EGESIF_16-0014-01 [guidance for 2014–2020, applied accordingly to 2021–2027], 7.1)',
   [TOLERABLE_EQUALS_ANTICIPATED]: '✖ TE = AE: sample size cannot be determined (division by zero)',
   'Nicht angewandt – Anh. I und II gelten': 'Not applied – Annexes I and II apply',
   '✔ 30 Einheiten (Art. 83 VO (EU) 2021/1060)': '✔ 30 sampling units (Art. 83 of Regulation (EU) 2021/1060)',
@@ -251,6 +251,8 @@ export const VALUES_EN: Readonly<Record<string, string>> = {
   '✖ Gesamtfehlerquote über der Signifikanzschwelle': '✖ total error rate above the materiality threshold',
   '⚠ GFQ unter, obere Fehlergrenze über der Schwelle – weitere Würdigung': '⚠ total error rate below, upper error limit above the threshold – further assessment',
   '✔ GFQ und obere Fehlergrenze unter der Schwelle': '✔ total error rate and upper error limit below the threshold',
+  ...ASSESSMENT_EN,
+  ...CONFIDENCE_EN,
   [NOT_APPLICABLE]: '✖ not applicable (denominator ≤ 0)',
   '✔ begrenzter Umfang eingehalten': '✔ capped sample size observed',
   '⚠ Umfang überschritten – Art. 5 Abs. 7 UAbs. 4': '⚠ sample size exceeded – Art. 5(7), fourth subparagraph',
@@ -280,7 +282,7 @@ export function periodExceedsEn(period: number): string {
 export function selectionEn(row: number, period: number): Record<CellAddress, FieldTexts> {
   const cell = (offset: number): CellAddress => `C${row + offset}`
   return {
-    [cell(0)]: { label: `Cut-off value for high value units (BV${period}/n${period}) (BV/n)`, hint: 'Art. 5(2), second subparagraph: high value units above the interval of selection are audited in full.' },
+    [cell(0)]: { label: `Cut-off value for high value units (BV${period}/n${period})`, hint: 'Art. 5(2), second subparagraph: high value units above the interval of selection are audited in full.' },
     [cell(1)]: { label: 'Number of high value units (BV > cut-off value) (n_e)' },
     [cell(2)]: { label: 'Book value of the high value units (BV_e)' },
     [cell(3)]: { label: 'Book value of the random stratum (low value units) (BV_s)' },

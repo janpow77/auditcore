@@ -161,6 +161,11 @@ export function silentInputs(sheet: AvailableSheet, inputs: CellMap, base: CellM
  * Eingabezellen zählen nicht. Grundlage für ungültige Eingaben
  * (`UNREADABLE_INPUT`): Ihre Folgegrößen bleiben offen, statt wie beim leeren
  * Feld weiterzurechnen.
+ *
+ * Neben den festen Probewerten prüft sie das leere Feld, 0 und den Wert des
+ * Beispiels: Bei einer unplausiblen Eingabe (etwa AE = −1 %) ist `base` mit
+ * diesem Wert gerechnet, und die festen Probewerte können dasselbe Ergebnis
+ * liefern (Mindestumfang 30), obwohl die Gesamtfehlerquote davon abhängt.
  */
 export function dependentCells(sheet: AvailableSheet, inputs: CellMap, cell: CellAddress, base: CellMap, context: SheetContext): CellAddress[] {
   const fields = inputFields(sheet.definition)
@@ -168,7 +173,9 @@ export function dependentCells(sheet: AvailableSheet, inputs: CellMap, cell: Cel
   if (!field) return []
   const own = new Set(fields.flatMap(cellsOf))
   const found = new Set<CellAddress>()
-  for (const probe of probesOf(field, context, largeProbe(sheet, base))) {
+  const sample = sheet.sample.inputs[cell]
+  const probes = [...probesOf(field, context, largeProbe(sheet, base)), null, 0, ...(sample === undefined ? [] : [sample])]
+  for (const probe of probes) {
     const run = sheet.compute({ ...inputs, [cell]: probe }, context)
     for (const key of new Set([...Object.keys(base), ...Object.keys(run)])) if (!own.has(key) && differs(base[key], run[key])) found.add(key)
   }

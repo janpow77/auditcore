@@ -1,0 +1,20 @@
+[
+ {
+  "position": 18,
+  "name": "Abnahme 1: A018 nhigh_gt",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C14 abovePopulation",
+  "implausible": {
+   "C14": "abovePopulation"
+  }
+ },
+ {
+  "position": 57,
+  "name": "Abnahme 1: A057 nhigh_gt",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C14 abovePopulation",
+  "implausible": {
+   "C14": "abovePopulation"
+  }
+ }
+]

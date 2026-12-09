@@ -66,6 +66,7 @@ export const TEMPLATE_POLICY: MissingPolicy = {
   sampleDeviation: 'zero',
   partialErrorSum: 'zero',
   withoutBasis: 'template',
+  implausibleInput: 'template',
 }
 
 /** Variante „streng“: jede fehlende Angabe lässt die abhängigen Werte offen. */

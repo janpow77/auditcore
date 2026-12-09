@@ -1,0 +1,38 @@
+[
+ {
+  "position": 3,
+  "name": "Abnahme 1: A003 conf_bad",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C5 notInList",
+  "implausible": {
+   "C5": "notInList"
+  }
+ },
+ {
+  "position": 23,
+  "name": "Abnahme 1: A023 conf_bad",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C5 notInList",
+  "implausible": {
+   "C5": "notInList"
+  }
+ },
+ {
+  "position": 43,
+  "name": "Abnahme 1: A043 conf_bad",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C5 notInList",
+  "implausible": {
+   "C5": "notInList"
+  }
+ },
+ {
+  "position": 63,
+  "name": "Abnahme 1: A063 conf_bad",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C5 notInList",
+  "implausible": {
+   "C5": "notInList"
+  }
+ }
+]

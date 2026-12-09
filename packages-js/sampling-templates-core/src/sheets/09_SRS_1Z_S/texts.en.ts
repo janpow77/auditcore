@@ -9,7 +9,7 @@ import { EXHAUSTIVE_MINIMUM_INTERPRETATION_EN, ROUNDING_INTERPRETATION_EN, UPPER
 import { APPROXIMATION_EN_TEXT, komHintsEn } from '../shared/kom'
 import { definition } from './definition'
 import { SIZE_NOT_APPLICABLE, SIZE_NOT_APPLICABLE_EN } from '../shared/periods'
-import { ANTICIPATED_ABOVE_TOLERABLE, TOLERABLE_EQUALS_ANTICIPATED } from '../shared/statistical'
+import { ANTICIPATED_ABOVE_TOLERABLE, ASSESSMENT_EN, CONFIDENCE_EN, TOLERABLE_EQUALS_ANTICIPATED } from '../shared/statistical'
 
 export const en: SheetTexts = {
   title: 'Simple random sampling – one period, stratified',
@@ -94,7 +94,7 @@ export const en: SheetTexts = {
     '✔ ≤ 2 %': '✔ ≤ 2 %',
     '✖ unzulässig: höchstens 2 %': '✖ not permitted: maximum 2 %',
     '✔ TE > AE': '✔ TE > AE',
-    [ANTICIPATED_ABOVE_TOLERABLE]: '⚠ AE > TE: sample size with the planned precision |TE − AE| (Commission guidance EGESIF_16-0014-01, 7.1)',
+    [ANTICIPATED_ABOVE_TOLERABLE]: '⚠ AE > TE: sample size with the planned precision |TE − AE| (Commission guidance EGESIF_16-0014-01 [guidance for 2014–2020, applied accordingly to 2021–2027], 7.1)',
     [TOLERABLE_EQUALS_ANTICIPATED]: '✖ TE = AE: sample size cannot be determined (division by zero)',
     [SIZE_NOT_APPLICABLE]: SIZE_NOT_APPLICABLE_EN,
     'Nicht angewandt – Anh. I und II gelten': 'Not applied – Annexes I and II apply',
@@ -105,6 +105,8 @@ export const en: SheetTexts = {
     '✖ Gesamtfehlerquote über der Signifikanzschwelle': '✖ total error rate above the materiality threshold',
     '⚠ GFQ unter, obere Fehlergrenze über der Schwelle – weitere Würdigung': '⚠ total error rate below, upper error limit above the threshold – further assessment',
     '✔ GFQ und obere Fehlergrenze unter der Schwelle': '✔ total error rate and upper error limit below the threshold',
+    ...ASSESSMENT_EN,
+    ...CONFIDENCE_EN,
     '✔ ≥ 3': '✔ ≥ 3',
     '✖ < 3': '✖ < 3',
   },
