@@ -10,6 +10,10 @@ they are.
 
     python scripts/ci_lock.py          # write ci.in and compile ci.lock (needs uv)
     python scripts/ci_lock.py --check  # fail when ci.in is outdated (no network)
+    python scripts/ci_lock.py --upgrade-package filelock  # raise one pin (e.g. after a CVE)
+
+uv keeps existing pins of ``ci.lock``; ``--upgrade-package`` (repeatable)
+lifts the named packages to the newest version the input allows.
 """
 
 from __future__ import annotations
@@ -52,6 +56,13 @@ def render_input(root: Path = ROOT) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="only verify ci.in")
+    parser.add_argument(
+        "--upgrade-package",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="lift this pin (repeatable)",
+    )
     args = parser.parse_args(argv)
     expected = render_input()
     if args.check:
@@ -64,6 +75,8 @@ def main(argv: list[str] | None = None) -> int:
     INPUT.write_text(expected, encoding="utf-8")
     command = ["uv", "pip", "compile", str(INPUT), "--universal", "--python-version", "3.11"]
     command += ["--quiet", "--no-header", "--output-file", str(LOCK)]
+    for name in args.upgrade_package:
+        command += ["--upgrade-package", name]
     subprocess.run(command, check=True, cwd=ROOT)  # noqa: S603
     LOCK.write_text(HEADER + LOCK.read_text(encoding="utf-8"), encoding="utf-8")
     return 0
