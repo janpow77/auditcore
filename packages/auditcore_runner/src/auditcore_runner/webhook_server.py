@@ -1,0 +1,128 @@
+"""HTTP receiver for GitHub App ``workflow_job`` webhooks (stdlib server, own process).
+
+Deliberately separate from the local UI (:mod:`web`): the webhook endpoint is
+reached through a public tunnel, the UI and its JSON API must stay local. The
+receiver accepts exactly one route (``POST <pfad>``, plus ``GET <pfad>`` as a
+health check without content) and rejects every request whose
+``X-Hub-Signature-256`` does not match the secret file. The secret is re-read
+per request, so rotating it needs no restart.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from dataclasses import dataclass
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from . import profile_io, webhook
+from .profile import Profile
+
+MAX_BODY = 1024 * 1024
+
+
+@dataclass
+class Receiver:
+    """Everything a request needs; paths are injectable for tests."""
+
+    profile_path: Path
+    settings: webhook.Settings
+    secret_file: Path | None = None
+    state_file: Path | None = None
+    trigger_file: Path | None = None
+    log: Callable[[str], None] = lambda text: None
+
+    def profile(self) -> Profile:
+        return profile_io.load(self.profile_path)
+
+    def handle(self, headers: dict[str, str], body: bytes) -> tuple[HTTPStatus, dict[str, object]]:
+        """Verify and apply one delivery; header names are lower case."""
+        try:
+            secret = webhook.load_secret(self.secret_file)
+        except webhook.WebhookError as error:
+            self.log(f"Webhook abgewiesen: {error}")
+            return HTTPStatus.SERVICE_UNAVAILABLE, {"fehler": "Empfänger nicht eingerichtet"}
+        if not webhook.signature_valid(secret, body, headers.get("x-hub-signature-256")):
+            self.log("Webhook abgewiesen: Signatur ungültig")
+            return HTTPStatus.UNAUTHORIZED, {"fehler": "Signatur ungültig"}
+        delivery = headers.get("x-github-delivery", "")
+        if not webhook.DELIVERY_ID.match(delivery):
+            return HTTPStatus.BAD_REQUEST, {"fehler": "X-GitHub-Delivery fehlt"}
+        if not headers.get("content-type", "").startswith("application/json"):
+            return HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"fehler": "nur application/json"}
+        try:
+            payload: object = json.loads(body)
+        except ValueError:
+            return HTTPStatus.BAD_REQUEST, {"fehler": "kein gültiges JSON"}
+        event = headers.get("x-github-event", "")
+        with webhook.locked_state(self.state_file) as state:
+            outcome = webhook.apply_event(state, self.profile(), event, delivery, payload)
+        if outcome == "neu":
+            webhook.touch_trigger(self.trigger_file)
+        if outcome in ("neu", "erledigt"):
+            self.log(f"workflow_job {outcome} ({delivery})")
+        return HTTPStatus.OK, {"ergebnis": outcome}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "auditcore-runner-webhook"
+    receiver: Receiver
+    # Langsame oder hängende Verbindungen nicht unbegrenzt offen halten.
+    timeout = 15
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - stdlib signature
+        return
+
+    def _json(self, code: HTTPStatus, data: object) -> None:
+        body = json.dumps(data, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _route(self) -> bool:
+        return self.path.split("?", 1)[0] == self.receiver.settings.path
+
+    def do_GET(self) -> None:  # noqa: N802 - stdlib naming
+        if self._route():
+            self._json(HTTPStatus.OK, {"bereit": True})
+        else:
+            self._json(HTTPStatus.NOT_FOUND, {"fehler": "nicht gefunden"})
+
+    def do_POST(self) -> None:  # noqa: N802 - stdlib naming
+        if not self._route():
+            self._json(HTTPStatus.NOT_FOUND, {"fehler": "nicht gefunden"})
+            return
+        length_header = self.headers.get("Content-Length", "")
+        if not length_header.isdigit():
+            self._json(HTTPStatus.LENGTH_REQUIRED, {"fehler": "Content-Length fehlt"})
+            return
+        length = int(length_header)
+        if length > MAX_BODY:
+            self._json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"fehler": "Anfrage zu groß"})
+            return
+        body = self.rfile.read(length)
+        headers = {key.lower(): value for key, value in self.headers.items()}
+        try:
+            code, data = self.receiver.handle(headers, body)
+        except (OSError, profile_io.ProfileFormatError) as error:
+            self.receiver.log(f"Webhook nicht verarbeitet: {type(error).__name__}")
+            code, data = HTTPStatus.INTERNAL_SERVER_ERROR, {"fehler": "nicht verarbeitet"}
+        self._json(code, data)
+
+
+def make_handler(receiver: Receiver) -> type[BaseHTTPRequestHandler]:
+    return type("BoundWebhookHandler", (Handler,), {"receiver": receiver})
+
+
+def make_server(receiver: Receiver) -> ThreadingHTTPServer:
+    settings = receiver.settings
+    return ThreadingHTTPServer((settings.address, settings.port), make_handler(receiver))
+
+
+def serve(receiver: Receiver) -> None:  # pragma: no cover - blocking
+    make_server(receiver).serve_forever()

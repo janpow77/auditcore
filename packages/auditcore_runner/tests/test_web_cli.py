@@ -164,9 +164,13 @@ def test_cli_selects_target_for_runner_slot(
     profile_file: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(cli.github, "resolve_token", lambda auth: "test-token")
-    monkeypatch.setattr(
-        cli.github, "cached_registration_base", lambda client, profile, klasse, platz: "orgs/flowaudit-ai"
-    )
+    seen: list[str | None] = []
+
+    def select(client: object, profile: object, klasse: str, platz: str, current: str | None = None) -> str:
+        seen.append(current)
+        return "orgs/flowaudit-ai"
+
+    monkeypatch.setattr(cli.github, "cached_registration_base", select)
     prefix = ["--profil", str(profile_file)]
 
     assert cli.main([*prefix, "ziel", "unbekannt", "cpu-1"]) == 2
@@ -174,3 +178,5 @@ def test_cli_selects_target_for_runner_slot(
 
     assert cli.main([*prefix, "ziel", "cpu-gross", "cpu-1"]) == 0
     assert capsys.readouterr().out.strip() == "orgs/flowaudit-ai"
+    assert cli.main([*prefix, "ziel", "cpu-gross", "cpu-1", "--aktuell", "repos/o/r"]) == 0
+    assert seen == [None, "repos/o/r"]

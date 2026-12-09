@@ -28,7 +28,7 @@ Direkt-URL und `sha256` stehen nach dem Release im Index unter
 `https://janpow77.github.io/auditcore/simple/auditcore-runner/`):
 
 ```text
-auditcore_runner @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_runner-0.1.16-py3-none-any.whl#sha256=<sha256>
+auditcore_runner @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_runner-0.1.18-py3-none-any.whl#sha256=<sha256>
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -112,6 +112,7 @@ JSON-API der lokalen Oberfläche, Status-Datei und Exit-Codes:
 | `auditcore_runner.codemods` | Transactional ast-grep and LibCST codemods guarded by auditcore-refactor. |
 | `auditcore_runner.commands_scaleset` | CLI group ``scaleset``: listener, JIT configuration and clean-up for the scale set backend. |
 | `auditcore_runner.commands_tools` | CLI commands for checks: ``lokal``, ``befunde``, ``workflows``, ``image``, ``messen``, ``hook``. |
+| `auditcore_runner.commands_webhook` | CLI group ``webhook``: receiver, idempotent setup of the GitHub App webhook and a check. |
 | `auditcore_runner.github` | Minimal GitHub REST client: credentials, runners and queued jobs per label. |
 | `auditcore_runner.gpu` | Dynamic GPU assignment: a GPU runner takes whichever allowed card is free when a job starts. |
 | `auditcore_runner.hardware` | Detect the host resources a runner profile is sized against. |
@@ -132,6 +133,8 @@ JSON-API der lokalen Oberfläche, Status-Datei und Exit-Codes:
 | `auditcore_runner.status` | Machine status for humans, the web UI and external regulators (JSON file + Prometheus). |
 | `auditcore_runner.validation` | One validation for CLI and web UI: a profile must be consistent and fit its machine. |
 | `auditcore_runner.web` | Local web UI: status, settings of this machine and tool switches (stdlib HTTP server). |
+| `auditcore_runner.webhook` | Demand per repository and class from GitHub ``workflow_job`` webhooks. |
+| `auditcore_runner.webhook_server` | HTTP receiver for GitHub App ``workflow_job`` webhooks (stdlib server, own process). |
 | `auditcore_runner.werkzeuge` | Tool catalog, unified findings, check profiles and local execution. |
 | `auditcore_runner.workflows` | Check GitHub workflow files for safe use of self-hosted runners. |
 <!-- api-overview:end -->
@@ -157,6 +160,12 @@ JSON-API der lokalen Oberfläche, Status-Datei und Exit-Codes:
   Repositories desselben Eigentümers aufnehmen. JIT-Slots verteilen sich nach
   passender Warteschlange und verschieben freie Registrierungen bei Bedarf;
   Scale-Sets sind für diesen Mehrrepo-Modus nicht unterstützt.
+- **Webhook-Empfänger (optional):** `auditcore-runner webhook lauschen` nimmt
+  `workflow_job`-Ereignisse der GitHub App an (Signatur, Schutz vor
+  Wiederholung) und meldet neue Jobs sofort; freie Runner wechseln binnen
+  Sekunden zum nachgefragten Repository, der Abfrage-Durchlauf läuft dann nur
+  noch alle 15 Minuten als Abgleich. Einrichtung mit
+  `auditcore-runner webhook einrichten`, siehe [docs/webhook.md](docs/webhook.md).
 - **Optionale Regeln**, standardmäßig aus: Thermik-Quelle mit Feldzuordnung,
   Vorrang interaktiver Nutzung, Volllast-Fenster.
 - **Prüfprofile** `schnell`, `pr`, `voll`, `sicherheit`, `gui`, `gpu`, `fuell`

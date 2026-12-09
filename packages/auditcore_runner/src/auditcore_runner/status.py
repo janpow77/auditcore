@@ -11,7 +11,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import github, install, nachfrage, pool
+from . import github, install, nachfrage, pool, webhook
 from .hardware import HostFacts
 from .profile import Profile, state_dir
 from .profile_io import CURRENT_SCHEMA, content_hash, write_atomic
@@ -173,6 +173,7 @@ def collect(profile: Profile, facts: HostFacts, client: github.Client | None) ->
         "unbekannte_runner": unknown_runners(profile, runners) if runners is not None else None,
         "unbekannte_runner_details": unknown_details(profile, runners) if runners is not None else None,
         "github_rest_kontingent": client.remaining if client else None,
+        "webhook": webhook.summary() if webhook.configured() else None,
     }
 
 

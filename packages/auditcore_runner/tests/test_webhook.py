@@ -1,0 +1,533 @@
+"""Webhook receiver: signature, replay protection, demand state, routing and fallback."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
+from importlib.resources import files
+from pathlib import Path
+from threading import Thread
+
+import pytest
+
+from auditcore_runner import cli, commands_webhook, github, install, profile_io, webhook, webhook_server
+from auditcore_runner.profile import Auth, Profile
+
+SECRET = b"0123456789abcdef0123456789abcdef"
+LABELS = ["self-hosted", "linux", "x64", "auditcore", "cpu-gross"]
+
+
+@pytest.fixture
+def profile() -> Profile:
+    text = files("auditcore_runner").joinpath("data", "beispiele", "workstation-2gpu.json").read_text(encoding="utf-8")
+    base = profile_io.from_json(json.loads(text))
+    target = replace(base.target, name="owner/flow-agent", watched_repos=("owner/audit_designer", "owner/office"))
+    return replace(base, target=target, auth=Auth(kind="app", app_id=1, app_key_file="/nicht/da", installation_id=7))
+
+
+def _payload(
+    action: str,
+    job_id: int,
+    repo: str = "owner/audit_designer",
+    labels: list[str] | None = None,
+    created: datetime | None = None,
+    installation: int = 7,
+) -> dict[str, object]:
+    stamp = (created or datetime.now(UTC)).isoformat().replace("+00:00", "Z")
+    return {
+        "action": action,
+        "installation": {"id": installation},
+        "repository": {"full_name": repo},
+        "workflow_job": {"id": job_id, "labels": LABELS if labels is None else labels, "created_at": stamp},
+    }
+
+
+def _sign(body: bytes, secret: bytes = SECRET) -> str:
+    return "sha256=" + hmac.new(secret, body, hashlib.sha256).hexdigest()
+
+
+# --- Signatur und Secret ---------------------------------------------------------
+
+
+def test_signature_accepts_only_the_exact_hmac() -> None:
+    body = b'{"a":1}'
+    assert webhook.signature_valid(SECRET, body, _sign(body))
+    assert not webhook.signature_valid(SECRET, body + b" ", _sign(body))
+    assert not webhook.signature_valid(b"x" * 32, body, _sign(body))
+    assert not webhook.signature_valid(SECRET, body, _sign(body).removeprefix("sha256="))
+    assert not webhook.signature_valid(SECRET, body, None)
+    assert not webhook.signature_valid(SECRET, body, "sha1=" + hashlib.sha1(body).hexdigest())  # noqa: S324
+
+
+def test_secret_is_created_once_with_mode_600_and_rotated_on_request(tmp_path: Path) -> None:
+    path = tmp_path / "cfg" / "webhook-secret"
+    assert webhook.create_secret(path)
+    first = webhook.load_secret(path)
+    assert path.stat().st_mode & 0o777 == 0o600 and len(first) == 64
+    assert not webhook.create_secret(path)
+    assert webhook.load_secret(path) == first
+    assert webhook.create_secret(path, replace=True)
+    assert webhook.load_secret(path) != first
+
+
+def test_secret_readable_by_others_or_missing_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "webhook-secret"
+    with pytest.raises(webhook.WebhookError, match="fehlt"):
+        webhook.load_secret(path)
+    path.write_bytes(SECRET)
+    path.chmod(0o644)
+    with pytest.raises(webhook.WebhookError, match="lesbar") as error:
+        webhook.load_secret(path)
+    assert SECRET.decode() not in str(error.value)
+
+
+# --- Zustand -------------------------------------------------------------------------
+
+
+def test_queued_then_started_counts_up_and_down(profile: Profile) -> None:
+    state = webhook.State()
+    assert webhook.apply_event(state, profile, "workflow_job", "d1", _payload("queued", 1)) == "neu"
+    assert webhook.apply_event(state, profile, "workflow_job", "d2", _payload("queued", 2)) == "neu"
+    assert webhook.counts(state, profile)["owner/audit_designer"] == {"cpu-gross": 2}
+    assert webhook.apply_event(state, profile, "workflow_job", "d3", _payload("in_progress", 1)) == "erledigt"
+    assert webhook.apply_event(state, profile, "workflow_job", "d4", _payload("completed", 2)) == "erledigt"
+    assert webhook.counts(state, profile) == {"owner/flow-agent": {}, "owner/audit_designer": {}, "owner/office": {}}
+
+
+def test_replayed_delivery_and_late_queued_are_ignored(profile: Profile) -> None:
+    state = webhook.State()
+    webhook.apply_event(state, profile, "workflow_job", "d1", _payload("queued", 1))
+    assert webhook.apply_event(state, profile, "workflow_job", "d1", _payload("queued", 1)) == "doppelt"
+    webhook.apply_event(state, profile, "workflow_job", "d2", _payload("completed", 1))
+    # Wiederholte Zustellung des alten „queued“ (neue ID) nach Abschluss: kein Phantom-Job.
+    assert webhook.apply_event(state, profile, "workflow_job", "d3", _payload("queued", 1)) == "ignoriert"
+    # Abschluss vor „queued“ (Reihenfolge vertauscht) ebenso.
+    webhook.apply_event(state, profile, "workflow_job", "d4", _payload("in_progress", 9))
+    assert webhook.apply_event(state, profile, "workflow_job", "d5", _payload("queued", 9)) == "ignoriert"
+    assert not state.jobs
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        _payload("queued", 5, repo="fremd/repo"),
+        _payload("queued", 5, labels=["ubuntu-latest"]),
+        _payload("queued", 5, labels=[]),
+        _payload("queued", 5, created=datetime.now(UTC) - timedelta(hours=25)),
+        _payload("queued", 5, installation=99),
+    ],
+    ids=["fremdes-repo", "gehostet", "ohne-labels", "zu-alt", "fremde-installation"],
+)
+def test_jobs_outside_the_profile_do_not_count(profile: Profile, payload: dict[str, object]) -> None:
+    state = webhook.State()
+    assert webhook.apply_event(state, profile, "workflow_job", "d", payload) == "ignoriert"
+    assert not state.jobs
+
+
+def test_any_workflow_job_delivery_keeps_the_webhook_fresh(profile: Profile) -> None:
+    state = webhook.State()
+    webhook.apply_event(state, profile, "workflow_job", "d", _payload("queued", 5, labels=["ubuntu-latest"]), 1000.0)
+    settings = webhook.Settings(fresh_seconds=600)
+    assert webhook.active(state, settings, 1500.0)
+    assert not webhook.active(state, settings, 1700.0)
+    assert not webhook.active(None, settings)
+    assert webhook.apply_event(state, profile, "ping", "p", {"zen": "x"}, 2000.0) == "ignoriert"
+    assert state.last_event == 1000.0
+
+
+def test_repo_names_match_case_insensitively(profile: Profile) -> None:
+    state = webhook.State()
+    webhook.apply_event(state, profile, "workflow_job", "d", _payload("queued", 3, repo="Owner/Audit_Designer"))
+    assert webhook.counts(state, profile)["owner/audit_designer"] == {"cpu-gross": 1}
+
+
+def test_waiting_for_approval_is_no_demand_but_may_queue_again(profile: Profile) -> None:
+    state = webhook.State()
+    webhook.apply_event(state, profile, "workflow_job", "d1", _payload("queued", 4))
+    webhook.apply_event(state, profile, "workflow_job", "d2", _payload("waiting", 4))
+    assert not state.jobs
+    assert webhook.apply_event(state, profile, "workflow_job", "d3", _payload("queued", 4)) == "neu"
+
+
+def test_prune_expires_jobs_marks_and_deliveries() -> None:
+    now = 10 * webhook.KEEP_SECONDS
+    state = webhook.State(
+        jobs={1: webhook.Job("r", "cpu", now - webhook.JOB_MAX_AGE - 1), 2: webhook.Job("r", "cpu", now)},
+        done={3: now - webhook.KEEP_SECONDS - 1, 4: now},
+        deliveries={"alt": now - webhook.KEEP_SECONDS - 1, "neu": now},
+    )
+    webhook.prune(state, now)
+    assert set(state.jobs) == {2} and set(state.done) == {4} and set(state.deliveries) == {"neu"}
+
+
+def test_reconcile_corrects_drift_and_keeps_changes_during_the_scan() -> None:
+    started = 1000.0
+    state = webhook.State(
+        jobs={
+            1: webhook.Job("r", "cpu", 500.0),  # Phantom: Abschluss-Meldung verloren
+            2: webhook.Job("r", "cpu", 1005.0),  # kam während des Scans
+        },
+        done={3: 1010.0},  # wurde während des Scans gestartet
+    )
+    scanned = {3: webhook.Job("r", "cpu", started), 4: webhook.Job("r", "cpu", started)}  # 4: Meldung verpasst
+    corrections = webhook.reconcile(state, scanned, started, now=1020.0)
+    assert set(state.jobs) == {2, 4}
+    assert corrections == 2 and state.corrections == 2 and state.reconciled == 1020.0
+
+
+def test_state_round_trip_and_garbage(tmp_path: Path, profile: Profile) -> None:
+    path = tmp_path / "zustand.json"
+    with webhook.locked_state(path) as state:
+        webhook.apply_event(state, profile, "workflow_job", "d1", _payload("queued", 1))
+    assert path.stat().st_mode & 0o777 == 0o600
+    loaded = webhook.load_state(path)
+    assert loaded is not None and set(loaded.jobs) == {1} and "d1" in loaded.deliveries
+    path.write_text('{"schema": "anders"}', encoding="utf-8")
+    assert webhook.load_state(path) == webhook.State()
+    assert webhook.load_state(tmp_path / "fehlt.json") is None
+
+
+def test_settings_defaults_and_invalid_values(tmp_path: Path) -> None:
+    path = tmp_path / "webhook.json"
+    assert webhook.load_settings(path) == webhook.Settings()
+    path.write_text(json.dumps({"port": 9000, "pfad": "kein-slash", "abgleich_s": 5, "frisch_s": 3600}))
+    settings = webhook.load_settings(path)
+    assert (settings.port, settings.path, settings.scan_seconds, settings.fresh_seconds) == (
+        9000,
+        webhook.DEFAULT_PATH,
+        900,
+        3600,
+    )
+
+
+# --- Ziel-Auswahl ----------------------------------------------------------------
+
+
+def _write_state(profile: Profile, jobs: dict[int, str], last_event: float) -> None:
+    state = webhook.State(
+        last_event=last_event, jobs={k: webhook.Job(v, "cpu-gross", time.time()) for k, v in jobs.items()}
+    )
+    path = webhook.state_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(webhook.state_to_json(state)), encoding="utf-8")
+
+
+def _write_routing_cache(profile: Profile, counts: dict[str, dict[str, int]], age: float) -> Path:
+    from auditcore_runner.profile import state_dir
+
+    cache = state_dir() / "routing" / f"{profile_io.content_hash(profile)}.json"
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps(counts), encoding="utf-8")
+    stamp = time.time() - age
+    os.utime(cache, (stamp, stamp))
+    os.utime(cache.parent, (stamp, stamp))
+    full = cache.with_suffix(".voll")
+    full.touch()
+    return cache
+
+
+def _no_github(*args: object) -> tuple[int, dict[str, str], bytes]:
+    raise AssertionError("kein GitHub-Aufruf erwartet")
+
+
+QUIET = {"owner/flow-agent": {}, "owner/audit_designer": {}, "owner/office": {"cpu-gross": 1}}
+
+
+def test_fresh_webhook_state_wins_without_any_github_call(profile: Profile) -> None:
+    _write_routing_cache(profile, QUIET, age=300)  # älter als die alte TTL (30 s), jünger als 15 min
+    _write_state(profile, {11: "owner/audit_designer"}, last_event=time.time() - 60)
+    client = github.Client("", _no_github, token_source=lambda: pytest.fail("Token nicht nötig"))
+
+    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/audit_designer"
+
+
+def test_without_recent_webhook_events_the_polling_snapshot_decides(profile: Profile) -> None:
+    _write_routing_cache(profile, QUIET, age=1)
+    _write_state(profile, {11: "owner/audit_designer"}, last_event=time.time() - 7 * 3600)
+    client = github.Client("t", _no_github)
+
+    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/office"
+
+
+def _scan_fetch(calls: list[str]) -> github.Fetch:
+    def fetch(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
+        calls.append(url)
+        if "/actions/runs?" in url:
+            payload: dict[str, object] = {"total_count": 1, "workflow_runs": []}
+            if "owner/office" in url:
+                payload = {"total_count": 1, "workflow_runs": [{"id": 5, "status": "queued"}]}
+        elif "/runs/5/jobs?" in url:
+            payload = {"jobs": [{"id": 77, "status": "queued", "labels": LABELS}]}
+        else:
+            payload = {}
+        return 200, {}, json.dumps(payload).encode()
+
+    return fetch
+
+
+def test_stale_scan_in_webhook_mode_runs_and_corrects_the_state(profile: Profile) -> None:
+    _write_routing_cache(profile, QUIET, age=1000)  # älter als abgleich_s
+    _write_state(profile, {11: "owner/audit_designer"}, last_event=time.time() - 60)
+    calls: list[str] = []
+    client = github.Client("", _scan_fetch(calls), token_source=lambda: "t")
+
+    selected = github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1")
+
+    assert calls, "Abgleich hätte GitHub abfragen müssen"
+    state = webhook.load_state()
+    assert state is not None and set(state.jobs) == {77}
+    assert state.corrections == 2
+    assert selected == "repos/owner/office"
+
+
+def test_failing_reconciliation_keeps_using_the_webhook_state(profile: Profile) -> None:
+    _write_routing_cache(profile, QUIET, age=1000)
+    _write_state(profile, {11: "owner/audit_designer"}, last_event=time.time() - 60)
+    calls: list[str] = []
+
+    def failing(
+        method: str, url: str, headers: dict[str, str], body: bytes | None
+    ) -> tuple[int, dict[str, str], bytes]:
+        calls.append(url)
+        return 502, {}, b""
+
+    client = github.Client("t", failing)
+
+    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/audit_designer"
+    assert len(calls) == 1
+    # Kein erneuter Scan-Versuch bei jedem Aufruf, solange die Sperrfrist läuft.
+    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-2") == "repos/owner/audit_designer"
+    assert len(calls) == 1
+
+
+def test_without_receiver_the_scan_never_writes_a_webhook_state(profile: Profile) -> None:
+    calls: list[str] = []
+    github.cached_queued_by_repo(github.Client("t", _scan_fetch(calls)), profile)
+    assert calls and not webhook.state_path().exists()
+
+
+def test_slots_split_across_waiting_repos_and_overflow_round_robin(profile: Profile) -> None:
+    counts = {"owner/flow-agent": {}, "owner/audit_designer": {"cpu-gross": 2}, "owner/office": {"cpu-gross": 1}}
+    chosen = [github._registration_base(profile.target, counts, "cpu-gross", f"cpu-gross-{n}") for n in (1, 2, 3, 4)]
+    assert chosen == [
+        "repos/owner/audit_designer",
+        "repos/owner/audit_designer",
+        "repos/owner/office",
+        "repos/owner/audit_designer",
+    ]
+
+
+def test_free_registration_stays_put_without_demand(profile: Profile) -> None:
+    empty: dict[str, dict[str, int]] = {}
+    target = profile.target
+    assert github._registration_base(target, empty, "cpu-gross", "cpu-gross-1", "repos/owner/office") == (
+        "repos/owner/office"
+    )
+    # Unbekannte Basis oder Nachfrage anderswo: wie bisher.
+    spread = github._registration_base(target, empty, "cpu-gross", "cpu-gross-1")
+    assert github._registration_base(target, empty, "cpu-gross", "cpu-gross-1", "repos/fremd/x") == spread
+    waiting = {"owner/audit_designer": {"cpu-gross": 1}}
+    assert github._registration_base(target, waiting, "cpu-gross", "cpu-gross-1", "repos/owner/office") == (
+        "repos/owner/audit_designer"
+    )
+
+
+def test_lazy_client_resolves_the_token_only_on_first_request() -> None:
+    asked: list[int] = []
+
+    def source() -> str:
+        asked.append(1)
+        return "t"
+
+    client = github.Client("", lambda m, u, h, b: (200, {}, b"{}"), token_source=source)
+    assert not asked
+    client.get("x")
+    client.get("y")
+    assert asked == [1]
+
+
+# --- Empfänger ---------------------------------------------------------------------
+
+
+def _receiver(tmp_path: Path, profile: Profile, port: int = 0) -> webhook_server.Receiver:
+    profile_path = profile_io.save(profile, tmp_path / "profil.json")
+    secret = tmp_path / "secret"
+    secret.write_bytes(SECRET)
+    secret.chmod(0o600)
+    return webhook_server.Receiver(
+        profile_path,
+        webhook.Settings(port=port),
+        secret_file=secret,
+        state_file=tmp_path / "state" / "zustand.json",
+        trigger_file=tmp_path / "state" / "ausloeser",
+    )
+
+
+def _headers(body: bytes, delivery: str = "abc-1", signature: str | None = None) -> dict[str, str]:
+    return {
+        "x-hub-signature-256": signature if signature is not None else _sign(body),
+        "x-github-delivery": delivery,
+        "x-github-event": "workflow_job",
+        "content-type": "application/json",
+    }
+
+
+def test_receiver_applies_signed_delivery_and_wakes_supervisors(tmp_path: Path, profile: Profile) -> None:
+    receiver = _receiver(tmp_path, profile)
+    body = json.dumps(_payload("queued", 1)).encode()
+
+    code, data = receiver.handle(_headers(body), body)
+    assert (code, data) == (HTTPStatus.OK, {"ergebnis": "neu"})
+    first = receiver.trigger_file.read_text() if receiver.trigger_file else ""
+    assert receiver.handle(_headers(body), body)[1] == {"ergebnis": "doppelt"}
+
+    body2 = json.dumps(_payload("queued", 2)).encode()
+    receiver.handle(_headers(body2, "abc-2"), body2)
+    assert receiver.trigger_file is not None and receiver.trigger_file.read_text() != first
+
+
+def test_receiver_rejects_bad_signature_and_bad_headers(tmp_path: Path, profile: Profile) -> None:
+    receiver = _receiver(tmp_path, profile)
+    body = json.dumps(_payload("queued", 1)).encode()
+    assert receiver.handle(_headers(body, signature="sha256=00"), body)[0] == HTTPStatus.UNAUTHORIZED
+    assert receiver.handle(_headers(body, delivery="../x"), body)[0] == HTTPStatus.BAD_REQUEST
+    assert receiver.handle({**_headers(body), "content-type": "application/x-www-form-urlencoded"}, body)[0] == (
+        HTTPStatus.UNSUPPORTED_MEDIA_TYPE
+    )
+    assert not (tmp_path / "state" / "zustand.json").exists()
+    assert receiver.secret_file is not None
+    receiver.secret_file.unlink()
+    assert receiver.handle(_headers(body), body)[0] == HTTPStatus.SERVICE_UNAVAILABLE
+
+
+def test_receiver_over_http(tmp_path: Path, profile: Profile) -> None:
+    server = webhook_server.make_server(_receiver(tmp_path, profile))
+    Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        body = json.dumps(_payload("queued", 1)).encode()
+        request = urllib.request.Request(base + webhook.DEFAULT_PATH, body, _headers(body), method="POST")  # noqa: S310
+        with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310 - lokaler Testserver
+            assert json.loads(response.read()) == {"ergebnis": "neu"}
+        with urllib.request.urlopen(base + webhook.DEFAULT_PATH, timeout=5) as response:  # noqa: S310
+            assert json.loads(response.read()) == {"bereit": True}
+        for path, method in (("/api/status", "GET"), ("/", "POST")):
+            with pytest.raises(urllib.error.HTTPError) as error:
+                urllib.request.urlopen(urllib.request.Request(base + path, b"{}", method=method), timeout=5)  # noqa: S310
+            assert error.value.code == 404
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+# --- Einrichtung und Installation ------------------------------------------------
+
+
+class FakeApp:
+    def __init__(self, events: list[str]) -> None:
+        self.events = events
+        self.calls: list[tuple[str, str, dict[str, object] | None]] = []
+
+    def __call__(
+        self, method: str, path: str, headers: dict[str, str], body: bytes | None
+    ) -> tuple[int, dict[str, str], bytes]:
+        self.calls.append((method, path, json.loads(body) if body else None))
+        if path == "/app":
+            data: dict[str, object] = {"slug": "pool", "events": self.events, "permissions": {"actions": "read"}}
+        else:
+            data = {"url": "https://example.invalid/github/webhook", "content_type": "json", "secret": "********"}
+        return 200, {}, json.dumps(data).encode()
+
+
+def _setup_args(tmp_path: Path, profile: Profile, *extra: str) -> object:
+    path = profile_io.save(profile, tmp_path / "profil.json")
+    return cli.build_parser().parse_args(
+        ["--profil", str(path), "webhook", "einrichten", "--url", "https://hook.example.invalid/github/webhook", *extra]
+    )
+
+
+def test_setup_dry_run_changes_nothing(tmp_path: Path, profile: Profile, capsys: pytest.CaptureFixture[str]) -> None:
+    fake = FakeApp([])
+    assert commands_webhook.cmd_setup(_setup_args(tmp_path, profile), fetch=fake) == 0  # type: ignore[arg-type]
+    assert not fake.calls and not webhook.secret_path().exists() and not webhook.settings_path().exists()
+    assert "Trockenlauf" in capsys.readouterr().out
+
+
+def test_setup_apply_is_idempotent_and_names_manual_steps(
+    tmp_path: Path, profile: Profile, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(github, "app_jwt", lambda auth: "jwt")
+    fake = FakeApp([])
+    args = _setup_args(tmp_path, profile, "--anwenden")
+    assert commands_webhook.cmd_setup(args, fetch=fake) == 0  # type: ignore[arg-type]
+    secret = webhook.load_secret()
+    patch = next(call for call in fake.calls if call[0] == "PATCH")
+    assert patch[1] == "/app/hook/config" and patch[2] is not None
+    assert patch[2]["secret"] == secret.decode() and patch[2]["content_type"] == "json"
+    out = capsys.readouterr().out
+    assert "Workflow job" in out and secret.decode() not in out
+
+    assert commands_webhook.cmd_setup(args, fetch=fake) == 0  # type: ignore[arg-type]
+    assert webhook.load_secret() == secret
+    assert (
+        "Workflow job"
+        not in commands_webhook.manual_steps(
+            commands_webhook.app_overview(profile.auth, FakeApp([commands_webhook.EVENT]))
+        )[0]
+    )
+
+
+def test_setup_refuses_url_without_https_or_with_other_path(tmp_path: Path, profile: Profile) -> None:
+    path = profile_io.save(profile, tmp_path / "profil.json")
+    for url in ("http://hook.example.invalid/github/webhook", "https://hook.example.invalid/anders"):
+        args = cli.build_parser().parse_args(["--profil", str(path), "webhook", "einrichten", "--url", url])
+        assert commands_webhook.cmd_setup(args) == 2
+
+
+def test_setup_needs_a_github_app(tmp_path: Path, profile: Profile) -> None:
+    with pytest.raises(github.GitHubError, match="GitHub App"):
+        commands_webhook.app_overview(Auth(kind="gh"))
+
+
+def test_install_adds_the_receiver_unit_once_a_secret_exists(profile: Profile, tmp_path: Path) -> None:
+    units = {change.path.name for change in install.plan(profile, tmp_path / "profil.json")}
+    assert "auditcore-runner-webhook.service" not in units
+    webhook.create_secret()
+    changes = {change.path.name: change.new for change in install.plan(profile, tmp_path / "profil.json")}
+    assert "webhook lauschen" in changes["auditcore-runner-webhook.service"]
+    steps = [step.text() for step in install.instance_steps(profile)]
+    assert any("enable --now auditcore-runner-webhook.service" in step for step in steps)
+
+
+def test_supervisor_watcher_wakes_up_on_trigger(tmp_path: Path) -> None:
+    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
+    watcher = "watch_allowed() {" + script.split("\nwatch_allowed() {", 1)[1].split("\n}", 1)[0] + "\n}"
+    harness = (
+        watcher
+        + r"""
+GPU=""
+TRIGGER_FILE=ausloeser
+echo alt > ausloeser
+sleep() { echo s >> schlaf; echo neu > ausloeser; }
+docker() { if [[ "$1" == stop ]]; then touch stopped; fi; return 0; }
+gh() { echo false; }
+cfg() { echo repo; }
+refresh_token() { :; }
+registration_base() { echo repos/example/new; }
+remove_registration() { [[ "$2" == repos/example/old ]]; }
+log() { :; }
+watch_allowed 42 runner repos/example/old "$$"
+"""
+    )
+    subprocess.run(["bash", "-ec", harness], cwd=tmp_path, timeout=5, check=True)
+    assert (tmp_path / "stopped").exists()
+    assert (tmp_path / "schlaf").read_text().count("s") == 1

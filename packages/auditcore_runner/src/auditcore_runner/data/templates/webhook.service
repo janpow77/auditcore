@@ -1,0 +1,15 @@
+[Unit]
+Description=auditcore-runner: Webhook-Empfänger (workflow_job der GitHub App, sofortige Nachfrage)
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=AUDITCORE_RUNNER_PROFILE=${profil}
+ExecStart=${programm} webhook lauschen
+Restart=always
+RestartSec=10
+Nice=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
