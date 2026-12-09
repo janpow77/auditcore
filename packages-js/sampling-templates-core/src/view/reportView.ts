@@ -42,6 +42,8 @@ export interface ReportRow {
   /** Zeilenbeschriftung (Spalte A der Vorlage) oder leer. */
   header: string
   cells: readonly ReportCell[]
+  /** Zeile ohne Beschriftung und ohne Wert (leerer Fehlerfall): Die Berichtsseite blendet sie aus. */
+  empty: boolean
 }
 
 export type ReportBlock =
@@ -151,7 +153,8 @@ function cellOf(scope: Scope, entry: ReportRowLayout['cells'][number]): ReportCe
 }
 
 function rowOf(scope: Scope, layout: ReportRowLayout, key: string): ReportRow {
-  return { key, header: layout.label ? translated(scope, layout.label) : '', cells: layout.cells.map((entry) => cellOf(scope, entry)) }
+  const empty = !layout.label && layout.cells.every((entry) => !entry || isBlank(scope.results[entry.cell]))
+  return { key, header: layout.label ? translated(scope, layout.label) : '', cells: layout.cells.map((entry) => cellOf(scope, entry)), empty }
 }
 
 /** Freitext: Der Platzhalter ist die Bezeichnung des Felds (bei einer Übersetzung des Blatts in dessen Sprache). */

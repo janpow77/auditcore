@@ -10,7 +10,7 @@ import type { CellValue, ListKey, Parameters } from '../model/types'
 
 /** Nachkommastellen der Prozentausgabe (Gesamtfehlerquote 0,652 %). */
 export const PERCENT_DIGITS = 3
-const MAX_DECIMALS = 10
+export const MAX_DECIMALS = 10
 
 export type InputFailure = 'ambiguous' | 'invalid' | 'negative' | 'integer' | 'cents' | 'decimals'
 

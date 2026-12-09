@@ -136,7 +136,7 @@ function sampleState(method: AvailableSheet | undefined, sheets: readonly SheetM
   const inputs: Record<SheetId, WorkspaceState['sheets'][SheetId]> = {}
   for (const sheet of availableSheets(sheets)) {
     const isMethod = findVariant(sheet.id) !== undefined
-    if (sheet.definition.layout === 'list') inputs[sheet.id] = [sheet.sample.inputs]
+    if (sheet.definition.layout === 'list') inputs[sheet.id] = [...(sheet.sample.rows ?? [sheet.sample.inputs])]
     else if (!isMethod || sheet.id === method.id) inputs[sheet.id] = withTodayAsOf(sheet)
   }
   return withDefaults({ ...emptyWorkspace(), activeMethod: method.id, sheets: inputs }, sheets)

@@ -19,6 +19,7 @@ import { useAnnouncer, useFileDrop, useUnloadGuard } from './composables/useBrow
 import { useFileActions } from './composables/useFileActions'
 import { useLocalDraft } from './composables/useLocalDraft'
 import { useSamplingSession } from './composables/useSamplingSession'
+import { STEP_TEXTS, useNextStep } from './composables/useStepNavigation'
 import type { DraftMode, MenuAction } from './types'
 
 /**
@@ -81,6 +82,13 @@ const { workspace, meta, notices, pickerOpen, flash, step, activeSheet, currentS
 const shownFamilies = computed(() => localizeFamilies(props.families, locale.value))
 /** Die Verfahrensauswahl steht im Schritt „Verfahren“, solange kein Verfahren gewählt ist oder es gewechselt wird. */
 const choosing = computed(() => step.value === 'method' && (pickerOpen.value || activeSheet.value === null))
+
+const nextStep = useNextStep(() => step.value, () => props.sheets)
+function goNext(): void {
+  if (!nextStep.value) return
+  session.setStep(nextStep.value.id)
+  void nextTick(() => sheetView.value?.focus())
+}
 
 /** Aktion, die auf Bestätigung wartet: Sie würde ungespeicherte Änderungen (`discard`) oder die Eingaben einer Schicht (`stratum`) verwerfen. */
 const pending = ref<{ run: () => void; kind: 'discard' | 'stratum' } | null>(null)
@@ -180,8 +188,9 @@ defineExpose({ dirty, isDirty: (): boolean => meta.value.dirty, state: workspace
         </div>
         <div v-if="$slots.mark || dataMark" class="fa-st__mark" data-mark><slot name="mark">{{ dataMark }}</slot></div>
         <p class="fa-st__status" :class="statusClass" data-status><span class="fa-st__dot" aria-hidden="true"></span>{{ statusText }}</p>
+        <FaButton :label="t('loadSample')" data-action="sample" @click="onMenu('sample')" />
         <WorkspaceMenu v-if="workspaceMenu" :t="t" :draft="draftMode !== 'off'" @action="onMenu" />
-        <FaButton variant="primary" :label="t('exportResult')" data-action="export" @click="files.exportResult()" />
+        <FaButton :label="t('exportResult')" data-action="export" @click="files.exportResult()" />
         <input ref="fileInput" type="file" accept=".json,.xlsx,application/json" hidden :aria-label="t('menuOpen')" @change="onFileChosen" />
       </div>
     </header>
@@ -190,36 +199,19 @@ defineExpose({ dirty, isDirty: (): boolean => meta.value.dirty, state: workspace
     <div class="fa-st__inner"><NoticeList :notices="notices" :sample="meta.sample && !choosing" :t="t" @dismiss="session.dismiss" @clear="guarded(resetAll)" /></div>
     <MethodPicker v-if="choosing" :families="shownFamilies" :sheets="sheets" :t="t" :current="workspace.activeMethod" :guide="guide" @select="selectMethod" @table="shownTable = $event" />
     <div v-else-if="currentSheet" ref="sheetView" class="fa-st__inner fa-st__sheet" tabindex="-1" :aria-label="currentSheet.definition.title" :data-sheet-view="currentSheet.id">
-      <UnitList
-        v-if="listView"
-        :view="listView"
-        :selected="selectedUnit"
-        :method-number="activeSheet?.definition.number ?? ''"
-        :paste-columns="pasteColumns"
-        :t="t"
-        :locale="locale"
-        @select="selectedUnit = $event"
-        @add="session.addUnit"
-        @remove="session.removeUnit"
-        @paste="session.pasteUnits"
-        @transfer="session.transferSubsamples"
-      />
+      <p class="fa-st__step-intro" data-step-intro>{{ t(STEP_TEXTS[step].intro) }}</p>
+      <UnitList v-if="listView" :view="listView" :selected="selectedUnit" :method-number="activeSheet?.definition.number ?? ''" :paste-columns="pasteColumns" :t="t" :locale="locale" @select="selectedUnit = $event" @add="session.addUnit" @remove="session.removeUnit" @paste="session.pasteUnits" @transfer="session.transferSubsamples" />
       <ReportView v-if="report" :report="report" :checksum="checksum" :t="t" @update="session.setInput" @print="print" />
       <div v-else-if="summary" class="fa-st__main">
         <KpiStrip :summary="summary" :t="t" />
-        <SheetForm
-          :key="`${currentSheet.id}-${selectedUnit}-${revision}`"
-          :sections="sections"
-          :strata="strataCount"
-          :t="t"
-          @update="session.setInput"
-          @add-stratum="session.addStratum"
-          @remove-stratum="removeStratum"
-        />
+        <SheetForm :key="`${currentSheet.id}-${selectedUnit}-${revision}`" :sections="sections" :strata="strataCount" :t="t" @update="session.setInput" @add-stratum="session.addStratum" @remove-stratum="removeStratum" />
         <aside class="fa-st__aside" :aria-label="t('results')">
           <ResultPanel :summary="summary" :t="t" />
           <p class="fa-st__muted">{{ t('privacy') }}</p>
         </aside>
+      </div>
+      <div v-if="nextStep && !report" class="fa-st__step-actions">
+        <FaButton :variant="listView ? 'secondary' : 'primary'" :label="t('nextStep', { step: t(STEP_TEXTS[nextStep.id].name) })" :data-action="`next-${nextStep.id}`" @click="goNext" />
       </div>
     </div>
 

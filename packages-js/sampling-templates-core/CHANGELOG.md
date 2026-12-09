@@ -1,5 +1,39 @@
 # Changelog @auditcore/sampling-templates-core
 
+## 0.1.14 – 2026-12-09
+
+Begriffe, Beispiel und Formularführung (noch nicht veröffentlicht; nur lokal
+gepackt). Rechenwege unverändert; Excel-Golden- und KOM-Sollwerte unverändert.
+
+- Begriffsverzeichnis `docs/begriffe.md`: jeder Begriff mit Fundstelle in der
+  DelVO (EU) 2023/67 bzw. der VO (EU) 2021/1060, abweichende Ausdrücke von
+  Dachverordnung und Vorlage benannt, offene Punkte aufgeführt.
+- Amtliche Begriffe: „Extrapolierter Fehler (angepasst nach Anhang III)“ statt
+  „Hochgerechneter Fehler“ in Blatt 20; „Signifikanzschwelle“ ohne den Zusatz
+  der Vorlage an der Bezeichnung, der Begriff der Vorlage steht im Hinweis des
+  ersten Felds je Blatt („In der Vorlage: Wesentlichkeitsschwelle.“).
+  Fundstellen ergänzt: Blatt 18 C29 (Anh. I Nr. 1 DelVO i. V. m. Anh. XX
+  Nr. 5.9 VO (EU) 2021/1060), Blatt 20 G43.
+- Durchgängiges Beispiel: Blatt 17 mit acht Einheiten (zwei hochwertige,
+  sechs der Zufallsschicht, `SheetSample.rows`); die Summen gehen in das
+  Verfahren, der Bericht zeigt dieselben Werte und acht Fehlerfälle. Leere
+  Fehlerfälle (`ReportRow.empty`) und Platzhalter in eckigen Klammern blendet
+  die Berichtsseite aus. Sollwerte als Test festgelegt (unter anderem
+  Genauigkeit 140.612,94 €, obere Fehlergrenze 0,942 %).
+- Keine Excel-Interna in der Oberfläche: Schrittnamen statt Blattnummern
+  (`stepName`, „Schritt „Verfahren“: …“), keine Zellbezüge in Hinweisen und
+  Meldungen, kurze Eingabefehler (`inputErrorText`), Übernahme aus den
+  Unterstichproben als „In das Verfahren übernommen: …“. Zellbezüge bleiben im
+  Excel-Export.
+- Formularführung: `RowView.optional` (freiwillige Angaben nach Definition),
+  `RowView.defaultText` und `RowView.isDefault` (Vorgabe der Vorlage),
+  `checkFieldInput` (Prozentwerte zwischen 0 und 100 %), Meldungen für
+  Einleitungssätze je Schritt, „Weiter zu …“, „Beispiel laden“, Pflicht- und
+  Vorgabehinweise, „Fehlerfall hinzufügen“.
+- Stile: gestapelte Eingabezeilen, Einheit als Zusatz im Feld, Feldbreite nach
+  Inhalt, Mindesthöhe 44 px mit Fokusring, Optionsfelder, Karten statt Tabelle
+  unter 35rem Containerbreite; nur Host-Tokens, Hell- und Dunkelmodus.
+
 ## 0.1.13 – 2026-11-23
 
 Befunde aus der Prüfung des Stichprobenrechners vom 23.11.2026 (noch nicht

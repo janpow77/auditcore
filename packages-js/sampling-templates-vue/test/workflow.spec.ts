@@ -24,7 +24,8 @@ async function settle(): Promise<void> {
 }
 
 async function menu(wrapper: VueWrapper, action: string): Promise<void> {
-  await wrapper.get('.fa-st__menu-wrap > button').trigger('click')
+  // „Beispiel laden“ steht sichtbar im Kopf, alle anderen Einträge im Menü „Arbeitsstand“.
+  if (action !== 'sample') await wrapper.get('.fa-st__menu-wrap > button').trigger('click')
   await wrapper.get(`[data-action="${action}"]`).trigger('click')
   await settle()
 }
@@ -51,7 +52,7 @@ describe('Arbeitsschritte und Kontextfluss', () => {
     await step(wrapper, 'population')
     expect(wrapper.get('[data-step="population"]').attributes('aria-current')).toBe('step')
     expect(wrapper.get('[data-sheet-view]').attributes('data-sheet-view')).toBe('02_Grundgesamtheit')
-    expect(wrapper.findAll('.fa-st__section-title').map((title) => title.text().slice(0, 1))).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G'])
+    expect(wrapper.findAll('[data-section]').map((section) => section.attributes('data-section'))).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G'])
     expect(input(wrapper, 'C49').element.value).toBe('keine betroffenen Einheiten')
     await step(wrapper, 'method')
     expect(wrapper.find('.fa-st__question').exists()).toBe(true)
@@ -68,7 +69,7 @@ describe('Arbeitsschritte und Kontextfluss', () => {
     await wrapper.get('[data-sheet="03_MUS_1Z"]').trigger('click')
     expect(input(wrapper, 'C7').element.value).toBe('48.500.000,00')
     expect(input(wrapper, 'C8').element.value).toBe('420')
-    expect(cell(wrapper, 'C7').get('[data-link]').text()).toBe('aus Blatt 02_Grundgesamtheit vorbelegt')
+    expect(cell(wrapper, 'C7').get('[data-link]').text()).toBe('vorbelegt aus Schritt „Grundgesamtheit“')
     expect(value(wrapper, 'C16')).toBe('970.000,00 €')
     await input(wrapper, 'C7').setValue('40.000.000,00')
     expect(cell(wrapper, 'C7').get('[data-link]').text()).toBe('Vorbelegung überschrieben')
@@ -76,7 +77,7 @@ describe('Arbeitsschritte und Kontextfluss', () => {
     await input(wrapper, 'C7').setValue('')
     await input(wrapper, 'C7').trigger('blur')
     await nextTick()
-    expect(cell(wrapper, 'C7').get('[data-link]').text()).toBe('aus Blatt 02_Grundgesamtheit vorbelegt')
+    expect(cell(wrapper, 'C7').get('[data-link]').text()).toBe('vorbelegt aus Schritt „Grundgesamtheit“')
     expect(input(wrapper, 'C7').element.value).toBe('48.500.000,00')
   })
 
@@ -130,7 +131,8 @@ describe('Schichttabelle (Blatt 04)', () => {
     expect(nbsp(cell(wrapper, 'C9').text())).toBe('48.500.000,00 €')
     expect(input(wrapper, 'E9').element.value).toBe('16.500.000,00')
     expect(input(wrapper, 'E9').attributes('aria-label')).toBe('Buchwert je Schicht (BV_h) – Schicht 2')
-    expect(cell(wrapper, 'D41').text()).toBe('✔ ≥ 3')
+    // Prüfzeilen (D41 „✔ ≥ 3“) stehen nur in den Prüfhinweisen der Ergebnisspalte.
+    expect(wrapper.find('[data-cell="D41"]').exists()).toBe(false)
     expect(wrapper.findAll('[data-strata]').length).toBeGreaterThan(3)
   })
 
@@ -173,24 +175,25 @@ describe('Unterstichproben (Blatt 17)', () => {
 
   it('Liste mit Beispieleinheit, Einheit hinzufügen, bearbeiten und entfernen', async () => {
     const wrapper = await units()
-    expect(wrapper.findAll('[data-unit]')).toHaveLength(1)
-    expect(nbsp(wrapper.get('[data-unit="0"]').text())).toContain('Beispiel-Vorhaben 17')
+    // Das Beispiel bringt acht Einheiten mit: zwei hochwertige, sechs aus der Zufallsschicht.
+    expect(wrapper.findAll('[data-unit]')).toHaveLength(8)
+    expect(nbsp(wrapper.get('[data-unit="0"]').text())).toContain('Beispiel-Vorhaben 01')
     await wrapper.get('[data-action="unit-add"]').trigger('click')
-    expect(wrapper.findAll('[data-unit]')).toHaveLength(2)
-    expect(wrapper.get('[data-unit="1"]').attributes('aria-current')).toBe('true')
+    expect(wrapper.findAll('[data-unit]')).toHaveLength(9)
+    expect(wrapper.get('[data-unit="8"]').attributes('aria-current')).toBe('true')
     await input(wrapper, 'C5').setValue('V-2')
     await input(wrapper, 'C6').setValue('900.000,00')
     await input(wrapper, 'C10').setValue('20')
     await input(wrapper, 'C11').setValue('50.000,00')
     await input(wrapper, 'C12').setValue('500,00')
     await input(wrapper, 'W5').setValue('hochwertige Einheit')
-    expect(nbsp(wrapper.get('[data-unit="1"]').text())).toContain('9.000,00 €')
+    expect(nbsp(wrapper.get('[data-unit="8"]').text())).toContain('9.000,00 €')
     expect(nbsp(wrapper.get('[data-result="primary"]').text())).toBe('9.000,00 €')
     await wrapper.get('[data-unit="0"] button').trigger('click')
-    expect(input(wrapper, 'C5').element.value).toBe('Beispiel-Vorhaben 17')
+    expect(input(wrapper, 'C5').element.value).toBe('Beispiel-Vorhaben 01')
     await wrapper.get('[data-unit="0"] td:last-child button').trigger('click')
-    expect(wrapper.findAll('[data-unit]')).toHaveLength(1)
-    expect(input(wrapper, 'C5').element.value).toBe('V-2')
+    expect(wrapper.findAll('[data-unit]')).toHaveLength(8)
+    expect(input(wrapper, 'C5').element.value).toBe('Beispiel-Vorhaben 02')
   })
 
   it('Einfügen aus Zwischenablage oder CSV und Übernahme der Summen in das Methodenblatt', async () => {
@@ -205,18 +208,19 @@ describe('Unterstichproben (Blatt 17)', () => {
     await nextTick()
     ;(dialog.querySelector('[data-action="unit-paste-apply"]') as HTMLButtonElement).click()
     await settle()
-    expect(wrapper.findAll('[data-unit]')).toHaveLength(3)
+    expect(wrapper.findAll('[data-unit]')).toHaveLength(10)
     expect(wrapper.get('[data-flash]').text()).toBe('2 Einheiten eingefügt.')
     expect(wrapper.get('[data-notice="warning"]').text()).toContain('2 Zellen waren nicht lesbar')
-    expect(nbsp(wrapper.get('[data-total="highValueErrors"]').text())).toBe('9.000,00 €')
-    expect(wrapper.get('[data-total="errorRateSum"]').text()).toBe('0,0150')
+    // Beispiel: 18.400,00 € in den hochwertigen Einheiten und Σ 0,62 in der Zufallsschicht; dazu kommt V-3 (hochwertig).
+    expect(nbsp(wrapper.get('[data-total="highValueErrors"]').text())).toBe('27.400,00 €')
+    expect(wrapper.get('[data-total="errorRateSum"]').text()).toBe('0,6200')
     expect(wrapper.get('[data-totals]').text()).toContain('1 Einheiten ohne bestimmbaren Fehler')
     expect(wrapper.get('[data-totals]').text()).toContain('Hinweis der Webfassung')
     await wrapper.get('[data-action="unit-transfer"]').trigger('click')
-    expect(wrapper.get('[data-flash]').text()).toBe('Übernommen in Blatt 03: C37, C38.')
+    expect(wrapper.get('[data-flash]').text()).toMatch(/^In das Verfahren übernommen: Summe der Fehler in den hochwertigen Einheiten .*; Summe der Fehlerquoten .*\.$/)
     await step(wrapper, 'method')
-    expect(input(wrapper, 'C37').element.value).toBe('9.000,00')
-    expect(input(wrapper, 'C38').element.value).toBe('0,015')
+    expect(input(wrapper, 'C37').element.value).toBe('27.400,00')
+    expect(input(wrapper, 'C38').element.value).toBe('0,62')
     expect(wrapper.get('[data-status]').text()).toContain('geändert')
   })
 
@@ -236,7 +240,7 @@ describe('Unterstichproben (Blatt 17)', () => {
     await settle()
     expect(wrapper.findAll('[data-notice]')).toHaveLength(0)
     await step(wrapper, 'subsamples')
-    expect(wrapper.findAll('[data-unit]')).toHaveLength(2)
+    expect(wrapper.findAll('[data-unit]')).toHaveLength(9)
     await step(wrapper, 'population')
     expect(value(wrapper, 'C52')).toBe('420')
   })
@@ -250,9 +254,10 @@ describe('Englische Arbeitsübersetzung', () => {
     await wrapper.get('[data-sheet="03_MUS_1Z"]').trigger('click')
     await menu(wrapper, 'sample')
     expect(cell(wrapper, 'C27').get('.fa-st__label-text').text()).toBe('Sample size to be applied (at least 30; capped where applicable)')
-    expect(cell(wrapper, 'C13').text()).toContain('✔ average: value between the two minimum levels')
-    expect(input(wrapper, 'C9').element.value).toBe('mittel')
-    expect(cell(wrapper, 'C9').findAll('option').map((option) => option.text())).toEqual(['– please select –', 'high', 'average', 'low'])
+    expect(wrapper.get('[data-hints]').text()).toContain('average: value between the two minimum levels')
+    // Drei Möglichkeiten: Optionsfelder statt Klappliste; der gespeicherte Wert bleibt der deutsche Listenwert.
+    expect(cell(wrapper, 'C9').get<HTMLInputElement>('input:checked').element.value).toBe('mittel')
+    expect(cell(wrapper, 'C9').findAll('.fa-st__radio').map((option) => option.text())).toEqual(['high', 'average', 'low'])
     expect(nbsp(wrapper.get('[data-result="primary"]').text())).toBe('92 units')
     expect(wrapper.get('[data-translation-note]').text()).toContain('German wording of the template is authoritative')
     await menu(wrapper, 'save')
@@ -272,8 +277,8 @@ describe('Fehlende Angaben', () => {
     const wrapper = await sample()
     await input(wrapper, 'C20').setValue('')
     expect(value(wrapper, 'C27')).toBe('Angabe fehlt')
-    expect(cell(wrapper, 'C27').get('[data-missing-note]').text()).toBe('Es fehlt: Voraussichtliche Standardabweichung der Fehlerquoten (σ_r) (C20)')
-    expect(wrapper.get('[data-result="primary"]').text()).toBe('Angabe fehlt. Es fehlt: Voraussichtliche Standardabweichung der Fehlerquoten (σ_r) (C20)')
+    expect(cell(wrapper, 'C27').get('[data-missing-note]').text()).toBe('Es fehlt: Voraussichtliche Standardabweichung der Fehlerquoten (σ_r)')
+    expect(wrapper.get('[data-result="primary"]').text()).toBe('Angabe fehlt. Es fehlt: Voraussichtliche Standardabweichung der Fehlerquoten (σ_r)')
     expect(cell(wrapper, 'C12').find('[data-missing-note]').exists()).toBe(false)
   })
 
@@ -282,18 +287,19 @@ describe('Fehlende Angaben', () => {
     expect(wrapper.find('[data-zero-note]').exists()).toBe(false)
     await input(wrapper, 'C39').setValue('')
     expect(value(wrapper, 'C43')).toBe('0,00 €')
-    const note = 'Hinweis der Webfassung: Keine Angabe, daher mit 0 berechnet: Standardabweichung der Fehlerquoten in der Stichprobe der Zufallsschicht (s_r) (C39)'
-    for (const address of ['C43', 'C46', 'C47', 'C48', 'C51', 'C52']) expect(cell(wrapper, address).get('[data-zero-note]').text(), address).toBe(note)
+    const note = 'Hinweis der Webfassung: Keine Angabe, daher mit 0 berechnet: Standardabweichung der Fehlerquoten in der Stichprobe der Zufallsschicht (s_r)'
+    for (const address of ['C43', 'C46', 'C47', 'C48', 'C51']) expect(cell(wrapper, address).get('[data-zero-note]').text(), address).toBe(note)
     expect(cell(wrapper, 'C42').find('[data-zero-note]').exists()).toBe(false)
-    expect(cell(wrapper, 'C52').text()).toContain('✔ GFQ und obere Fehlergrenze unter der Schwelle')
+    // Die Würdigung (Prüfzeile C52) steht in den Prüfhinweisen, eingeschränkt durch den Hinweis der Webfassung.
+    expect(wrapper.get('[data-hints]').text()).toContain('GFQ und obere Fehlergrenze unter der Schwelle')
     const hints = wrapper.findAll('.fa-st__hint-list li')
     const warning = hints.find((hint) => hint.text().includes('Keine Angabe, daher mit 0 berechnet'))
     expect(warning?.attributes('data-hint')).toBe('web')
-    expect(warning?.find('.fa-badge--warning').exists()).toBe(true)
+    expect(warning?.attributes('data-tone')).toBe('warning')
     expect(warning?.text()).toContain('Hinweis der Webfassung')
     await menu(wrapper, 'save')
     const file = JSON.parse(await delivered[0]!.blob.text()) as { hinweise: Record<string, { id: string; text: string }[]> }
-    expect(file.hinweise['03_MUS_1Z']).toEqual([{ id: 'zero-C39', text: 'Keine Angabe, daher mit 0 berechnet: Standardabweichung der Fehlerquoten in der Stichprobe der Zufallsschicht (s_r) (C39)' }])
+    expect(file.hinweise['03_MUS_1Z']).toEqual([{ id: 'zero-C39', text: 'Keine Angabe, daher mit 0 berechnet: Standardabweichung der Fehlerquoten in der Stichprobe der Zufallsschicht (s_r)' }])
   })
 
   it('ein Ganzzahlfeld lehnt „0.045“ mit Erklärung ab', async () => {
@@ -301,7 +307,7 @@ describe('Fehlende Angaben', () => {
     await input(wrapper, 'C29').setValue('0.045')
     await input(wrapper, 'C29').trigger('blur')
     expect(input(wrapper, 'C29').attributes('aria-invalid')).toBe('true')
-    expect(cell(wrapper, 'C29').get('[role="alert"]').text()).toContain('mehrdeutig')
+    expect(cell(wrapper, 'C29').get('[data-error]').text()).toBe('Bitte das Komma als Dezimaltrennzeichen verwenden, z. B. 1.234,56.')
     expect(input(wrapper, 'C29').element.value).toBe('0.045')
   })
 })

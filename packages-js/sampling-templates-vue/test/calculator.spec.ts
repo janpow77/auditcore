@@ -30,7 +30,8 @@ async function settle(): Promise<void> {
 }
 
 async function menu(wrapper: VueWrapper, action: string): Promise<void> {
-  await wrapper.get('.fa-st__menu-wrap > button').trigger('click')
+  // „Beispiel laden“ steht sichtbar im Kopf, alle anderen Einträge im Menü „Arbeitsstand“.
+  if (action !== 'sample') await wrapper.get('.fa-st__menu-wrap > button').trigger('click')
   await wrapper.get(`[data-action="${action}"]`).trigger('click')
   await settle()
 }
@@ -115,7 +116,8 @@ describe('Verfahrensauswahl', () => {
     await pickVariant(wrapper, '03_MUS_1Z')
     expect(wrapper.get('.fa-st__chip').text()).toContain('MUS')
     expect(wrapper.get('[data-substeps] [aria-current="step"]').text()).toBe('Parameter und Ergebnis')
-    expect(wrapper.findAll('.fa-st__section-title').map((title) => title.text().slice(0, 1))).toEqual(['H', 'I', 'J', 'K', 'L', 'M'])
+    // Abschnitte in der Reihenfolge der Vorlage; die Überschriften tragen keine Kennbuchstaben mehr.
+    expect(wrapper.findAll('[data-section]').map((section) => section.attributes('data-section'))).toEqual(['H', 'I', 'J', 'K', 'L', 'M'])
     await wrapper.get('.fa-st__chip button').trigger('click')
     expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toContain('MUS-Standardansatz')
   })
@@ -128,7 +130,7 @@ describe('Rechenblatt', () => {
     expect(wrapper.get('[data-notice="sample"]').text()).toContain('stammen aus keiner Prüfung')
     expect(nbsp(wrapper.get('[data-result="primary"]').text())).toBe('92 Einheiten')
     const summary = Object.fromEntries(wrapper.findAll('.fa-st__kv dt').map((term, index) => [term.text(), nbsp(wrapper.findAll('.fa-st__kv dd')[index]!.text())]))
-    expect(summary).toMatchObject({ Auswahlintervall: '480.681,82 €', 'Extrapolierter Fehler': '316.422,73 €', Gesamtfehlerquote: '0,652 %', 'Obere Fehlergrenze': '1,086 %' })
+    expect(summary).toMatchObject({ Auswahlintervall: '480.681,82 €', 'Extrapolierter Fehler': '316.422,73 €', Gesamtfehlerquote: '0,652 %', 'Obere Fehlergrenze': '0,942 %' })
     expect(valueOf(wrapper, 'C27')).toBe('92')
     expect(inputOf(wrapper, 'C7').element.value).toBe('48.500.000,00')
     expect(inputOf(wrapper, 'C14').element.value).toBe('2')
@@ -139,8 +141,10 @@ describe('Rechenblatt', () => {
     const wrapper = await withSample()
     const hints = wrapper.findAll('.fa-st__hint-list li')
     expect(hints).toHaveLength(7)
-    expect(hints[0]?.text()).toBe('erfüllt: ✔ mittel: Wert zwischen den Eckwerten')
-    expect(hints[0]?.find('.fa-badge--success').exists()).toBe(true)
+    // Farbe und Ansage (sr-only) tragen den Befund; das Zeichen ✔ der Vorlage entfällt.
+    expect(hints[0]?.text()).toBe('erfüllt: mittel: Wert zwischen den Eckwerten')
+    expect(hints[0]?.attributes('data-tone')).toBe('success')
+    expect(hints[0]?.classes()).toContain('fa-st__hint-item--success')
     expect(hints[3]?.text()).toBe('Hinweis: Nicht angewandt – Anh. I und II gelten')
   })
 
@@ -158,9 +162,12 @@ describe('Rechenblatt', () => {
     await sigma.setValue('1.5')
     await sigma.trigger('blur')
     expect(sigma.attributes('aria-invalid')).toBe('true')
-    expect(field(wrapper, 'C20').get('[role="alert"]').text()).toContain('mehrdeutig')
+    // Meldung am Feld, über aria-describedby mit der Eingabe verbunden.
+    const error = field(wrapper, 'C20').get('[data-error]')
+    expect(error.text()).toBe('Bitte das Komma als Dezimaltrennzeichen verwenden, z. B. 1.234,56.')
+    expect(sigma.attributes('aria-describedby')?.split(' ')).toContain(error.attributes('id'))
     // Abhängige Werte melden die Eingabe als ungültig, nicht als fehlend (N4); wirklich leer heißt wieder „Angabe fehlt“.
-    expect([valueOf(wrapper, 'C21'), field(wrapper, 'C21').get('[data-missing-note]').text()]).toEqual(['Eingabe ungültig', expect.stringContaining('Ungültige Eingabe: ')])
+    expect([valueOf(wrapper, 'C21'), field(wrapper, 'C21').get('[data-missing-note]').text()]).toEqual(['Eingabe ungültig', 'Bitte prüfen: Voraussichtliche Standardabweichung der Fehlerquoten (σ_r)'])
     expect(sigma.element.value).toBe('1.5')
     await sigma.setValue('')
     expect(valueOf(wrapper, 'C21')).toBe('Angabe fehlt')
@@ -169,11 +176,11 @@ describe('Rechenblatt', () => {
   it('Prozentfelder werden in Prozent eingegeben, Auswahlfelder behalten ihren Zahlenwert', async () => {
     const wrapper = await withSample()
     await inputOf(wrapper, 'C17').setValue('2')
-    expect(field(wrapper, 'C19').text()).toContain('✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)')
+    expect(wrapper.get('[data-hints]').text()).toContain('TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)')
     expect(wrapper.get('[data-result="primary"]').text()).toBe('nicht bestimmbar (TE = AE, Division durch null)')
     // AE > TE: Umfang nach KOM-Leitfaden EGESIF_16-0014-01 (7.1) mit |TE − AE|.
     await inputOf(wrapper, 'C17').setValue('2,5')
-    expect(field(wrapper, 'C19').text()).toContain('⚠ AE > TE')
+    expect(wrapper.get('[data-hints]').text()).toContain('AE > TE')
     await inputOf(wrapper, 'C17').setValue('0,7')
     await inputOf(wrapper, 'C10').setValue('0.95')
     expect(valueOf(wrapper, 'C12')).toBe('1,960')
@@ -196,7 +203,7 @@ describe('Rechenblatt', () => {
       expect(live()).toContain('92 Einheiten')
       vi.advanceTimersByTime(1600)
       await nextTick()
-      expect(live()).toBe('Ergebnisse aktualisiert: Anzuwendender Stichprobenumfang 572 Einheiten, Gesamtfehlerquote 0,133 %, Obere Fehlergrenze 0,304 %')
+      expect(live()).toBe('Ergebnisse aktualisiert: Anzuwendender Stichprobenumfang 572 Einheiten, Gesamtfehlerquote 0,133 %, Obere Fehlergrenze 0,247 %')
       expect(wrapper.get('[data-live]').attributes('aria-live')).toBe('polite')
     } finally {
       vi.useRealTimers()

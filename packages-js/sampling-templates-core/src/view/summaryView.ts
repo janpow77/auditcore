@@ -152,7 +152,7 @@ function primaryNote(sheet: AvailableSheet, inputs: CellMap, context: SheetConte
   const lacking = named.length ? named : [...invalid].filter((cell) => findField(sheet.definition, cell))
   if (lacking.length === 0) return ''
   const implausible = evaluateSheet(sheet, inputs, context).implausible
-  const names = (list: readonly string[]): string => list.map((input) => invalidInputName(sheet, input, implausible, t)).join('; ')
+  const names = (list: readonly string[]): string => [...new Set(list.map((input) => invalidInputName(sheet, input, implausible, t)))].join('; ')
   const unreadable = lacking.filter((input) => invalid.has(input))
   const missing = lacking.filter((input) => !invalid.has(input))
   // Eine nicht lesbare Eingabe ist ungültig, nicht fehlend.
@@ -189,10 +189,10 @@ function unreadableCells(sheet: AvailableSheet, inputs: CellMap, results: CellMa
   return found
 }
 
-/** „Eingabe ungültig. Ungültige Eingabe: …“ für die Übersicht, mit den Eingaben, die eine Kennzahl oder die Skala offen lassen. */
+/** „Bitte prüfen: …“ für die Übersicht, mit den Eingaben, die eine Kennzahl oder die Skala offen lassen. */
 function invalidNoteOf(sheet: AvailableSheet, unreadable: ReadonlyMap<CellAddress, readonly string[]>, t: Translate, implausible: ReadonlyMap<CellAddress, Implausibility>): string {
   const inputs = [...new Set([...unreadable.values()].flat())]
-  return inputs.length ? `${t('invalidInput')}. ${t('invalidInputs', { inputs: inputs.map((input) => invalidInputName(sheet, input, implausible, t)).join('; ') })}` : ''
+  return inputs.length ? t('invalidInputs', { inputs: [...new Set(inputs.map((input) => invalidInputName(sheet, input, implausible, t)))].join('; ') }) : ''
 }
 
 /** Mitlaufende Ergebnisspalte eines Blatts. */

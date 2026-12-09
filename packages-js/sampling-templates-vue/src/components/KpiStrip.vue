@@ -53,7 +53,7 @@ const ampel = computed(() => {
   .fa-st__strip-item { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--fa-space-1); min-width: 0; max-width: 100%; }
   .fa-st__strip-item strong { overflow-wrap: anywhere; }
   .fa-st__strip-invalid { font-size: var(--fa-font-size-sm); overflow-wrap: anywhere; }
-  .fa-st__strip-item strong { font-family: var(--fa-font-mono); font-variant-numeric: tabular-nums; }
+  .fa-st__strip-item strong { font-variant-numeric: tabular-nums; }
   .fa-st__strip-label { color: var(--fa-color-text-muted); font-size: var(--fa-font-size-xs); }
   .fa-st .fa-st__strip-ampel { white-space: normal; }
 }

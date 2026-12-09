@@ -60,8 +60,8 @@ async function expectCarried(state: WorkspaceState, id: string, number: string):
   const text = textOf(found.method, id)
   expect(text, `${id} am Verfahren`).toContain('DelVO (EU) 2023/67')
   expect(found.method.find((hint) => hint.id === id)?.tone).toBe('warning')
-  const carried = `Blatt ${number}: ${text}`
-  expect(found.sheet18.map((hint) => hint.text)).toContain(carried)
+  const carried = `Schritt „Verfahren“: ${text}`
+  expect(found.sheet18.map((hint) => hint.text), `Blatt 18, aus Blatt ${number}`).toContain(carried)
   expect(found.print.map((hint) => hint.text)).toContain(carried)
   expect(found.exportMethod).toContain(text)
   expect(found.export18).toContain(carried)
@@ -75,18 +75,20 @@ describe('Amtlicher Begriff: Signifikanzschwelle', () => {
     expect([officialWording(0.02), officialWording(null), officialWording(false)]).toEqual([0.02, null, false])
   })
 
-  it('je Blatt nennt die erste Bezeichnung den Begriff der Vorlage in Klammern, alle übrigen nur den amtlichen', () => {
+  it('je Blatt nennt der Hinweis des ersten Felds mit dem amtlichen Begriff den Begriff der Vorlage; Bezeichnungen nur den amtlichen', () => {
     let sheets = 0
     for (const sheet of availableSheets()) {
-      const labels = fieldsOf(sheet.definition).map((field) => field.label)
-      const named = labels.filter((label) => label.includes(OFFICIAL_THRESHOLD_TERM))
-      expect(labels.filter((label) => label.includes(THRESHOLD_TERM_FIRST)), sheet.id).toHaveLength(named.length ? 1 : 0)
-      if (named.length) expect(named[0], sheet.id).toContain(THRESHOLD_TERM_FIRST)
-      expect(labels.join(' ').split(TEMPLATE_THRESHOLD_TERM).length - 1, sheet.id).toBe(named.length ? 1 : 0)
+      const fields = fieldsOf(sheet.definition)
+      const named = fields.filter((field) => field.label.includes(OFFICIAL_THRESHOLD_TERM))
+      expect(fields.filter((field) => field.hint?.startsWith(THRESHOLD_TERM_FIRST)), sheet.id).toHaveLength(named.length ? 1 : 0)
+      if (named.length) expect(named[0]!.hint, sheet.id).toContain(THRESHOLD_TERM_FIRST)
+      expect(fields.map((field) => field.label).join(' '), sheet.id).not.toContain(TEMPLATE_THRESHOLD_TERM)
       if (named.length) sheets += 1
     }
     expect(sheets).toBe(16)
-    expect(fieldsOf(sheetOf('03_MUS_1Z').definition).find((field) => field.cell === 'C14')?.label).toBe('Signifikanzschwelle (Vorlage: Wesentlichkeitsschwelle) (höchstens 2 %)')
+    const c14 = fieldsOf(sheetOf('03_MUS_1Z').definition).find((field) => field.cell === 'C14')
+    expect(c14?.label).toBe('Signifikanzschwelle (höchstens 2 %)')
+    expect(c14?.hint).toMatch(/^In der Vorlage: Wesentlichkeitsschwelle\./)
   })
 
   it('englisch bleibt „materiality threshold“ wie in der englischen DelVO', () => {
@@ -101,7 +103,7 @@ describe('Amtlicher Begriff: Signifikanzschwelle', () => {
   it('Excel-Export: Bezeichnungen mit dem amtlichen Begriff', async () => {
     const found = await trace(stateWith(sheetOf('03_MUS_1Z')))
     expect(found.exportMethod.join('\n')).toContain('Signifikanzschwelle')
-    expect(found.exportMethod.join('\n')).not.toMatch(/Wesentlichkeitsschwelle(?!\))/)
+    expect(found.exportMethod.join('\n')).not.toMatch(/(?<!In der Vorlage: )Wesentlichkeitsschwelle/)
   })
 })
 
@@ -174,9 +176,9 @@ describe('Abweichungen der Vorlage von der DelVO: Hinweise in Warnfarbe', () => 
     expect(approximation).toContain('KOM-Leitfaden EGESIF_16-0014-01 (Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt; Abschnitt 7.10.2)')
     expect(textOf(replaced.method, 'annex-iii-approximation')).toBe(approximation)
     for (const text of [precision, approximation]) {
-      expect(replaced.print.map((hint) => hint.text)).toContain(`Blatt 18: ${text}`)
+      expect(replaced.print.map((hint) => hint.text)).toContain(`Schritt „Gesamtfehlerquote“: ${text}`)
       expect(replaced.export18).toContain(text)
-      expect(replaced.exportReport).toContain(`Blatt 18: ${text}`)
+      expect(replaced.exportReport).toContain(`Schritt „Gesamtfehlerquote“: ${text}`)
     }
     expect((await trace(stateWith(sheetOf('08_SRS_1Z'), {}, EXCLUSION))).sheet18.map((hint) => hint.id)).not.toContain('annex-iii-approximation')
   })

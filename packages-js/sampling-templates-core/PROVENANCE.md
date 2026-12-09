@@ -12,10 +12,10 @@ oder aus `.vorlage/` (von git ausgeschlossen); die Tests laufen ohne sie.
 
 ## Was aus der Vorlage im Paket steckt
 
-| Inhalt | Ort | Umfang in 0.1.13 |
+| Inhalt | Ort | Umfang in 0.1.14 |
 |---|---|---|
 | Rechenwege (Formeln als TypeScript, Zelle für Zelle) | `src/sheets/<Blatt>/compute*.ts`, `src/sheets/shared/*.ts` | alle Blätter: 02–18, 20, X1–X4 |
-| Bezeichnungen (Spalte B), Fundstellen und Hinweise (Spalte D bzw. K), Abschnittstitel, Zahlenformate, Vorgaben | `src/sheets/<Blatt>/definition*.ts` | alle Blätter, wörtlich; Bezeichnungen mit Formel in Bezeichnung und Kurzformel getrennt. Altvorlagen: englischer Wortlaut der Vorlage von 2017 |
+| Bezeichnungen (Spalte B), Fundstellen und Hinweise (Spalte D bzw. K), Abschnittstitel, Zahlenformate, Vorgaben | `src/sheets/<Blatt>/definition*.ts` | alle Blätter, wörtlich, außer wo die Vorlage vom amtlichen Begriff abweicht (Begriffsverzeichnis `docs/begriffe.md`, etwa „Signifikanzschwelle“ statt „Wesentlichkeitsschwelle“, „extrapolierter Fehler“ statt „hochgerechneter Fehler“); Bezeichnungen mit Formel in Bezeichnung und Kurzformel getrennt. Altvorlagen: englischer Wortlaut der Vorlage von 2017 |
 | Prüfhinweistexte (✔/⚠/✖), wortgleich | `src/sheets/<Blatt>/compute*.ts`, `src/sheets/shared/*.ts` | alle Blätter |
 | Texte und Aufbau der Druckfassung (Blatt 20); Programm und Behörde sind Angaben der Prüfbehörde, kein fester Text | `src/sheets/20_Druck_KOM/` | vollständig |
 | Tabelle der Zuverlässigkeitsfaktoren (Blatt X1a), 574 Zellen | `src/sheets/X1a_RF_2017/table.ts` | vollständig |

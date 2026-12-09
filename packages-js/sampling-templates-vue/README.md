@@ -159,8 +159,10 @@ Exporte der Einstiegspunkte aus `package.json#exports` (37):
 | `cell` | `CellView` | ja | – | – |
 | `id` | `string` | ja | – | – |
 | `t` | `Translate` | ja | – | – |
-| `label` | `string` | nein | – | – |
-| `describedBy` | `string` | nein | – | – |
+| `label` | `string` | nein | `undefined` | – |
+| `describedBy` | `string` | nein | `undefined` | – |
+| `labelledBy` | `string` | nein | `undefined` | – |
+| `radio` | `boolean` | nein | `false` | – |
 
 | Ereignis | Nutzdaten | Beschreibung |
 |---|---|---|
@@ -321,6 +323,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (37):
 |---|---|---|---|---|
 | `row` | `RowView` | ja | – | – |
 | `t` | `Translate` | ja | – | – |
+| `hideWeb` | `boolean` | nein | `false` | – |
 
 | Ereignis | Nutzdaten | Beschreibung |
 |---|---|---|

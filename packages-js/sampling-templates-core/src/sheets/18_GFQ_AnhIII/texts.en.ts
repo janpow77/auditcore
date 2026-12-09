@@ -60,7 +60,7 @@ export const en: SheetTexts = {
     },
     C27: { label: 'Amount of error in relation to the audit population including TA' },
     C28: { label: 'Upper error limit in % (including sampling precision)', hint: 'Art. 2(20).' },
-    C29: { label: 'Materiality threshold' },
+    C29: { label: 'Materiality threshold', hint: 'Annex I point 1 Delegated Regulation (EU) 2023/67 in conjunction with point 5.9 of Annex XX to Regulation (EU) 2021/1060.' },
     C30: { label: 'Assessment', interpretation: UPPER_LIMIT_INTERPRETATION_EN },
     C31: {
       label: 'Units of the high value or exhaustive stratum of the original population (N_e)',

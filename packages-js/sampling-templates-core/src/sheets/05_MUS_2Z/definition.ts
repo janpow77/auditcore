@@ -46,7 +46,7 @@ const parameters: FieldDefinition[] = [
 const size: FieldDefinition[] = [
   { cell: 'C27', alias: 'computedSampleSize', kind: 'formula', type: 'integer', format: INT, label: 'Rechnerischer Gesamtumfang n₁₊₂ = (z·BV₁₊₂·σ_rw / (TE − AE))² (n_1+2)', interpretation: ROUNDING_INTERPRETATION },
   { cell: 'C28', alias: 'programmeCategory', kind: 'input', type: 'choice', list: 'category', label: 'Kategorie des Programms nach Anh. XI Tabelle 2 VO (EU) 2021/1060 (1–4)', hint: 'Art. 5 Abs. 7 UAbs. 1 DelVO; ErwG 10.' },
-  { cell: 'C29', alias: 'article83', kind: 'input', type: 'choice', format: '@', list: 'yesNo', default: 'Nein', label: 'Verbesserte angemessene Regelungen nach Art. 83 VO (EU) 2021/1060 (Ja/Nein)', hint: 'Anh. I Buchst. a DelVO: Stichprobe von 30 Einheiten.' },
+  { cell: 'C29', alias: 'article83', kind: 'input', type: 'choice', format: '@', list: 'yesNo', default: 'Nein', label: 'Verbesserte angemessene Regelungen nach Art. 83 VO (EU) 2021/1060 (Ja/Nein)', hint: 'Art. 83 UAbs. 1 Buchst. b VO (EU) 2021/1060: statistische Auswahl von 30 Stichprobeneinheiten; Anhang I DelVO gilt dann nicht (Anhang I Buchst. a).' },
   { cell: 'C30', alias: 'applyLimitedSize', kind: 'input', type: 'choice', format: '@', list: 'yesNo', default: 'Nein', label: 'Begrenzten Stichprobenumfang anwenden (Ja/Nein)', hint: 'Art. 5 Abs. 7: Anwendung auf eine Stichprobe für die gesamte Grundgesamtheit (UAbs. 2).' },
   { cell: 'C31', alias: 'checkLimitedSize', kind: 'formula', type: 'check', label: 'Zulässigkeit des begrenzten Stichprobenumfangs' },
   { cell: 'C32', alias: 'limitedSampleSize', kind: 'formula', type: 'integer', format: INT, label: 'Begrenzter Stichprobenumfang (Einheiten) (n_lim)', hint: 'Angerechnet werden alle Einheiten der Zufallsschichten und nur die hochwertigen Einheiten umfassender Schichten (Art. 5 Abs. 7 UAbs. 3).' },
@@ -68,7 +68,7 @@ const selection1: FieldDefinition[] = [
 ]
 
 const findings1: FieldDefinition[] = [
-  { cell: 'C45', alias: 'highValueErrorsPeriod1', kind: 'input', type: 'amount', format: EUR, label: 'Summe der Fehler in den hochwertigen Einheiten (ΣE_e)', hint: 'Bei Unterstichproben: auf die Stichprobeneinheit hochgerechneter Fehler (Art. 8 Abs. 3; Blatt 17).' },
+  { cell: 'C45', alias: 'highValueErrorsPeriod1', kind: 'input', type: 'amount', format: EUR, label: 'Summe der Fehler in den hochwertigen Einheiten (ΣE_e)', hint: 'Bei Unterstichproben: auf die Stichprobeneinheit extrapolierter Fehler (Art. 8 Abs. 3; Blatt 17).' },
   { cell: 'C46', alias: 'errorRateSumPeriod1', kind: 'input', type: 'decimal', format: DEC4, label: 'Summe der Fehlerquoten der Stichprobe der Zufallsschicht (Σ E_i/BV_i)' },
   { cell: 'C47', alias: 'sampleDeviationPeriod1', kind: 'input', type: 'decimal', format: DEC4, label: 'Standardabweichung der Fehlerquoten in der Stichprobe der Zufallsschicht (s_r)', hint: 'Aus derselben Stichprobe wie die Hochrechnung (Anh. II Nr. 1).' },
 ]
@@ -112,7 +112,7 @@ const selection2: FieldDefinition[] = [
 ]
 
 const findings2: FieldDefinition[] = [
-  { cell: 'C80', alias: 'highValueErrorsPeriod2', kind: 'input', type: 'amount', format: EUR, label: 'Summe der Fehler in den hochwertigen Einheiten (ΣE_e)', hint: 'Bei Unterstichproben: auf die Stichprobeneinheit hochgerechneter Fehler (Art. 8 Abs. 3; Blatt 17).' },
+  { cell: 'C80', alias: 'highValueErrorsPeriod2', kind: 'input', type: 'amount', format: EUR, label: 'Summe der Fehler in den hochwertigen Einheiten (ΣE_e)', hint: 'Bei Unterstichproben: auf die Stichprobeneinheit extrapolierter Fehler (Art. 8 Abs. 3; Blatt 17).' },
   { cell: 'C81', alias: 'errorRateSumPeriod2', kind: 'input', type: 'decimal', format: DEC4, label: 'Summe der Fehlerquoten der Stichprobe der Zufallsschicht (Σ E_i/BV_i)' },
   { cell: 'C82', alias: 'sampleDeviationPeriod2', kind: 'input', type: 'decimal', format: DEC4, label: 'Standardabweichung der Fehlerquoten in der Stichprobe der Zufallsschicht (s_r)', hint: 'Aus derselben Stichprobe wie die Hochrechnung (Anh. II Nr. 1).' },
 ]

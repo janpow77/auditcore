@@ -25,7 +25,8 @@ async function settle(): Promise<void> {
 }
 
 async function menu(wrapper: VueWrapper, action: string): Promise<void> {
-  await wrapper.get('.fa-st__menu-wrap > button').trigger('click')
+  // „Beispiel laden“ steht sichtbar im Kopf, alle anderen Einträge im Menü „Arbeitsstand“.
+  if (action !== 'sample') await wrapper.get('.fa-st__menu-wrap > button').trigger('click')
   await wrapper.get(`[data-action="${action}"]`).trigger('click')
   await settle()
 }

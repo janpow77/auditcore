@@ -74,7 +74,7 @@ const totalErrorRate: FieldDefinition[] = [
   { cell: 'C26', alias: 'totalErrorRate', kind: 'result', type: 'percent', format: RATE, label: 'Gesamtfehlerquote', formula: '(EE + systembedingte + nicht berichtigte anomale Fehler) / BV ohne TH', hint: 'Art. 8 Abs. 1; nach Art. 8 Abs. 5 gilt die Quote auch für die Grundgesamtheit einschließlich TH.' },
   { cell: 'C27', alias: 'errorAmountIncludingFlatRate', kind: 'result', type: 'amount', format: EUR, label: 'Fehlerbetrag bezogen auf die zu prüfende Grundgesamtheit einschließlich TH' },
   { cell: 'C28', alias: 'upperErrorLimitRate', kind: 'formula', type: 'percent', format: RATE, label: 'Obere Fehlergrenze in % (inkl. Genauigkeit)', hint: 'Art. 2 Nr. 20.' },
-  { cell: 'C29', alias: 'materiality', kind: 'input', type: 'percent', format: RATE, default: 0.02, label: 'Signifikanzschwelle' },
+  { cell: 'C29', alias: 'materiality', kind: 'input', type: 'percent', format: RATE, default: 0.02, label: 'Signifikanzschwelle', hint: 'Anh. I Nr. 1 DelVO (EU) 2023/67 i. V. m. Anh. XX Nr. 5.9 VO (EU) 2021/1060.' },
   { cell: 'C30', alias: 'assessment', kind: 'formula', type: 'check', label: 'Würdigung', interpretation: UPPER_LIMIT_INTERPRETATION },
 ]
 

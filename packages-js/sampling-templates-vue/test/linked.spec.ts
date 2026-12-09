@@ -15,7 +15,8 @@ function mountCalculator(): VueWrapper {
 }
 
 async function menu(wrapper: VueWrapper, action: string): Promise<void> {
-  await wrapper.get('.fa-st__menu-wrap > button').trigger('click')
+  // „Beispiel laden“ steht sichtbar im Kopf, alle anderen Einträge im Menü „Arbeitsstand“.
+  if (action !== 'sample') await wrapper.get('.fa-st__menu-wrap > button').trigger('click')
   await wrapper.get(`[data-action="${action}"]`).trigger('click')
 }
 
@@ -39,14 +40,14 @@ describe('Ungültige Eingaben', () => {
     expect(input(wrapper, 'C7').attributes('aria-invalid')).toBe('true')
     // Ergebnisspalte und Kennzahlenleiste: „Eingabe ungültig“ statt des mit BV aus Blatt 02 gerechneten Umfangs, auch in jeder Folgegröße.
     expect([value(wrapper, 'C16'), value(wrapper, 'C21'), value(wrapper, 'C27')]).toEqual(['Eingabe ungültig', 'Eingabe ungültig', 'Eingabe ungültig'])
-    expect(wrapper.get('[data-result="primary"]').text()).toBe('Eingabe ungültig. Ungültige Eingabe: Buchwert der angepassten zu prüfenden Grundgesamtheit (positive Einheiten) (BV) (C7)')
+    expect(wrapper.get('[data-result="primary"]').text()).toBe('Eingabe ungültig. Bitte prüfen: Buchwert der angepassten zu prüfenden Grundgesamtheit (positive Einheiten) (BV)')
     expect(wrapper.get('[data-kpi-strip]').text()).toContain('Anzuwendender Stichprobenumfang Eingabe ungültig')
     expect(wrapper.get('[data-kpi-strip]').text()).not.toContain('92 Einheiten')
     // Erst das geleerte Feld übernimmt wieder die Vorbelegung.
     await input(wrapper, 'C7').setValue('')
     await input(wrapper, 'C7').trigger('blur')
     await nextTick()
-    expect(cell(wrapper, 'C7').get('[data-link]').text()).toBe('aus Blatt 02_Grundgesamtheit vorbelegt')
+    expect(cell(wrapper, 'C7').get('[data-link]').text()).toBe('vorbelegt aus Schritt „Grundgesamtheit“')
     expect(value(wrapper, 'C27')).toBe('92')
     // N geht in den MUS-Umfang der Vorlage nicht ein: Ungültig ist nur das Feld selbst, der Umfang bleibt.
     await input(wrapper, 'C8').setValue('abc')
@@ -63,13 +64,15 @@ describe('Ungültige Eingaben', () => {
       await input(wrapper, 'C39').trigger('blur')
       if (input(wrapper, 'C39').attributes('aria-invalid') !== 'true') continue
       expect(value(wrapper, 'C43'), text).toBe('Eingabe ungültig')
-      expect(cell(wrapper, 'C52').text(), text).toContain('Eingabe ungültig')
+      // Die Würdigung (Prüfzeile C52) steht nur in den Prüfhinweisen der Ergebnisspalte.
+      expect(wrapper.find('[data-cell="C52"]').exists(), text).toBe(false)
+      expect(wrapper.get('[data-hints]').text(), text).not.toContain('GFQ und obere Fehlergrenze unter der Schwelle')
       expect(wrapper.get('[data-kpi-strip]').text(), text).not.toContain('unter der Signifikanzschwelle')
       // Ergebnisspalte, Kennzahlenleiste und Ansage nennen den Grund; die Gesamtfehlerquote bleibt sichtbar.
       expect(wrapper.get('[data-kpis]').text(), text).toContain('Eingabe ungültig')
-      expect(wrapper.get('[data-invalid-note]').text(), text).toMatch(/^Eingabe ungültig\. Ungültige Eingabe: .*\(C39\)$/)
+      expect(wrapper.get('[data-invalid-note]').text(), text).toBe('Bitte prüfen: Standardabweichung der Fehlerquoten in der Stichprobe der Zufallsschicht (s_r)')
       expect(wrapper.get('[data-kpi-strip]').text(), text).toContain('Obere Fehlergrenze Eingabe ungültig')
-      expect(wrapper.get('[data-kpi-strip]').text(), text).toContain('(C39)')
+      expect(wrapper.get('[data-kpi-strip]').text(), text).toContain('(s_r)')
       expect(wrapper.get('[data-kpi-strip]').text(), text).toMatch(/Gesamtfehlerquote \d/)
     }
     await input(wrapper, 'C39').setValue('')
@@ -93,7 +96,7 @@ describe('Ungültige Eingaben', () => {
       await nextTick()
       const live = nbsp(wrapper.get('[data-live]').text())
       expect(live).toContain('Obere Fehlergrenze Eingabe ungültig')
-      expect(live).toMatch(/Eingabe ungültig\. Ungültige Eingabe: .*\(C39\)$/)
+      expect(live).toMatch(/Bitte prüfen: .*\(s_r\)$/)
     } finally {
       vi.useRealTimers()
     }

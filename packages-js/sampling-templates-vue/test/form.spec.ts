@@ -1,0 +1,150 @@
+import type { DownloadFile } from '@auditcore/common'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { SamplingCalculator } from '../src/index'
+import { FOUNDATION_SHEETS, pickVariant } from './sheets'
+
+const delivered: DownloadFile[] = []
+
+const mounted: VueWrapper[] = []
+
+function mountCalculator(props: Record<string, unknown> = {}): VueWrapper {
+  const wrapper = mount(SamplingCalculator, {
+    attachTo: document.body,
+    props: { sheets: FOUNDATION_SHEETS, localDraft: false, saveFile: (file: DownloadFile) => void delivered.push(file), ...props },
+  })
+  mounted.push(wrapper)
+  return wrapper
+}
+
+/** Wartet auf Rechnen, Prüfsumme und den nachgeladenen Excel-Austausch. */
+async function settle(): Promise<void> {
+  for (let round = 0; round < 4; round += 1) {
+    await flushPromises()
+    await vi.dynamicImportSettled()
+    if (!vi.isFakeTimers()) await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+  await nextTick()
+}
+
+
+async function withSample(): Promise<VueWrapper> {
+  const wrapper = mountCalculator()
+  await pickVariant(wrapper, '03_MUS_1Z')
+  await wrapper.get('[data-action="sample"]').trigger('click')
+  await settle()
+  return wrapper
+}
+
+const field = (wrapper: VueWrapper, cell: string) => wrapper.get(`[data-cell="${cell}"]`)
+const inputOf = (wrapper: VueWrapper, cell: string) => field(wrapper, cell).get<HTMLInputElement>('input')
+
+beforeEach(() => {
+  delivered.length = 0
+  localStorage.clear()
+  sessionStorage.clear()
+})
+afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount()
+  document.body.innerHTML = ''
+})
+
+describe('Formularführung', () => {
+  it('„Beispiel laden“ steht sichtbar im Kopf; jeder Schritt hat einen Einleitungssatz und genau eine Hauptschaltfläche', async () => {
+    const wrapper = mountCalculator()
+    const sample = wrapper.get('[data-action="sample"]')
+    expect(sample.text()).toBe('Beispiel laden')
+    expect(sample.element.closest('.fa-st__menu-wrap')).toBeNull()
+    await pickVariant(wrapper, '03_MUS_1Z')
+    await sample.trigger('click')
+    await settle()
+    await wrapper.get('[data-step="population"]').trigger('click')
+    expect(wrapper.get('[data-step-intro]').text()).toBe('Erfassen Sie die zu prüfende Grundgesamtheit, aus der die Stichprobe gezogen wird.')
+    const next = wrapper.get('[data-action="next-method"]')
+    expect(next.text()).toBe('Weiter zu „Verfahren“')
+    expect(wrapper.findAll('.fa-st__step-actions .fa-button--primary')).toHaveLength(1)
+    await next.trigger('click')
+    expect(wrapper.get('[data-step="method"]').attributes('aria-current')).toBe('step')
+    expect(wrapper.get('[data-step-intro]').text()).toContain('Parameter des gewählten Verfahrens')
+  })
+
+  it('Bezeichnung steht über dem Feld, Hilfetext darunter; die Einheit ist ein Zusatz und das Feld so breit wie sein Inhalt', async () => {
+    const wrapper = await withSample()
+    const amount = field(wrapper, 'C7')
+    expect(amount.classes()).toContain('fa-st__row--input')
+    const id = inputOf(wrapper, 'C7').attributes('id')!
+    expect(amount.find(`label[for="${id}"]`).exists()).toBe(true)
+    expect(amount.get('[data-affix]').text()).toBe('€')
+    expect(amount.get('[data-affix]').attributes('aria-hidden')).toBe('true')
+    expect(amount.get('[data-field]').classes()).toContain('fa-st__field--wide')
+    expect(inputOf(wrapper, 'C7').attributes('inputmode')).toBe('decimal')
+    const percent = field(wrapper, 'C14')
+    expect(percent.get('[data-affix]').text()).toBe('%')
+    expect(percent.get('[data-field]').classes()).toContain('fa-st__field--narrow')
+    // Vorgabe der Vorlage: als Hilfetext unter dem Feld und als Kennzeichen, solange der Wert unverändert ist.
+    const help = percent.get('[data-help]')
+    expect(help.text()).toContain('Vorgabe der Vorlage: 2 %')
+    expect(help.find('.fa-st__default-tag').exists()).toBe(true)
+    expect(inputOf(wrapper, 'C14').attributes('aria-describedby')).toContain(help.attributes('id'))
+    await inputOf(wrapper, 'C14').setValue('3')
+    expect(field(wrapper, 'C14').find('.fa-st__default-tag').exists()).toBe(false)
+  })
+
+  it('Zahlen stehen nach dem Verlassen im deutschen Format mit Tausendertrennern', async () => {
+    const wrapper = await withSample()
+    const amount = inputOf(wrapper, 'C7')
+    await amount.trigger('focus')
+    await amount.setValue('1234567,8')
+    await amount.trigger('blur')
+    await settle()
+    expect(amount.element.value).toBe('1.234.567,80')
+    const percent = inputOf(wrapper, 'C14')
+    await percent.trigger('focus')
+    await percent.setValue('2,5')
+    await percent.trigger('blur')
+    await settle()
+    expect(percent.element.value).toBe('2,5')
+  })
+
+  it('Fehlermeldungen erscheinen erst nach dem Verlassen, unter dem Feld und über aria-describedby verbunden', async () => {
+    const wrapper = await withSample()
+    const amount = inputOf(wrapper, 'C7')
+    await amount.trigger('focus')
+    await amount.setValue('1,234')
+    expect(field(wrapper, 'C7').find('[data-error]').exists()).toBe(false)
+    await amount.trigger('blur')
+    const error = field(wrapper, 'C7').get('[data-error]')
+    expect(error.text()).toBe('Bitte das Komma als Dezimaltrennzeichen verwenden, z. B. 1.234,56.')
+    expect(amount.attributes('aria-invalid')).toBe('true')
+    expect(amount.attributes('aria-describedby')!.split(' ')[0]).toBe(error.attributes('id'))
+    expect(amount.element.value).toBe('1,234')
+    const percent = inputOf(wrapper, 'C14')
+    await percent.trigger('focus')
+    await percent.setValue('150')
+    await percent.trigger('blur')
+    expect(field(wrapper, 'C14').get('[data-error]').text()).toBe('Bitte eine Zahl zwischen 0 und 100 eingeben.')
+    await percent.trigger('focus')
+    await percent.setValue('2')
+    expect(field(wrapper, 'C14').find('[data-error]').exists()).toBe(false)
+    expect(percent.attributes('aria-invalid')).toBeUndefined()
+  })
+
+  it('wenige Möglichkeiten erscheinen als Optionsfelder in einer benannten Gruppe', async () => {
+    const wrapper = await withSample()
+    const group = field(wrapper, 'C9').get('[role="radiogroup"]')
+    expect(group.attributes('aria-labelledby')).toBe(field(wrapper, 'C9').get('.fa-st__label-text').attributes('id'))
+    const radios = group.findAll<HTMLInputElement>('input[type="radio"]')
+    expect(radios).toHaveLength(3)
+    await radios[0]!.setValue(true)
+    await settle()
+    expect(group.get<HTMLInputElement>('input:checked').element.value).toBe(radios[0]!.element.value)
+  })
+
+  it('Pflichtangaben sind die Regel; freiwillige Felder sind gekennzeichnet', async () => {
+    const wrapper = await withSample()
+    expect(wrapper.get('[data-required-note]').text()).toBe('Alle Angaben sind Pflichtangaben, sofern sie nicht als „freiwillig“ gekennzeichnet sind.')
+    expect(field(wrapper, 'C37').get('.fa-st__optional').text()).toBe('(freiwillig)')
+    expect(field(wrapper, 'C7').find('.fa-st__optional').exists()).toBe(false)
+  })
+})

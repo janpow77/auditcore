@@ -121,7 +121,7 @@ export const en: SheetTexts = {
     G40: { label: FIGURES.article98 },
     G41: { label: FIGURES.corrections },
     G42: { label: FIGURES.residualRate },
-    G43: { label: FIGURES.extrapolatedCorrection },
+    G43: { label: FIGURES.extrapolatedCorrection, hint: 'Fixed 2 % threshold of the template (Annex I point 1 Delegated Regulation (EU) 2023/67).' },
     A45: { label: '[Assessment of the results, systemic or anomalous errors, corrections envisaged and further steps.]' },
   },
   summary: {
@@ -163,7 +163,7 @@ export const en: SheetTexts = {
     Stand: CASE_HEADERS_EN.G,
     Summe: 'Total',
     Gesamtfehlerquote: FIGURES.totalErrorRate,
-    'Hochgerechneter Fehler (angepasst nach Anhang III)': FIGURES.extrapolatedError,
+    'Extrapolierter Fehler (angepasst nach Anhang III)': FIGURES.extrapolatedError,
     'Genauigkeit der Stichprobe': FIGURES.precision,
     'Obere Fehlergrenze': FIGURES.upperLimit,
     'Fehlerbetrag einschließlich Pauschale der technischen Hilfe (Artikel 8 Absatz 5 DelVO)': FIGURES.errorAmount,

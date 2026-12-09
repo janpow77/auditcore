@@ -38,10 +38,10 @@ describe('Anzeigemodell des Rechenblatts', () => {
   it('„Angabe fehlt“, wo die Vorlage mit 0 weiterrechnen würde', () => {
     const inputs = { ...sheet.sample.inputs, C20: null }
     const all = rows(inputs)
-    expect(all.find((row) => row.cell === 'C21')).toMatchObject({ missing: true, display: 'Angabe fehlt', missingNote: 'Es fehlt: Voraussichtliche Standardabweichung der Fehlerquoten (σ_r) (C20)' })
+    expect(all.find((row) => row.cell === 'C21')).toMatchObject({ missing: true, display: 'Angabe fehlt', missingNote: 'Es fehlt: Voraussichtliche Standardabweichung der Fehlerquoten (σ_r)' })
     // Buchwert leer, begrenzter Umfang zulässig: Die Vorlage zeigt Werte auf der Grundlage von 0 €.
     const limited = rows({ ...sheet.sample.inputs, C7: null, C24: 'Ja' })
-    expect(limited.find((row) => row.cell === 'C42')).toMatchObject({ missing: true, missingNote: 'Es fehlt: Buchwert der angepassten zu prüfenden Grundgesamtheit (positive Einheiten) (BV) (C7)' })
+    expect(limited.find((row) => row.cell === 'C42')).toMatchObject({ missing: true, missingNote: 'Es fehlt: Buchwert der angepassten zu prüfenden Grundgesamtheit (positive Einheiten) (BV)' })
     // Ohne begrenzten Umfang zeigt auch die Vorlage nichts: keine „Angabe fehlt“-Meldung.
     expect(rows({ ...sheet.sample.inputs, C7: null }).find((row) => row.cell === 'C42')).toMatchObject({ missing: false, missingNote: '', display: '—' })
     expect(all.find((row) => row.cell === 'C27')).toMatchObject({ missing: true, display: 'Angabe fehlt' })
@@ -62,9 +62,9 @@ describe('Mitlaufende Ergebnisspalte', () => {
       ['Zufallsschicht n_s', '88'],
       ['Auswahlintervall', '480.681,82 €'],
       ['Extrapolierter Fehler', '316.422,73 €'],
-      ['Genauigkeit SE', '210.218,68 €'],
+      ['Genauigkeit SE', '140.612,94 €'],
       ['Gesamtfehlerquote', '0,652 %'],
-      ['Obere Fehlergrenze', '1,086 %'],
+      ['Obere Fehlergrenze', '0,942 %'],
     ])
     expect(summary.hints.map((hint) => hint.text)).toEqual([
       '✔ mittel: Wert zwischen den Eckwerten',
@@ -76,7 +76,7 @@ describe('Mitlaufende Ergebnisspalte', () => {
       '✔ GFQ und obere Fehlergrenze unter der Schwelle',
     ])
     expect(summary.gauge).toMatchObject({ threshold: 0.5 })
-    expect(nbsp(summary.gauge?.description ?? '')).toBe('Gesamtfehlerquote 0,652 %, obere Fehlergrenze 1,086 %, Signifikanzschwelle 2,000 %')
+    expect(nbsp(summary.gauge?.description ?? '')).toBe('Gesamtfehlerquote 0,652 %, obere Fehlergrenze 0,942 %, Signifikanzschwelle 2,000 %')
   })
 
   it('AE > TE: Umfang nach KOM-Leitfaden mit |TE − AE|, Hinweis neutral', () => {
@@ -108,7 +108,7 @@ describe('Als 0 gerechnete fehlende Angaben', () => {
     expect(results.C52).toBe('✔ GFQ und obere Fehlergrenze unter der Schwelle')
     expect(sheet.zeroAssumed?.(results)).toEqual([{ input: 'C39', cells: ['C43', 'C46', 'C47', 'C48', 'C51', 'C52'] }])
     const all = rows(inputs)
-    const note = 'Keine Angabe, daher mit 0 berechnet: Standardabweichung der Fehlerquoten in der Stichprobe der Zufallsschicht (s_r) (C39)'
+    const note = 'Keine Angabe, daher mit 0 berechnet: Standardabweichung der Fehlerquoten in der Stichprobe der Zufallsschicht (s_r)'
     expect(all.filter((row) => row.zeroNote).map((row) => row.cell)).toEqual(['C43', 'C46', 'C47', 'C48', 'C51', 'C52'])
     // Die Würdigung ist bestanden, steht aber nicht uneingeschränkt grün da: Ein Hinweis in Warnfarbe schränkt das Ergebnis ein.
     expect(all.find((row) => row.cell === 'C52')).toMatchObject({ zeroNote: note, tone: 'warning' })
@@ -137,6 +137,6 @@ describe('Texte', () => {
     expect(createTranslate(catalogs, 'en')('exportResult')).toBe('Export result')
     expect(createTranslate(catalogs, 'en')('menuSaveHint')).toBe(samplingTemplatesMessages.de.menuSaveHint)
     expect(createTranslate(catalogs, 'en')('menuSave')).toBe('Save working file')
-    expect(t('sheetNumber', { number: '03' })).toBe('Blatt 03')
+    expect(t('stepPrefix', { step: 'Verfahren' })).toBe('Schritt „Verfahren“')
   })
 })

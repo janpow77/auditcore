@@ -8,8 +8,35 @@ import { definition } from './definition'
 import { deviations } from './deviations'
 import { en } from './texts.en'
 
-/** Erfundene Beispieleinheit; sie stammt aus keiner Prüfung. */
-const sample: CellMap = { C5: 'Beispiel-Vorhaben 17', C6: 250000, C7: 140, C10: 30, C11: 61000, C12: 915, W5: 'Zufallsschicht', W6: 'Variante 1' }
+/**
+ * Erfundene Beispieleinheiten; sie stammen aus keiner Prüfung. Sie sind auf das
+ * Beispiel des Methodenblatts 03 abgestimmt: Die Fehler der beiden hochwertigen
+ * Einheiten ergeben ΣE_e = 18.400 € (Blatt 03 C37), die Fehlerquoten der sechs
+ * Einheiten der Zufallsschicht ergeben Σ E_i/BV_i = 0,62 (C38). Der Bericht
+ * (Blatt 20) führt dieselben acht Einheiten als Fehlerfälle.
+ */
+const unit = (name: string, bookValue: number, units: number, bookValues: number, errors: number, stratum: string): CellMap => ({
+  C5: name,
+  C6: bookValue,
+  C7: units,
+  C10: 30,
+  C11: bookValues,
+  C12: errors,
+  W5: stratum,
+  W6: 'Variante 1',
+})
+const HV = 'hochwertige Einheit'
+const RS = 'Zufallsschicht'
+const rows: readonly CellMap[] = [
+  unit('Beispiel-Vorhaben 01', 2150000, 150, 430000, 2580, HV),
+  unit('Beispiel-Vorhaben 02', 1380000, 150, 276000, 1100, HV),
+  unit('Beispiel-Vorhaben 11', 312000, 120, 78000, 15600, RS),
+  unit('Beispiel-Vorhaben 12', 268000, 120, 67000, 10050, RS),
+  unit('Beispiel-Vorhaben 13', 195000, 110, 52000, 5200, RS),
+  unit('Beispiel-Vorhaben 14', 150000, 100, 45000, 3600, RS),
+  unit('Beispiel-Vorhaben 15', 124000, 100, 40000, 2000, RS),
+  unit('Beispiel-Vorhaben 16', 96000, 90, 35000, 1400, RS),
+]
 
 const ROLES: readonly SubsampleRole[] = ['highValueErrors', 'errorRateSum', 'errorSum', 'bookValueSum']
 type Sums = Record<SubsampleRole, number | null>
@@ -72,4 +99,4 @@ function totals(rows: readonly CellMap[], context: SheetContext, needs: Subsampl
   return { ...sums, units: rows.length, incomplete, ...(grouped ? { groups: [...groups.values()], unassigned } : {}) }
 }
 
-export const sheet = defineSheet({ id: '17_Unterstichprobe', definition, compute, sample: { inputs: sample }, deviations, totals, translations: { en } })
+export const sheet = defineSheet({ id: '17_Unterstichprobe', definition, compute, sample: { inputs: rows[0]!, rows }, deviations, totals, translations: { en } })

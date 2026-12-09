@@ -32,7 +32,7 @@ function applyPaste(): void {
       </div>
     </div>
     <p v-if="view.rows.length === 0" class="fa-st__muted">{{ t('listEmpty') }}</p>
-    <div v-else class="fa-st__strata-scroll" role="region" tabindex="0" :aria-label="t('listUnits')">
+    <div v-else class="fa-st__strata-scroll fa-st__cards" role="region" tabindex="0" :aria-label="t('listUnits')">
       <table class="fa-st__units-table">
         <thead>
           <tr>
@@ -46,7 +46,7 @@ function applyPaste(): void {
             <th scope="row">
               <button type="button" class="fa-st__unit-select" :aria-label="t('listSelect', { number: index + 1 })" :aria-pressed="index === selected" @click="$emit('select', index)">{{ index + 1 }}</button>
             </th>
-            <td v-for="(value, column) in row" :key="column">{{ value }}</td>
+            <td v-for="(value, column) in row" :key="column" :data-label="view.columns[column]">{{ value }}</td>
             <td><FaButton size="sm" variant="ghost" icon="trash" icon-only :label="t('listRemove', { number: index + 1 })" @click="$emit('remove', index)" /></td>
           </tr>
         </tbody>
@@ -65,7 +65,7 @@ function applyPaste(): void {
       <p v-if="view.incomplete" class="fa-st__muted">{{ t('listIncomplete', { count: view.incomplete }) }}</p>
       <p v-if="view.unassigned" class="fa-st__muted" data-unassigned>{{ t('listUnassigned', { count: view.unassigned }) }}</p>
       <p class="fa-st__hint"><strong>{{ t('webHint') }}:</strong> {{ t('listTotalsNote') }}</p>
-      <FaButton variant="primary" :label="t('listTransfer', { number: methodNumber || '–' })" :disabled="!view.transferable || view.rows.length === 0" data-action="unit-transfer" @click="$emit('transfer')" />
+      <FaButton variant="primary" :label="t('listTransfer')" :disabled="!view.transferable || view.rows.length === 0" data-action="unit-transfer" @click="$emit('transfer')" />
     </div>
 
     <FaDialog :open="pasting" :title="t('listPasteTitle')" size="lg" :locale="locale" @update:open="pasting = false">
