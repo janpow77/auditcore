@@ -1,0 +1,20 @@
+[
+ {
+  "position": 10,
+  "name": "Einzige Schicht mit N_h = 0 (Division durch null)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C16 abovePopulation",
+  "implausible": {
+   "C16": "abovePopulation"
+  }
+ },
+ {
+  "position": 36,
+  "name": "Summe der Buchwerte der Stichprobe einer Schicht = 0 (Division durch null)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: F25 aboveBookValue",
+  "implausible": {
+   "F25": "aboveBookValue"
+  }
+ }
+]

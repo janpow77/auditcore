@@ -10,7 +10,7 @@ Ergebnisse herunterladen, den Arbeitsstand als Datei speichern und später
 wieder öffnen – ohne Server, ohne Anmeldung, ohne Netzanfragen. Die Oberfläche
 liegt in [`@auditcore/sampling-templates-vue`](../sampling-templates-vue/README.md).
 
-**Stand 0.1.12:** Alle Blätter der Vorlage sind gebaut und gegen sie
+**Stand 0.1.16:** Alle Blätter der Vorlage sind gebaut und gegen sie
 abgeglichen: Grundgesamtheit (02), MUS-Standardansatz (03–07), einfaches
 Zufallsstichprobenverfahren (08–12), nichtstatistische Verfahren (13–16),
 Unterstichproben (17), Gesamtfehlerquote nach Anhang III (18), Bericht (20) und
@@ -44,10 +44,10 @@ GitHub-Release von auditcore; dann gehört jedes Paket der Hülle ausdrücklich
 in die `package.json`:
 
 ```sh
-npm install @auditcore/sampling-templates-core@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-sampling-templates-core-0.1.12.tgz
+npm install @auditcore/sampling-templates-core@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-sampling-templates-core-0.1.16.tgz
 ```
 
-Version 0.1.12 ist noch nicht veröffentlicht (siehe „Lizenz und
+Version 0.1.16: Rechtefrage (§ 43 UrhG) geklärt, Veröffentlichung am 09.12.2026 freigegeben (siehe „Lizenz und
 Herkunftsnachweis“). Anleitung mit Integritätsprüfung und `vendor/`-Ablage:
 [frontend-installation.md](../../docs/deployment/frontend-installation.md).
 
@@ -123,12 +123,13 @@ if (imported.kind !== 'workspace') throw new Error('Arbeitsstand fehlt')
 
 Nachweise: [docs/abgleich.md](docs/abgleich.md) (Golden-Abgleich),
 [docs/abweichungen.md](docs/abweichungen.md) (begründete Abweichungen),
-[docs/schichten-und-listen.md](docs/schichten-und-listen.md) (Schichttabelle, Listenblatt).
+[docs/schichten-und-listen.md](docs/schichten-und-listen.md) (Schichttabelle, Listenblatt),
+[docs/begriffe.md](docs/begriffe.md) (Begriffsverzeichnis mit Fundstelle je Begriff).
 
 ## API-Überblick
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Exporte der Einstiegspunkte aus `package.json#exports` (208):
+Exporte der Einstiegspunkte aus `package.json#exports` (213):
 
 | Einstieg | Name | Art | Kurzbeschreibung (erste JSDoc-Zeile) | Modul |
 |---|---|---|---|---|
@@ -150,6 +151,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (208):
 | `@auditcore/sampling-templates-core` | `EXTRA_STRATA` | Konstante | Zusätzliche Schichtspalten der Webfassung (8. bis 20. Schicht). | `model/strata` |
 | `@auditcore/sampling-templates-core` | `FAMILIES` | Konstante | – | `catalog/catalog` |
 | `@auditcore/sampling-templates-core` | `Family` | Schnittstelle | – | `catalog/catalog` |
+| `@auditcore/sampling-templates-core` | `FieldCheck` | Typ | Ergebnis der Prüfung am Feld: Wert für den Rechenkern oder kurze Meldung für die Anzeige unter dem Feld. | `view/inputError` |
 | `@auditcore/sampling-templates-core` | `FieldDefinition` | Schnittstelle | – | `model/definition` |
 | `@auditcore/sampling-templates-core` | `FieldKind` | Typ | Art der Zelle wie in der Legende der Vorlage: Eingabe, Verknüpfung, Formel, Ergebnis. | `model/definition` |
 | `@auditcore/sampling-templates-core` | `FieldTexts` | Schnittstelle | Übersetzte Texte eines Felds. | `model/texts` |
@@ -166,6 +168,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (208):
 | `@auditcore/sampling-templates-core` | `LimitationKind` | Typ | – | `view/limits` |
 | `@auditcore/sampling-templates-core` | `ListKey` | Typ | Schlüssel einer Auswahlliste aus Blatt 01; `confidence` kommt aus der z-Tabelle. | `model/types` |
 | `@auditcore/sampling-templates-core` | `ListView` | Schnittstelle | – | `view/listView` |
+| `@auditcore/sampling-templates-core` | `MAX_DECIMALS` | Konstante | – | `format/numbers` |
 | `@auditcore/sampling-templates-core` | `MAX_LIST_ROWS` | Konstante | Höchstzahl der Einheiten einer Liste (wie in der Prüfung der Arbeitsstandsdatei). | `model/list` |
 | `@auditcore/sampling-templates-core` | `MAX_STRATA` | Konstante | Höchstzahl der Schichten in der Webfassung. | `model/strata` |
 | `@auditcore/sampling-templates-core` | `MAX_WORKSPACE_SIZE` | Konstante | Größte Datei, die geöffnet wird (Zeichen der JSON-Datei). | `workspace/types` |
@@ -231,7 +234,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (208):
 | `@auditcore/sampling-templates-core` | `TEMPLATE_POLICY` | Konstante | Variante „wie die Vorlage“: jede fehlende Angabe mit 0 gerechnet und ausgewiesen, Prüfhinweise wie in der Vorlage. | `model/policy` |
 | `@auditcore/sampling-templates-core` | `TEMPLATE_STRATA` | Konstante | Schichtspalten der Vorlage. | `model/strata` |
 | `@auditcore/sampling-templates-core` | `TEMPLATE_THRESHOLD_TERM` | Konstante | Begriff der Vorlage. | `model/terms` |
-| `@auditcore/sampling-templates-core` | `THRESHOLD_TERM_FIRST` | Konstante | Erstes Vorkommen je Blatt: amtlicher Begriff mit dem Begriff der Vorlage in Klammern. | `model/terms` |
+| `@auditcore/sampling-templates-core` | `THRESHOLD_TERM_FIRST` | Konstante | Erstes Vorkommen je Blatt: Hinweis auf den Begriff der Vorlage, vor dem übrigen Hinweis des Felds. | `model/terms` |
 | `@auditcore/sampling-templates-core` | `Tone` | Typ | Einstufung eines Prüfhinweises (✔ / ⚠ / ✖ / ohne Zeichen). | `model/types` |
 | `@auditcore/sampling-templates-core` | `Translate` | Typ | Übersetzungsfunktion, wie sie `useI18n` aus `@auditcore/ui` liefert. | `i18n/messages` |
 | `@auditcore/sampling-templates-core` | `TranslationLocale` | Typ | Sprachen neben Deutsch. | `model/texts` |
@@ -259,8 +262,9 @@ Exporte der Einstiegspunkte aus `package.json#exports` (208):
 | `@auditcore/sampling-templates-core` | `buildSections` | Funktion | Abschnitte und Zeilen eines Blatts in der Reihenfolge der Vorlage. | `view/sheetView` |
 | `@auditcore/sampling-templates-core` | `buildSummary` | Funktion | Mitlaufende Ergebnisspalte eines Blatts. | `view/summaryView` |
 | `@auditcore/sampling-templates-core` | `canonicalInputs` | Funktion | Kanonischer JSON-Text der Eingaben einer Arbeitsstandsdatei (Kopf, aktive Methode, Blätter). | `workspace/canonical` |
-| `@auditcore/sampling-templates-core` | `carriedLimitations` | Funktion | Einschränkungen, die ein Blatt von den Blättern übernimmt, aus denen es sein Ergebnis bezieht – je mit der Blattnummer davor („Blatt 03: …“). | `view/limits` |
+| `@auditcore/sampling-templates-core` | `carriedLimitations` | Funktion | Einschränkungen, die ein Blatt von den Blättern übernimmt, aus denen es sein Ergebnis bezieht – je mit dem Namen des Arbeitsschritts davor („Schritt „Verfahren“: …“). | `view/limits` |
 | `@auditcore/sampling-templates-core` | `cellsOf` | Funktion | Alle Zellen eines Felds: die Zelle selbst oder, bei Schichtzeilen, eine Zelle je Schichtspalte. | `model/definition` |
+| `@auditcore/sampling-templates-core` | `checkFieldInput` | Funktion | Prüfung einer Eingabe am Feld, wie die Oberfläche sie zeigt: lesbar nach `parseFieldInput` und bei Prozentfeldern zwischen 0 und 100 %. | `view/inputError` |
 | `@auditcore/sampling-templates-core` | `checksumOf` | Funktion | Prüfsumme `sha256:<hex>` über einen Text (Web Crypto, UTF-8). | `workspace/canonical` |
 | `@auditcore/sampling-templates-core` | `choiceValue` | Funktion | Wert einer Auswahl aus dem Text des Auswahlfelds (Zahlen bleiben Zahlen). | `format/numbers` |
 | `@auditcore/sampling-templates-core` | `cleanInputs` | Funktion | Eingaben ohne leere Werte; leere Blätter entfallen. | `workspace/save` |
@@ -292,6 +296,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (208):
 | `@auditcore/sampling-templates-core` | `formatFieldInput` | Funktion | Text eines Werts im Eingabefeld (ohne Einheit): `48.500.000,00`, `2`, `0,12`. | `format/numbers` |
 | `@auditcore/sampling-templates-core` | `formatFieldValue` | Funktion | Anzeige eines Werts mit Einheit: `480.681,82 €`, `92`, `1,036`, `0,652 %`; Texte der Vorlage bleiben unverändert. | `format/numbers` |
 | `@auditcore/sampling-templates-core` | `inputCells` | Funktion | Alle Eingabezellen eines Blatts (Schichtzeilen aufgelöst). | `model/definition` |
+| `@auditcore/sampling-templates-core` | `inputErrorText` | Funktion | – | `view/inputError` |
 | `@auditcore/sampling-templates-core` | `inputFields` | Funktion | Felder, die die Prüfbehörde ausfüllt (Eingaben und überschreibbare Verknüpfungen). | `model/definition` |
 | `@auditcore/sampling-templates-core` | `inputName` | Funktion | Bezeichnung einer Eingabe für Hinweise: „Bezeichnung (Zelle)“, bei anderen Blättern „Blatt!Zelle“; mit `t` bei Schichtzellen mit der Schicht davor. | `view/limits` |
 | `@auditcore/sampling-templates-core` | `isEmptyForm` | Funktion | Leeres Formular: Keine Eingabe weicht von den Vorgaben der Vorlage ab und keine Verknüpfung liefert einen Wert. | `view/summaryView` |
@@ -320,6 +325,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (208):
 | `@auditcore/sampling-templates-core` | `samplingTemplatesMessages` | Konstante | Texte je Sprache; Deutsch vollständig, Englisch als Arbeitsübersetzung (`messages.en.ts`). | `i18n/messages` |
 | `@auditcore/sampling-templates-core` | `saveWorkspace` | Funktion | Arbeitsstandsdatei mit Prüfsumme über die kanonisch sortierten Eingaben erzeugen. | `workspace/save` |
 | `@auditcore/sampling-templates-core` | `sha256Fallback` | Funktion | SHA-256 in reinem JavaScript; nur für Umgebungen ohne Web Crypto (Seiten ohne HTTPS). | `workspace/canonical` |
+| `@auditcore/sampling-templates-core` | `stepName` | Funktion | Name des Arbeitsschritts eines Blatts; Methodenblätter gehören zum Schritt „Verfahren“. | `view/steps` |
 | `@auditcore/sampling-templates-core` | `strataColumnsOf` | Funktion | Schichtspalten des Blatts in der Reihenfolge der Schichten: die Spalten der ersten Schichtzeile (in den Blättern 04–16 D–J und AA–AM, in der Altvorlage X3 E–K und AA–AM); leer bei … | `model/definition` |
 | `@auditcore/sampling-templates-core` | `strataRows` | Funktion | Zeilen der Schichtzeilen eines Blatts (für die Zahl der belegten Schichten). | `view/sheetView` |
 | `@auditcore/sampling-templates-core` | `stratumCell` | Funktion | Zelle einer Schicht in einer Zeile (`stratumCell('D', 9)` → `D9`). | `model/strata` |
@@ -336,7 +342,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (208):
 | `@auditcore/sampling-templates-core` | `unfounded` | Funktion | Wert ohne Grundlage: `shown` ist, was die Vorlage zeigt, obwohl die geprüfte bzw. summierte Größe fehlt (z. B. | `model/policy` |
 | `@auditcore/sampling-templates-core` | `usedStrata` | Funktion | Anzahl der belegten Schichten: höchste Schicht mit einem Wert in einer der Zeilen. | `model/strata` |
 | `@auditcore/sampling-templates-core` | `withMessages` | Funktion | Kataloge mit überschriebenen Texten einer Anwendung. | `i18n/messages` |
-| `@auditcore/sampling-templates-core` | `withTemplateTerm` | Funktion | Definition mit dem Begriff der Vorlage in Klammern an der ersten Bezeichnung des Blatts, die den amtlichen Begriff trägt (Reihenfolge der Abschnitte und Felder). | `model/terms` |
+| `@auditcore/sampling-templates-core` | `withTemplateTerm` | Funktion | Definition mit dem Begriff der Vorlage im Hinweis des ersten Felds des Blatts, dessen Bezeichnung den amtlichen Begriff trägt (Reihenfolge der Abschnitte und Felder). | `model/terms` |
 | `@auditcore/sampling-templates-core` | `workspaceChecksum` | Funktion | Prüfsumme der Eingaben eines Arbeitsstands – dieselbe, die die Arbeitsstandsdatei und der Excel-Export tragen. Damit lässt sich ein Ausdruck einem Arbeitsstand zuordnen. | `workspace/save` |
 | `@auditcore/sampling-templates-core` | `workspaceFileName` | Funktion | – | `workspace/filenames` |
 | `@auditcore/sampling-templates-core` | `zValue` | Funktion | Koeffizient z bzw. z' zum Konfidenzniveau; entspricht `INDEX(01_Parameter!C5:D9;VERGLEICH(niveau;01_Parameter!B5:B9;0);WENN(testart="einseitig";2;1))`. | `sheets/01_Parameter/index` |
@@ -436,9 +442,19 @@ Druckbild. Einzelheiten: [PROVENANCE.md](PROVENANCE.md),
 ## Bewusste Verhaltensabweichungen
 
 Die Webfassung zeigt nie einen anderen Wert als die Vorlage, an manchen
-Stellen keinen – mit zwei Ausnahmen, an denen sie nach Entscheidung des
-Inhabers vom 17.10.2026 nach der DelVO rechnet (Genauigkeit bei Ersetzung in
-Tabelle 2, globale Neuberechnung bei AE ≥ TE; `docs/abweichungen.md` Nr. 16). Nach der geltenden Richtlinie (vorläufige Vorgabe des
+Stellen keinen – mit zwei Ausnahmen im Rechenweg und den unten genannten
+Würdigungen. Nach Entscheidung des Inhabers vom 17.10.2026 rechnet sie nach den
+Vorgaben der KOM (DelVO (EU) 2023/67 und KOM-Leitfaden EGESIF_16-0014-01
+[Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt]): Genauigkeit bei Ersetzung in Tabelle 2 und
+Planung bei AE > TE mit der geplanten Genauigkeit |TE − AE| (bei AE = TE ist
+der Umfang „nicht anwendbar“; `docs/abweichungen.md` Nr. 16). Unplausible
+Eingaben (negativer Buchwert, Fehler über dem Buchwert, Umfang über der
+Grundgesamtheit, Wert außerhalb der Auswahlliste) lassen die abhängigen
+Ergebnisse offen und werden mit Eingabe und Regel genannt. Anders als die
+Vorlage würdigt die Webfassung eine Signifikanzschwelle über 2 % gegen 2 %,
+meldet ohne obere Fehlergrenze „nicht bestimmbar“ statt „über der Schwelle“ und
+misst das Konfidenzniveau bei mittlerer Zuverlässigkeit an 60 % und 90 %
+(`docs/abweichungen.md` Nr. 17). Nach der geltenden Richtlinie (vorläufige Vorgabe des
 Auftraggebers): „Angabe fehlt“ mit Nennung der Eingabe, wo die Vorlage wegen
 einer fehlenden Pflichteingabe mit 0 weiterrechnet; kein Wert, wo die Vorlage
 einen ohne Grundlage zeigt (bestandener Prüfhinweis ohne geprüfte Größe,
@@ -485,9 +501,8 @@ Prüfungsentscheidung.
 ## Lizenz und Herkunftsnachweis
 
 MIT (`LICENSE`), wie es das Repository für alle Workspace-Pakete vorschreibt.
-Offen vor einer Veröffentlichung: Bezeichnungen, Fundstellen, Prüfhinweistexte
-und Rechenwege sind aus dem Arbeitsentwurf einer Behörde abgeleitet; die
-Zustimmung des Dienstherrn (§ 43 UrhG) steht aus, das Ausgangsmaterial sah
+Bezeichnungen, Fundstellen, Prüfhinweistexte und Rechenwege sind aus dem
+Arbeitsentwurf einer Behörde abgeleitet. Rechtefrage (§ 43 UrhG) geklärt, Veröffentlichung am 09.12.2026 freigegeben. Das Ausgangsmaterial sah
 EUPL-1.2 vor. Welche Inhalte der Vorlage im Paket stecken: `PROVENANCE.md`.
 
 ## Änderungen

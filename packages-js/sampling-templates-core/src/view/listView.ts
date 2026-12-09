@@ -32,10 +32,9 @@ const TOTAL_KEYS: Readonly<Record<SubsampleRole, MessageKey>> = {
 const STRATUM_ALIAS = 'methodStratumNumber'
 const PERIOD_ALIAS = 'methodPeriod'
 
-/** Zielzelle(n) eines Felds: bei Schichtzeilen der Bereich der Schichtspalten. */
+/** Zielfeld im Verfahren, ohne Zellbezug (der steht nur im Excel-Export); bei Schichtzeilen je Schicht. */
 function targetOf(field: FieldDefinition): string {
-  const cells = cellsOf(field)
-  return cells.length > 1 ? `${cells[0]} ff., je Schicht` : field.cell
+  return cellsOf(field).length > 1 ? `${field.label} (je Schicht)` : field.label
 }
 
 /** Summe über Gruppen; `null`, solange keine beiträgt. */
@@ -65,7 +64,7 @@ export function buildListView(sheet: AvailableSheet, rows: readonly CellMap[], m
       const role = field.subsample
       if (!role || !totals) return []
       const value = totals.groups ? sumOf(totals.groups.filter((group) => group.period === (field.period ?? null)).map((group) => group[role])) : totals[role]
-      return [{ role, label: t(TOTAL_KEYS[role]), value: formatFieldValue(field, value), target: `${field.label} (${targetOf(field)})` }]
+      return [{ role, label: t(TOTAL_KEYS[role]), value: formatFieldValue(field, value), target: targetOf(field) }]
     }),
     incomplete: totals?.incomplete ?? 0,
     unassigned: totals?.unassigned ?? 0,

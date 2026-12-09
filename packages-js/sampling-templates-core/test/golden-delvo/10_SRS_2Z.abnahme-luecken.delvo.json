@@ -1,5 +1,705 @@
 [
  {
+  "position": 0,
+  "name": "Abnahme 2: L0 Basis vollständig Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 1,
+  "name": "Abnahme 2: L0 Lücke C7 (bv) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 2,
+  "name": "Abnahme 2: L0 Lücke C8 (N) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 3,
+  "name": "Abnahme 2: L0 Lücke C9 (bv_exh) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 4,
+  "name": "Abnahme 2: L0 Lücke C10 (n_exh) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 5,
+  "name": "Abnahme 2: L0 Lücke C11 (n_high) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 6,
+  "name": "Abnahme 2: L0 Lücke C14 (bv) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 7,
+  "name": "Abnahme 2: L0 Lücke C15 (N) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 9,
+  "name": "Abnahme 2: L0 Lücke C19 (conf) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C94": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 10,
+  "name": "Abnahme 2: L0 Lücke C20 (test) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 11,
+  "name": "Abnahme 2: L0 Lücke C23 (te) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 12,
+  "name": "Abnahme 2: L0 Lücke C26 (ae) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 13,
+  "name": "Abnahme 2: L0 Lücke C29 (sd_amt) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 14,
+  "name": "Abnahme 2: L0 Lücke C30 (sd_amt) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 15,
+  "name": "Abnahme 2: L0 Lücke C32 (recalc) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 16,
+  "name": "Abnahme 2: L0 Lücke C34 (cat) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 17,
+  "name": "Abnahme 2: L0 Lücke C35 (art83) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 18,
+  "name": "Abnahme 2: L0 Lücke C36 (lim) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 19,
+  "name": "Abnahme 2: L0 Lücke C44 (sample_bv) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 20,
+  "name": "Abnahme 2: L0 Lücke C45 (err_sum) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 21,
+  "name": "Abnahme 2: L0 Lücke C46 (sd_amt) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 22,
+  "name": "Abnahme 2: L0 Lücke C47 (sd_amt) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 23,
+  "name": "Abnahme 2: L0 Lücke C48 (err_sum) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 24,
+  "name": "Abnahme 2: L0 Lücke C49 (bv) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 25,
+  "name": "Abnahme 2: L0 Lücke C50 (N) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 26,
+  "name": "Abnahme 2: L0 Lücke C51 (bv_exh) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 27,
+  "name": "Abnahme 2: L0 Lücke C52 (n_exh) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 28,
+  "name": "Abnahme 2: L0 Lücke C53 (n_high) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 29,
+  "name": "Abnahme 2: L0 Lücke C56 (sd_amt) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 30,
+  "name": "Abnahme 2: L0 Lücke C57 (ae_upd) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 31,
+  "name": "Abnahme 2: L0 Lücke C77 (sample_bv) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 32,
+  "name": "Abnahme 2: L0 Lücke C78 (err_sum) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 33,
+  "name": "Abnahme 2: L0 Lücke C79 (sd_amt) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 34,
+  "name": "Abnahme 2: L0 Lücke C80 (sd_amt) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 35,
+  "name": "Abnahme 2: L0 Lücke C81 (err_sum) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 36,
+  "name": "Abnahme 2: L0 Lücke C86 (sys) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 37,
+  "name": "Abnahme 2: L0 Lücke C87 (anom) Standard (Art. 5 Abs. 6 Buchst. a)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 38,
+  "name": "Abnahme 2: L1 Basis vollständig Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 39,
+  "name": "Abnahme 2: L1 Lücke C7 (bv) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 40,
+  "name": "Abnahme 2: L1 Lücke C8 (N) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 41,
+  "name": "Abnahme 2: L1 Lücke C9 (bv_exh) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 42,
+  "name": "Abnahme 2: L1 Lücke C10 (n_exh) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 43,
+  "name": "Abnahme 2: L1 Lücke C11 (n_high) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 44,
+  "name": "Abnahme 2: L1 Lücke C14 (bv) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 45,
+  "name": "Abnahme 2: L1 Lücke C15 (N) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 48,
+  "name": "Abnahme 2: L1 Lücke C20 (test) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 49,
+  "name": "Abnahme 2: L1 Lücke C23 (te) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 50,
+  "name": "Abnahme 2: L1 Lücke C26 (ae) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 51,
+  "name": "Abnahme 2: L1 Lücke C29 (sd_amt) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 52,
+  "name": "Abnahme 2: L1 Lücke C30 (sd_amt) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 53,
+  "name": "Abnahme 2: L1 Lücke C32 (recalc) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 54,
+  "name": "Abnahme 2: L1 Lücke C35 (art83) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 55,
+  "name": "Abnahme 2: L1 Lücke C36 (lim) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 56,
+  "name": "Abnahme 2: L1 Lücke C44 (sample_bv) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 57,
+  "name": "Abnahme 2: L1 Lücke C45 (err_sum) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 58,
+  "name": "Abnahme 2: L1 Lücke C46 (sd_amt) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 59,
+  "name": "Abnahme 2: L1 Lücke C47 (sd_amt) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 60,
+  "name": "Abnahme 2: L1 Lücke C48 (err_sum) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 61,
+  "name": "Abnahme 2: L1 Lücke C49 (bv) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 62,
+  "name": "Abnahme 2: L1 Lücke C50 (N) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 63,
+  "name": "Abnahme 2: L1 Lücke C51 (bv_exh) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 64,
+  "name": "Abnahme 2: L1 Lücke C52 (n_exh) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 65,
+  "name": "Abnahme 2: L1 Lücke C53 (n_high) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 66,
+  "name": "Abnahme 2: L1 Lücke C56 (sd_amt) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 67,
+  "name": "Abnahme 2: L1 Lücke C57 (ae_upd) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 68,
+  "name": "Abnahme 2: L1 Lücke C77 (sample_bv) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 69,
+  "name": "Abnahme 2: L1 Lücke C78 (err_sum) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 70,
+  "name": "Abnahme 2: L1 Lücke C79 (sd_amt) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 71,
+  "name": "Abnahme 2: L1 Lücke C80 (sd_amt) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 72,
+  "name": "Abnahme 2: L1 Lücke C81 (err_sum) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 73,
+  "name": "Abnahme 2: L1 Lücke C86 (sys) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 74,
+  "name": "Abnahme 2: L1 Lücke C87 (anom) Global (Art. 5 Abs. 6 Buchst. b)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 84,
+  "name": "Abnahme 2: L2 Lücke C19 (conf) Erhöhung bei begrenztem Umfang (Art. 5 Abs. 7 UAbs. 4 Buchst. a)",
+  "cells": {
+   "C94": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 122,
+  "name": "Abnahme 2: L3 Lücke C19 (conf) keine Neuberechnung",
+  "cells": {
+   "C94": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 151,
+  "name": "Abnahme 2: S A000 std | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 152,
+  "name": "Abnahme 2: S A000 std | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 153,
+  "name": "Abnahme 2: S A000 std | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 154,
+  "name": "Abnahme 2: S A000 std | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 155,
+  "name": "Abnahme 2: S A000 std | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 156,
+  "name": "Abnahme 2: S A000 std | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 157,
+  "name": "Abnahme 2: S A000 std | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 158,
+  "name": "Abnahme 2: S A000 std | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 159,
+  "name": "Abnahme 2: S A000 std | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 160,
+  "name": "Abnahme 2: S A000 std | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 161,
+  "name": "Abnahme 2: S A000 std | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 162,
+  "name": "Abnahme 2: S A000 std | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
   "position": 163,
   "name": "Abnahme 2: S A001 te_eq_ae | GFQ=Schwelle (volle Genauigkeit)",
   "cells": {
@@ -91,7 +791,7 @@
   "position": 171,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle (volle Genauigkeit)",
   "cells": {
-   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 604812.677592783,
    "N10": 1148,
    "C33": 1142,
@@ -118,7 +818,7 @@
   "position": 172,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle +1e-13",
   "cells": {
-   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 604812.677592783,
    "N10": 1148,
    "C33": 1142,
@@ -145,7 +845,7 @@
   "position": 173,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle −1e-13",
   "cells": {
-   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 604812.677592783,
    "N10": 1148,
    "C33": 1142,
@@ -172,7 +872,7 @@
   "position": 174,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle +3e-15",
   "cells": {
-   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 604812.677592783,
    "N10": 1148,
    "C33": 1142,
@@ -199,7 +899,7 @@
   "position": 175,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ=Schwelle −3e-15",
   "cells": {
-   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 604812.677592783,
    "N10": 1148,
    "C33": 1142,
@@ -226,7 +926,7 @@
   "position": 176,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ Schwelle auf Cent gerundet",
   "cells": {
-   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 604812.677592783,
    "N10": 1148,
    "C33": 1142,
@@ -253,7 +953,7 @@
   "position": 177,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ Schwelle +1 Cent",
   "cells": {
-   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 604812.677592783,
    "N10": 1148,
    "C33": 1142,
@@ -280,7 +980,7 @@
   "position": 178,
   "name": "Abnahme 2: S A002 te_lt_ae | GFQ Schwelle −1 Cent",
   "cells": {
-   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C28": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 604812.677592783,
    "N10": 1148,
    "C33": 1142,
@@ -302,5 +1002,293 @@
    "C93": 0.0258013834644267
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+ },
+ {
+  "position": 191,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 192,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle +1e-13",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 193,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle −1e-13",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 194,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle +3e-15",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 195,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ=Schwelle −3e-15",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 196,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ Schwelle auf Cent gerundet",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 197,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ Schwelle +1 Cent",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 198,
+  "name": "Abnahme 2: S A004 lim_cat1 | GFQ Schwelle −1 Cent",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 199,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG=Schwelle",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 200,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG=Schwelle +1e-13",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 201,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG=Schwelle −1e-13",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 202,
+  "name": "Abnahme 2: S A004 lim_cat1 | OFG Schwelle Cent",
+  "cells": {
+   "C22": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit; Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 211,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 212,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 213,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 214,
+  "name": "Abnahme 2: S A005 lim_cat2 | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 215,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 216,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 217,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 218,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 219,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 220,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 221,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 222,
+  "name": "Abnahme 2: S A006 lim_cat3 | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 223,
+  "name": "Abnahme 2: S A006 lim_cat3 | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 224,
+  "name": "Abnahme 2: S A006 lim_cat3 | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 225,
+  "name": "Abnahme 2: S A006 lim_cat3 | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 226,
+  "name": "Abnahme 2: S A006 lim_cat3 | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 247,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG=Schwelle",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 248,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 249,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
+ },
+ {
+  "position": 250,
+  "name": "Abnahme 2: S A008 lim_art83 | OFG Schwelle Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C86 negative",
+  "implausible": {
+   "C86": "negative"
+  }
  }
 ]

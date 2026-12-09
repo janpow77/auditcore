@@ -1,5 +1,53 @@
 [
  {
+  "position": 10,
+  "name": "Raster mittel 60 % zweiseitig",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 11,
+  "name": "Raster mittel 60 % einseitig",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 16,
+  "name": "Raster mittel 90 % zweiseitig",
+  "cells": {
+   "C13": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 17,
+  "name": "Raster mittel 90 % einseitig",
+  "cells": {
+   "C13": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 18,
+  "name": "Raster mittel 95 % zweiseitig",
+  "cells": {
+   "C13": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 19,
+  "name": "Raster mittel 95 % einseitig",
+  "cells": {
+   "C13": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
   "position": 30,
   "name": "G01 TE = AE exakt",
   "cells": {
@@ -12,7 +60,7 @@
   "position": 34,
   "name": "G05 AE knapp über TE",
   "cells": {
-   "C19": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C19": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 18400.0016968758,
    "N7": 15.8625000020527,
    "N10": 15455462400,
@@ -46,10 +94,54 @@
   "rule": "Anhang II: TE = AE (Division durch null)"
  },
  {
+  "position": 38,
+  "name": "G09 σ negativ",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C20 negative",
+  "implausible": {
+   "C20": "negative"
+  }
+ },
+ {
+  "position": 40,
+  "name": "G11 Schwelle 2,0000001 % (knapp unzulässig)",
+  "cells": {
+   "C52": "✔ GFQ und obere Fehlergrenze unter der Schwelle – gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 47,
+  "name": "P06 N = 1, σ groß (n » N)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C29 abovePopulation",
+  "implausible": {
+   "C29": "abovePopulation"
+  }
+ },
+ {
+  "position": 48,
+  "name": "P07 BV 0 ausdrücklich",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C7 notPositive",
+  "implausible": {
+   "C7": "notPositive"
+  }
+ },
+ {
+  "position": 49,
+  "name": "P08 BV 0 ausdrücklich, begrenzt zulässig",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C7 notPositive",
+  "implausible": {
+   "C7": "notPositive"
+  }
+ },
+ {
   "position": 50,
   "name": "P09 BV negativ",
   "cells": {
-   "C19": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C19": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": -366986.363636364,
    "N7": -271843.065794236,
    "N10": 92,
@@ -71,7 +163,128 @@
    "C51": 0.013171740813002,
    "C52": "✔ GFQ und obere Fehlergrenze unter der Schwelle"
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Eingabe unplausibel: C7 negative",
+  "implausible": {
+   "C7": "negative"
+  }
+ },
+ {
+  "position": 61,
+  "name": "L10 begrenzt zulässig, rechnerisch genau 50",
+  "cells": {
+   "C13": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 62,
+  "name": "L11 Kategorie 0",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C22 notInList",
+  "implausible": {
+   "C22": "notInList"
+  }
+ },
+ {
+  "position": 64,
+  "name": "I02 Iteration negativ",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C35 negative",
+  "implausible": {
+   "C35": "negative"
+  }
+ },
+ {
+  "position": 65,
+  "name": "I03 Iteration 0,4",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C35 notInteger",
+  "implausible": {
+   "C35": "notInteger"
+  }
+ },
+ {
+  "position": 71,
+  "name": "I09 n_e = 0, BV_e = 0",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C37 aboveBookValue",
+  "implausible": {
+   "C37": "aboveBookValue"
+  }
+ },
+ {
+  "position": 72,
+  "name": "I10 n_e gebrochen 4,5",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C29 notInteger",
+  "implausible": {
+   "C29": "notInteger"
+  }
+ },
+ {
+  "position": 74,
+  "name": "S02 anomal negativ",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C45 negative",
+  "implausible": {
+   "C45": "negative"
+  }
+ },
+ {
+  "position": 80,
+  "name": "S08 s_r negativ",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C39 negative",
+  "implausible": {
+   "C39": "negative"
+  }
+ },
+ {
+  "position": 81,
+  "name": "T01 GFQ rechnerisch genau 2 % (0,1+0,2)/15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C37 aboveBookValue",
+  "implausible": {
+   "C37": "aboveBookValue"
+  }
+ },
+ {
+  "position": 82,
+  "name": "T02 GFQ genau 2 % glatt",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C37 aboveBookValue",
+  "implausible": {
+   "C37": "aboveBookValue"
+  }
+ },
+ {
+  "position": 83,
+  "name": "T03 OFG genau 2 %, GFQ darunter",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C37 aboveBookValue",
+  "implausible": {
+   "C37": "aboveBookValue"
+  }
+ },
+ {
+  "position": 84,
+  "name": "T04 Konfidenzniveau 65 % (nicht in Tabelle)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C10 notInList",
+  "implausible": {
+   "C10": "notInList"
+  }
+ },
+ {
+  "position": 85,
+  "name": "T05 Konfidenzniveau 65 %, begrenzt zulässig",
+  "cells": {
+   "C52": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze; Eingabe unplausibel: C10 notInList",
+  "implausible": {
+   "C10": "notInList"
+  }
  },
  {
   "position": 88,
@@ -92,10 +305,106 @@
   "rule": "Anhang II: TE = AE (Division durch null)"
  },
  {
+  "position": 90,
+  "name": "R-nat 10² = 100, Gleitkomma über (100.00000000000004)",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 91,
+  "name": "R-nat 10² = 100, Gleitkomma über (100.00000000000004) (2)",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 92,
+  "name": "R-nat 10² = 100, Gleitkomma über (100.00000000000004) (3)",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 93,
+  "name": "R-nat 10² = 100, Gleitkomma über (100.00000000000004) (4)",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 94,
+  "name": "R-nat 20² = 400, Gleitkomma über (400.0000000000003)",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 95,
+  "name": "R-nat 20² = 400, Gleitkomma über (400.00000000000045)",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 96,
+  "name": "R-nat 10² = 100, Gleitkomma unter (99.9999999999999)",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 97,
+  "name": "R-nat 10² = 100, Gleitkomma unter (99.99999999999993)",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 98,
+  "name": "R-nat 10² = 100, Gleitkomma unter (99.99999999999986)",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 99,
+  "name": "R-nat 10² = 100, Gleitkomma unter (99.9999999999999) (2)",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 100,
+  "name": "R-nat 10² = 100, Gleitkomma unter (99.9999999999999) (3)",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 101,
+  "name": "R-nat 20² = 400, Gleitkomma unter (399.9999999999996)",
+  "cells": {
+   "C13": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
   "position": 118,
   "name": "E03 σ leer, TE ≤ AE, begrenzt zulässig",
   "cells": {
-   "C19": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C19": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 1027092.30769231,
    "N7": 386746.117512013,
    "N10": 30,
@@ -114,8 +423,69 @@
    "C49": 0.0211771609833466,
    "C50": 0.0211771609833466,
    "C51": 0.0291513077361716,
-   "C52": "✖ Gesamtfehlerquote über der Wesentlichkeitsschwelle"
+   "C52": "✖ Gesamtfehlerquote über der Signifikanzschwelle"
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+ },
+ {
+  "position": 120,
+  "name": "E05 Konfidenzniveau und σ leer, begrenzt zulässig",
+  "cells": {
+   "C52": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 133,
+  "name": "N1 n_s negativ (n_e 95 > n 92)",
+  "cells": {
+   "C52": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 137,
+  "name": "B-GFQ genau 2 % (Cent-Beträge), Gleitkomma darüber: (411130.9+1023471.01+353646.09)/89412400 = 0.020000000000000004",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C37 aboveBookValue",
+  "implausible": {
+   "C37": "aboveBookValue"
+  }
+ },
+ {
+  "position": 138,
+  "name": "B-GFQ genau 2 % (Cent-Beträge), Gleitkomma darüber: (279583.34+307396.02+130530.64)/35875500 = 0.020000000000000004",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C37 aboveBookValue",
+  "implausible": {
+   "C37": "aboveBookValue"
+  }
+ },
+ {
+  "position": 139,
+  "name": "B-GFQ genau 2 % (Cent-Beträge), Gleitkomma darüber: (1509931.11+881338.67+121031.22)/125615050 = 0.020000000000000004",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C37 aboveBookValue",
+  "implausible": {
+   "C37": "aboveBookValue"
+  }
+ },
+ {
+  "position": 140,
+  "name": "B-GFQ genau 2 % (Cent-Beträge), Gleitkomma darunter: (973194.82+27161.07+11270.11)/50581300 = 0.019999999999999997",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C37 aboveBookValue",
+  "implausible": {
+   "C37": "aboveBookValue"
+  }
+ },
+ {
+  "position": 141,
+  "name": "B-GFQ genau 2 % (Cent-Beträge), Gleitkomma darunter: (1857764.21+1114247.97+299948.82)/163598050 = 0.019999999999999997",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C37 aboveBookValue",
+  "implausible": {
+   "C37": "aboveBookValue"
+  }
  }
 ]

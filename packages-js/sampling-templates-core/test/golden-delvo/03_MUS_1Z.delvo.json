@@ -3,7 +3,7 @@
   "position": 4,
   "name": "TE ≤ AE, Stichprobenumfang nicht bestimmbar",
   "cells": {
-   "C19": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C19": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 52816.9014084507,
    "N7": 74945.2617149418,
    "N10": 284,
@@ -26,5 +26,21 @@
    "C52": "✔ GFQ und obere Fehlergrenze unter der Schwelle"
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+ },
+ {
+  "position": 8,
+  "name": "Mittel mit 90 % zweiseitig: zu begründen",
+  "cells": {
+   "C13": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 15,
+  "name": "Wesentlichkeitsschwelle 3 % unzulässig",
+  "cells": {
+   "C52": "✔ GFQ und obere Fehlergrenze unter der Schwelle – gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  }
 ]

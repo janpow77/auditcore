@@ -63,7 +63,7 @@ export const definition: MethodDefinition = {
       fields: [
         { cell: 'C36', alias: 'computedSampleSize', kind: 'formula', type: 'integer', format: '#,##0', label: 'Rechnerischer Gesamtumfang', interpretation: ROUNDING_INTERPRETATION },
         { cell: 'C37', alias: 'programmeCategory', kind: 'input', type: 'choice', list: 'category', label: 'Kategorie des Programms nach Anh. XI Tabelle 2 VO (EU) 2021/1060 (1–4)', hint: 'Art. 5 Abs. 7 UAbs. 1 DelVO; ErwG 10.' },
-        { cell: 'C38', alias: 'article83', kind: 'input', type: 'choice', format: '@', list: 'yesNo', default: 'Nein', label: 'Verbesserte angemessene Regelungen nach Art. 83 VO (EU) 2021/1060 (Ja/Nein)', hint: 'Anh. I Buchst. a DelVO: Stichprobe von 30 Einheiten.' },
+        { cell: 'C38', alias: 'article83', kind: 'input', type: 'choice', format: '@', list: 'yesNo', default: 'Nein', label: 'Verbesserte angemessene Regelungen nach Art. 83 VO (EU) 2021/1060 (Ja/Nein)', hint: 'Art. 83 UAbs. 1 Buchst. b VO (EU) 2021/1060: statistische Auswahl von 30 Stichprobeneinheiten; Anhang I DelVO gilt dann nicht (Anhang I Buchst. a).' },
         { cell: 'C39', alias: 'applyLimitedSize', kind: 'input', type: 'choice', format: '@', list: 'yesNo', default: 'Nein', label: 'Begrenzten Stichprobenumfang anwenden (Ja/Nein)', hint: 'Art. 5 Abs. 7: Anwendung auf eine Stichprobe für die gesamte Grundgesamtheit (UAbs. 2).' },
         { cell: 'C40', alias: 'checkLimitedSize', kind: 'formula', type: 'check', label: 'Zulässigkeit des begrenzten Stichprobenumfangs' },
         { cell: 'C41', alias: 'limitedSampleSize', kind: 'formula', type: 'integer', format: '#,##0', label: 'Begrenzter Stichprobenumfang (Einheiten) (n_lim)', hint: 'Angerechnet werden alle Einheiten der Zufallsschichten und nur die hochwertigen Einheiten umfassender Schichten (Art. 5 Abs. 7 UAbs. 3).' },
@@ -79,7 +79,7 @@ export const definition: MethodDefinition = {
       id: 'K', title: 'Prüfergebnisse Zeitraum 1',
       fields: [
         { cell: 'C48', alias: 'sampleBookValueSumPeriod1', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Summe der Buchwerte der Stichprobe der Zufallsschicht (Σ BV_i)' },
-        { cell: 'C49', alias: 'errorSumPeriod1', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Summe der Fehler der Stichprobe der Zufallsschicht (Σ E_i)', hint: 'Bei Unterstichproben: hochgerechneter Fehler je Einheit (Art. 8 Abs. 3; Blatt 17).' },
+        { cell: 'C49', alias: 'errorSumPeriod1', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Summe der Fehler der Stichprobe der Zufallsschicht (Σ E_i)', hint: 'Bei Unterstichproben: extrapolierter Fehler je Einheit (Art. 8 Abs. 3; Blatt 17).' },
         { cell: 'C50', alias: 'sampleErrorDeviationPeriod1', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Standardabweichung der Fehler in der Stichprobe (für Neuberechnungen) (s_e)', hint: 'Anh. II Nr. 2.2/2.3.' },
         { cell: 'C51', alias: 'sampleRatioDeviationPeriod1', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Standardabweichung der Variablen q_i = E_i − (Σ E/Σ BV)·BV_i (s_q)', hint: 'Anh. II Nr. 2.1: Verhältnisschätzung.' },
         { cell: 'C52', alias: 'exhaustiveErrorsPeriod1', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Summe der Fehler in der umfassenden Schicht (ΣE_e)' },
@@ -128,7 +128,7 @@ export const definition: MethodDefinition = {
       id: 'M', title: 'Prüfergebnisse Zeitraum 2',
       fields: [
         { cell: 'C87', alias: 'sampleBookValueSumPeriod2', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Summe der Buchwerte der Stichprobe der Zufallsschicht (Σ BV_i)' },
-        { cell: 'C88', alias: 'errorSumPeriod2', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Summe der Fehler der Stichprobe der Zufallsschicht (Σ E_i)', hint: 'Bei Unterstichproben: hochgerechneter Fehler je Einheit (Art. 8 Abs. 3; Blatt 17).' },
+        { cell: 'C88', alias: 'errorSumPeriod2', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Summe der Fehler der Stichprobe der Zufallsschicht (Σ E_i)', hint: 'Bei Unterstichproben: extrapolierter Fehler je Einheit (Art. 8 Abs. 3; Blatt 17).' },
         { cell: 'C89', alias: 'sampleErrorDeviationPeriod2', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Standardabweichung der Fehler in der Stichprobe (für Neuberechnungen) (s_e)', hint: 'Anh. II Nr. 2.2/2.3.' },
         { cell: 'C90', alias: 'sampleRatioDeviationPeriod2', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Standardabweichung der Variablen q_i = E_i − (Σ E/Σ BV)·BV_i (s_q)', hint: 'Anh. II Nr. 2.1: Verhältnisschätzung.' },
         { cell: 'C91', alias: 'exhaustiveErrorsPeriod2', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Summe der Fehler in der umfassenden Schicht (ΣE_e)' },
@@ -172,7 +172,7 @@ export const definition: MethodDefinition = {
       id: 'O', title: 'Prüfergebnisse Zeitraum 3',
       fields: [
         { cell: 'C121', alias: 'sampleBookValueSumPeriod3', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Summe der Buchwerte der Stichprobe der Zufallsschicht (Σ BV_i)' },
-        { cell: 'C122', alias: 'errorSumPeriod3', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Summe der Fehler der Stichprobe der Zufallsschicht (Σ E_i)', hint: 'Bei Unterstichproben: hochgerechneter Fehler je Einheit (Art. 8 Abs. 3; Blatt 17).' },
+        { cell: 'C122', alias: 'errorSumPeriod3', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Summe der Fehler der Stichprobe der Zufallsschicht (Σ E_i)', hint: 'Bei Unterstichproben: extrapolierter Fehler je Einheit (Art. 8 Abs. 3; Blatt 17).' },
         { cell: 'C123', alias: 'sampleErrorDeviationPeriod3', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Standardabweichung der Fehler in der Stichprobe (für Neuberechnungen) (s_e)', hint: 'Anh. II Nr. 2.2/2.3.' },
         { cell: 'C124', alias: 'sampleRatioDeviationPeriod3', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Standardabweichung der Variablen q_i = E_i − (Σ E/Σ BV)·BV_i (s_q)', hint: 'Anh. II Nr. 2.1: Verhältnisschätzung.' },
         { cell: 'C125', alias: 'exhaustiveErrorsPeriod3', kind: 'input', type: 'amount', format: '#,##0.00" €"', label: 'Summe der Fehler in der umfassenden Schicht (ΣE_e)' },

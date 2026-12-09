@@ -6,16 +6,17 @@
    "C36": "✖ nicht anwendbar (Division durch null)",
    "C30": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)",
    "C77": "✖ nicht anwendbar (Division durch null)",
-   "C109": "✖ nicht anwendbar (Division durch null)"
+   "C109": "✖ nicht anwendbar (Division durch null)",
+   "C24": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
   },
-  "rule": "Anhang II: TE = AE (Division durch null); Anhang II: TE = AE (Division durch null)",
+  "rule": "Anhang II: TE = AE (Division durch null); Anhang II: TE = AE (Division durch null); Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit",
   "others": null
  },
  {
   "position": 2,
   "name": "Abnahme 1: A002 te_lt_ae",
   "cells": {
-   "C30": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C30": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 13894.3397716961,
    "N10": 2611,
    "C36": 2547,
@@ -46,18 +47,93 @@
    "C132": 68480.3389882581,
    "C133": 40691.659444866,
    "C134": 0.00723685221486511,
-   "C137": 0.0356679123315692
+   "C137": 0.0356679123315692,
+   "C24": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
   },
-  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+  "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|; Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 14,
+  "name": "Abnahme 1: A014 manydec",
+  "cells": {
+   "C24": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 17,
+  "name": "Abnahme 1: A017 mittel60",
+  "cells": {
+   "C24": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 20,
+  "name": "Abnahme 1: A020 te_high",
+  "cells": {
+   "C138": "⚠ GFQ unter, obere Fehlergrenze über der Schwelle – weitere Würdigung – gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 23,
+  "name": "Abnahme 1: A023 miss_sd_plan",
+  "cells": {
+   "C24": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 24,
+  "name": "Abnahme 1: A024 miss_errsum",
+  "cells": {
+   "C24": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 28,
+  "name": "Abnahme 1: A028 miss_conf",
+  "cells": {
+   "C138": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 31,
+  "name": "Abnahme 1: A031 n_small",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C95 abovePopulation",
+  "implausible": {
+   "C95": "abovePopulation"
+  }
+ },
+ {
+  "position": 42,
+  "name": "Abnahme 1: A042 std",
+  "cells": {
+   "C24": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 50,
+  "name": "Abnahme 1: A050 manydec",
+  "cells": {
+   "C24": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
  },
  {
   "position": 57,
   "name": "Abnahme 1: A057 te_eq_ae",
   "cells": {
    "C36": "✖ nicht anwendbar (Division durch null)",
-   "C30": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)"
+   "C30": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)",
+   "C138": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
   },
-  "rule": "Anhang II: TE = AE (Division durch null)"
+  "rule": "Anhang II: TE = AE (Division durch null); Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
  },
  {
   "position": 66,
@@ -66,16 +142,17 @@
    "C36": "✖ nicht anwendbar (Division durch null)",
    "C30": "✖ TE = AE: Stichprobenumfang nicht bestimmbar (Division durch null)",
    "C77": "✖ nicht anwendbar (Division durch null)",
-   "C109": "✖ nicht anwendbar (Division durch null)"
+   "C109": "✖ nicht anwendbar (Division durch null)",
+   "C138": "⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung"
   },
-  "rule": "Anhang II: TE = AE (Division durch null); Anhang II: TE = AE (Division durch null)",
+  "rule": "Anhang II: TE = AE (Division durch null); Anhang II: TE = AE (Division durch null); Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze",
   "others": null
  },
  {
   "position": 67,
   "name": "Abnahme 1: A067 te_lt_ae",
   "cells": {
-   "C30": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C30": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N7": 7403477.63643152,
    "N10": 10767,
    "C36": 10762,
@@ -110,5 +187,13 @@
    "C138": "✔ GFQ und obere Fehlergrenze unter der Schwelle"
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+ },
+ {
+  "position": 68,
+  "name": "Abnahme 1: A068 ae_knapp",
+  "cells": {
+   "C24": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
  }
 ]

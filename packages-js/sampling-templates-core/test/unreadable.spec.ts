@@ -66,7 +66,7 @@ describe('Ungültige Eingaben', () => {
     const rows = Object.fromEntries(summary.rows.map((row) => [row.label, row.value]))
     expect(Object.values(rows)).toContain('Eingabe ungültig')
     expect(Object.entries(rows).find(([label]) => label.startsWith('Gesamtfehlerquote'))?.[1]).toMatch(/%$/)
-    expect(summary.invalidNote).toMatch(/^Eingabe ungültig\. Ungültige Eingabe: .*\(s_q\) \(C39\)$/)
+    expect(summary.invalidNote).toMatch(/^Bitte prüfen: .*\(s_q\)$/)
     expect(summary.gauge).toBeNull()
     expect(buildSummary(sheet, sheet.sample.inputs, sheet.compute(sheet.sample.inputs, context), context, t).invalidNote).toBe('')
     const formRows = buildSections(sheet, invalidInputs, invalid.cells, context, t, new Set(['C39'])).flatMap((section) => section.rows ?? [])

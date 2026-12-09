@@ -48,7 +48,7 @@ function choose(step: WorkflowStep): void {
     </div>
     <div v-if="definition && !choosing" class="fa-st__chip">
       <strong>{{ definition.shortTitle }}</strong>
-      <FaButton size="sm" :label="t('changeMethod')" @click="$emit('change')" />
+      <FaButton size="sm" :label="t('changeMethod')" data-action="change-method" @click="$emit('change')" />
       <FaButton v-for="sheet in tables" :key="sheet" size="sm" :label="t('showTable', { name: tableOf(sheet, sheets)?.title ?? sheet })" :data-action="`table-${sheet}`" @click="emit('table', sheet)" />
     </div>
   </div>

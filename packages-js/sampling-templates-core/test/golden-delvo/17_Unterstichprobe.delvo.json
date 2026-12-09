@@ -1,0 +1,11 @@
+[
+ {
+  "position": 9,
+  "name": "Fehler über dem Buchwert der Unterstichprobe (Fehlerquote über 100 %)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C12 aboveBookValue",
+  "implausible": {
+   "C12": "aboveBookValue"
+  }
+ }
+]

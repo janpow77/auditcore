@@ -28,7 +28,8 @@ async function settle(): Promise<void> {
 }
 
 async function menu(wrapper: VueWrapper, action: string): Promise<void> {
-  await wrapper.get('.fa-st__menu-wrap > button').trigger('click')
+  // „Beispiel laden“ steht sichtbar im Kopf, alle anderen Einträge im Menü „Arbeitsstand“.
+  if (action !== 'sample') await wrapper.get('.fa-st__menu-wrap > button').trigger('click')
   await wrapper.get(`[data-action="${action}"]`).trigger('click')
   await settle()
 }
@@ -77,9 +78,14 @@ describe('Bericht und Fußzeile', () => {
     expect(identity.text()).toContain(`Rechenkern: ${ENGINE_VERSION}`)
     const checksum = await workspaceChecksum(exposed(wrapper).state)
     expect(checksum).toMatch(/^sha256:[0-9a-f]{64}$/)
-    expect(identity.get('[data-report-checksum]').text()).toBe(`Prüfsumme der Eingaben: ${checksum}`)
-    // Die Zeile gehört zur Druckseite und trägt keine Klasse, die das Druck-Stylesheet ausblendet.
-    expect(identity.classes()).toEqual(['fa-st__report-identity'])
+    expect(identity.text()).toContain(`Prüfsumme der Eingaben: ${checksum}`)
+    // Die Zeile steht nur im Druck; am Bildschirm stehen Fassung und Prüfsumme im zugeklappten „Technischen Nachweis“.
+    expect(identity.classes()).toEqual(['fa-st__report-identity', 'fa-st__report-print'])
+    const proof = wrapper.get('[data-report-page] [data-report-proof]')
+    expect(proof.element.tagName).toBe('DETAILS')
+    expect(proof.attributes('open')).toBeUndefined()
+    expect(proof.get('summary').text()).toBe('Technischer Nachweis')
+    expect(proof.get('[data-report-checksum]').text()).toBe(checksum)
   })
 
   it('die Fußzeile nennt die Prüfgrundlage: Neuberechnung der Vorlage in Microsoft Excel', () => {

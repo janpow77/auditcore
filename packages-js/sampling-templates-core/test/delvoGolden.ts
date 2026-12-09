@@ -6,7 +6,11 @@
  * den LibreOffice-Kontrollwerten von `scripts/kom_lo.py` nach
  * (`test/golden-delvo/*.delvo.json`): `cells` nennt je Fall den Sollwert einer
  * Zelle, `others` (falls vorhanden) verlangt, dass jede weitere abweichende
- * Zelle des Falls leer ist („—“, Folgegröße).
+ * Zelle des Falls leer ist („—“, Folgegröße). `implausible` nennt die
+ * unplausiblen Eingaben des Falls (Zelle, bei anderen Blättern `Blatt!Zelle`,
+ * und Regel; `scripts/delvo_plausibility.py`): Dann darf jede abweichende Zelle
+ * leer sein, eine gezeigte Zahl muss aber stimmen. Unter der Richtlinie „wie
+ * die Vorlage“ gilt das nicht – dort rechnet die Webfassung mit ihnen weiter.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +22,8 @@ export interface DelvoEntry {
   name: string
   cells: Record<string, CellValue>
   others?: null
+  /** Unplausible Eingaben des Falls mit der Regel (`model/plausibility.ts`). */
+  implausible?: Record<string, string>
   rule: string
 }
 
@@ -39,11 +45,18 @@ export function delvoEntries(goldenFile: string): Map<number, DelvoEntry> {
  * `wrong` – eine Zelle mit DelVO-Sollwert weicht davon ab; `none` – die Zelle
  * ist nicht betroffen.
  */
-export function delvoVerdict(entry: DelvoEntry | undefined, cell: string, actual: CellValue, same: (expected: CellValue, actual: CellValue) => boolean): 'delvo' | 'wrong' | 'none' {
+function isImplausible(entry: DelvoEntry, template: boolean): boolean {
+  return !template && entry.implausible !== undefined
+}
+
+export function delvoVerdict(entry: DelvoEntry | undefined, cell: string, actual: CellValue, same: (expected: CellValue, actual: CellValue) => boolean, template = false): 'delvo' | 'wrong' | 'none' {
   if (!entry) return 'none'
+  const open = actual === null || NO_VALUE.has(String(actual))
+  // Unplausible Eingabe: Abhängige Zellen sind offen (nicht unter der Richtlinie „wie die Vorlage“).
+  const implausible = isImplausible(entry, template)
   // Texte aus der Neuberechnung der Vorlage tragen deren Begriff; verglichen wird mit dem amtlichen (Spalte „amtlicher Begriff“).
-  if (cell in entry.cells) return same(officialWording(entry.cells[cell] ?? null) as CellValue, actual) ? 'delvo' : 'wrong'
-  return 'others' in entry && (actual === null || NO_VALUE.has(String(actual))) ? 'delvo' : 'none'
+  if (cell in entry.cells) return same(officialWording(entry.cells[cell] ?? null) as CellValue, actual) || (implausible && open) ? 'delvo' : 'wrong'
+  return ('others' in entry || implausible) && open ? 'delvo' : 'none'
 }
 
 /**

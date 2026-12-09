@@ -1,0 +1,74 @@
+[
+ {
+  "position": 76,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C27 negative",
+  "implausible": {
+   "C27": "negative"
+  }
+ },
+ {
+  "position": 77,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C27 negative",
+  "implausible": {
+   "C27": "negative"
+  }
+ },
+ {
+  "position": 78,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C27 negative",
+  "implausible": {
+   "C27": "negative"
+  }
+ },
+ {
+  "position": 79,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C27 negative",
+  "implausible": {
+   "C27": "negative"
+  }
+ },
+ {
+  "position": 80,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C27 negative",
+  "implausible": {
+   "C27": "negative"
+  }
+ },
+ {
+  "position": 81,
+  "name": "Abnahme 2: S A008 big_err | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C27 negative",
+  "implausible": {
+   "C27": "negative"
+  }
+ },
+ {
+  "position": 82,
+  "name": "Abnahme 2: S A008 big_err | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C27 negative",
+  "implausible": {
+   "C27": "negative"
+  }
+ },
+ {
+  "position": 83,
+  "name": "Abnahme 2: S A008 big_err | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C27 negative",
+  "implausible": {
+   "C27": "negative"
+  }
+ }
+]

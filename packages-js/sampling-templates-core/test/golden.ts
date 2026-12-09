@@ -249,7 +249,7 @@ export function templateMismatches(sheet: AvailableSheet, golden: GoldenCase): M
     const same = (soll: CellValue, value: CellValue): boolean => sameValue(soll, value, isIntegerCell(sheet, cell), absoluteTolerance(sheet, cell))
     if (name !== sheet.id || same(asShownByWeb(sheet, cell, expected, results) as CellValue, actual)) continue
     // Bewusst nach den Vorgaben der KOM gerechnet: auch unter der Richtlinie „wie die Vorlage“ der DelVO-Wert.
-    if (delvoVerdict(golden.delvo, cell, actual, same) === 'delvo') continue
+    if (delvoVerdict(golden.delvo, cell, actual, same, true) === 'delvo') continue
     mismatches.push({ cell, expected, actual })
   }
   return mismatches
@@ -310,7 +310,9 @@ function delvoCell(report: CaseReport, sheet: AvailableSheet, golden: GoldenCase
   }
   if (verdict !== 'delvo' || same(officialWording(expected) as CellValue, actual)) return false
   const listed = golden.delvo !== undefined && cell in golden.delvo.cells
-  const deviation = listed ? undefined : explain(sheet, golden, { cell, expected: target, actual }, all)
+  // Unplausible Eingabe: Die Zelle ist wegen der Eingabe offen (Nr. 17), nicht weil eine Angabe fehlt.
+  const implausible = golden.delvo?.implausible !== undefined
+  const deviation = listed || implausible ? undefined : explain(sheet, golden, { cell, expected: target, actual }, all)
   if (deviation) report.explained.push({ cell, expected: target, actual, deviation })
   else report.delvo.push({ cell, expected, actual })
   return true
@@ -342,4 +344,35 @@ export function compareCase(sheet: AvailableSheet, golden: GoldenCase): CaseRepo
     settle(report, sheet, golden, { cell, expected: target, actual }, all)
   }
   return report
+}
+
+/** Blätter, deren unplausible Eingaben einen Fall berühren: Blatt 02, für Blatt 18 das Methodenblatt, für Blatt 20 dazu Blatt 18. */
+function plausibilitySources(sheet: AvailableSheet, golden: GoldenCase): string[] {
+  const choice = METHOD_CHOICE[sheet.id]
+  const method = choice ? chosenMethod(golden, choice) : null
+  return [POPULATION_SHEET, ...(method ? [method] : []), ...(sheet.id === '20_Druck_KOM' ? ['18_GFQ_AnhIII'] : [])].filter((id) => id !== sheet.id)
+}
+
+/**
+ * Unplausible Eingaben eines Falls, wie die Webfassung sie erkennt
+ * (`model/plausibility.ts`): Zelle des Blatts bzw. `Blatt!Zelle` und Regel. Der
+ * Abgleich mit `scripts/delvo_plausibility.py` prüft die Regeln unabhängig.
+ */
+export function caseImplausible(sheet: AvailableSheet, golden: GoldenCase): Record<string, string> {
+  const found: Record<string, string> = {}
+  if (sheet.definition.layout === 'list') {
+    const inputs = { ...defaultInputs(sheet.definition), ...(golden.eingaben as CellMap) }
+    for (const [cell, entry] of evaluateSheet(sheet, inputs, createContext({})).implausible) found[cell] = entry.rule
+    return found
+  }
+  const state = caseState(sheet, golden)
+  const all = computeWorkspace(state, involvedSheets(sheet, golden))
+  const byId = new Map(availableSheets().map((entry) => [entry.id, entry]))
+  for (const id of [sheet.id, ...plausibilitySources(sheet, golden)]) {
+    const other = byId.get(id)
+    if (!other) continue
+    const evaluation = evaluateSheet(other, (state.sheets[id] ?? {}) as CellMap, contextFor(id, state, all))
+    for (const [cell, entry] of evaluation.implausible) found[id === sheet.id ? cell : `${id}!${cell}`] = entry.rule
+  }
+  return found
 }

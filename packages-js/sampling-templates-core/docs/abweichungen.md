@@ -1060,8 +1060,13 @@ im Materialordner der Prüfung, nicht im Repository; amtliches PDF ABl. L 7 vom
 abbildet, ist in Vorlage und Webfassung richtig umgesetzt (Stichprobenumfang,
 Gewichtung, Aufteilung, Standard- und globale Neuberechnung, Hochrechnung,
 Genauigkeit, Fehlergrenzen, Gesamtfehlerquote; z-Werte nach Anhang I Nr. 3).
-Abweichungen gibt es nur an den Rändern. **Die Rechenwerte bleiben wie in der
-Vorlage**; die Webfassung sagt an jeder Abweichung dazu, was die DelVO verlangt.
+Abweichungen gibt es nur an den Rändern. Die Rechenwerte bleiben wie in der
+Vorlage, **außer bei den Abweichungen 1 und 2**, die die Webfassung nach
+Entscheidung des Inhabers vom 17.10.2026 nach den Vorgaben der KOM rechnet
+(siehe unten); an jeder Abweichung sagt sie dazu, was DelVO oder Leitfaden
+verlangen. Der KOM-Leitfaden EGESIF_16-0014-01 gilt nach seinem Deckblatt für
+die Förderperioden 2007–2013 und 2014–2020; für 2021–2027 wird er entsprechend
+angewandt, die Hinweistexte sagen das.
 
 **Amtlicher Begriff.** Die Vorlage sagt „Wesentlichkeitsschwelle“ (67 Zellen);
 amtlich ist „Signifikanzschwelle“ (Anhang I Nr. 1 DelVO; Anhang XX Nr. 5.9
@@ -1251,3 +1256,63 @@ hat, ist nicht geprüft):
 
 Nicht abgebildet ist das geschichtete Verfahren mit drei Zeiträumen (Anhang II
 Nr. 1.3 und 2.3, jeweils rechts); die Vorlage sagt das selbst (Blatt 00, B51).
+
+## 17. Plausibilität, Würdigung gegen höchstens 2 %, Konfidenzniveau bei „mittel“
+
+Prüfung des Stichprobenrechners vom 23.11.2026 (Befunde 1, 2, 4, 7 und 8;
+Fassung 0.1.13). Rechenformeln der Vorlage bleiben unverändert; geändert sind
+Würdigungen, Prüfhinweise und der Umgang mit Eingaben ohne Aussage. Die
+Sollwerte rechnet `scripts/delvo_soll.py` mit eigener Regeltabelle
+(`scripts/delvo_plausibility.py`) unabhängig nach; `test/plausibility.golden.spec.ts`
+vergleicht für jeden Golden-Fall die unplausiblen Eingaben beider Seiten.
+
+**Signifikanzschwelle über 2 %** (03–16, 18, 20). Die Vorlage meldet „✖
+unzulässig: höchstens 2 %“, würdigt die Gesamtfehlerquote aber gegen die
+eingegebene Schwelle (bei 5 % etwa „✔“ für eine Quote von 4 %). Die Webfassung
+würdigt gegen 2 % und hängt an „– gewürdigt gegen 2 % (eingegebene
+Signifikanzschwelle unzulässig)“; Blatt 20 sagt „… der Signifikanzschwelle von
+2 %; die eingegebene Schwelle über 2 % ist unzulässig.“ Die Skala der
+Ergebnisspalte steht dann bei 2 %. Grundlage ist Anhang I Nr. 1 DelVO (EU)
+2023/67: „Die maximale Signifikanzschwelle muss gemäß Anhang XX Nummer 5.9 der
+Verordnung (EU) 2021/1060 auf 2 % festgesetzt werden.“
+
+**Keine obere Fehlergrenze** (03–12). Fehlt die obere Fehlergrenze, vergleicht
+Excel die leere Zelle als Text, der größer ist als jede Zahl, und meldet „⚠ GFQ
+unter, obere Fehlergrenze über der Schwelle“. Die Webfassung sagt „⚠ GFQ unter
+der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere Würdigung“.
+
+**Konfidenzniveau bei mittlerer Zuverlässigkeit** (03–12). Anhang I legt nur die
+Eckwerte fest (60 % bei hoher, 90 % bei geringer Zuverlässigkeit). Die Vorlage
+verlangt eine Begründung auch bei 90 % und mehr. Die Webfassung: ab 90 % „✔
+mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit“,
+über 60 % „✔ mittel: Wert zwischen den Eckwerten“, bis 60 % „⚠ mittel:
+höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen“.
+
+**Unplausible Eingaben** (`src/model/plausibility.ts`). Lesbare Zahlen, die
+fachlich nicht sein können, behandelt die Webfassung wie eine nicht lesbare
+Eingabe: Jede abhängige Zelle bleibt offen, Ergebnisspalte und Prüfhinweis
+nennen Eingabe und Regel. Die Vorlage rechnet weiter (Buchwert −5 € ergibt eine
+Gesamtfehlerquote von mehreren hunderttausend Prozent). Regeln:
+
+- Beträge, Anzahlen, Standardabweichungen und Fehler nicht negativ (Ausnahmen in
+  Blatt 02: Summe der negativen Datensätze, Beträge der Zahlungsanträge);
+- Buchwert der Grundgesamtheit größer als 0;
+- Quoten höchstens 100 %; Anzahlen ganzzahlig;
+- Fehler höchstens der Buchwert, in dem er gefunden wurde; Summe der
+  Fehlerquoten höchstens die Zahl der Einheiten der Zufallsschicht (nur bei
+  positiver Zufallsschicht);
+- Stichprobe und Teilschichten höchstens die Grundgesamtheit; eine aus Schichten
+  summierte Anzahl N nur, wenn jede Schicht mit Buchwert ihre Anzahl trägt;
+- Auswahlwerte (etwa das Konfidenzniveau) aus der Liste der Vorlage.
+
+Verglichen wird mit den Werten, die die Vorlage zeigt, auch mit Werten ohne
+Grundlage (Einheiten der Zufallsschicht bei AE > TE); eine Zahl, die auf einer
+fehlenden Eingabe beruht, ist keine Vergleichsgröße. Abhängig ist jede Zelle,
+die sich gegenüber der Rechnung mit der unplausiblen Eingabe ändert, wenn an
+ihrer Stelle ein Probewert, das leere Feld, 0 oder der Wert des Beispiels steht
+(`dependentCells`). So bleibt etwa bei AE = −1 % in Blatt 03 auch die
+Gesamtfehlerquote offen, obwohl die festen Probewerte denselben Mindestumfang
+von 30 ergeben. Ist das gewählte
+Methodenblatt unplausibel, bleiben die übernommenen Werte in Blatt 18 offen,
+statt als 0 zu zählen. Der Golden-Abgleich gegen die Vorlage
+(`TEMPLATE_POLICY`) prüft ohne Plausibilität.
