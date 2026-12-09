@@ -1,6 +1,6 @@
 # Begriffsverzeichnis
 
-Stand: Fassung 0.1.14 (Dezember 2026).
+Stand: Fassung 0.1.15 (Dezember 2026).
 
 Dieses Verzeichnis legt fest, welche Begriffe der Stichprobenrechner und die
 Fehlerhochrechnung verwenden und worauf sie sich stützen. Maßgeblich ist der
@@ -23,10 +23,10 @@ Nummer, Anh. = Anhang.
 
 | Begriff in der Webfassung | Fundstelle | Abweichende Ausdrücke |
 | --- | --- | --- |
-| zu prüfende Grundgesamtheit (kurz: Grundgesamtheit) | Art. 2 Nr. 16, Art. 3 DelVO | „Prüfpopulation“ hat keine Fundstelle und wird nicht verwendet. Dachverordnung: „zu prüfende Grundgesamtheit“ (Art. 2 Nr. 35). |
+| zu prüfende Grundgesamtheit (kurz: Grundgesamtheit) | Art. 2 Nr. 16, Art. 3 DelVO | „Prüfpopulation“ hat keine Fundstelle und wird nicht verwendet. Die Dachverordnung verwendet denselben Ausdruck in der Begriffsbestimmung der Gesamtfehlerquote (Art. 2 Nr. 35), definiert ihn aber nicht. |
 | negative Grundgesamtheit | Art. 2 Nr. 15 DelVO | – |
 | Buchwert der Grundgesamtheit (BV) | Anh. II DelVO, Symbolverzeichnis („insgesamt geltend gemachte Ausgaben“) | – |
-| Stichprobeneinheit | Art. 3 Abs. 4, Art. 5 Abs. 5 DelVO | Dachverordnung Anh. XX Nr. 5.3: „Stichprobeneinheit“ (gleich). |
+| Stichprobeneinheit | Art. 2 Nr. 38 Dachverordnung; Art. 3 Abs. 4, Art. 5 Abs. 5 DelVO | – |
 | Stichprobenumfang | Art. 5 Abs. 4 bis 7 DelVO | Dachverordnung Anh. XX Nr. 5.3: „Stichprobengröße“. Die Webfassung folgt der DelVO. |
 | Mindestumfang (30 Einheiten, je Zufallsschicht drei) | Art. 5 Abs. 5 DelVO | – |
 | begrenzter Stichprobenumfang (50 Einheiten) | Art. 5 Abs. 7 DelVO i. V. m. Art. 83 und Anh. XI Tabelle 2 Dachverordnung | Englisch „capped sample size“. |
@@ -35,7 +35,7 @@ Nummer, Anh. = Anhang.
 | Zufallsschicht | Art. 2 Nr. 10 DelVO | DelVO nennt gleichrangig „Stichprobenschicht“. |
 | umfassende Schicht | Art. 2 Nr. 11 DelVO | – |
 | hochwertige / niedrigwertige Einheiten | Art. 4 Abs. 3, Art. 5 Abs. 2 UAbs. 2 DelVO | – |
-| Auswahlintervall (SI) | Art. 5 Abs. 2 UAbs. 2 DelVO, Art. 2 Nr. 9 DelVO (systematische Auswahl bei PPS) | Dachverordnung Anh. XX Nr. 5.3: „Stichprobenintervall“. Die Webfassung folgt der DelVO. |
+| Auswahlintervall (SI) | Art. 5 Abs. 2 UAbs. 2 DelVO | Dachverordnung Anh. XX Nr. 5.3: „Stichprobenintervall“. Die Webfassung folgt der DelVO. |
 | Schichtung | Art. 4 Abs. 2 DelVO | – |
 | Unterstichprobenverfahren, Unterstichprobeneinheit | Art. 2 Nr. 12 und 13, Art. 7 DelVO | Die Schrittbezeichnung lautet kurz „Unterstichproben“. |
 

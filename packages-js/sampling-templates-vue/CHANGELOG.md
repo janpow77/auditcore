@@ -1,5 +1,20 @@
 # Changelog @auditcore/sampling-templates-vue
 
+## 0.1.17 – 2026-12-09
+
+Exakt an `@auditcore/sampling-templates-core` 0.1.15 gebunden (noch nicht
+veröffentlicht; Release-Sperre in `scripts/npm_publish.py`).
+
+- Ergebnis: Der Prüfstatus jedes Hinweises steht sichtbar als Wort („erfüllt“,
+  „nicht erfüllt“, „fachlich zu würdigen“), nicht nur als Farbe (WCAG 1.4.1).
+- „Weiter“ und die Schrittleiste wechseln den Schritt nicht, solange ungültige
+  Eingaben offen sind: Meldung (`role="alert"`) und Fokus im ersten
+  betroffenen Feld (`useStepGuard`); sonst gingen die Eingaben still verloren.
+- Feldfehler in einer eigenen höflichen Live-Region am Feld; die
+  Sammelansage wiederholt „Bitte prüfen“ nicht mehr (keine Doppelansage).
+- Freiwillige Optionsfelder: Auswahl „keine Angabe“ setzt das Feld wieder
+  auf leer.
+
 ## 0.1.16 – 2026-12-09
 
 Exakt an `@auditcore/sampling-templates-core` 0.1.14 gebunden (noch nicht

@@ -401,6 +401,10 @@
 .fa-st__hint-item--success { border-left-color: var(--fa-color-success); }
 .fa-st__hint-item--warning { border-left-color: var(--fa-color-warning); }
 .fa-st__hint-item--danger { border-left-color: var(--fa-color-danger); }
+.fa-st__hint-tone { font-size: var(--fa-font-size-xs); font-weight: 700; color: var(--fa-color-text-muted); }
+.fa-st__hint-item--success .fa-st__hint-tone { color: var(--fa-color-success-text, var(--fa-color-text)); }
+.fa-st__hint-item--warning .fa-st__hint-tone { color: var(--fa-color-warning-text, var(--fa-color-text)); }
+.fa-st__hint-item--danger .fa-st__hint-tone { color: var(--fa-color-danger-text, var(--fa-color-text)); }
 .fa-st__web { font-size: var(--fa-font-size-xs); font-weight: 600; color: var(--fa-color-text-muted); }
 .fa-st__web-hints { margin-top: var(--fa-space-3); padding: var(--fa-space-3) var(--fa-space-4); border-radius: var(--fa-radius); background: var(--fa-color-surface-sunken); font-size: var(--fa-font-size-sm); }
 .fa-st__web-hints ul { display: flex; flex-direction: column; gap: var(--fa-space-1); margin-top: var(--fa-space-1); }

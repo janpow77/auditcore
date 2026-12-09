@@ -2,7 +2,8 @@ import type { DownloadFile } from '@auditcore/common'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { SamplingCalculator } from '../src/index'
+import { createTranslate } from '@auditcore/sampling-templates-core'
+import { CellControl, SamplingCalculator } from '../src/index'
 import { FOUNDATION_SHEETS, pickVariant } from './sheets'
 
 const delivered: DownloadFile[] = []
@@ -139,6 +140,49 @@ describe('Formularführung', () => {
     await radios[0]!.setValue(true)
     await settle()
     expect(group.get<HTMLInputElement>('input:checked').element.value).toBe(radios[0]!.element.value)
+  })
+
+  it('„Weiter“ verwirft keine ungültige Eingabe still: Meldung, Fokus im Feld, Schritt bleibt stehen', async () => {
+    const wrapper = await withSample()
+    const percent = inputOf(wrapper, 'C14')
+    await percent.trigger('focus')
+    await percent.setValue('200')
+    await percent.trigger('blur')
+    const next = wrapper.get('[data-action^="next-"]')
+    const before = wrapper.get('[data-sheet-view]').attributes('data-sheet-view')
+    const intro = wrapper.get('[data-step-intro]').text()
+    await next.trigger('click')
+    await nextTick()
+    const blocked = wrapper.get('[data-step-blocked]')
+    expect(blocked.attributes('role')).toBe('alert')
+    expect(blocked.text()).toBe('Bitte zuerst die ungültigen Eingaben berichtigen oder leeren (1); sonst gingen sie beim Wechsel des Schritts verloren.')
+    expect(document.activeElement).toBe(inputOf(wrapper, 'C14').element)
+    expect(wrapper.get('[data-step-intro]').text()).toBe(intro)
+    expect(wrapper.get('[data-sheet-view]').attributes('data-sheet-view')).toBe(before)
+    expect(inputOf(wrapper, 'C14').element.value).toBe('200')
+    // Berichtigt: Die Meldung verschwindet, „Weiter“ wechselt den Schritt.
+    await inputOf(wrapper, 'C14').setValue('2')
+    await nextTick()
+    expect(wrapper.find('[data-step-blocked]').exists()).toBe(false)
+    await wrapper.get('[data-action^="next-"]').trigger('click')
+    await settle()
+    expect(wrapper.get('[data-step-intro]').text()).not.toBe(intro)
+  })
+
+  it('freiwillige Optionsfelder lassen sich mit „keine Angabe“ wieder leeren, Pflichtfelder nicht', async () => {
+    const t = createTranslate()
+    const base = { cell: 'C9', value: 'b', inputText: 'b', display: 'b', tone: 'neutral', missing: false, missingNote: '', zeroNote: '', caveatNote: '', kind: 'input', type: 'choice', control: 'select', label: 'Auswahl', hint: '', formula: '', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] }
+    const optional = mount(CellControl, { props: { row: { ...base, optional: true } as never, cell: { ...base } as never, id: 'x', t, radio: true } })
+    const empty = optional.get<HTMLInputElement>('[data-no-choice] input')
+    expect(optional.get('[data-no-choice]').text()).toBe('keine Angabe')
+    expect(empty.element.checked).toBe(false)
+    await empty.setValue(true)
+    expect(optional.emitted('update')?.at(-1)).toEqual(['C9', null])
+    await optional.setProps({ cell: { ...base, value: null } as never })
+    expect(optional.get<HTMLInputElement>('[data-no-choice] input').element.checked).toBe(true)
+    const required = mount(CellControl, { props: { row: { ...base, optional: false } as never, cell: { ...base } as never, id: 'y', t, radio: true } })
+    expect(required.find('[data-no-choice]').exists()).toBe(false)
+    expect(required.findAll('input[type="radio"]')).toHaveLength(2)
   })
 
   it('Pflichtangaben sind die Regel; freiwillige Felder sind gekennzeichnet', async () => {

@@ -19,6 +19,7 @@ import { useAnnouncer, useFileDrop, useUnloadGuard } from './composables/useBrow
 import { useFileActions } from './composables/useFileActions'
 import { useLocalDraft } from './composables/useLocalDraft'
 import { useSamplingSession } from './composables/useSamplingSession'
+import { useStepGuard } from './composables/useStepGuard'
 import { STEP_TEXTS, useNextStep } from './composables/useStepNavigation'
 import type { DraftMode, MenuAction } from './types'
 
@@ -85,9 +86,7 @@ const choosing = computed(() => step.value === 'method' && (pickerOpen.value || 
 
 const nextStep = useNextStep(() => step.value, () => props.sheets)
 function goNext(): void {
-  if (!nextStep.value) return
-  session.setStep(nextStep.value.id)
-  void nextTick(() => sheetView.value?.focus())
+  if (nextStep.value && guard.go(nextStep.value.id)) void nextTick(() => sheetView.value?.focus())
 }
 
 /** Aktion, die auf Bestätigung wartet: Sie würde ungespeicherte Änderungen (`discard`) oder die Eingaben einer Schicht (`stratum`) verwerfen. */
@@ -117,6 +116,7 @@ function removeStratum(): void {
 
 /** Nach der Wahl eines Blatts steht der Fokus auf dem Blatt (sonst fiele er mit der Kachel auf die Seite zurück). */
 const sheetView = ref<HTMLElement | null>(null)
+const guard = useStepGuard({ invalid: session.invalidInputs, setStep: session.setStep, root: sheetView, t })
 function selectMethod(id: string): void {
   session.selectMethod(id)
   void nextTick(() => sheetView.value?.focus())
@@ -166,7 +166,8 @@ const announced = useAnnouncer(() => {
   if (!view) return ''
   const strong = view.rows.filter((row) => row.strong).map((row) => `${row.label} ${row.value}`)
   const primary = `${view.primaryLabel} ${view.primaryValue ? `${view.primaryValue} ${view.primaryUnit}` : view.primaryNote || t('noValue')}`
-  return t('resultsUpdated', { summary: [primary, ...strong, ...(view.invalidNote ? [view.invalidNote] : [])].join(', ') })
+  // Den Grund einer ungültigen Eingabe sagt das Feld selbst an (CellControl); hier nur die Ergebnisse, damit nichts doppelt kommt.
+  return t('resultsUpdated', { summary: [primary, ...strong].join(', ') })
 })
 
 useUnloadGuard(() => props.guardUnload && meta.value.dirty)
@@ -195,7 +196,7 @@ defineExpose({ dirty, isDirty: (): boolean => meta.value.dirty, state: workspace
       </div>
     </header>
 
-    <MethodBar :definition="activeSheet?.definition ?? null" :step="step" :choosing="choosing" :sheets="sheets" :t="t" @change="((step = 'method'), (pickerOpen = true))" @step="session.setStep" @table="shownTable = $event" />
+    <MethodBar :definition="activeSheet?.definition ?? null" :step="step" :choosing="choosing" :sheets="sheets" :t="t" @change="((step = 'method'), (pickerOpen = true))" @step="guard.go" @table="shownTable = $event" />
     <div class="fa-st__inner"><NoticeList :notices="notices" :sample="meta.sample && !choosing" :t="t" @dismiss="session.dismiss" @clear="guarded(resetAll)" /></div>
     <MethodPicker v-if="choosing" :families="shownFamilies" :sheets="sheets" :t="t" :current="workspace.activeMethod" :guide="guide" @select="selectMethod" @table="shownTable = $event" />
     <div v-else-if="currentSheet" ref="sheetView" class="fa-st__inner fa-st__sheet" tabindex="-1" :aria-label="currentSheet.definition.title" :data-sheet-view="currentSheet.id">
@@ -212,6 +213,7 @@ defineExpose({ dirty, isDirty: (): boolean => meta.value.dirty, state: workspace
       </div>
       <div v-if="nextStep && !report" class="fa-st__step-actions">
         <FaButton :variant="listView ? 'secondary' : 'primary'" :label="t('nextStep', { step: t(STEP_TEXTS[nextStep.id].name) })" :data-action="`next-${nextStep.id}`" @click="goNext" />
+        <p v-if="guard.blocked.value" class="fa-st__error" role="alert" data-step-blocked>{{ guard.blocked.value }}</p>
       </div>
     </div>
 

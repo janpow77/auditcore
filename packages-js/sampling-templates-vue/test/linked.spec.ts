@@ -67,6 +67,11 @@ describe('Ungültige Eingaben', () => {
       // Die Würdigung (Prüfzeile C52) steht nur in den Prüfhinweisen der Ergebnisspalte.
       expect(wrapper.find('[data-cell="C52"]').exists(), text).toBe(false)
       expect(wrapper.get('[data-hints]').text(), text).not.toContain('GFQ und obere Fehlergrenze unter der Schwelle')
+      // Die Würdigung fehlt nicht still: Sie steht als offen und eingeschränkt in den Prüfhinweisen, die Gesamteinstufung ist nicht „erfüllt“.
+      const open = wrapper.findAll('.fa-st__hint-list li').find((hint) => hint.text().includes('Würdigung offen'))
+      expect(open?.attributes('data-tone'), text).toBe('warning')
+      expect(open?.text(), text).toBe('fachlich zu würdigen: Hinweis der Webfassung: Würdigung offen: Sie hängt von einer ungültigen Eingabe ab (siehe „Bitte prüfen“).')
+      expect(wrapper.get('[data-hints-overall]').text(), text).toBe('fachlich zu würdigen')
       expect(wrapper.get('[data-kpi-strip]').text(), text).not.toContain('unter der Signifikanzschwelle')
       // Ergebnisspalte, Kennzahlenleiste und Ansage nennen den Grund; die Gesamtfehlerquote bleibt sichtbar.
       expect(wrapper.get('[data-kpis]').text(), text).toContain('Eingabe ungültig')
@@ -82,7 +87,7 @@ describe('Ungültige Eingaben', () => {
     expect(wrapper.find('[data-invalid-note]').exists()).toBe(false)
   })
 
-  it('die Ansage (aria-live) nennt den Grund einer ungültigen Eingabe', async () => {
+  it('die Ansage (aria-live) nennt den Grund einer ungültigen Eingabe am Feld, ohne Doppelung in der Sammelansage', async () => {
     vi.useFakeTimers()
     try {
       const wrapper = mountCalculator()
@@ -96,7 +101,12 @@ describe('Ungültige Eingaben', () => {
       await nextTick()
       const live = nbsp(wrapper.get('[data-live]').text())
       expect(live).toContain('Obere Fehlergrenze Eingabe ungültig')
-      expect(live).toMatch(/Bitte prüfen: .*\(s_r\)$/)
+      // Den Grund sagt das Feld selbst an (eigener höflicher Bereich); die Sammelansage wiederholt ihn nicht.
+      expect(live).not.toContain('Bitte prüfen')
+      const region = input(wrapper, 'C39').element.closest('[data-cell]')!.querySelector('[aria-live="polite"]')!
+      expect(region.getAttribute('aria-atomic')).toBe('true')
+      expect(region.querySelector('[data-error]')?.textContent).toMatch(/\S/)
+      expect(input(wrapper, 'C39').attributes('aria-describedby')).toContain(region.querySelector('[data-error]')!.id)
     } finally {
       vi.useRealTimers()
     }

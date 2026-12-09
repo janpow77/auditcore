@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createTranslate, samplingTemplatesMessages, withMessages } from '../src/i18n/messages'
 import { defaultInputs } from '../src/model/definition'
-import { createContext } from '../src/model/sheet'
+import { UNREADABLE_INPUT, createContext } from '../src/model/sheet'
 import { sheet } from '../src/sheets/03_MUS_1Z/index'
 import { buildSections } from '../src/view/sheetView'
 import { buildSummary } from '../src/view/summaryView'
@@ -138,5 +138,17 @@ describe('Texte', () => {
     expect(createTranslate(catalogs, 'en')('menuSaveHint')).toBe(samplingTemplatesMessages.de.menuSaveHint)
     expect(createTranslate(catalogs, 'en')('menuSave')).toBe('Save working file')
     expect(t('stepPrefix', { step: 'Verfahren' })).toBe('Schritt „Verfahren“')
+  })
+})
+
+describe('Würdigung bei ungültiger Eingabe', () => {
+  it('nennt die Würdigung als offen, statt sie wegzulassen; ohne ungültige Eingabe kein solcher Hinweis', () => {
+    // Wie in der Sitzung: Die nicht lesbare Eingabe steht als Marke im Formular, die Würdigung bleibt leer.
+    const inputs = { ...sheet.sample.inputs, C39: UNREADABLE_INPUT }
+    const summary = buildSummary(sheet, inputs, { ...sheet.compute(inputs, context), C52: null }, context, t, new Set(['C39']))
+    const open = summary.hints.find((hint) => hint.id === 'C52')
+    expect(open).toEqual({ id: 'C52', text: 'Würdigung offen: Sie hängt von einer ungültigen Eingabe ab (siehe „Bitte prüfen“).', tone: 'warning', source: 'web' })
+    const valid = buildSummary(sheet, sheet.sample.inputs, sheet.compute(sheet.sample.inputs, context), context, t)
+    expect(valid.hints.some((hint) => hint.text.startsWith('Würdigung offen'))).toBe(false)
   })
 })

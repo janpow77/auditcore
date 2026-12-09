@@ -7,7 +7,8 @@ signed ``SHA256SUMS``. Packages are published in dependency order; versions
 that already exist on the registry with the same integrity are skipped. A
 version that exists with different content is reported as a conflict: it is
 never overwritten, the remaining packages are still published and the run
-fails at the end.
+fails at the end. Packages in ``HELD`` are never published: they are listed
+as ``held`` in the plan and the run still succeeds.
 """
 
 from __future__ import annotations
@@ -26,6 +27,11 @@ from typing import Any
 SCOPE = "@auditcore/"
 MANIFEST = "npm-packages.json"
 REPOSITORY = "github.com/janpow77/auditcore"
+# Release-Sperre: Diese Pakete werden nicht veröffentlicht, bis Urheberrecht und
+# Freigabe der nachgebildeten Kommissionsvorlagen geklärt sind
+# (packages-js/sampling-templates-core/PROVENANCE.md). Die Tarballs bleiben im
+# Release; nur der Weg nach npm ist gesperrt.
+HELD = frozenset({"@auditcore/sampling-templates-core", "@auditcore/sampling-templates-vue"})
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?")
 
 
@@ -165,8 +171,10 @@ def npm_view(name: str, field: str) -> str | None:
 def plan_package(entry: dict[str, Any]) -> dict[str, Any]:
     """Decide publish or skip for one verified package against the registry."""
     name, version = entry["name"], entry["version"]
-    published = npm_view(f"{name}@{version}", "dist.integrity")
     step = {"name": name, "version": version, "file": entry["file"]}
+    if name in HELD:
+        return {**step, "action": "held", "reason": "release hold (PROVENANCE.md)"}
+    published = npm_view(f"{name}@{version}", "dist.integrity")
     if published is not None and published != entry["integrity"]:
         return {**step, "action": "conflict", "reason": "exists on npm with different content"}
     if published is not None:

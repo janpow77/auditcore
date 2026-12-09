@@ -9,7 +9,8 @@ import { useInvalidMark } from '../composables/invalidInputs'
  * `row` beschreibt das Feld, `cell` die Zelle (bei Schichtzeilen eine je Schicht).
  * Zahlenfelder tragen ihre Einheit (€, %) als Zusatz im Feld und sind so breit
  * wie ihr Inhalt; nach dem Verlassen steht der Wert im deutschen Zahlenformat
- * mit Tausendertrennern. `radio`: Auswahl als Optionsfelder statt Klappliste.
+ * mit Tausendertrennern. `radio`: Auswahl als Optionsfelder statt Klappliste;
+ * bei freiwilligen Feldern mit „keine Angabe“ zum Leeren.
  */
 const props = withDefaults(defineProps<{ row: RowView; cell: CellView; id: string; t: Translate; label?: string; describedBy?: string; labelledBy?: string; radio?: boolean }>(), {
   label: undefined,
@@ -64,6 +65,11 @@ function onSelect(event: Event): void {
       <input type="radio" :name="id" :value="String(option.value)" :checked="cell.value !== null && String(cell.value) === String(option.value)" @change="onSelect" />
       <span>{{ option.label }}</span>
     </label>
+    <!-- Freiwillige Auswahl lässt sich wieder leeren; gewählte Optionsfelder kann man sonst nicht abwählen. -->
+    <label v-if="row.optional" class="fa-st__radio" data-no-choice>
+      <input type="radio" :name="id" value="" :checked="cell.value === null" @change="onSelect" />
+      <span>{{ t('noChoice') }}</span>
+    </label>
   </div>
   <select v-else-if="row.control === 'select'" :id="id" class="fa-st__input fa-st__input--select" :value="cell.value === null ? '' : String(cell.value)" :aria-label="label" :aria-describedby="described" @change="onSelect">
     <option value="">{{ t('choose') }}</option>
@@ -82,6 +88,7 @@ function onSelect(event: Event): void {
       :aria-label="label"
       :aria-invalid="shownError ? 'true' : undefined"
       :aria-describedby="described"
+      :data-input-cell="cell.cell"
       @input="onInput"
       @focus="focused = true"
       @blur="onBlur"
@@ -92,7 +99,10 @@ function onSelect(event: Event): void {
     <FaBadge class="fa-st__pill" :tone="cell.tone" :label="cell.display" />
   </div>
   <p v-else class="fa-st__value" :class="{ 'fa-st__value--missing': cell.missing }">{{ cell.display }}</p>
-  <p v-if="shownError" :id="`${id}-error`" class="fa-st__error" data-error>{{ shownError }}</p>
+  <!-- Die Fehlermeldung wird höflich angesagt; der Bereich steht immer, damit die Ansage auch beim ersten Fehler greift. -->
+  <div v-if="row.control === 'text' || row.control === 'number'" class="fa-st__error-live" aria-live="polite" aria-atomic="true">
+    <p v-if="shownError" :id="`${id}-error`" class="fa-st__error" data-error>{{ shownError }}</p>
+  </div>
   <p v-if="cell.missingNote" class="fa-st__note" data-missing-note>{{ cell.missingNote }}</p>
   <p v-if="cell.zeroNote" class="fa-st__note fa-st__note--warning" data-zero-note><strong>{{ t('webHint') }}:</strong> {{ cell.zeroNote }}</p>
   <p v-if="cell.caveatNote" class="fa-st__note fa-st__note--warning" data-caveat-note><strong>{{ t('webHint') }}:</strong> {{ cell.caveatNote }}</p>

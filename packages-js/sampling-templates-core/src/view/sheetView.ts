@@ -4,7 +4,7 @@
  * damit Vue (und später React) nur noch darstellen. Für eine andere Sprache
  * das Blatt vorher mit `localizeSheet` übersetzen.
  */
-import { isBlank, toneOf } from '../excel/index'
+import { isBlank, sameNumber, toneOf } from '../excel/index'
 import { fieldOptions, formatFieldInput, formatFieldValue, type ChoiceOption } from '../format/numbers'
 import type { Translate } from '../i18n/messages'
 import { optionalOf } from '../model/dependence'
@@ -198,7 +198,8 @@ function isOverridden(scope: Scope, cell: CellAddress, link: { sheet: SheetId; c
   const own = scope.inputs[cell]
   if (isBlank(own)) return false
   const linked = scope.context.sheets[link.sheet]?.[link.cell]
-  return isBlank(linked) || linked !== own
+  // Zahlen mit der Toleranz der Tabellenkalkulation vergleichen: 0,1 + 0,2 und 0,3 gelten als gleich.
+  return isBlank(linked) || (linked !== own && !sameNumber(linked, own))
 }
 
 function rowOf(scope: Scope, field: FieldDefinition): RowView {

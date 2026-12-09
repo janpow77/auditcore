@@ -141,8 +141,13 @@ describe('Rechenblatt', () => {
     const wrapper = await withSample()
     const hints = wrapper.findAll('.fa-st__hint-list li')
     expect(hints).toHaveLength(7)
-    // Farbe und Ansage (sr-only) tragen den Befund; das Zeichen ✔ der Vorlage entfällt.
+    // Die Einstufung steht sichtbar als Wort, nicht nur als Farbe (WCAG 1.4.1); das Zeichen ✔ der Vorlage entfällt.
     expect(hints[0]?.text()).toBe('erfüllt: mittel: Wert zwischen den Eckwerten')
+    const tone = hints[0]!.get('[data-hint-tone]')
+    expect(tone.classes()).not.toContain('fa-sr-only')
+    expect(tone.element.closest('.fa-sr-only')).toBeNull()
+    expect(tone.text()).toBe('erfüllt:')
+    for (const hint of hints) expect(hint.get('[data-hint-tone]').text().replace(/:$/, '')).toMatch(/^(erfüllt|Anforderung nicht erfüllt|fachlich zu würdigen|Hinweis)$/)
     expect(hints[0]?.attributes('data-tone')).toBe('success')
     expect(hints[0]?.classes()).toContain('fa-st__hint-item--success')
     expect(hints[3]?.text()).toBe('Hinweis: Nicht angewandt – Anh. I und II gelten')

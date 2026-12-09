@@ -67,6 +67,8 @@ export interface SamplingSession extends Messages, Omit<SessionView, 'find' | 'c
   loadSample: (method?: SheetId) => void
   replace: (state: WorkspaceState, meta: SessionMeta, notices?: readonly Omit<SessionNotice, 'id'>[]) => void
   markSaved: (fileName: string) => void
+  /** Ungültige Eingaben der Formularfelder (für den Schrittwächter, `useStepGuard`). */
+  invalidInputs: InvalidInputs
 }
 
 export interface SessionOptions {
@@ -151,14 +153,22 @@ function providedInvalidInputs(): InvalidInputs {
   return invalid
 }
 
+/** Zustand einer Sitzung: Arbeitsstand, Dateistand, Arbeitsschritt, gewählte Einheit. */
+function sessionState(options: SessionOptions) {
+  return {
+    workspace: shallowRef<WorkspaceState>(withDefaults(options.initial ?? emptyWorkspace(), options.sheets())),
+    meta: ref<SessionMeta>({ fileName: null, dirty: false, sample: false }),
+    step: ref<StepId>('method'),
+    selectedUnit: ref(0),
+  }
+}
+
 export function useSamplingSession(options: SessionOptions): SamplingSession {
   const sheets = options.sheets
-  const workspace = shallowRef<WorkspaceState>(withDefaults(options.initial ?? emptyWorkspace(), sheets()))
-  const meta = ref<SessionMeta>({ fileName: null, dirty: false, sample: false })
-  const step = ref<StepId>('method')
-  const selectedUnit = ref(0)
+  const { workspace, meta, step, selectedUnit } = sessionState(options)
   const messages = useMessages()
-  const { find, context, usedStrata: _used, ...view } = useSessionView(workspace, step, selectedUnit, { sheets, t: options.t, locale: options.locale ?? (() => 'de'), invalid: providedInvalidInputs() })
+  const invalidInputs = providedInvalidInputs()
+  const { find, context, usedStrata: _used, ...view } = useSessionView(workspace, step, selectedUnit, { sheets, t: options.t, locale: options.locale ?? (() => 'de'), invalid: invalidInputs })
   const pickerOpen = ref(view.activeSheet.value === null)
 
   /** Eingaben eines Blatts schreiben; der Arbeitsstand gilt danach als geändert. */
@@ -220,5 +230,6 @@ export function useSamplingSession(options: SessionOptions): SamplingSession {
     loadSample,
     replace,
     markSaved: (fileName) => (meta.value = { fileName, dirty: false, sample: false }),
+    invalidInputs,
   }
 }

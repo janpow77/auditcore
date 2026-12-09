@@ -220,3 +220,35 @@ def test_workspace_metadata_allows_public_provenance(manifest):
     assert data["repository"]["directory"] == f"packages-js/{manifest.parent.name}"
     assert data["publishConfig"]["access"] == "public"
     assert {"dist", "LICENSE", "README.md"} <= set(data["files"])
+
+
+def test_held_packages_are_never_published_and_the_run_succeeds(tmp_path, monkeypatch):
+    """Release-Sperre: sampling-templates bleiben im Release, gehen aber nicht nach npm."""
+    data = {name: tarball(name, "0.1.15") for name in sorted(npm_publish.HELD)}
+    common = tarball("@auditcore/common", "0.1.0")
+    release(
+        tmp_path,
+        [("@auditcore/common", "0.1.0", {}, common)]
+        + [(name, "0.1.15", {}, body) for name, body in data.items()],
+    )
+    published = []
+    monkeypatch.setattr(npm_publish, "npm_view", lambda name, field: None)
+    monkeypatch.setattr(
+        npm_publish, "npm_publish", lambda assets, step: published.append(step["name"])
+    )
+    report = tmp_path / "plan.json"
+    code = npm_publish.main(
+        ["--assets", str(tmp_path), "--tag", "v0.4.2", "--publish", "--report", str(report)]
+    )
+    assert code == 0
+    assert published == ["@auditcore/common"]
+    actions = {s["name"]: s["action"] for s in json.loads(report.read_text())["steps"]}
+    assert actions == {
+        "@auditcore/common": "published",
+        "@auditcore/sampling-templates-core": "held",
+        "@auditcore/sampling-templates-vue": "held",
+    }
+    assert {
+        "@auditcore/sampling-templates-core",
+        "@auditcore/sampling-templates-vue",
+    } == npm_publish.HELD

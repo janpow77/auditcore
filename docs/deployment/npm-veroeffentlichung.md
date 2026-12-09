@@ -26,6 +26,12 @@ Hand (`workflow_dispatch` mit Release-Tag, standardmäßig nur als Probelauf).
    Abhängigkeitsreihenfolge (`bpmn-editor`, `bpmn-flowaudit`, `common`,
    `kanban-core`, dann `ui-core`, dann `bpmn-react`, `bpmn-vue`, `ui`,
    `ui-react`).
+   - Release-Sperre (`HELD` in `scripts/npm_publish.py`): Pakete in dieser
+     Liste werden nie veröffentlicht; der Plan führt sie als `held`, der Lauf
+     endet trotzdem grün. Derzeit gesperrt sind
+     `@auditcore/sampling-templates-core` und `@auditcore/sampling-templates-vue`,
+     bis Urheberrecht und Freigabe der nachgebildeten Kommissionsvorlagen
+     geklärt sind (`packages-js/sampling-templates-core/PROVENANCE.md`).
    - Version schon auf npm mit gleicher Integrität: übersprungen. Ein
      abgebrochener Lauf lässt sich daher einfach wiederholen.
    - Version schon auf npm mit anderem Inhalt (z. B. unveränderte Version,

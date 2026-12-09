@@ -1,5 +1,22 @@
 # Changelog @auditcore/sampling-templates-core
 
+## 0.1.15 – 2026-12-09
+
+Nachbesserungen aus der Durchsicht (noch nicht veröffentlicht; Release-Sperre
+in `scripts/npm_publish.py`). Rechenwege, Excel-Golden- und KOM-Sollwerte
+unverändert.
+
+- `docs/begriffe.md`: Fundstellen berichtigt – Art. 2 Nr. 35 Dachverordnung
+  betrifft die Gesamtfehlerquote, nicht die Grundgesamtheit; Stichprobeneinheit
+  Art. 2 Nr. 38 Dachverordnung; Auswahlintervall Art. 5 Abs. 2 UAbs. 2 DelVO.
+- Verknüpfte Werte gelten erst als überschrieben, wenn sie über die
+  Excel-Toleranz (15 signifikante Stellen) hinaus abweichen (`sheetView`).
+- Übersicht: Hängt eine Würdigung von einer ungültigen Eingabe ab, steht der
+  Hinweis „Würdigung offen …“ (Ton „fachlich zu würdigen“), statt dass die
+  Würdigung wortlos fehlt.
+- Neue Texte (DE/EN): `stepBlocked`, `noChoice`, `assessmentOpen`.
+- Stil `.fa-st__hint-tone`: sichtbarer Status an jedem Hinweis (WCAG 1.4.1).
+
 ## 0.1.14 – 2026-12-09
 
 Begriffe, Beispiel und Formularführung (noch nicht veröffentlicht; nur lokal

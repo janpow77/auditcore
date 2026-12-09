@@ -221,6 +221,15 @@ export function buildSummary(sheet: AvailableSheet, inputs: CellMap, results: Ce
     invalidNote: invalidNoteOf(sheet, unreadable, t, implausible),
     gauge: gaugeOf(sheet, results, t),
     // Leeres Formular: keine Prüfhinweise der Vorlage. Ist ein Verfahren gewählt (Blatt 18, Bericht), bleiben die Hinweise der Webfassung in Warnfarbe – etwa, dass aus einer Altvorlage nichts übernommen wird.
-    hints: buildHints(sheet, inputs, results, context, t).filter((hint) => !empty || (context.method !== undefined && hint.source === 'web' && hint.tone !== 'neutral' && hint.tone !== 'success')),
+    hints: [...openAssessments(sheet, inputs, results, context, invalid, t), ...buildHints(sheet, inputs, results, context, t)].filter((hint) => !empty || (context.method !== undefined && hint.source === 'web' && hint.tone !== 'neutral' && hint.tone !== 'success')),
   }
+}
+
+/** Würdigung, die wegen einer ungültigen Eingabe nicht berechnet ist: als Einschränkung nennen, statt sie still wegzulassen. */
+function openAssessments(sheet: AvailableSheet, inputs: CellMap, results: CellMap, context: SheetContext, invalid: ReadonlySet<string>, t: Translate): HintView[] {
+  if (invalid.size === 0) return []
+  const lacking = evaluateSheet(sheet, inputs, context).lacking
+  return fieldsOf(sheet.definition)
+    .filter((field) => field.alias === 'assessment' && !field.columns && isBlank(results[field.cell]) && (lacking.get(field.cell) ?? []).some((input) => invalid.has(input)))
+    .map((field) => ({ id: field.cell, text: t('assessmentOpen'), tone: 'warning', source: 'web' }))
 }

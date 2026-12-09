@@ -292,6 +292,11 @@ describe('Fehlende Angaben', () => {
     expect(cell(wrapper, 'C42').find('[data-zero-note]').exists()).toBe(false)
     // Die Würdigung (Prüfzeile C52) steht in den Prüfhinweisen, eingeschränkt durch den Hinweis der Webfassung.
     expect(wrapper.get('[data-hints]').text()).toContain('GFQ und obere Fehlergrenze unter der Schwelle')
+    // Nicht nur vorhanden: Die Würdigung ist herabgestuft und verweist auf die Einschränkung.
+    const assessment = wrapper.findAll('.fa-st__hint-list li').find((hint) => hint.text().includes('GFQ und obere Fehlergrenze unter der Schwelle'))
+    expect(assessment?.attributes('data-tone')).toBe('warning')
+    expect(assessment?.get('[data-hint-tone]').text()).toBe('fachlich zu würdigen:')
+    expect(assessment?.text()).toContain('– Nicht uneingeschränkt: siehe Hinweise der Webfassung')
     const hints = wrapper.findAll('.fa-st__hint-list li')
     const warning = hints.find((hint) => hint.text().includes('Keine Angabe, daher mit 0 berechnet'))
     expect(warning?.attributes('data-hint')).toBe('web')
