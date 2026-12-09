@@ -12,6 +12,8 @@
 | `auditcore-runner runner status --streng` | wie oben; Exit 4 bei unbekannten Registrierungen | 0, 4 |
 | `auditcore-runner scaleset anzeigen` | Scale-Set-Name, Soll, Warteschlange und Statistik je Klasse | 0 |
 | `auditcore-runner scaleset loeschen [--klasse K] [--trockenlauf]` | Scale-Sets dieses Rechners löschen | 0 |
+| `auditcore-runner webhook pruefen [--github]` | Einstellungen und Zustand des Webhook-Empfängers, mit `--github` Ereignisse, Actions-Recht und URL der App (nur lesend) sowie offene Schritte | 0 |
+| `auditcore-runner webhook einrichten --url <https-url> [--anwenden] [--neues-secret]` | Plan; mit `--anwenden` Secret, `webhook.json` und App-Webhook setzen ([webhook.md](webhook.md)) | 0, 2 |
 | `auditcore-runner workflows vorlage runner-wahl [--ziel DIR]` | Entscheidungs-Job (`workflow_call`) ausgeben oder kopieren | 0, 1 |
 
 `anwenden` bricht nie laufende Jobs ab: Units werden neu geschrieben und
@@ -32,7 +34,10 @@ wird nichts geschrieben; die Antwort nennt Version, letzte Quelle und den Diff.
 (mit Scale-Sets zusätzlich `nachfrage_soll`, `scale_set`, `scale_set_statistik`),
 `image_vorhanden`, `netz_vorhanden`, `netzsperre_aktiv`, `unbekannte_runner`,
 `unbekannte_runner_details[]` (`name`, `id`, `online`, `belegt`, `labels`,
-`passt_zu_klasse`), `github_rest_kontingent`.
+`passt_zu_klasse`), `github_rest_kontingent`, `webhook` (`null` ohne
+Empfänger, sonst `eingerichtet`, `aktiv`, `letztes_ereignis_vor_s`,
+`abgleich_vor_s`, `korrekturen_letzter_abgleich`, `wartende_jobs`,
+`abgleich_s`).
 
 `warteschlange` stammt aus der Nachfrage-Datei (unten) und ist `null`, wenn sie
 fehlt oder älter als 5 Minuten ist; ein externer Regler muss GitHub nicht selbst
@@ -47,6 +52,16 @@ abfragen.
 Long-Poll); `soll` = min(Kapazität, Minimum + zugewiesene Jobs) begrenzt dann
 die Supervisoren zusätzlich. Sonst schreibt der lokale Regler nur die
 Warteschlange.
+
+## Webhook-Zustand (lesend)
+
+`~/.local/state/auditcore-runner/webhook/zustand.json`, Schema
+`auditcore-runner/webhook/1`, geschrieben vom Webhook-Empfänger und beim
+Abgleich: `letztes_ereignis_unix`, `abgleich_unix`,
+`korrekturen_letzter_abgleich`, `verpasst_letzter_abgleich`,
+`jobs.<job-id>.{repo,klasse,seit_unix,empfangen_unix,fehlt_im_abgleich}`,
+`erledigt.<job-id>`, `zustellungen_bis.<delivery-id>`. Einzelheiten:
+[webhook.md](webhook.md).
 
 ## Soll-Datei (Vertrag mit einem externen Regler)
 

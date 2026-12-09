@@ -10,10 +10,11 @@ from dataclasses import replace
 from importlib.resources import files
 from pathlib import Path
 
-from . import __version__, anwenden, backend, github, install, pool, profile_io, status
+from . import __version__, anwenden, backend, github, install, pool, profile_io, routing, status
 from .auth_setup import detect_auth
 from .commands_scaleset import add_scaleset_commands
 from .commands_tools import add_tool_commands
+from .commands_webhook import add_webhook_commands
 from .hardware import HostFacts, detect
 from .profile import Profile, default_profile_path
 from .propose import propose
@@ -221,8 +222,12 @@ def cmd_select_target(args: argparse.Namespace) -> int:
     if args.klasse not in profile.classes:
         print(f"Fehler: Klasse {args.klasse!r} fehlt im Profil", file=sys.stderr)
         return 2
-    client = github.Client(github.resolve_token(profile.auth))
-    print(github.cached_registration_base(client, profile, args.klasse, args.platz))
+    if args.belegt:
+        routing.clear_placement(profile, args.klasse, args.platz)
+        return 0
+    # Token erst bei Bedarf: Mit aktuellem Webhook-Zustand braucht die Auswahl keinen GitHub-Aufruf.
+    client = github.Client("", token_source=lambda: github.resolve_token(profile.auth))
+    print(routing.cached_registration_base(client, profile, args.klasse, args.platz, args.aktuell))
     return 0
 
 
@@ -286,6 +291,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_runner_commands(sub)
     add_tool_commands(sub)
     add_scaleset_commands(sub)
+    add_webhook_commands(sub)
     return parser
 
 
@@ -358,6 +364,8 @@ def _add_runner_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser
     target = sub.add_parser("ziel", help="Repository für einen Runner-Slot nach Warteschlange auswählen")
     target.add_argument("klasse")
     target.add_argument("platz", help="eindeutiger Slotname, z. B. cpu-2")
+    target.add_argument("--aktuell", help="bisherige Basis (repos/<owner>/<repo>); ohne Nachfrage bleibt sie")
+    target.add_argument("--belegt", action="store_true", help="Slot ist belegt: eigenen Platz abmelden (keine Ausgabe)")
     target.set_defaults(func=cmd_select_target)
     ui = sub.add_parser("ui", help="lokale Oberfläche und JSON-API")
     ui.add_argument("--adresse", default="127.0.0.1")
