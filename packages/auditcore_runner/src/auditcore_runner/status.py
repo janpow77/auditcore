@@ -11,7 +11,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import github, install, nachfrage, pool, webhook
+from . import github, install, nachfrage, pool, routing, webhook
 from .hardware import HostFacts
 from .profile import Profile, state_dir
 from .profile_io import CURRENT_SCHEMA, content_hash, write_atomic
@@ -117,7 +117,7 @@ def _capacity_demand(profile: Profile, client: github.Client | None) -> nachfrag
     if client is None or not profile.target.queue_repos:
         return None
     try:
-        queues = github.cached_queued_by_repo(client, profile)
+        queues = routing.cached_queued_by_repo(client, profile)
     except github.GitHubError:
         return None
     return nachfrage.Demand(

@@ -127,6 +127,7 @@ JSON-API der lokalen Oberfläche, Status-Datei und Exit-Codes:
 | `auditcore_runner.profile_reader` | Typed, path-aware access to JSON objects of the profile file. |
 | `auditcore_runner.propose` | Suggest runner classes and limits from measured hardware. |
 | `auditcore_runner.regeln` | Pure scaling rules: signals + profile → target instances per class. |
+| `auditcore_runner.routing` | Registration target for runner slots in a repository pool (queue snapshot and placement). |
 | `auditcore_runner.scaleset` | Client for GitHub's runner scale set API (backend ``scaleset``). |
 | `auditcore_runner.scaleset_listener` | Scale set listener: one long-poll session per runner class (backend ``scaleset``). |
 | `auditcore_runner.signals` | Collect the local signals the scaling rules need. Every probe is failure-tolerant: an unavailable source yields ``None`` (unknown) rather than an optimistic value. |
@@ -135,6 +136,7 @@ JSON-API der lokalen Oberfläche, Status-Datei und Exit-Codes:
 | `auditcore_runner.web` | Local web UI: status, settings of this machine and tool switches (stdlib HTTP server). |
 | `auditcore_runner.webhook` | Demand per repository and class from GitHub ``workflow_job`` webhooks. |
 | `auditcore_runner.webhook_server` | HTTP receiver for GitHub App ``workflow_job`` webhooks (stdlib server, own process). |
+| `auditcore_runner.webhook_state` | Waiting jobs from ``workflow_job`` deliveries: state file, events and reconciliation. |
 | `auditcore_runner.werkzeuge` | Tool catalog, unified findings, check profiles and local execution. |
 | `auditcore_runner.workflows` | Check GitHub workflow files for safe use of self-hosted runners. |
 <!-- api-overview:end -->

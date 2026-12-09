@@ -170,7 +170,7 @@ def test_cli_selects_target_for_runner_slot(
         seen.append(current)
         return "orgs/flowaudit-ai"
 
-    monkeypatch.setattr(cli.github, "cached_registration_base", select)
+    monkeypatch.setattr(cli.routing, "cached_registration_base", select)
     prefix = ["--profil", str(profile_file)]
 
     assert cli.main([*prefix, "ziel", "unbekannt", "cpu-1"]) == 2

@@ -19,7 +19,17 @@ from threading import Thread
 
 import pytest
 
-from auditcore_runner import cli, commands_webhook, github, install, profile_io, webhook, webhook_server
+from auditcore_runner import (
+    cli,
+    commands_webhook,
+    github,
+    install,
+    profile_io,
+    routing,
+    webhook,
+    webhook_server,
+    webhook_state,
+)
 from auditcore_runner.profile import Auth, Profile
 
 SECRET = b"0123456789abcdef0123456789abcdef"
@@ -255,7 +265,7 @@ def test_fresh_webhook_state_wins_without_any_github_call(profile: Profile) -> N
     _write_state(profile, {11: "owner/audit_designer"}, last_event=time.time() - 60)
     client = github.Client("", _no_github, token_source=lambda: pytest.fail("Token nicht nötig"))
 
-    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/audit_designer"
+    assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/audit_designer"
 
 
 def test_without_recent_webhook_events_the_polling_snapshot_decides(profile: Profile) -> None:
@@ -263,7 +273,7 @@ def test_without_recent_webhook_events_the_polling_snapshot_decides(profile: Pro
     _write_state(profile, {11: "owner/audit_designer"}, last_event=time.time() - 7 * 3600)
     client = github.Client("t", _no_github)
 
-    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/office"
+    assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/office"
 
 
 def _scan_fetch(calls: list[str]) -> github.Fetch:
@@ -289,7 +299,7 @@ def test_stale_scan_in_webhook_mode_runs_and_corrects_the_state(profile: Profile
     calls: list[str] = []
     client = github.Client("", _scan_fetch(calls), token_source=lambda: "t")
 
-    selected = github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1")
+    selected = routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1")
 
     assert calls, "Abgleich hätte GitHub abfragen müssen"
     state = webhook.load_state()
@@ -311,22 +321,22 @@ def test_failing_reconciliation_keeps_using_the_webhook_state(profile: Profile) 
 
     client = github.Client("t", failing)
 
-    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/audit_designer"
+    assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/audit_designer"
     assert len(calls) == 1
     # Kein erneuter Scan-Versuch bei jedem Aufruf, solange die Sperrfrist läuft.
-    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-2") == "repos/owner/audit_designer"
+    assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-2") == "repos/owner/audit_designer"
     assert len(calls) == 1
 
 
 def test_without_receiver_the_scan_never_writes_a_webhook_state(profile: Profile) -> None:
     calls: list[str] = []
-    github.cached_queued_by_repo(github.Client("t", _scan_fetch(calls)), profile)
+    routing.cached_queued_by_repo(github.Client("t", _scan_fetch(calls)), profile)
     assert calls and not webhook.state_path().exists()
 
 
 def test_slots_split_across_waiting_repos_and_overflow_round_robin(profile: Profile) -> None:
     counts = {"owner/flow-agent": {}, "owner/audit_designer": {"cpu-gross": 2}, "owner/office": {"cpu-gross": 1}}
-    chosen = [github._registration_base(profile.target, counts, "cpu-gross", f"cpu-gross-{n}") for n in (1, 2, 3, 4)]
+    chosen = [routing._registration_base(profile.target, counts, "cpu-gross", f"cpu-gross-{n}") for n in (1, 2, 3, 4)]
     assert chosen == [
         "repos/owner/audit_designer",
         "repos/owner/audit_designer",
@@ -338,14 +348,14 @@ def test_slots_split_across_waiting_repos_and_overflow_round_robin(profile: Prof
 def test_free_registration_stays_put_without_demand(profile: Profile) -> None:
     empty: dict[str, dict[str, int]] = {}
     target = profile.target
-    assert github._registration_base(target, empty, "cpu-gross", "cpu-gross-1", "repos/owner/office") == (
+    assert routing._registration_base(target, empty, "cpu-gross", "cpu-gross-1", "repos/owner/office") == (
         "repos/owner/office"
     )
     # Unbekannte Basis oder Nachfrage anderswo: wie bisher.
-    spread = github._registration_base(target, empty, "cpu-gross", "cpu-gross-1")
-    assert github._registration_base(target, empty, "cpu-gross", "cpu-gross-1", "repos/fremd/x") == spread
+    spread = routing._registration_base(target, empty, "cpu-gross", "cpu-gross-1")
+    assert routing._registration_base(target, empty, "cpu-gross", "cpu-gross-1", "repos/fremd/x") == spread
     waiting = {"owner/audit_designer": {"cpu-gross": 1}}
-    assert github._registration_base(target, waiting, "cpu-gross", "cpu-gross-1", "repos/owner/office") == (
+    assert routing._registration_base(target, waiting, "cpu-gross", "cpu-gross-1", "repos/owner/office") == (
         "repos/owner/audit_designer"
     )
 
@@ -672,11 +682,11 @@ def test_m4_free_slots_with_demand_do_not_swap_repositories(profile: Profile) ->
     # Slot 1 wartet bei office, Slot 2 bei audit_designer: die reine Verteilung würde tauschen.
     placements = {"cpu-gross-1": "repos/owner/office", "cpu-gross-2": "repos/owner/audit_designer"}
     for slot, base in placements.items():
-        assert github._registration_base(target, counts, "cpu-gross", slot, base, placements) == base
+        assert routing._registration_base(target, counts, "cpu-gross", slot, base, placements) == base
     # Zwei freie Plätze bei office, dort nur ein Job: nur der überzählige zieht zum anderen Stau.
     crowded = {"cpu-gross-1": "repos/owner/office", "cpu-gross-2": "repos/owner/office"}
     chosen = {
-        slot: github._registration_base(target, counts, "cpu-gross", slot, base, crowded)
+        slot: routing._registration_base(target, counts, "cpu-gross", slot, base, crowded)
         for slot, base in crowded.items()
     }
     assert chosen == {"cpu-gross-1": "repos/owner/office", "cpu-gross-2": "repos/owner/audit_designer"}
@@ -686,11 +696,11 @@ def test_m4_placements_are_recorded_and_shared_between_slots(profile: Profile) -
     _write_state(profile, {1: "owner/office", 2: "owner/audit_designer"}, last_event=time.time() - 10)
     _write_routing_cache(profile, QUIET, age=0)
     client = github.Client("", _no_github, token_source=lambda: "t")
-    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1", "repos/owner/office") == (
+    assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1", "repos/owner/office") == (
         "repos/owner/office"
     )
     # Slot 2 sitzt ebenfalls bei office: er sieht Slot 1 dort und nimmt den anderen Job.
-    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-2", "repos/owner/office") == (
+    assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-2", "repos/owner/office") == (
         "repos/owner/audit_designer"
     )
 
@@ -729,7 +739,7 @@ def test_n2_same_job_action_counts_once_and_deliveries_are_capped(
     assert webhook.apply_event(state, profile, "workflow_job", "b", _payload("in_progress", 1)) == "erledigt"
     # Neu zugestelltes „in_progress“ unter anderer ID: kein zweiter Effekt.
     assert webhook.apply_event(state, profile, "workflow_job", "c", _payload("in_progress", 1)) == "doppelt"
-    monkeypatch.setattr(webhook, "MAX_DELIVERIES", 10)
+    monkeypatch.setattr(webhook_state, "MAX_DELIVERIES", 10)
     for number in range(30):
         webhook.apply_event(state, profile, "ping", f"p{number}", {}, 1000.0 + number)
     webhook.prune(state, 1100.0)
@@ -761,8 +771,8 @@ def test_n5_failed_reconciliation_does_not_scan_twice(profile: Profile, monkeypa
     def boom(jobs: list[github.QueuedJob], started: float) -> None:
         raise OSError("voll")
 
-    monkeypatch.setattr(github, "_reconcile_webhook", boom)
-    counts = github.cached_queued_by_repo(github.Client("t", _scan_fetch(calls)), profile)
+    monkeypatch.setattr(routing, "_reconcile_webhook", boom)
+    counts = routing.cached_queued_by_repo(github.Client("t", _scan_fetch(calls)), profile)
     first = len(calls)
     assert counts["owner/office"] == {"cpu-gross": 1}
     assert first and len([url for url in calls if "/runs/5/jobs?" in url]) == 1
@@ -773,11 +783,11 @@ def test_n5_failed_reconciliation_does_not_scan_twice(profile: Profile, monkeypa
 
 def test_m4_busy_slot_with_fresh_file_no_longer_covers_demand(profile: Profile) -> None:
     """Belegter Slot mit frischer Platzierungsdatei: nach ``ziel --belegt`` zählt er nicht mehr."""
-    assert github.PLACEMENT_FRESH <= 25
+    assert routing.PLACEMENT_FRESH <= 25
     _write_routing_cache(profile, QUIET, age=0)
     client = github.Client("", _no_github, token_source=lambda: "t")
     _write_state(profile, {1: "owner/office"}, last_event=time.time() - 10)
-    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1", "repos/owner/office") == (
+    assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1", "repos/owner/office") == (
         "repos/owner/office"
     )
     # Slot 1 nimmt den Job; ein zweiter Job wartet in office, Slot 2 sitzt bei audit_designer.
@@ -785,7 +795,7 @@ def test_m4_busy_slot_with_fresh_file_no_longer_covers_demand(profile: Profile) 
     args = cli.build_parser().parse_args(["--profil", str(path), "ziel", "cpu-gross", "cpu-gross-1", "--belegt"])
     assert args.func(args) == 0
     _write_state(profile, {2: "owner/office"}, last_event=time.time() - 5)
-    assert github.cached_registration_base(
+    assert routing.cached_registration_base(
         client, profile, "cpu-gross", "cpu-gross-2", "repos/owner/audit_designer"
     ) == ("repos/owner/office")
 
@@ -883,11 +893,11 @@ def test_n_neu_2_aborted_connections_log_only_the_type(
 
 
 def test_n_neu_3_temporary_files_are_no_placements(profile: Profile) -> None:
-    directory = github._placement_dir(profile) / "cpu-gross"
+    directory = routing._placement_dir(profile) / "cpu-gross"
     directory.mkdir(parents=True)
     (directory / "cpu-gross-1").write_text("repos/owner/office\n", encoding="utf-8")
     (directory / ".cpu-gross-2.x8k2").write_text("repos/owner/office\n", encoding="utf-8")
-    assert github._free_placements(profile, "cpu-gross") == {"cpu-gross-1": "repos/owner/office"}
+    assert routing._free_placements(profile, "cpu-gross") == {"cpu-gross-1": "repos/owner/office"}
 
 
 def test_surplus_movers_stay_when_other_movers_cover_the_demand(profile: Profile) -> None:
@@ -895,7 +905,7 @@ def test_surplus_movers_stay_when_other_movers_cover_the_demand(profile: Profile
     counts = {"owner/office": {"cpu-gross": 1}}
     placements = {"cpu-gross-1": "repos/owner/audit_designer", "cpu-gross-2": "repos/owner/flow-agent"}
     chosen = [
-        github._registration_base(target, counts, "cpu-gross", slot, base, placements)
+        routing._registration_base(target, counts, "cpu-gross", slot, base, placements)
         for slot, base in placements.items()
     ]
     assert chosen == ["repos/owner/office", "repos/owner/flow-agent"]

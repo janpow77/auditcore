@@ -10,7 +10,7 @@ from dataclasses import replace
 from importlib.resources import files
 from pathlib import Path
 
-from . import __version__, anwenden, backend, github, install, pool, profile_io, status
+from . import __version__, anwenden, backend, github, install, pool, profile_io, routing, status
 from .auth_setup import detect_auth
 from .commands_scaleset import add_scaleset_commands
 from .commands_tools import add_tool_commands
@@ -223,11 +223,11 @@ def cmd_select_target(args: argparse.Namespace) -> int:
         print(f"Fehler: Klasse {args.klasse!r} fehlt im Profil", file=sys.stderr)
         return 2
     if args.belegt:
-        github.clear_placement(profile, args.klasse, args.platz)
+        routing.clear_placement(profile, args.klasse, args.platz)
         return 0
     # Token erst bei Bedarf: Mit aktuellem Webhook-Zustand braucht die Auswahl keinen GitHub-Aufruf.
     client = github.Client("", token_source=lambda: github.resolve_token(profile.auth))
-    print(github.cached_registration_base(client, profile, args.klasse, args.platz, args.aktuell))
+    print(routing.cached_registration_base(client, profile, args.klasse, args.platz, args.aktuell))
     return 0
 
 

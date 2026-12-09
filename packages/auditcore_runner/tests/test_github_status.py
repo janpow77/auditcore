@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from auditcore_runner import github, profile_io, status
+from auditcore_runner import github, profile_io, routing, status
 from auditcore_runner.hardware import HostFacts
 from auditcore_runner.profile import Auth, Profile
 
@@ -147,7 +147,7 @@ def test_repo_pool_routes_toward_the_larger_matching_queue(workstation: Profile)
         "owner/auditcore": {"cpu-gross": 1},
         "owner/flow-agent": {"cpu-gross": 2},
     }
-    assert github.registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/flow-agent"
+    assert routing.registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/flow-agent"
 
 
 def test_empty_repo_pool_spreads_slots_deterministically(workstation: Profile) -> None:
@@ -158,9 +158,9 @@ def test_empty_repo_pool_spreads_slots_deterministically(workstation: Profile) -
     )
     profile = replace(workstation, target=target)
     client = github.Client("t", lambda method, url, headers, body: (200, {}, b'{"workflow_runs":[]}'))
-    first = github.registration_base(client, profile, "cpu-gross", "cpu-gross-1")
-    second = github.registration_base(client, profile, "cpu-gross", "cpu-gross-2")
-    assert first == github.registration_base(client, profile, "cpu-gross", "cpu-gross-1")
+    first = routing.registration_base(client, profile, "cpu-gross", "cpu-gross-1")
+    second = routing.registration_base(client, profile, "cpu-gross", "cpu-gross-2")
+    assert first == routing.registration_base(client, profile, "cpu-gross", "cpu-gross-1")
     assert {first, second} == {"repos/owner/auditcore", "repos/owner/flow-agent"}
 
 
@@ -169,7 +169,7 @@ def test_cached_repo_routing_reuses_a_fresh_queue_snapshot(
 ) -> None:
     target = replace(workstation.target, name="owner/auditcore", watched_repos=("owner/flow-agent",))
     profile = replace(workstation, target=target)
-    monkeypatch.setattr(github, "state_dir", lambda: tmp_path)
+    monkeypatch.setattr(routing, "state_dir", lambda: tmp_path)
     calls: list[str] = []
 
     def fetch(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
@@ -184,12 +184,12 @@ def test_cached_repo_routing_reuses_a_fresh_queue_snapshot(
         return 200, {}, json.dumps(payload).encode()
 
     client = github.Client("t", fetch)
-    first = github.cached_registration_base(client, profile, "cpu-gross", "slot-1")
+    first = routing.cached_registration_base(client, profile, "cpu-gross", "slot-1")
     call_count = len(calls)
-    second = github.cached_registration_base(client, profile, "cpu-gross", "slot-1")
+    second = routing.cached_registration_base(client, profile, "cpu-gross", "slot-1")
 
     assert first == second == "repos/owner/auditcore"
-    github.cached_registration_base(client, profile, "gpu-16gb", "slot-2")
+    routing.cached_registration_base(client, profile, "gpu-16gb", "slot-2")
     assert any("status=in_progress" in url for url in calls)
     assert call_count > 0 and len(calls) == call_count
     cache = next((tmp_path / "routing").glob("*.json"))
@@ -203,7 +203,7 @@ def test_cached_repo_routing_refreshes_stale_queue_snapshot(
 
     target = replace(workstation.target, name="owner/auditcore", watched_repos=("owner/flow-agent",))
     profile = replace(workstation, target=target)
-    monkeypatch.setattr(github, "state_dir", lambda: tmp_path)
+    monkeypatch.setattr(routing, "state_dir", lambda: tmp_path)
     cache_dir = tmp_path / "routing"
     cache_dir.mkdir()
     cache = cache_dir / f"{content_hash(profile)}.json"
@@ -221,7 +221,7 @@ def test_cached_repo_routing_refreshes_stale_queue_snapshot(
             payload = {}
         return 200, {}, json.dumps(payload).encode()
 
-    selected = github.cached_registration_base(github.Client("t", fetch), profile, "cpu-gross", "slot-1")
+    selected = routing.cached_registration_base(github.Client("t", fetch), profile, "cpu-gross", "slot-1")
 
     assert selected == "repos/owner/auditcore"
     refreshed = json.loads(cache.read_text(encoding="utf-8"))
@@ -233,8 +233,8 @@ def test_org_routing_uses_one_registration_scope(workstation: Profile) -> None:
     profile = replace(workstation, target=target)
     client = github.Client("t", lambda *args: (_ for _ in ()).throw(AssertionError("no queue fetch for org")))
 
-    assert github.registration_base(client, profile, "cpu-gross", "slot-1") == "orgs/flowaudit-ai"
-    assert github.cached_registration_base(client, profile, "cpu-gross", "slot-1") == "orgs/flowaudit-ai"
+    assert routing.registration_base(client, profile, "cpu-gross", "slot-1") == "orgs/flowaudit-ai"
+    assert routing.cached_registration_base(client, profile, "cpu-gross", "slot-1") == "orgs/flowaudit-ai"
 
 
 def test_repo_routing_falls_back_when_cache_storage_is_unavailable(
@@ -242,13 +242,13 @@ def test_repo_routing_falls_back_when_cache_storage_is_unavailable(
 ) -> None:
     target = replace(workstation.target, name="owner/auditcore", watched_repos=("owner/flow-agent",))
     profile = replace(workstation, target=target)
-    monkeypatch.setattr(github, "state_dir", lambda: Path("/dev/null"))
+    monkeypatch.setattr(routing, "state_dir", lambda: Path("/dev/null"))
 
     def fetch(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
         payload = {"workflow_runs": []} if "/actions/runs?" in url else {}
         return 200, {}, json.dumps(payload).encode()
 
-    selected = github.cached_registration_base(github.Client("t", fetch), profile, "cpu-gross", "slot-1")
+    selected = routing.cached_registration_base(github.Client("t", fetch), profile, "cpu-gross", "slot-1")
 
     assert selected == "repos/owner/auditcore"
 
@@ -404,22 +404,22 @@ def test_cached_queue_runs_a_full_scan_every_half_hour(
     workstation: Profile, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     profile = _only_repo(workstation)
-    monkeypatch.setattr(github, "state_dir", lambda: tmp_path)
+    monkeypatch.setattr(routing, "state_dir", lambda: tmp_path)
     calls: list[str] = []
     client = github.Client("t", _runs_fetch({"total_count": 0, "workflow_runs": []}, calls))
 
-    github.cached_queued_by_repo(client, profile)
+    routing.cached_queued_by_repo(client, profile)
     assert sum("status=in_progress" in url for url in calls) == 1
     marker = next((tmp_path / "routing").glob("*.voll"))
     cache = next((tmp_path / "routing").glob("*.json"))
 
     os.utime(cache, (0, 0))
     calls.clear()
-    github.cached_queued_by_repo(client, profile)
+    routing.cached_queued_by_repo(client, profile)
     assert not any("status=in_progress" in url for url in calls)
 
     os.utime(cache, (0, 0))
     os.utime(marker, (0, 0))
     calls.clear()
-    github.cached_queued_by_repo(client, profile)
+    routing.cached_queued_by_repo(client, profile)
     assert sum("status=in_progress" in url for url in calls) == 1
