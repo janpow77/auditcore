@@ -20,12 +20,12 @@ python -m pip install 'auditcore_llm_client[http]' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.2.0 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.2 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-llm-client/`):
 
 ```text
-auditcore_llm_client @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_llm_client-0.2.0-py3-none-any.whl#sha256=3df29e7e12d6c40d7a8f00ba00f7a42311b2440c4e185015ec8f6ca428c7da2e
+auditcore_llm_client @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_llm_client-0.1.2-py3-none-any.whl#sha256=56be64b8d6b5c53bf2a2f3a763bbee8b48ad0e0274677fafca003df960928b1b
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases

@@ -19,12 +19,12 @@ python -m pip install auditcore_registry_sources \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.2.5 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.2.3 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-registry-sources/`):
 
 ```text
-auditcore_registry_sources @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_registry_sources-0.2.5-py3-none-any.whl#sha256=f31cb38c30898fc72e3f48e4114ad8dd88c7cf167cf161cf2a35d097be16ea0d
+auditcore_registry_sources @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_registry_sources-0.2.3-py3-none-any.whl#sha256=9fba74ab942874128794dcebb396e965cb50ade299b7740866e394f1a19acec6
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -241,9 +241,9 @@ R1–R10, A2, A3: [docs/behavior-changes.md](docs/behavior-changes.md).
 
 ## Abhängigkeiten
 
-Python ≥ 3.11. Pflicht: `auditcore_harvest==0.1.5` (Abrufvertrag der Adapter),
-`auditcore_entity_matching==0.2.5` (Namensnormalisierung, Score-
-Aufschlüsselung) und `auditcore_common==0.2.1` (Profile, JSON-Typen,
+Python ≥ 3.11. Pflicht: `auditcore_harvest==0.1.3` (Abrufvertrag der Adapter),
+`auditcore_entity_matching==0.2.4` (Namensnormalisierung, Score-
+Aufschlüsselung) und `auditcore_common==0.2.0` (Profile, JSON-Typen,
 sicheres XML; nur Standardbibliothek). Extras: rapidfuzz ≥ 3.10.1 < 4 (`fuzzy`, `web`),
 defusedxml ≥ 0.7.1 (`xml`), beautifulsoup4 ≥ 4.11.2 < 5 (`html`),
 starlette ≥ 0.26.1 < 2 (`web`), fastapi ≥ 0.95.2 (`fastapi`). Keine

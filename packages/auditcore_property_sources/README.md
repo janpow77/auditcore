@@ -19,12 +19,12 @@ python -m pip install auditcore_property_sources \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.5 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.3 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-property-sources/`):
 
 ```text
-auditcore_property_sources @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_property_sources-0.1.5-py3-none-any.whl#sha256=d1f95e942b99a8122c490cad79c5e25cc2ab75729a28fa07bfe151b2ab67ae7e
+auditcore_property_sources @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_property_sources-0.1.3-py3-none-any.whl#sha256=afee96064a67d0d786be548ae9d2c19789eaa4f6f9d5d53d335035c8c52dd1dc
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -180,9 +180,9 @@ Vollständig: [docs/behavior-changes.md](docs/behavior-changes.md).
 
 ## Abhängigkeiten
 
-Python ≥ 3.11, Parser nur Standardbibliothek und `auditcore_common==0.2.1`
+Python ≥ 3.11, Parser nur Standardbibliothek und `auditcore_common==0.2.0`
 (Zahleneingabe `numbers_de`, ab 0.1.2 einzige Pflichtabhängigkeit);
-Extra `sources`: `auditcore_harvest==0.1.5` (das im Release v0.3.0
+Extra `sources`: `auditcore_harvest==0.1.3` (das im Release v0.3.0
 veröffentlichte Wheel 0.1.0 verlangt noch 0.1.0). Kein beautifulsoup4, kein
 HTTP-Client, keine Datenbank.
 

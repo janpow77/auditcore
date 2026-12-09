@@ -20,12 +20,12 @@ python -m pip install auditcore_harvest \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.5 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.3 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-harvest/`):
 
 ```text
-auditcore_harvest @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_harvest-0.1.5-py3-none-any.whl#sha256=9e95da0ccfa9de5f832b298ad17fbc6fd481052876b498eb965d68cca534ecd5
+auditcore_harvest @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_harvest-0.1.3-py3-none-any.whl#sha256=b5d08aa53e21f488277bd5df14b9d0df9aa4795b7f3fe6c3650ee0797600adb9
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -277,7 +277,7 @@ Ergebnisbegrenzung wie der DIP-Schlagwortsuche.
 ## Abhängigkeiten
 
 Python ≥ 3.11, zur Laufzeit die Standardbibliothek und ab 0.1.2
-`auditcore_common==0.2.1` (sicheres XML, kanonische Hashes; nur
+`auditcore_common==0.2.0` (sicheres XML, kanonische Hashes; nur
 Standardbibliothek). Optional über `[xml]` `defusedxml>=0.7.1`. Die Plattform
 `auditcore` ist keine Abhängigkeit; HTTP-Clients (`httpx`, `requests`) bringt
 der Consumer über seinen `Transport` mit. Der Kern ist synchron; asynchrone

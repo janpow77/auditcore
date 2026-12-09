@@ -30,7 +30,7 @@ dem GitHub-Release von auditcore; dann gehört jedes Paket der Hülle
 ausdrücklich in die `package.json`:
 
 ```sh
-npm install @auditcore/ui-core@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-core-0.7.0.tgz
+npm install @auditcore/ui-core@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-core-0.2.0.tgz
 ```
 
 Anleitung für Vue, React und Web Components mit Integritätsprüfung und
@@ -1436,9 +1436,9 @@ gegen dieselben Erwartungen ([Parität Vue ↔ React](../../docs/ui/react-parita
 
 ## Abhängigkeiten
 
-- `@auditcore/common` 0.1.1 (Laufzeit: REST-Client, Formatierung,
+- `@auditcore/common` 0.1.0 (Laufzeit: REST-Client, Formatierung,
   CSV mit Formelschutz, `saveFile`)
-- `@auditcore/kanban-core` 0.2.1 (Laufzeit, MIT, ohne weitere Abhängigkeiten:
+- `@auditcore/kanban-core` 0.2.0 (Laufzeit, MIT, ohne weitere Abhängigkeiten:
   Gruppierung und `RecordPort` der Datenbankansicht als Kanban)
 - `leaflet` ^1.9.4 (Laufzeit, BSD-2-Clause; Kartenansicht der Geo-Karte, erst
   beim Anzeigen einer Karte dynamisch geladen, Grundstile in `styles/geo.css`)

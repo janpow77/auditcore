@@ -20,12 +20,12 @@ python -m pip install 'auditcore_entity_matching[fuzzy]' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.2.5 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.2.4 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-entity-matching/`):
 
 ```text
-auditcore_entity_matching @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_entity_matching-0.2.5-py3-none-any.whl#sha256=76192e03253d94fe1dca856a85a878835638f77a5cf5f0338670ed2ba6a9b486
+auditcore_entity_matching @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_entity_matching-0.2.4-py3-none-any.whl#sha256=a289fdd1132538eb0984793c98260487bfb16795242763e4cba6462dcb90074e
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -172,7 +172,7 @@ Anbindung von flowworkshop: [docs/consumer-integration.md](docs/consumer-integra
 
 ## Abhängigkeiten
 
-Python ≥ 3.11, zur Laufzeit `auditcore_common==0.2.1` (gemeinsame
+Python ≥ 3.11, zur Laufzeit `auditcore_common==0.1.0` (gemeinsame
 Hilfsfunktionen, nur Standardbibliothek). Optional `rapidfuzz>=3.10.1,<4` über
 `[fuzzy]`. Keine Abhängigkeit von der Plattform `auditcore` oder weiteren
 Fachpaketen.

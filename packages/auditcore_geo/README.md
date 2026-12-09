@@ -20,12 +20,12 @@ python -m pip install auditcore_geo \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.3.3 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.3.1 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-geo/`):
 
 ```text
-auditcore_geo @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_geo-0.3.3-py3-none-any.whl#sha256=f955eb9a2b2cb8b0cb5e9bb070850710d17681cce9d1623faa36b7534a8b3ad5
+auditcore_geo @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_geo-0.3.1-py3-none-any.whl#sha256=7d674abef3675cc50326005a30f7341803207b7dae6d91b39c1d935745f75a70
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -246,9 +246,9 @@ der Fläche.
 
 ## Abhängigkeiten
 
-Python ≥ 3.11 und `auditcore_common==0.2.1` (Endlichkeitsprüfung; APT
+Python ≥ 3.11 und `auditcore_common==0.2.0` (Endlichkeitsprüfung; APT
 `python3-auditcore-common`), sonst zur Laufzeit nur die Standardbibliothek. Optional
-`auditcore_harvest==0.1.5` über `[geocoder]`; `auditcore_geo` importiert den
+`auditcore_harvest==0.1.3` über `[geocoder]`; `auditcore_geo` importiert den
 Adapter nicht selbst. pyproj, shapely und PostGIS sind keine Abhängigkeiten.
 
 ## Sicherheit und Datenschutz

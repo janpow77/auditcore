@@ -29,12 +29,12 @@ python -m pip install auditcore_extrapolation \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.3.1 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.0 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-extrapolation/`):
 
 ```text
-auditcore_extrapolation @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_extrapolation-0.3.1-py3-none-any.whl#sha256=61a3b39c44552f139243a925b55ee9497e6af72af20d7d3d9a0b68a30314a4fd
+auditcore_extrapolation @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_extrapolation-0.1.0-py3-none-any.whl#sha256=0ca9a6634ac9392fdb3731a35309e8e381cd21ead763f1b129fbdbb091df7900
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases

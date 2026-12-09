@@ -19,12 +19,12 @@ python -m pip install auditcore_funding_sources \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.7 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.5 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-funding-sources/`):
 
 ```text
-auditcore_funding_sources @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_funding_sources-0.1.7-py3-none-any.whl#sha256=4179262fa17d3b8f6e2ecc73ca2edab01bdc44852a716200bd604f18ecbd9900
+auditcore_funding_sources @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_funding_sources-0.1.5-py3-none-any.whl#sha256=1b8cdbda142afbf2a1dd9a3bf02f304d7016b2afe9205c3355391a0534c145bc
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -185,8 +185,8 @@ führende Variante, Kumulierungsprofil, Datenlizenzen) sind als
 
 ## Abhängigkeiten
 
-Python ≥ 3.11. Pflicht: `auditcore_harvest==0.1.5` (Adaptervertrag) und
-`auditcore_common==0.2.1` (Hashing, Profilladen, JSON-Sicherung, optionale
+Python ≥ 3.11. Pflicht: `auditcore_harvest==0.1.3` (Adaptervertrag) und
+`auditcore_common==0.2.0` (Hashing, Profilladen, JSON-Sicherung, optionale
 Module; seit 0.1.3). Extra
 `xlsx`: openpyxl und defusedxml. Keine Abhängigkeit von pandas, der Plattform
 `auditcore`, Datenbanken oder HTTP-Clients.

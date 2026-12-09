@@ -21,12 +21,12 @@ python -m pip install 'auditcore_reporting[excel]' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.3.1 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.3.0 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-reporting/`):
 
 ```text
-auditcore_reporting @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_reporting-0.3.1-py3-none-any.whl#sha256=aaf805f9382b1b438c736a8fa92f91264f0b5c5c8b5266c098689b8a9835c788
+auditcore_reporting @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_reporting-0.3.0-py3-none-any.whl#sha256=b0058d75d82e5367942ebed8e1381ac994cf8874ad30afee92f511672a8069a2
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -262,7 +262,7 @@ Schemafehler der openpyxl-Ausgabe; Werte unverändert).
 
 ## Abhängigkeiten
 
-Python ≥ 3.11 und `auditcore_common==0.2.1` (selbst nur Standardbibliothek;
+Python ≥ 3.11 und `auditcore_common==0.2.0` (selbst nur Standardbibliothek;
 rahmenwerkfreier Teil der REST-Schicht für `web`, APT
 `python3-auditcore-common`), sonst nur die Standardbibliothek. Optional
 `openpyxl>=3.0.9,<4` und `defusedxml>=0.7.1` über `[excel]`; ohne Extra meldet

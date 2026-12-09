@@ -34,12 +34,12 @@ python -m pip install auditcore_bpmn \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.4 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.2 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-bpmn/`):
 
 ```text
-auditcore_bpmn @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_bpmn-0.1.4-py3-none-any.whl#sha256=7f5a96f52ccbc46a804c14424ad93d643fe0fe5f5d14e0606eee9502bbffd042
+auditcore_bpmn @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_bpmn-0.1.2-py3-none-any.whl#sha256=8419ad7f93874999c7ad5038621b08efb36834dc953b88386d98ae60f4e50cba
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -264,7 +264,7 @@ und Excel ohne pandas bei gleicher Ausgabe. Vollständig in
 
 Python ≥ 3.11, zur Laufzeit nur die Standardbibliothek. Extras:
 `defusedxml>=0.7.1` (`xml`), `openpyxl>=3.0.9,<4` (`excel`),
-`reportlab>=3.6.12,<6` (`pdf`), `auditcore_legal_sources==0.1.7` (`legal`).
+`reportlab>=3.6.12,<6` (`pdf`), `auditcore_legal_sources==0.1.5` (`legal`).
 Bewusst keine Abhängigkeit: pandas, lxml, Pydantic, FastAPI.
 
 ## Sicherheit und Datenschutz

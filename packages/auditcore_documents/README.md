@@ -19,12 +19,12 @@ python -m pip install 'auditcore_documents[docx,pdf-text,fuzzy,docx-render]' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.5.2 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.4.0 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-documents/`):
 
 ```text
-auditcore_documents @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_documents-0.5.2-py3-none-any.whl#sha256=dc939c80ae3c712b6269658a76791a7f4e9a7131cbb7818ae1224eaa8143152f
+auditcore_documents @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_documents-0.4.0-py3-none-any.whl#sha256=d29319749e6c458140bbe153ccaa450eea16ce95c8191f733614db48f952dc2d
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases

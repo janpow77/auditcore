@@ -19,12 +19,12 @@ python -m pip install 'auditcore_invoicesynth[render]' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.3.1 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.2.0 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-invoicesynth/`):
 
 ```text
-auditcore_invoicesynth @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_invoicesynth-0.3.1-py3-none-any.whl#sha256=e81d06ddf36530edd74fc3b96c9245d1518e853d3c6dd2eccf5c1d99b4b8a91f
+auditcore_invoicesynth @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_invoicesynth-0.2.0-py3-none-any.whl#sha256=e22380b0426655f14b5dc3c02246e4aef658b5ea4936a0a6b1113b2f3966433d
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -249,8 +249,8 @@ genutzt, nicht verändert.
 
 ## Abhängigkeiten
 
-Python ≥ 3.11, `auditcore_invoicegenerator==0.2.5` (bringt
-`auditcore_dummygenerator` mit) und `auditcore_common==0.2.1` (SHA-256,
+Python ≥ 3.11, `auditcore_invoicegenerator==0.2.3` (bringt
+`auditcore_dummygenerator` mit) und `auditcore_common==0.2.0` (SHA-256,
 kanonisches JSON, Steuersatz- und Kennungs-Rücklesung; nur Standardbibliothek). Rendern (`[render]`) und Nachtraining
 (`[train]`) nur mit den Extras. Schriften sind keine Paketabhängigkeit: es
 werden freie Systemschriften (DejaVu, Liberation, Noto) gesucht oder mit

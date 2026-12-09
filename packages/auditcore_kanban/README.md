@@ -19,12 +19,12 @@ python -m pip install auditcore_kanban \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.3 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.2 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-kanban/`):
 
 ```text
-auditcore_kanban @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_kanban-0.1.3-py3-none-any.whl#sha256=2ed159d27238a4af794884cfee5d05183565ad141d5057579a15ca9ab06043f0
+auditcore_kanban @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_kanban-0.1.2-py3-none-any.whl#sha256=569c89f84f4289c9608fef8a4ca821db32596a518881f1bc4feddfd3ea59432d
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases

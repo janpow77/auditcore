@@ -19,12 +19,12 @@ python -m pip install auditcore_statistics \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.5.0 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.3.4 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-statistics/`):
 
 ```text
-auditcore_statistics @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_statistics-0.5.0-py3-none-any.whl#sha256=002916f6a01388425bda2ee87a583bc67032c6dc81c0418cbace06e7c1cf64f4
+auditcore_statistics @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_statistics-0.3.4-py3-none-any.whl#sha256=7ef4b80d8b006ac820f13baf80e40b3db1cf19600751ee922c9ba3ad5ad80d5a
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -178,7 +178,7 @@ durchgeführt. Die abweichende Benford-Implementierung in audit-portal
 
 ## Abhängigkeiten
 
-Python ≥ 3.11 und `auditcore_common==0.2.1` (Summe und Rundung, seit
+Python ≥ 3.11 und `auditcore_common==0.2.0` (Summe und Rundung, seit
 Unreleased auch der rahmenwerkfreie Teil der REST-Schicht aus
 `auditcore_common.rest`; APT `python3-auditcore-common`); keine Abhängigkeit von `auditcore`, NumPy
 oder SciPy. Optional `starlette>=0.26` über `[web]`.

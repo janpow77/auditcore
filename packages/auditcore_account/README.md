@@ -123,7 +123,7 @@ Corporate Design und Fach-Erweiterungen werden unabhängig gespeichert.
 
 ## Abhängigkeiten
 
-Python ≥ 3.11; Pflichtabhängigkeit `auditcore_auth==0.1.2`.
+Python ≥ 3.11; Pflichtabhängigkeit `auditcore_auth==0.1.1`.
 Optional `Pillow>=12.1` für Bilder und `argon2-cffi>=21.1` für Passwörter.
 Keine Web-Frameworks, ORM-, PDF- oder Plattformwerkzeuge im Fachkern.
 

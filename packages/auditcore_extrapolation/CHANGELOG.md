@@ -1,14 +1,5 @@
 # Changelog auditcore_extrapolation
 
-## Unveröffentlicht
-
-- **Erläuterung der Auswertung in amtlichen Begriffen:** Die Zeilen von
-  `explanation` sprechen von „extrapoliertem Fehler“, „Genauigkeit der
-  Stichprobe“, „oberer Fehlergrenze“, „systembedingten“ und „berichtigten“
-  anomalen Fehlern (Art. 2 und 8 DelVO (EU) 2023/67). Das Konfidenzniveau
-  steht in deutscher Schreibweise mit Leerzeichen („80 %“ statt „80%“).
-  Feldnamen und Zahlen bleiben unverändert.
-
 ## 0.3.1 – 2026-11-25
 
 - **Export mit RER:** `POST /evaluate/export` (`export_evaluation`) nimmt

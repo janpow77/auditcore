@@ -18,12 +18,12 @@ python -m pip install auditcore_price_sources \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.5 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.3 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-price-sources/`):
 
 ```text
-auditcore_price_sources @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_price_sources-0.1.5-py3-none-any.whl#sha256=8760b4431def85fcb0eb4bd6473f516391a49889b82238310a9544ce3d4e0e0e
+auditcore_price_sources @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_price_sources-0.1.3-py3-none-any.whl#sha256=f48ee1f9dd1ab3dfc283b17e40a0cfc5e76152f496a36c75acb6264796211d74
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -216,7 +216,7 @@ gespeichert. Vollständig: [docs/behavior-changes.md](docs/behavior-changes.md).
 
 ## Abhängigkeiten
 
-Python ≥ 3.11, `auditcore_harvest==0.1.5` und `auditcore_common==0.2.1`
+Python ≥ 3.11, `auditcore_harvest==0.1.3` und `auditcore_common==0.2.0`
 (kanonisches JSON der Paketbytes; APT `python3-auditcore-common`); sonst nur die
 Standardbibliothek. Das im Release v0.3.0 veröffentlichte Wheel 0.1.0 verlangt
 noch `auditcore_harvest==0.1.0` (siehe CHANGELOG). Keine Abhängigkeit von

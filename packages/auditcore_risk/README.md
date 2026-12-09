@@ -20,12 +20,12 @@ python -m pip install 'auditcore_risk[fuzzy,procurement]' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.4.3 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.3.4 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-risk/`):
 
 ```text
-auditcore_risk @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_risk-0.4.3-py3-none-any.whl#sha256=57d210a503c63c6ffec7f8c08937447447ef624f2d82fabe562235629ebdc937
+auditcore_risk @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_risk-0.3.4-py3-none-any.whl#sha256=811970b803f1609e3e0810d18170428c97d15b9361f0e0cd3487b1c2916c5b69
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -318,10 +318,10 @@ Details und alle Entscheidungen: [docs/behavior-changes.md](docs/behavior-change
 
 ## Abhängigkeiten
 
-Python ≥ 3.11, `auditcore_common==0.2.1` (gemeinsame Hilfsfunktionen, nur
+Python ≥ 3.11, `auditcore_common==0.2.0` (gemeinsame Hilfsfunktionen, nur
 Standardbibliothek), `auditcore_compute==0.1.0` (Cent-Umrechnung, Soll-/Ist-Abgleich
 und Faktorisierung) mit `numpy>=1.24` (Spaltenpfad) und
-`auditcore_entity_matching==0.2.5` (Normalisierung für RF09). Optional: `auditcore_entity_matching[fuzzy]==0.2.5` über `[fuzzy]`,
+`auditcore_entity_matching==0.2.4` (Normalisierung für RF09). Optional: `auditcore_entity_matching[fuzzy]==0.2.4` über `[fuzzy]`,
 `pandas>=2.1` über `[pandas]`, `auditcore_procurement==0.4.0` über
 `[procurement]`, `starlette>=0.26.1` über `[web]`, `fastapi>=0.92` über
 `[fastapi]`. Die Benford-Prüfung aus flowinvoice liegt in

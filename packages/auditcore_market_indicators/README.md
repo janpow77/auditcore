@@ -18,12 +18,12 @@ python -m pip install auditcore_market_indicators \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.4 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.3 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-market-indicators/`):
 
 ```text
-auditcore_market_indicators @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_market_indicators-0.1.4-py3-none-any.whl#sha256=8b582b53d8b470b3f6dc28725cbdad22e4a8bb063f3ab20b6d8a561770e46530
+auditcore_market_indicators @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_market_indicators-0.1.3-py3-none-any.whl#sha256=0e359850489db6ed7e284260989527603ebc65f5b2987da6a75572155cd92895
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -207,7 +207,7 @@ charakterisierten Profile bleiben unverändert.
 
 ## Abhängigkeiten
 
-Python ≥ 3.11 und `auditcore_common==0.2.1` (nur Standardbibliothek;
+Python ≥ 3.11 und `auditcore_common==0.2.0` (nur Standardbibliothek;
 paarweise Summe, Endlichkeitsprüfung, Profil-Lader und -Fingerprint;
 APT `python3-auditcore-common`). Optional
 `polars>=1.21` über `[polars]`. NumPy ist keine Abhängigkeit.

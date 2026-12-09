@@ -122,32 +122,25 @@ def conclude(total: float, upper: float | None, tolerable: float) -> str:
     return INCONCLUSIVE
 
 
-def _percent(level: float | None) -> str:
-    """Prozent in deutscher Schreibweise mit geschütztem Leerzeichen (0,8 → „80 %“)."""
-    text = f"{(level or 0.0) * 100:.2f}".rstrip("0").rstrip(".").replace(".", ",")
-    return f"{text}\u00a0%"
-
-
 def _explanation(projection: Projection, conclusion: str) -> tuple[str, ...]:
     lines = [CONCLUSION_TEXTS[conclusion]]
     if projection.precision is None:
         lines.append(
-            "Nichtstatistische Stichprobe: Genauigkeit der Stichprobe und obere Fehlergrenze sind "
-            "nicht bestimmbar; der extrapolierte Fehler ist die beste Schätzung "
-            "(Leitfaden, Abschn. 6.4.6)."
+            "Nicht-statistische Stichprobe: Präzision und Fehlerobergrenze sind nicht bestimmbar; "
+            "der hochgerechnete Fehler ist die beste Schätzung (Leitfaden, Abschn. 6.4.6)."
         )
     else:
         lines.append(
-            f"Konfidenzniveau {_percent(projection.confidence_level)}: Die obere Fehlergrenze ist "
-            "Gesamtfehler plus Genauigkeit der Stichprobe (Leitfaden, Abschn. 4.12 und Anhang 1)."
+            f"Konfidenzniveau {projection.confidence_level:.0%}: Die Fehlerobergrenze ist "
+            "Gesamtfehler plus Präzision (Leitfaden, Abschn. 4.12 und Anhang 1)."
         )
     if projection.systemic_population:
         lines.append(
-            "Abgegrenzte systembedingte Fehler sind nicht extrapoliert, sondern mit ihrem "
+            "Abgegrenzte systemische Fehler sind nicht hochgerechnet, sondern mit ihrem "
             "abgegrenzten Betrag enthalten (Leitfaden, Anhang 1)."
         )
     if projection.error_classes.anomalous_corrected:
-        lines.append("Berichtigte anomale Fehler sind nicht Teil der Gesamtfehlerquote.")
+        lines.append("Korrigierte anomale Fehler sind nicht Teil der Gesamtfehlerquote.")
     if projection.limitations:
         lines.append("Eingeschränkte Aussagekraft: " + " ".join(projection.limitations))
     return tuple(lines)

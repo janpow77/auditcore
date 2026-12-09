@@ -19,7 +19,7 @@ Hashgebunden in einer `requirements.txt` (Direkt-URL und `sha256` stehen im
 Index unter `https://janpow77.github.io/auditcore/simple/auditcore-privacy/`):
 
 ```text
-auditcore_privacy @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_privacy-0.1.0-py3-none-any.whl#sha256=199e113a9d5a24b78764c0a3b15c67988ca54a6d27096d33445061c4c71f08b8
+auditcore_privacy @ https://github.com/janpow77/auditcore/releases/download/v0.1.0/auditcore_privacy-0.1.0-py3-none-any.whl#sha256=d3adb33f
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle des Releases
@@ -97,7 +97,7 @@ Gegenüber früheren Altimplementierungen werden Klartextdaten niemals als Schl�
 
 ## Abhängigkeiten
 
-- Pflicht: `auditcore_common==0.2.1`, Python `>=3.11`
+- Pflicht: `auditcore_common==0.2.0`, Python `>=3.11`
 - Optional: `[dev]` – Test- und Prüfwerkzeuge (pytest, ruff, mypy, build).
 - Bewusst keine Abhängigkeit: kein SQLAlchemy, kein FastAPI/Starlette, keine Datenbanktreiber.
 

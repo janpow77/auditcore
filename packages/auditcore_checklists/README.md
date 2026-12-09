@@ -19,7 +19,7 @@ Hashgebunden in einer `requirements.txt` (Direkt-URL und `sha256` stehen im
 Index unter `https://janpow77.github.io/auditcore/simple/auditcore-checklists/`):
 
 ```text
-auditcore_checklists @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_checklists-0.1.0-py3-none-any.whl#sha256=fda57d8b8aa2a45d58f6ca35b2ca2daed5f6428a7ee618f9d12691a01a9cde23
+auditcore_checklists @ https://github.com/janpow77/auditcore/releases/download/v0.1.0/auditcore_checklists-0.1.0-py3-none-any.whl#sha256=d3adb33f
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle des Releases
@@ -133,7 +133,7 @@ Keine Verhaltensabweichungen gegenüber dem Referenzformat aus `audit_designer`.
 
 ## Abhängigkeiten
 
-- Pflicht: `auditcore_common==0.2.1`, Python `>=3.11`
+- Pflicht: `auditcore_common==0.2.0`, Python `>=3.11`
 - Optional: `[dev]` – Test- und Prüfwerkzeuge (pytest, ruff, mypy, build).
 - Bewusst keine Abhängigkeit: kein SQLAlchemy, kein FastAPI/Starlette, keine Datenbanktreiber.
 

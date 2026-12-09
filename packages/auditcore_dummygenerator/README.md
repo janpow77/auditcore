@@ -19,12 +19,12 @@ python -m pip install auditcore_dummygenerator \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.2.0 im
-Release v0.20.0; weitere Versionen und Hashes unter
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.3 im
+Release v0.4.2; weitere Versionen und Hashes unter
 `https://janpow77.github.io/auditcore/simple/auditcore-dummygenerator/`):
 
 ```text
-auditcore_dummygenerator @ https://github.com/janpow77/auditcore/releases/download/v0.20.0/auditcore_dummygenerator-0.2.0-py3-none-any.whl#sha256=02a233864a5b881bb168c88b142108628da07d6e526f61c6b5f65d6733479953
+auditcore_dummygenerator @ https://github.com/janpow77/auditcore/releases/download/v0.4.2/auditcore_dummygenerator-0.1.3-py3-none-any.whl#sha256=854afcdf7a14765ddca2acb33226099c223e464c244e6fc05969b3223b8fd457
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
