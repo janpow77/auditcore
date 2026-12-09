@@ -19,6 +19,7 @@ from pathlib import Path
 from string import Template
 
 from .profile import Profile, config_dir, default_profile_path, state_dir
+from .webhook import configured as webhook_configured
 
 UNIT_PREFIX = "auditcore-runner"
 FIREWALL_MARKER = Path("/run/auditcore-ci-firewall.ok")
@@ -207,6 +208,8 @@ def _helper_units(profile: Profile, profile_path: Path) -> list[tuple[str, str]]
         units.append((f"{UNIT_PREFIX}-regler.service", _render("regler.service", **values)))
     if profile.backend == "scaleset":
         units.append((f"{UNIT_PREFIX}-scaleset.service", _render("scaleset.service", **values)))
+    if webhook_configured():
+        units.append((f"{UNIT_PREFIX}-webhook.service", _render("webhook.service", **values)))
     return units
 
 
@@ -239,6 +242,10 @@ def instance_steps(profile: Profile) -> list[Step]:
         unit = f"{UNIT_PREFIX}-scaleset.service"
         steps.append(Step(("systemctl", "--user", "enable", "--now", unit), "Scale-Set-Listener"))
         steps.append(Step(("systemctl", "--user", "try-restart", unit), "Listener mit neuem Profil"))
+    if webhook_configured():
+        unit = f"{UNIT_PREFIX}-webhook.service"
+        steps.append(Step(("systemctl", "--user", "enable", "--now", unit), "Webhook-Empfänger"))
+        steps.append(Step(("systemctl", "--user", "try-restart", unit), "Empfänger mit neuer Version"))
     for name, settings in sorted(profile.classes.items()):
         if not settings.enabled:
             continue
