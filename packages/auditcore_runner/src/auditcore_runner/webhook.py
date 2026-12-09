@@ -13,7 +13,7 @@ corrects the state. Without recent events everything works as before.
 Optional settings in ``~/.config/auditcore-runner/webhook.json`` (no secrets)::
 
     {"adresse": "127.0.0.1", "port": 8471, "pfad": "/github/webhook",
-     "abgleich_s": 900, "frisch_s": 21600}
+     "abgleich_s": 900, "frisch_s": 1800}
 """
 
 from __future__ import annotations
@@ -28,8 +28,7 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
-from datetime import datetime
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .profile import Profile, config_dir, state_dir
@@ -42,6 +41,14 @@ DEFAULT_PATH = "/github/webhook"
 # damit gegenstandslos; Zustellungs-IDs und Erledigt-Marken reichen etwas länger.
 JOB_MAX_AGE = 24 * 3600
 KEEP_SECONDS = JOB_MAX_AGE + 3600
+# Zustellungen ohne Wirkung (fremde Repos, gehostete Runner) genügen eine Stunde.
+IGNORED_KEEP_SECONDS = 3600
+MAX_DELIVERIES = 20000
+# Karenz für den Abgleich: Die REST-API zeigt einen gerade gemeldeten Job oft erst
+# Sekunden später; Uhren von GitHub und Rechner weichen leicht ab.
+GRACE_SECONDS = 120
+# So viele Abgleiche ohne Treffer, bis ein per Webhook gemeldeter Job als Phantom gilt.
+MISSES_TO_DROP = 2
 DELIVERY_ID = re.compile(r"^[0-9A-Za-z-]{1,100}$")
 
 
@@ -72,7 +79,7 @@ class Settings:
     port: int = DEFAULT_PORT
     path: str = DEFAULT_PATH
     scan_seconds: int = 900
-    fresh_seconds: int = 6 * 3600
+    fresh_seconds: int = 1800
 
 
 def _positive(value: object, default: int, minimum: int) -> int:
@@ -126,19 +133,30 @@ def load_secret(path: Path | None = None) -> bytes:
     return value
 
 
-def create_secret(path: Path | None = None, *, replace: bool = False) -> bool:
-    """Write a new random secret (0600); keeps an existing one unless ``replace``."""
+def new_secret() -> str:
+    return secrets.token_hex(32)
+
+
+def store_secret(value: str, path: Path | None = None) -> None:
+    """Write the secret atomically (0600, directory 0700)."""
     target = path or secret_path()
-    if target.exists() and not replace:
-        return False
     target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    write_atomic(target, secrets.token_hex(32) + "\n", mode=0o600)
+    write_atomic(target, value + "\n", mode=0o600)
+
+
+def create_secret(path: Path | None = None, *, rotate: bool = False) -> bool:
+    """Write a new random secret (0600); keeps an existing one unless ``rotate``."""
+    target = path or secret_path()
+    if target.exists() and not rotate:
+        return False
+    store_secret(new_secret(), target)
     return True
 
 
 def signature_valid(secret: bytes, body: bytes, header: str | None) -> bool:
     """``X-Hub-Signature-256: sha256=<hex>`` over the raw body (constant-time compare)."""
-    if not header or not header.startswith("sha256="):
+    # compare_digest verlangt ASCII-Text; alles andere ist ohnehin keine gültige Signatur.
+    if not header or not header.isascii() or not header.startswith("sha256="):
         return False
     expected = "sha256=" + hmac.new(secret, body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, header.strip())
@@ -146,9 +164,18 @@ def signature_valid(secret: bytes, body: bytes, header: str | None) -> bool:
 
 @dataclass(frozen=True)
 class Job:
+    """A waiting job; ``since`` = creation (expiry), ``received`` = when this machine learned of it."""
+
     repo: str
     runner_class: str
     since: float
+    received: float = 0.0
+    misses: int = 0
+
+    def __post_init__(self) -> None:
+        # Ohne Eingangszeit (ältere Zustände, Aufrufer ohne Angabe) gilt die Erstellung.
+        if not self.received:
+            object.__setattr__(self, "received", self.since)
 
 
 @dataclass
@@ -156,8 +183,10 @@ class State:
     last_event: float = 0.0
     reconciled: float = 0.0
     corrections: int = 0
+    missed: int = 0
     jobs: dict[int, Job] = field(default_factory=dict)
     done: dict[int, float] = field(default_factory=dict)
+    # Zustellungs-ID (bzw. ``job:<id>:<aktion>``) → Ablaufzeit
     deliveries: dict[str, float] = field(default_factory=dict)
 
 
@@ -167,12 +196,19 @@ def state_to_json(state: State) -> dict[str, object]:
         "letztes_ereignis_unix": state.last_event,
         "abgleich_unix": state.reconciled,
         "korrekturen_letzter_abgleich": state.corrections,
+        "verpasst_letzter_abgleich": state.missed,
         "jobs": {
-            str(job_id): {"repo": job.repo, "klasse": job.runner_class, "seit_unix": job.since}
+            str(job_id): {
+                "repo": job.repo,
+                "klasse": job.runner_class,
+                "seit_unix": job.since,
+                "empfangen_unix": job.received,
+                "fehlt_im_abgleich": job.misses,
+            }
             for job_id, job in sorted(state.jobs.items())
         },
         "erledigt": {str(job_id): stamp for job_id, stamp in sorted(state.done.items())},
-        "zustellungen": dict(sorted(state.deliveries.items())),
+        "zustellungen_bis": dict(sorted(state.deliveries.items())),
     }
 
 
@@ -180,8 +216,24 @@ def _float(value: object) -> float:
     return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else 0.0
 
 
+def _int(value: object) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+
+
 def _stamps(raw: object) -> dict[str, float]:
     return {str(k): _float(v) for k, v in raw.items()} if isinstance(raw, dict) else {}
+
+
+def _job(entry: object) -> Job | None:
+    if not isinstance(entry, dict):
+        return None
+    repo, runner_class = entry.get("repo"), entry.get("klasse")
+    if not isinstance(repo, str) or not isinstance(runner_class, str):
+        return None
+    since = _float(entry.get("seit_unix"))
+    return Job(
+        repo, runner_class, since, _float(entry.get("empfangen_unix")) or since, _int(entry.get("fehlt_im_abgleich"))
+    )
 
 
 def state_from_json(raw: object) -> State:
@@ -191,18 +243,17 @@ def state_from_json(raw: object) -> State:
     jobs: dict[int, Job] = {}
     entries = raw.get("jobs")
     for key, entry in entries.items() if isinstance(entries, dict) else ():
-        if str(key).isdigit() and isinstance(entry, dict):
-            repo, runner_class = entry.get("repo"), entry.get("klasse")
-            if isinstance(repo, str) and isinstance(runner_class, str):
-                jobs[int(key)] = Job(repo, runner_class, _float(entry.get("seit_unix")))
-    corrections = raw.get("korrekturen_letzter_abgleich")
+        job = _job(entry)
+        if str(key).isdigit() and job is not None:
+            jobs[int(key)] = job
     return State(
         last_event=_float(raw.get("letztes_ereignis_unix")),
         reconciled=_float(raw.get("abgleich_unix")),
-        corrections=corrections if isinstance(corrections, int) and not isinstance(corrections, bool) else 0,
+        corrections=_int(raw.get("korrekturen_letzter_abgleich")),
+        missed=_int(raw.get("verpasst_letzter_abgleich")),
         jobs=jobs,
         done={int(k): v for k, v in _stamps(raw.get("erledigt")).items() if k.isdigit()},
-        deliveries=_stamps(raw.get("zustellungen")),
+        deliveries=_stamps(raw.get("zustellungen_bis")),
     )
 
 
@@ -236,18 +287,17 @@ def prune(state: State, now: float) -> None:
     """Forget expired jobs, completion marks and delivery IDs (drift limit without a scan)."""
     state.jobs = {k: v for k, v in state.jobs.items() if now - v.since <= JOB_MAX_AGE}
     state.done = {k: v for k, v in state.done.items() if now - v <= KEEP_SECONDS}
-    state.deliveries = {k: v for k, v in state.deliveries.items() if now - v <= KEEP_SECONDS}
+    state.deliveries = {k: v for k, v in state.deliveries.items() if v > now}
+    if len(state.deliveries) > MAX_DELIVERIES:
+        # Obergrenze gegen eine Flut gültig signierter Zustellungen: die zuerst ablaufenden fallen weg.
+        newest = sorted(state.deliveries.items(), key=lambda item: item[1])[-MAX_DELIVERIES:]
+        state.deliveries = dict(newest)
 
 
 def _created(job: dict[str, object]) -> float | None:
-    value = job.get("created_at")
-    if not isinstance(value, str):
-        return None
-    try:
-        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return stamp.timestamp() if stamp.tzinfo else None
+    from .github import _created_at
+
+    return _created_at(job)
 
 
 def _repo_name(profile: Profile, payload: dict[str, object]) -> str | None:
@@ -272,45 +322,59 @@ def apply_event(
     """Update the state with one verified delivery; returns what happened.
 
     ``neu``: a job of a profile class waits (supervisors should look now),
-    ``erledigt``: a known job left the queue, ``doppelt``: delivery already seen,
-    ``ignoriert``: anything else (other event, repo, label set or installation).
+    ``erledigt``: a known job left the queue, ``doppelt``: delivery (or the same
+    job action) already seen, ``ignoriert``: anything else (other event, repo,
+    label set or installation).
     """
     current = time.time() if now is None else now
     prune(state, current)
     if delivery in state.deliveries:
         return "doppelt"
-    state.deliveries[delivery] = current
+    outcome = _apply(state, profile, event, payload, current)
+    keep = IGNORED_KEEP_SECONDS if outcome == "ignoriert" else KEEP_SECONDS
+    state.deliveries[delivery] = current + keep
+    return outcome
+
+
+def _apply(state: State, profile: Profile, event: str, payload: object, now: float) -> str:
     if event != "workflow_job" or not isinstance(payload, dict) or _foreign_installation(profile, payload):
         return "ignoriert"
     job, action = payload.get("workflow_job"), payload.get("action")
-    if not isinstance(job, dict) or not isinstance(job.get("id"), int):
+    if not isinstance(job, dict) or not isinstance(job.get("id"), int) or not isinstance(action, str):
         return "ignoriert"
     # Jede echte Zustellung zeigt, dass der Webhook ankommt – auch für Jobs gehosteter Runner.
-    state.last_event = current
+    state.last_event = now
+    repo = _repo_name(profile, payload)
+    if repo is None:
+        return "ignoriert"
     job_id = int(job["id"])
+    # Dieselbe Aktion desselben Jobs unter neuer Zustellungs-ID zählt nur einmal.
+    action_key = f"job:{job_id}:{action}"
+    if action_key in state.deliveries:
+        return "doppelt"
+    state.deliveries[action_key] = now + KEEP_SECONDS
     if action == "queued":
-        return _queued(state, profile, payload, job, job_id, current)
+        return _queued(state, profile, repo, job, job_id, now)
     known = state.jobs.pop(job_id, None)
     if action in ("in_progress", "completed"):
-        state.done[job_id] = current
-    # „waiting“ (Umgebungsfreigabe) zählt nicht als Nachfrage, kann aber wieder „queued“ werden.
+        state.done[job_id] = now
+    elif action == "waiting":
+        # Nach der Umgebungsfreigabe kommt dieser Job erneut als „queued“.
+        state.deliveries.pop(f"job:{job_id}:queued", None)
     return "erledigt" if known else "ignoriert"
 
 
-def _queued(
-    state: State, profile: Profile, payload: dict[str, object], job: dict[str, object], job_id: int, now: float
-) -> str:
+def _queued(state: State, profile: Profile, repo: str, job: dict[str, object], job_id: int, now: float) -> str:
     from .github import _label_names, class_of
 
-    repo = _repo_name(profile, payload)
     runner_class = class_of(_label_names(job), profile)
     created = _created(job)
     # Eine verspätete „queued“-Meldung nach „in_progress“/„completed“ zählt nicht.
-    if repo is None or runner_class is None or job_id in state.done or job_id in state.jobs:
+    if runner_class is None or job_id in state.done or job_id in state.jobs:
         return "ignoriert"
     if created is not None and now - created > JOB_MAX_AGE:
         return "ignoriert"
-    state.jobs[job_id] = Job(repo, runner_class, created if created is not None else now)
+    state.jobs[job_id] = Job(repo, runner_class, created if created is not None else now, now)
     return "neu"
 
 
@@ -324,30 +388,58 @@ def counts(state: State, profile: Profile) -> dict[str, dict[str, int]]:
 
 
 def active(state: State | None, settings: Settings, now: float | None = None) -> bool:
-    """Webhook data is trusted while deliveries arrived within ``frisch_s``."""
-    if state is None or state.last_event <= 0:
+    """Webhook data is trusted while deliveries arrive and the last check found nothing missing.
+
+    Fand der letzte Abgleich Jobs, die der Webhook nicht kannte, gilt bis zum nächsten
+    Abgleich ohne Lücke wieder der kurze Abfragetakt.
+    """
+    if state is None or state.last_event <= 0 or state.missed:
         return False
     return (time.time() if now is None else now) - state.last_event <= settings.fresh_seconds
 
 
 def reconcile(state: State, scanned: dict[int, Job], scan_started: float, now: float | None = None) -> int:
-    """Replace the jobs with a polling scan; keeps what changed while the scan ran.
+    """Correct the jobs with a polling scan; returns the number of corrections.
 
-    Returns the number of corrections (jobs the webhook missed plus phantom jobs).
+    Scanned jobs the state lacks are added (``missed`` counts those the webhook
+    should have reported: created before the scan minus the grace period). A
+    webhook job the scan does not show stays while it arrived after
+    ``scan_started - GRACE_SECONDS`` (the API lags) and is dropped as a phantom
+    only after :data:`MISSES_TO_DROP` scans without it.
     """
     current = time.time() if now is None else now
     prune(state, current)
-    # Was während des Scans ankam oder erledigt wurde, ist neuer als das Scan-Ergebnis.
+    cutoff = scan_started - GRACE_SECONDS
+    # Was während des Scans erledigt wurde, ist neuer als das Scan-Ergebnis.
     recent_done = {job_id for job_id, stamp in state.done.items() if stamp >= scan_started}
-    jobs = {job_id: job for job_id, job in scanned.items() if job_id not in recent_done}
+    jobs: dict[int, Job] = {}
+    added = missed = removed = 0
+    for job_id, job in scanned.items():
+        if job_id in recent_done:
+            continue
+        known = state.jobs.get(job_id)
+        if known is not None:
+            jobs[job_id] = replace(known, misses=0)
+            continue
+        jobs[job_id] = job
+        added += 1
+        if job.since < cutoff:
+            missed += 1
     for job_id, job in state.jobs.items():
-        if job_id not in jobs and job.since >= scan_started:
+        if job_id in jobs:
+            continue
+        if job.received >= cutoff:
             jobs[job_id] = job
-    changes = len(set(jobs) ^ set(state.jobs))
+        elif job.misses + 1 < MISSES_TO_DROP:
+            jobs[job_id] = replace(job, misses=job.misses + 1)
+        else:
+            state.done[job_id] = current
+            removed += 1
     state.jobs = jobs
     state.reconciled = current
-    state.corrections = changes
-    return changes
+    state.corrections = added + removed
+    state.missed = missed
+    return added + removed
 
 
 def touch_trigger(path: Path | None = None) -> None:
@@ -372,6 +464,7 @@ def summary(settings: Settings | None = None, now: float | None = None) -> dict[
         "letztes_ereignis_vor_s": int(current - state.last_event) if state and state.last_event else None,
         "abgleich_vor_s": int(current - state.reconciled) if state and state.reconciled else None,
         "korrekturen_letzter_abgleich": state.corrections if state else None,
+        "verpasst_letzter_abgleich": state.missed if state else None,
         "wartende_jobs": len(state.jobs) if state else None,
         "abgleich_s": chosen.scan_seconds,
     }

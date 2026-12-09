@@ -221,9 +221,10 @@ watch_allowed() {
       continue
     fi
     failures=0
-    if [[ "$(cfg '.ziel.art')" == "repo" ]]; then
+    # Nur freie Registrierungen fragen nach dem Ziel (sie melden dabei ihren Platz).
+    if [[ "$busy" == "false" && "$(cfg '.ziel.art')" == "repo" ]]; then
       desired="$(registration_base "$base" 2>/dev/null || true)"
-      if [[ "$busy" == "false" && -n "$desired" && "$desired" != "$base" ]] \
+      if [[ -n "$desired" && "$desired" != "$base" ]] \
         && remove_registration "$id" "$base"; then
         log "freie Registrierung $id wechselt zum nachgefragten Repository"
         docker stop --time 5 "$name" >/dev/null 2>&1 || true

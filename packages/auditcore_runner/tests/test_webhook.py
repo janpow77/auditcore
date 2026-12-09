@@ -75,7 +75,7 @@ def test_secret_is_created_once_with_mode_600_and_rotated_on_request(tmp_path: P
     assert path.stat().st_mode & 0o777 == 0o600 and len(first) == 64
     assert not webhook.create_secret(path)
     assert webhook.load_secret(path) == first
-    assert webhook.create_secret(path, replace=True)
+    assert webhook.create_secret(path, rotate=True)
     assert webhook.load_secret(path) != first
 
 
@@ -109,7 +109,7 @@ def test_replayed_delivery_and_late_queued_are_ignored(profile: Profile) -> None
     assert webhook.apply_event(state, profile, "workflow_job", "d1", _payload("queued", 1)) == "doppelt"
     webhook.apply_event(state, profile, "workflow_job", "d2", _payload("completed", 1))
     # Wiederholte Zustellung des alten „queued“ (neue ID) nach Abschluss: kein Phantom-Job.
-    assert webhook.apply_event(state, profile, "workflow_job", "d3", _payload("queued", 1)) == "ignoriert"
+    assert webhook.apply_event(state, profile, "workflow_job", "d3", _payload("queued", 1)) == "doppelt"
     # Abschluss vor „queued“ (Reihenfolge vertauscht) ebenso.
     webhook.apply_event(state, profile, "workflow_job", "d4", _payload("in_progress", 9))
     assert webhook.apply_event(state, profile, "workflow_job", "d5", _payload("queued", 9)) == "ignoriert"
@@ -163,7 +163,7 @@ def test_prune_expires_jobs_marks_and_deliveries() -> None:
     state = webhook.State(
         jobs={1: webhook.Job("r", "cpu", now - webhook.JOB_MAX_AGE - 1), 2: webhook.Job("r", "cpu", now)},
         done={3: now - webhook.KEEP_SECONDS - 1, 4: now},
-        deliveries={"alt": now - webhook.KEEP_SECONDS - 1, "neu": now},
+        deliveries={"alt": now - 1, "neu": now + 10},  # Ablaufzeiten
     )
     webhook.prune(state, now)
     assert set(state.jobs) == {2} and set(state.done) == {4} and set(state.deliveries) == {"neu"}
@@ -173,15 +173,21 @@ def test_reconcile_corrects_drift_and_keeps_changes_during_the_scan() -> None:
     started = 1000.0
     state = webhook.State(
         jobs={
-            1: webhook.Job("r", "cpu", 500.0),  # Phantom: Abschluss-Meldung verloren
-            2: webhook.Job("r", "cpu", 1005.0),  # kam während des Scans
+            1: webhook.Job("r", "cpu", 500.0, 500.0),  # Phantom: Abschluss-Meldung verloren
+            2: webhook.Job("r", "cpu", 1005.0, 1005.0),  # kam während des Scans
         },
         done={3: 1010.0},  # wurde während des Scans gestartet
     )
-    scanned = {3: webhook.Job("r", "cpu", started), 4: webhook.Job("r", "cpu", started)}  # 4: Meldung verpasst
+    # 4: Meldung verpasst (lange vor dem Scan erstellt)
+    scanned = {3: webhook.Job("r", "cpu", 400.0, started), 4: webhook.Job("r", "cpu", 400.0, started)}
     corrections = webhook.reconcile(state, scanned, started, now=1020.0)
-    assert set(state.jobs) == {2, 4}
-    assert corrections == 2 and state.corrections == 2 and state.reconciled == 1020.0
+    # Das Phantom fällt erst beim zweiten Abgleich ohne Treffer weg.
+    assert set(state.jobs) == {1, 2, 4} and state.jobs[1].misses == 1
+    assert corrections == 1 and state.corrections == 1 and state.missed == 1 and state.reconciled == 1020.0
+    corrections = webhook.reconcile(state, {4: scanned[4]}, 2000.0, now=2010.0)
+    # 1 fehlt zum zweiten Mal (weg, als erledigt vermerkt), 2 zum ersten Mal (bleibt vorerst).
+    assert set(state.jobs) == {2, 4} and corrections == 1 and 1 in state.done
+    assert state.missed == 0
 
 
 def test_state_round_trip_and_garbage(tmp_path: Path, profile: Profile) -> None:
@@ -212,9 +218,11 @@ def test_settings_defaults_and_invalid_values(tmp_path: Path) -> None:
 # --- Ziel-Auswahl ----------------------------------------------------------------
 
 
-def _write_state(profile: Profile, jobs: dict[int, str], last_event: float) -> None:
+def _write_state(profile: Profile, jobs: dict[int, str], last_event: float, age: float = 0.0, misses: int = 0) -> None:
+    stamp = time.time() - age
     state = webhook.State(
-        last_event=last_event, jobs={k: webhook.Job(v, "cpu-gross", time.time()) for k, v in jobs.items()}
+        last_event=last_event,
+        jobs={k: webhook.Job(v, "cpu-gross", stamp, stamp, misses) for k, v in jobs.items()},
     )
     path = webhook.state_path()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -276,7 +284,8 @@ def _scan_fetch(calls: list[str]) -> github.Fetch:
 
 def test_stale_scan_in_webhook_mode_runs_and_corrects_the_state(profile: Profile) -> None:
     _write_routing_cache(profile, QUIET, age=1000)  # älter als abgleich_s
-    _write_state(profile, {11: "owner/audit_designer"}, last_event=time.time() - 60)
+    # 11 fehlte schon im letzten Abgleich und kam vor langer Zeit: jetzt Phantom.
+    _write_state(profile, {11: "owner/audit_designer"}, last_event=time.time() - 60, age=3600, misses=1)
     calls: list[str] = []
     client = github.Client("", _scan_fetch(calls), token_source=lambda: "t")
 
@@ -531,3 +540,229 @@ watch_allowed 42 runner repos/example/old "$$"
     subprocess.run(["bash", "-ec", harness], cwd=tmp_path, timeout=5, check=True)
     assert (tmp_path / "stopped").exists()
     assert (tmp_path / "schlaf").read_text().count("s") == 1
+
+
+# --- Befunde der Gegenprüfung -------------------------------------------------------
+
+
+def test_h1_webhook_job_created_before_the_scan_survives_api_lag(profile: Profile) -> None:
+    """Erstellt vor Scanbeginn, kurz davor gemeldet, vom Scan noch nicht gesehen: bleibt."""
+    started = time.time()
+    state = webhook.State()
+    created = datetime.fromtimestamp(started - 5, UTC)
+    payload = _payload("queued", 42, created=created)
+    assert webhook.apply_event(state, profile, "workflow_job", "d", payload, started - 2) == "neu"
+    assert webhook.reconcile(state, {}, scan_started=started, now=started + 3) == 0
+    assert set(state.jobs) == {42}
+    # Auch nach Freigabe (waiting → queued) zählt der Eingang, nicht created_at von vor Stunden.
+    old = datetime.fromtimestamp(started - 7200, UTC)
+    webhook.apply_event(state, profile, "workflow_job", "w1", _payload("queued", 43, created=old), started - 7000)
+    webhook.apply_event(state, profile, "workflow_job", "w2", _payload("waiting", 43, created=old), started - 6000)
+    webhook.apply_event(state, profile, "workflow_job", "w3", _payload("queued", 43, created=old), started - 1)
+    webhook.reconcile(state, {}, scan_started=started, now=started + 3)
+    assert set(state.jobs) == {42, 43}
+    # Ein einzelner Abgleich ohne Treffer entfernt auch alte Webhook-Jobs nicht sofort.
+    webhook.reconcile(state, {}, scan_started=started + 1000, now=started + 1003)
+    assert set(state.jobs) == {42, 43}
+    webhook.reconcile(state, {}, scan_started=started + 2000, now=started + 2003)
+    assert not state.jobs and {42, 43} <= set(state.done)
+
+
+def test_m1_new_secret_is_stored_only_after_github_accepted_it(
+    tmp_path: Path, profile: Profile, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(github, "app_jwt", lambda auth: "jwt")
+
+    def refusing(
+        method: str, path: str, headers: dict[str, str], body: bytes | None
+    ) -> tuple[int, dict[str, str], bytes]:
+        return 500, {}, b"{}"
+
+    with pytest.raises(github.GitHubError):
+        commands_webhook.cmd_setup(_setup_args(tmp_path, profile, "--anwenden"), fetch=refusing)  # type: ignore[arg-type]
+    assert not webhook.secret_path().exists() and not webhook.settings_path().exists()
+    webhook.create_secret()
+    before = webhook.load_secret()
+    with pytest.raises(github.GitHubError):
+        commands_webhook.cmd_setup(
+            _setup_args(tmp_path, profile, "--anwenden", "--neues-secret"),
+            fetch=refusing,  # type: ignore[arg-type]
+        )
+    assert webhook.load_secret() == before
+
+
+def _raw_request(port: int, data: bytes, timeout: float = 5) -> bytes:
+    import socket
+
+    with socket.create_connection(("127.0.0.1", port), timeout=timeout) as connection:
+        connection.sendall(data)
+        chunks = []
+        while chunk := connection.recv(4096):
+            chunks.append(chunk)
+        return b"".join(chunks)
+
+
+def test_m2_server_limits_body_connections_and_total_time(
+    tmp_path: Path, profile: Profile, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import socket
+
+    assert webhook_server.MAX_BODY == 256 * 1024
+    server = webhook_server.make_server(_receiver(tmp_path, profile))
+    server.RequestHandlerClass.deadline_seconds = 0.5  # type: ignore[attr-defined]
+    Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+    try:
+        big = f"POST {webhook.DEFAULT_PATH} HTTP/1.1\r\nContent-Length: {300 * 1024}\r\n\r\n".encode()
+        assert b" 413 " in _raw_request(port, big).split(b"\r\n", 1)[0]
+        # Tröpfelnde Kopfzeilen: Nach der Gesamtfrist schließt der Server, obwohl jedes recv() Daten liefert.
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as slow:
+            start = time.monotonic()
+            slow.sendall(f"POST {webhook.DEFAULT_PATH} HTTP/1.1\r\n".encode())
+            closed = False
+            while time.monotonic() - start < 4:
+                try:
+                    slow.sendall(b"X-Langsam: 1\r\n")
+                    if slow.recv(1, socket.MSG_DONTWAIT) == b"":
+                        closed = True
+                        break
+                except BlockingIOError:
+                    pass
+                except OSError:
+                    closed = True
+                    break
+                time.sleep(0.1)
+            assert closed and time.monotonic() - start < 3
+    finally:
+        server.shutdown()
+        server.server_close()
+    # Alle Plätze belegt (hier einer, von einer stummen Verbindung): sofort 503.
+    monkeypatch.setattr(webhook_server.LimitedServer, "max_connections", 1)
+    server = webhook_server.make_server(_receiver(tmp_path, profile))
+    server.RequestHandlerClass.deadline_seconds = 3  # type: ignore[attr-defined]
+    Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with socket.create_connection(("127.0.0.1", server.server_address[1]), timeout=5):
+            time.sleep(0.3)
+            response = _raw_request(server.server_address[1], f"GET {webhook.DEFAULT_PATH} HTTP/1.1\r\n\r\n".encode())
+        assert response.startswith(b"HTTP/1.1 503") and response.endswith(b'{"fehler": "ausgelastet"}')
+    finally:
+        server.shutdown()
+        server.server_close()
+    unit = files("auditcore_runner").joinpath("data", "templates", "webhook.service").read_text(encoding="utf-8")
+    assert all(limit in unit for limit in ("LimitNOFILE=", "MemoryMax=", "TasksMax="))
+
+
+def test_m3_short_freshness_and_missed_jobs_switch_back_to_polling(profile: Profile) -> None:
+    settings = webhook.Settings()
+    assert settings.fresh_seconds == 1800
+    state = webhook.State(last_event=1000.0)
+    assert webhook.active(state, settings, 1000.0 + 1700) and not webhook.active(state, settings, 1000.0 + 1900)
+    # Der Abgleich findet einen Job, den der Webhook längst hätte melden müssen.
+    webhook.reconcile(state, {9: webhook.Job("owner/office", "cpu-gross", 100.0, 1000.0)}, 1000.0, now=1001.0)
+    assert state.missed == 1 and not webhook.active(state, settings, 1002.0)
+    # Nächster Abgleich ohne Lücke: Webhook gilt wieder.
+    webhook.reconcile(state, {9: webhook.Job("owner/office", "cpu-gross", 100.0, 1100.0)}, 1100.0, now=1101.0)
+    assert state.missed == 0 and webhook.active(state, settings, 1102.0)
+
+
+def test_m4_free_slots_with_demand_do_not_swap_repositories(profile: Profile) -> None:
+    target = profile.target
+    counts = {"owner/audit_designer": {"cpu-gross": 1}, "owner/office": {"cpu-gross": 1}}
+    # Slot 1 wartet bei office, Slot 2 bei audit_designer: die reine Verteilung würde tauschen.
+    placements = {"cpu-gross-1": "repos/owner/office", "cpu-gross-2": "repos/owner/audit_designer"}
+    for slot, base in placements.items():
+        assert github._registration_base(target, counts, "cpu-gross", slot, base, placements) == base
+    # Zwei freie Plätze bei office, dort nur ein Job: nur der überzählige zieht zum anderen Stau.
+    crowded = {"cpu-gross-1": "repos/owner/office", "cpu-gross-2": "repos/owner/office"}
+    chosen = {
+        slot: github._registration_base(target, counts, "cpu-gross", slot, base, crowded)
+        for slot, base in crowded.items()
+    }
+    assert chosen == {"cpu-gross-1": "repos/owner/office", "cpu-gross-2": "repos/owner/audit_designer"}
+
+
+def test_m4_placements_are_recorded_and_shared_between_slots(profile: Profile) -> None:
+    _write_state(profile, {1: "owner/office", 2: "owner/audit_designer"}, last_event=time.time() - 10)
+    _write_routing_cache(profile, QUIET, age=0)
+    client = github.Client("", _no_github, token_source=lambda: "t")
+    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1", "repos/owner/office") == (
+        "repos/owner/office"
+    )
+    # Slot 2 sitzt ebenfalls bei office: er sieht Slot 1 dort und nimmt den anderen Job.
+    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-2", "repos/owner/office") == (
+        "repos/owner/audit_designer"
+    )
+
+
+def test_n1_non_ascii_headers_and_unexpected_errors(tmp_path: Path, profile: Profile) -> None:
+    assert not webhook.signature_valid(SECRET, b"{}", "sha256=\xe4")
+    receiver = _receiver(tmp_path, profile)
+    logged: list[str] = []
+    receiver.log = logged.append
+
+    def broken(headers: dict[str, str], body: bytes) -> tuple[HTTPStatus, dict[str, object]]:
+        raise KeyError("geheim")
+
+    server = webhook_server.make_server(receiver)
+    Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+    try:
+        weird = f"POST {webhook.DEFAULT_PATH} HTTP/1.1\r\nContent-Length: ²\r\n\r\n".encode()
+        assert b" 411 " in _raw_request(port, weird).split(b"\r\n", 1)[0]
+        receiver.handle = broken  # type: ignore[method-assign]
+        body = b"{}"
+        request = f"POST {webhook.DEFAULT_PATH} HTTP/1.1\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body
+        response = _raw_request(port, request)
+        assert b" 500 " in response.split(b"\r\n", 1)[0] and b"geheim" not in response
+        assert logged == ["Webhook nicht verarbeitet: KeyError"]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_n2_same_job_action_counts_once_and_deliveries_are_capped(
+    profile: Profile, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    state = webhook.State()
+    assert webhook.apply_event(state, profile, "workflow_job", "a", _payload("queued", 1)) == "neu"
+    assert webhook.apply_event(state, profile, "workflow_job", "b", _payload("in_progress", 1)) == "erledigt"
+    # Neu zugestelltes „in_progress“ unter anderer ID: kein zweiter Effekt.
+    assert webhook.apply_event(state, profile, "workflow_job", "c", _payload("in_progress", 1)) == "doppelt"
+    monkeypatch.setattr(webhook, "MAX_DELIVERIES", 10)
+    for number in range(30):
+        webhook.apply_event(state, profile, "ping", f"p{number}", {}, 1000.0 + number)
+    webhook.prune(state, 1100.0)
+    assert len(state.deliveries) <= 10
+
+
+def test_n3_unreadable_profile_answers_503(tmp_path: Path, profile: Profile) -> None:
+    receiver = _receiver(tmp_path, profile)
+    receiver.profile_path.write_text("{kaputt", encoding="utf-8")
+    body = json.dumps(_payload("queued", 1)).encode()
+    status, data = receiver.handle({k.lower(): v for k, v in _headers(body).items()}, body)
+    assert status == HTTPStatus.SERVICE_UNAVAILABLE and data == {"fehler": "Profil nicht lesbar"}
+
+
+def test_n4_ignored_deliveries_are_kept_shorter(profile: Profile) -> None:
+    state = webhook.State()
+    webhook.apply_event(state, profile, "workflow_job", "fremd", _payload("queued", 5, repo="fremd/x"), 1000.0)
+    webhook.apply_event(state, profile, "workflow_job", "eigen", _payload("queued", 6), 1000.0)
+    assert state.deliveries["fremd"] == 1000.0 + webhook.IGNORED_KEEP_SECONDS
+    assert state.deliveries["eigen"] == 1000.0 + webhook.KEEP_SECONDS
+    # Für fremde Repositories wird keine Job-Aktion gemerkt.
+    assert "job:5:queued" not in state.deliveries
+
+
+def test_n5_failed_reconciliation_does_not_scan_twice(profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    _write_state(profile, {}, last_event=0.0)
+    calls: list[str] = []
+
+    def boom(jobs: list[github.QueuedJob], started: float) -> None:
+        raise OSError("voll")
+
+    monkeypatch.setattr(github, "_reconcile_webhook", boom)
+    counts = github.cached_queued_by_repo(github.Client("t", _scan_fetch(calls)), profile)
+    first = len(calls)
+    assert counts["owner/office"] == {"cpu-gross": 1}
+    assert first and len([url for url in calls if "/runs/5/jobs?" in url]) == 1

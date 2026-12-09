@@ -21,40 +21,61 @@ nur noch alle 15 Minuten.
    `auditcore-runner-webhook.service`, Standard `127.0.0.1:8471`, Pfad
    `/github/webhook`).
 2. Der Empfänger prüft `X-Hub-Signature-256` (HMAC-SHA256 mit dem Secret) und
-   verwirft jede Zustellung, deren `X-GitHub-Delivery` er schon kennt.
+   verwirft jede Zustellung, deren `X-GitHub-Delivery` er schon kennt, ebenso
+   dieselbe Aktion desselben Jobs unter neuer Zustellungs-ID.
 3. Gezählt werden nur Jobs eines beobachteten Repositories, deren Labels eine
    Profilklasse vollständig erfüllen (`github.class_of`). Der Zustand führt die
    wartenden Jobs einzeln (Job-ID, Repository, Klasse): `queued` nimmt einen
-   Job auf, `in_progress` und `completed` entfernen ihn und setzen eine
+   Job auf und merkt sich neben `created_at` den Eingang (`empfangen_unix`),
+   `in_progress` und `completed` entfernen ihn und setzen eine
    Erledigt-Marke, damit eine verspätete `queued`-Meldung keinen Phantom-Job
-   erzeugt. `waiting` (Umgebungsfreigabe) zählt nicht als Nachfrage.
+   erzeugt. `waiting` (Umgebungsfreigabe) zählt nicht als Nachfrage; nach der
+   Freigabe zählt das erneute `queued`.
 4. Bei einem neuen passenden Job schreibt der Empfänger die Auslöser-Datei
    `~/.local/state/auditcore-runner/webhook/ausloeser`. Jeder Supervisor mit
    einer freien Registrierung prüft sie alle 2 Sekunden und fragt dann sofort
    `auditcore-runner ziel`; wechselt das gewünschte Repository, wird die freie
    Registrierung umgehängt. Ohne Auslöser bleibt es beim Takt von 20 Sekunden.
+   Belegte Runner fragen nicht nach dem Ziel.
 5. `ziel` und `runner status` lesen den Webhook-Zustand, solange in den
-   letzten `frisch_s` Sekunden (Standard 6 Stunden) eine Zustellung ankam. Dann
+   letzten `frisch_s` Sekunden (Standard 30 Minuten) eine Zustellung ankam. Dann
    braucht `ziel` keinen GitHub-Aufruf und kein Token. Der Abfrage-Durchlauf
    läuft nur, wenn sein Ergebnis älter als `abgleich_s` ist (Standard 900 s),
-   und ersetzt dabei die Jobliste. Was während des Durchlaufs per Webhook kam
-   oder erledigt wurde, bleibt erhalten. Die Zahl der Korrekturen steht in
-   `korrekturen_letzter_abgleich`. Scheitert der Abgleich, gilt der
-   Webhook-Zustand weiter; der nächste Versuch folgt nach 5 Minuten.
+   und korrigiert die Jobliste:
+   - Gefundene Jobs, die der Zustand nicht kennt, kommen hinzu. Wurden sie mehr
+     als 120 Sekunden vor dem Durchlauf erstellt, hätte der Webhook sie melden
+     müssen (`verpasst_letzter_abgleich`). Dann gilt bis zum nächsten Abgleich
+     ohne Lücke wieder der kurze Abfragetakt.
+   - Ein per Webhook gemeldeter Job, den der Durchlauf nicht sieht, bleibt,
+     wenn er ab 120 Sekunden vor dem Durchlauf eingegangen ist (die REST-API
+     zeigt neue Jobs verzögert, Uhren weichen ab). Ältere fallen erst nach zwei
+     Durchläufen ohne Treffer weg und erhalten eine Erledigt-Marke.
+   - Was während des Durchlaufs erledigt wurde, bleibt erledigt.
+
+   Die Zahl der Korrekturen steht in `korrekturen_letzter_abgleich`. Scheitert
+   der Abgleich, gilt der Webhook-Zustand weiter; der nächste Versuch folgt
+   nach 5 Minuten.
 6. Kommen keine Zustellungen mehr (Empfänger oder Tunnel aus), gilt nach
    `frisch_s` wieder das bisherige Verhalten mit kurzem Abfragetakt.
 
-Die Verteilung auf die Instanzen einer Klasse gilt mit und ohne Webhook:
-Instanz *n* (`<klasse>-<n>`) nimmt den *n*-ten Job der nach Warteschlangenlänge
-geordneten Liste, überzählige Instanzen reihum dieselbe Liste. Warten Jobs in
+Die Verteilung auf die Instanzen einer Klasse gilt mit und ohne Webhook. Jede
+freie Registrierung meldet bei `ziel` ihren Platz (Dateien unter
+`~/.local/state/auditcore-runner/routing/<profil-hash>.plaetze/<klasse>/`,
+gültig 60 Sekunden). Wartet dort, wo sie sitzt, ein Job und sitzen dort nicht
+mehr freie Registrierungen als Jobs warten, bleibt sie; nur die überzähligen
+ziehen um, sodass zwei Instanzen nie die Repositories tauschen. Die
+umziehenden nehmen reihum die verbleibenden Jobs der nach Warteschlangenlänge
+geordneten Liste. Warten Jobs in
 mehreren Repositories, teilen sich die freien Runner auf, statt geschlossen zum
 längsten Stau zu wechseln. Wartet kein Job der Klasse, bleibt eine freie
 Registrierung, wo sie ist (`ziel … --aktuell <basis>`, vom Supervisor
 übergeben); bisher wanderte sie auf eine feste Streuposition zurück.
 
 Ein Job, der länger als 24 Stunden wartet, wird von GitHub abgebrochen. Der
-Zustand vergisst solche Jobs, Erledigt-Marken und Zustellungs-IDs nach dieser
-Frist (Zustellungen und Marken eine Stunde später). Ältere `queued`-Meldungen
+Zustand vergisst solche Jobs nach dieser Frist, Erledigt-Marken und
+Zustellungs-IDs eine Stunde später. Zustellungen ohne Wirkung (fremde
+Repositories, gehostete Runner, andere Ereignisse) merkt er sich nur eine
+Stunde, höchstens 20 000 Einträge insgesamt. Ältere `queued`-Meldungen
 werden ignoriert, damit auch eine wiederholte alte Zustellung nichts zählt.
 
 ## Dateien
@@ -63,7 +84,7 @@ werden ignoriert, damit auch eine wiederholte alte Zustellung nichts zählt.
 |---|---|---|
 | `~/.config/auditcore-runner/webhook-secret` | gemeinsames Secret (64 Hex-Zeichen), nie im Profil oder Repository | 0600, sonst verweigert der Empfänger |
 | `~/.config/auditcore-runner/webhook.json` | optionale Einstellungen: `adresse`, `port`, `pfad`, `abgleich_s` (≥ 60), `frisch_s` (≥ 300) | 0644 |
-| `~/.local/state/auditcore-runner/webhook/zustand.json` | Schema `auditcore-runner/webhook/1`: `letztes_ereignis_unix`, `abgleich_unix`, `korrekturen_letzter_abgleich`, `jobs`, `erledigt`, `zustellungen` | 0600 |
+| `~/.local/state/auditcore-runner/webhook/zustand.json` | Schema `auditcore-runner/webhook/1`: `letztes_ereignis_unix`, `abgleich_unix`, `korrekturen_letzter_abgleich`, `verpasst_letzter_abgleich`, `jobs` (mit `seit_unix`, `empfangen_unix`, `fehlt_im_abgleich`), `erledigt`, `zustellungen_bis` (Ablaufzeit je Zustellungs-ID bzw. `job:<id>:<aktion>`) | 0600 |
 | `~/.local/state/auditcore-runner/webhook/ausloeser` | Zeitstempel des letzten neuen Jobs (Weckruf der Supervisoren; Pfad über `AUDITCORE_RUNNER_TRIGGER` änderbar) | 0600 |
 
 `webhook.json` und das Secret gehören bewusst nicht ins Profil: Das Profil wird
@@ -85,6 +106,8 @@ auditcore-runner webhook pruefen --github
 
 `einrichten` ist wiederholbar: Ein vorhandenes Secret bleibt, URL und Secret
 werden erneut gesetzt. `--neues-secret` erzeugt ein neues Secret (Rotation).
+Ein neues Secret und `webhook.json` werden erst gespeichert, wenn GitHub den
+PATCH angenommen hat; scheitert er, bleibt alles beim alten Stand.
 Der Empfänger liest das Secret bei jeder Anfrage neu, ein Neustart ist nicht
 nötig. `--adresse`, `--port` und `--pfad` ändern die lokalen Einstellungen;
 der Pfad der öffentlichen URL muss zu `pfad` passen.
@@ -111,11 +134,16 @@ zum Beispiel als Ingress-Regel von cloudflared:
   service: http://127.0.0.1:8471
 ```
 
-Läuft cloudflared auf einem anderen Rechner und erreicht den Empfänger über
-ein privates Netz, `--adresse` auf die Adresse in diesem Netz setzen. Der
-Empfänger nimmt nur `POST <pfad>` mit gültiger Signatur an und beantwortet
+Empfohlen ist `adresse = 127.0.0.1` mit cloudflared auf demselben Rechner:
+Dann ist der Empfänger nur über den Tunnel erreichbar. Eine andere Adresse
+(cloudflared auf einem anderen Rechner, privates Netz) öffnet den Port für
+dieses Netz; dann den Zugriff per Firewall auf den Tunnel-Rechner beschränken.
+Der Empfänger nimmt nur `POST <pfad>` mit gültiger Signatur an und beantwortet
 `GET <pfad>` mit `{"bereit": true}` (ohne Inhalt, für Tunnel-Prüfungen).
-Alles andere ergibt 404.
+Alles andere ergibt 404. Schutzgrenzen: höchstens 256 KiB je Zustellung,
+20 Sekunden Gesamtfrist je Verbindung (danach wird sie geschlossen, auch wenn
+noch Daten tröpfeln), 32 gleichzeitige Verbindungen (darüber sofort 503); die
+Unit begrenzt zusätzlich Dateideskriptoren, Speicher und Threads.
 
 ## Grenzen
 

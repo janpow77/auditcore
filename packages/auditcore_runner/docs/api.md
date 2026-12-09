@@ -58,8 +58,9 @@ Warteschlange.
 `~/.local/state/auditcore-runner/webhook/zustand.json`, Schema
 `auditcore-runner/webhook/1`, geschrieben vom Webhook-Empfänger und beim
 Abgleich: `letztes_ereignis_unix`, `abgleich_unix`,
-`korrekturen_letzter_abgleich`, `jobs.<job-id>.{repo,klasse,seit_unix}`,
-`erledigt.<job-id>`, `zustellungen.<delivery-id>`. Einzelheiten:
+`korrekturen_letzter_abgleich`, `verpasst_letzter_abgleich`,
+`jobs.<job-id>.{repo,klasse,seit_unix,empfangen_unix,fehlt_im_abgleich}`,
+`erledigt.<job-id>`, `zustellungen_bis.<delivery-id>`. Einzelheiten:
 [webhook.md](webhook.md).
 
 ## Soll-Datei (Vertrag mit einem externen Regler)

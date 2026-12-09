@@ -130,11 +130,15 @@ def cmd_setup(args: argparse.Namespace, fetch: github.Fetch | None = None) -> in
     if not args.anwenden:
         print("Trockenlauf: nichts geändert. Mit --anwenden ausführen.")
         return 0
-    webhook.create_secret(secret_file, replace=args.neues_secret)
-    profile_io.write_atomic(webhook.settings_path(), json.dumps(webhook.settings_json(settings), indent=2) + "\n")
-    secret = webhook.load_secret(secret_file).decode()
+    # Ein neues Secret wird erst gespeichert, wenn GitHub es angenommen hat; scheitert der
+    # PATCH, bleiben Datei und Empfänger beim alten Secret (keine Signaturfehler).
+    fresh = args.neues_secret or not secret_file.exists()
+    secret = webhook.new_secret() if fresh else webhook.load_secret(secret_file).decode()
     body: dict[str, object] = {"url": args.url, "content_type": "json", "insecure_ssl": "0", "secret": secret}
     _app_call(profile.auth, "PATCH", "/app/hook/config", body, fetch=fetch)
+    if fresh:
+        webhook.store_secret(secret, secret_file)
+    profile_io.write_atomic(webhook.settings_path(), json.dumps(webhook.settings_json(settings), indent=2) + "\n")
     overview = app_overview(profile.auth, fetch=fetch)
     print("App-Webhook gesetzt. Verbleibend in den App-Einstellungen:")
     for step in manual_steps(overview):

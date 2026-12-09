@@ -11,6 +11,9 @@ per request, so rotating it needs no restart.
 from __future__ import annotations
 
 import json
+import re
+import socket
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
@@ -20,7 +23,17 @@ from pathlib import Path
 from . import profile_io, webhook
 from .profile import Profile
 
-MAX_BODY = 1024 * 1024
+# GitHub-Zustellungen für workflow_job sind wenige Kilobyte; die Obergrenze lässt Luft.
+MAX_BODY = 256 * 1024
+# Gesamtfrist je Verbindung (Kopfzeilen + Körper + Verarbeitung), nicht nur je recv().
+DEADLINE_SECONDS = 20.0
+# Gleichzeitige Verbindungen; darüber sofort 503 statt weiterer Threads.
+MAX_CONNECTIONS = 32
+CONTENT_LENGTH = re.compile(r"^[0-9]{1,8}$")
+BUSY_RESPONSE = (
+    b"HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json; charset=utf-8\r\n"
+    b'Content-Length: 25\r\nConnection: close\r\n\r\n{"fehler": "ausgelastet"}'
+)
 
 
 @dataclass
@@ -34,8 +47,13 @@ class Receiver:
     trigger_file: Path | None = None
     log: Callable[[str], None] = lambda text: None
 
-    def profile(self) -> Profile:
-        return profile_io.load(self.profile_path)
+    def profile(self) -> Profile | None:
+        """The current profile, or None if unreadable (logged, the delivery gets 503)."""
+        try:
+            return profile_io.load(self.profile_path)
+        except (OSError, ValueError) as error:  # ValueError umfasst JSONDecodeError und ProfileFormatError
+            self.log(f"Webhook nicht verarbeitet: Profil nicht lesbar ({type(error).__name__})")
+            return None
 
     def handle(self, headers: dict[str, str], body: bytes) -> tuple[HTTPStatus, dict[str, object]]:
         """Verify and apply one delivery; header names are lower case."""
@@ -57,8 +75,11 @@ class Receiver:
         except ValueError:
             return HTTPStatus.BAD_REQUEST, {"fehler": "kein gültiges JSON"}
         event = headers.get("x-github-event", "")
+        profile = self.profile()
+        if profile is None:
+            return HTTPStatus.SERVICE_UNAVAILABLE, {"fehler": "Profil nicht lesbar"}
         with webhook.locked_state(self.state_file) as state:
-            outcome = webhook.apply_event(state, self.profile(), event, delivery, payload)
+            outcome = webhook.apply_event(state, profile, event, delivery, payload)
         if outcome == "neu":
             webhook.touch_trigger(self.trigger_file)
         if outcome in ("neu", "erledigt"):
@@ -69,8 +90,29 @@ class Receiver:
 class Handler(BaseHTTPRequestHandler):
     server_version = "auditcore-runner-webhook"
     receiver: Receiver
-    # Langsame oder hängende Verbindungen nicht unbegrenzt offen halten.
-    timeout = 15
+    # Langsame oder hängende Verbindungen nicht unbegrenzt offen halten: Zeitlimit je
+    # Lesevorgang plus Gesamtfrist, nach der die Verbindung hart geschlossen wird.
+    timeout = 10
+    deadline_seconds = DEADLINE_SECONDS
+    _deadline: threading.Timer | None = None
+
+    def setup(self) -> None:
+        super().setup()
+        self._deadline = threading.Timer(self.deadline_seconds, self._abort)
+        self._deadline.daemon = True
+        self._deadline.start()
+
+    def finish(self) -> None:
+        if self._deadline is not None:
+            self._deadline.cancel()
+        super().finish()
+
+    def _abort(self) -> None:
+        # Gesamtfrist abgelaufen (z. B. tröpfelnde Kopfzeilen): Lesen und Schreiben beenden.
+        try:
+            self.connection.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            return
 
     def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - stdlib signature
         return
@@ -98,7 +140,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.NOT_FOUND, {"fehler": "nicht gefunden"})
             return
         length_header = self.headers.get("Content-Length", "")
-        if not length_header.isdigit():
+        # str.isdigit() akzeptiert auch „²“; nur ASCII-Ziffern sind eine Länge.
+        if not CONTENT_LENGTH.match(length_header):
             self._json(HTTPStatus.LENGTH_REQUIRED, {"fehler": "Content-Length fehlt"})
             return
         length = int(length_header)
@@ -109,7 +152,7 @@ class Handler(BaseHTTPRequestHandler):
         headers = {key.lower(): value for key, value in self.headers.items()}
         try:
             code, data = self.receiver.handle(headers, body)
-        except (OSError, profile_io.ProfileFormatError) as error:
+        except Exception as error:  # noqa: BLE001 - jede Ausnahme wird zur allgemeinen 500
             self.receiver.log(f"Webhook nicht verarbeitet: {type(error).__name__}")
             code, data = HTTPStatus.INTERNAL_SERVER_ERROR, {"fehler": "nicht verarbeitet"}
         self._json(code, data)
@@ -119,9 +162,41 @@ def make_handler(receiver: Receiver) -> type[BaseHTTPRequestHandler]:
     return type("BoundWebhookHandler", (Handler,), {"receiver": receiver})
 
 
-def make_server(receiver: Receiver) -> ThreadingHTTPServer:
+class LimitedServer(ThreadingHTTPServer):
+    """Threading server with a cap on concurrent connections (immediate 503 above it)."""
+
+    daemon_threads = True
+    max_connections = MAX_CONNECTIONS
+
+    def server_activate(self) -> None:
+        super().server_activate()
+        self._slots = threading.BoundedSemaphore(self.max_connections)
+
+    def process_request(self, request: socket.socket, client_address: object) -> None:  # type: ignore[override]
+        if not self._slots.acquire(blocking=False):
+            try:
+                request.settimeout(1)
+                request.sendall(BUSY_RESPONSE)
+            except OSError:
+                pass
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._slots.release()
+            raise
+
+    def process_request_thread(self, request: socket.socket, client_address: object) -> None:  # type: ignore[override]
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
+
+
+def make_server(receiver: Receiver) -> LimitedServer:
     settings = receiver.settings
-    return ThreadingHTTPServer((settings.address, settings.port), make_handler(receiver))
+    return LimitedServer((settings.address, settings.port), make_handler(receiver))
 
 
 def serve(receiver: Receiver) -> None:  # pragma: no cover - blocking
