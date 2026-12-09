@@ -118,7 +118,7 @@ feedparser==6.0.14
     # via -r requirements/ci.in
 feedparser-sgmllib==2.1.0
     # via feedparser
-filelock==4.2.4
+filelock==4.4.1
     # via
     #   cachecontrol
     #   huggingface-hub

@@ -1,0 +1,20 @@
+[Unit]
+Description=auditcore-runner: Webhook-Empfänger (workflow_job der GitHub App, sofortige Nachfrage)
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=AUDITCORE_RUNNER_PROFILE=${profil}
+ExecStart=${programm} webhook lauschen
+Restart=always
+RestartSec=10
+Nice=5
+NoNewPrivileges=yes
+# Obergrenzen gegen Last aus dem öffentlichen Tunnel (der Empfänger braucht wenig).
+LimitNOFILE=256
+MemoryMax=128M
+# Threads: höchstens 32 Verbindungen + Hauptthread + Fristüberwachung.
+TasksMax=48
+
+[Install]
+WantedBy=default.target

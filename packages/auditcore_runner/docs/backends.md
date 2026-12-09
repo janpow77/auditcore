@@ -12,6 +12,10 @@ die Nachfrage kommen.
 | Nachfrage | Soll-Quelle (`statisch`, `lokal`, `datei`); `lokal` fragt die REST-API nach wartenden Jobs | Listener: Long-Poll, `totalAssignedJobs` |
 | Zusätzliche Unit | – | `auditcore-runner-scaleset.service` (`scaleset lauschen`) |
 
+Im Repo-Pool des Backends `jit` kann ein Webhook-Empfänger die Nachfrage je
+Repository sofort liefern, statt alle Repositories reihum abzufragen
+([webhook.md](webhook.md)).
+
 ## Scale-Set-Backend
 
 Umsetzung des Protokolls des MIT-lizenzierten Referenzclients
