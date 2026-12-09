@@ -121,7 +121,7 @@ function useUnits(context: ActionContext): Pick<SheetActions, 'addUnit' | 'remov
       const result = applySubsamples(method, ownInputs(context.state(), method.id), totals)
       if (result.applied.length === 0) return context.notify('info', t('listTransferNone'))
       context.write(method.id, result.inputs)
-      context.say(t('listTransferred', { number: method.definition.number, fields: result.cells.join(', ') }))
+      context.say(t('listTransferred', { fields: result.applied.map((field) => field.label).join('; ') }))
       if (totals.unassigned) context.notify('warning', t('listUnassigned', { count: totals.unassigned }))
     },
   }

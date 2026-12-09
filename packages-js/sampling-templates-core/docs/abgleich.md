@@ -32,10 +32,12 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 - **Amtlicher Begriff** sind Texte, in denen die Webfassung statt „Signifikanzschwelle“ der Vorlage den amtlichen
   Begriff „Signifikanzschwelle“ zeigt (Anhang I Nr. 1 DelVO (EU) 2023/67); sonst ist der Text wortgleich.
 - **Bewusst nach KOM** sind Zellen, an denen die Webfassung nach Entscheidung des Inhabers vom 17.10.2026 („Es gelten
-  die Vorgaben der KOM“: DelVO (EU) 2023/67 und KOM-Leitfaden EGESIF_16-0014-01) anders rechnet als die Vorlage:
+  die Vorgaben der KOM“: DelVO (EU) 2023/67 und KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt]) anders rechnet als die Vorlage:
   Umfang bei AE > TE mit |TE − AE| (Leitfaden 7.1; Blätter 03–12, erster Zeitraum, mit allen Folgegrößen), bei AE = TE
   „nicht anwendbar (Division durch null)“ (globale Neuberechnung mit leeren Folgegrößen) und Genauigkeit bei Ersetzung
-  in Tabelle 2 (Anhang III; Blätter 18 und 20). Je Zelle ist geprüft, dass die Webfassung den Wert zeigt, den
+  in Tabelle 2 (Anhang III; Blätter 18 und 20); seit der Prüfung vom 23.11.2026 (abweichungen.md Nr. 17) auch die
+  Würdigung gegen höchstens 2 %, ohne obere Fehlergrenze und beim Konfidenzniveau „mittel“ sowie offene Zellen wegen
+  einer unplausiblen Eingabe (Regeln unabhängig in `scripts/delvo_plausibility.py`). Je Zelle ist geprüft, dass die Webfassung den Wert zeigt, den
   `scripts/delvo_soll.py` unabhängig vom Rechenkern nachrechnet (`test/golden-delvo/`; Folgegrößen des ersten
   Zeitraums aus einer Neuberechnung der Vorlage in LibreOffice mit dem nach KOM bestimmten Umfang, `scripts/kom_lo.py`).
 - **Toleranzkanten** gibt es gegen Excel keine mehr: Die beiden Würdigungen, die gegen LibreOffice an der
@@ -49,28 +51,28 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 | Blatt | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 02_Grundgesamtheit | 159 | 3021 | 2877 | 73 | 0 | 71 | 0 | 0 | 0 |
-| 03_MUS_1Z | 783 | 29754 | 28884 | 328 | 0 | 99 | 443 | 0 | 0 |
-| 04_MUS_1Z_S | 381 | 46482 | 43618 | 1003 | 0 | 103 | 1758 | 0 | 0 |
-| 05_MUS_2Z | 541 | 35165 | 32489 | 1942 | 0 | 107 | 627 | 0 | 0 |
-| 06_MUS_2Z_S | 635 | 150495 | 142973 | 3266 | 0 | 132 | 4124 | 0 | 0 |
-| 07_MUS_3Z | 612 | 56916 | 51457 | 4270 | 0 | 92 | 1097 | 0 | 0 |
-| 08_SRS_1Z | 660 | 24420 | 23771 | 210 | 0 | 132 | 307 | 0 | 0 |
-| 09_SRS_1Z_S | 421 | 32417 | 30967 | 778 | 0 | 151 | 521 | 0 | 0 |
-| 10_SRS_2Z | 714 | 42840 | 38755 | 3414 | 0 | 121 | 550 | 0 | 0 |
-| 11_SRS_2Z_S | 724 | 118736 | 112139 | 3636 | 0 | 252 | 2709 | 0 | 0 |
-| 12_SRS_3Z | 785 | 67510 | 60721 | 5937 | 0 | 141 | 711 | 0 | 0 |
-| 13_NS_GW | 399 | 8778 | 8286 | 117 | 0 | 375 | 0 | 0 | 0 |
-| 14_NS_GW_S | 410 | 16400 | 15709 | 301 | 0 | 390 | 0 | 0 | 0 |
-| 15_NS_PPS | 406 | 10556 | 9970 | 222 | 0 | 364 | 0 | 0 | 0 |
-| 16_NS_PPS_S | 412 | 28840 | 27840 | 618 | 0 | 382 | 0 | 0 | 0 |
-| 17_Unterstichprobe | 102 | 612 | 577 | 35 | 0 | 0 | 0 | 0 | 0 |
-| 18_GFQ_AnhIII | 677 | 14894 | 13883 | 291 | 0 | 440 | 280 | 0 | 0 |
-| 20_Druck_KOM | 588 | 19404 | 17755 | 251 | 610 | 516 | 272 | 0 | 0 |
-| X1_KonsMUS_2017 | 213 | 2769 | 2580 | 181 | 8 | 0 | 0 | 0 | 0 |
-| X2_DiffSch_2017 | 434 | 5642 | 5445 | 193 | 4 | 0 | 0 | 0 | 0 |
-| X3_DiffSch_S_2017 | 234 | 8424 | 7838 | 582 | 4 | 0 | 0 | 0 | 0 |
-| X4_DiffSch_2Z_2017 | 241 | 4820 | 4486 | 330 | 4 | 0 | 0 | 0 | 0 |
-| **Summe** | 10531 | 728895 | 683020 | 27978 | 630 | 3868 | 13399 | 0 | 0 |
+| 03_MUS_1Z | 783 | 29754 | 28346 | 328 | 0 | 99 | 981 | 0 | 0 |
+| 04_MUS_1Z_S | 381 | 46482 | 43312 | 975 | 0 | 102 | 2093 | 0 | 0 |
+| 05_MUS_2Z | 541 | 35165 | 31888 | 1942 | 0 | 104 | 1231 | 0 | 0 |
+| 06_MUS_2Z_S | 635 | 150495 | 142413 | 2998 | 0 | 125 | 4959 | 0 | 0 |
+| 07_MUS_3Z | 612 | 56916 | 50475 | 4270 | 0 | 84 | 2087 | 0 | 0 |
+| 08_SRS_1Z | 660 | 24420 | 23240 | 210 | 0 | 127 | 843 | 0 | 0 |
+| 09_SRS_1Z_S | 421 | 32417 | 30556 | 738 | 0 | 144 | 979 | 0 | 0 |
+| 10_SRS_2Z | 714 | 42840 | 38211 | 3414 | 0 | 121 | 1094 | 0 | 0 |
+| 11_SRS_2Z_S | 724 | 118736 | 111681 | 3636 | 0 | 246 | 3173 | 0 | 0 |
+| 12_SRS_3Z | 785 | 67510 | 60044 | 5937 | 0 | 138 | 1391 | 0 | 0 |
+| 13_NS_GW | 399 | 8778 | 8134 | 93 | 0 | 345 | 206 | 0 | 0 |
+| 14_NS_GW_S | 410 | 16400 | 15462 | 213 | 0 | 355 | 370 | 0 | 0 |
+| 15_NS_PPS | 406 | 10556 | 9904 | 222 | 0 | 356 | 74 | 0 | 0 |
+| 16_NS_PPS_S | 412 | 28840 | 27524 | 266 | 0 | 345 | 705 | 0 | 0 |
+| 17_Unterstichprobe | 102 | 612 | 575 | 35 | 0 | 0 | 2 | 0 | 0 |
+| 18_GFQ_AnhIII | 677 | 14894 | 13316 | 291 | 0 | 414 | 873 | 0 | 0 |
+| 20_Druck_KOM | 588 | 19404 | 17501 | 249 | 588 | 488 | 578 | 0 | 0 |
+| X1_KonsMUS_2017 | 213 | 2769 | 2542 | 181 | 0 | 0 | 46 | 0 | 0 |
+| X2_DiffSch_2017 | 434 | 5642 | 5400 | 193 | 0 | 0 | 49 | 0 | 0 |
+| X3_DiffSch_S_2017 | 234 | 8424 | 7758 | 582 | 0 | 0 | 84 | 0 | 0 |
+| X4_DiffSch_2Z_2017 | 241 | 4820 | 4474 | 330 | 0 | 0 | 16 | 0 | 0 |
+| **Summe** | 10531 | 728895 | 675633 | 27176 | 588 | 3664 | 21834 | 0 | 0 |
 
 ## 02_Grundgesamtheit
 
@@ -108,12 +110,12 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 70 | 2660 | 2557 | 52 | 0 | 1 | 50 | 0 | 0 |
-| abnahme-luecken | 355 | 13490 | 13414 | 48 | 0 | 28 | 0 | 0 | 0 |
-| abnahme-schwelle | 60 | 2280 | 2260 | 0 | 0 | 20 | 0 | 0 | 0 |
-| Hauptsatz | 40 | 1520 | 1393 | 103 | 0 | 3 | 21 | 0 | 0 |
-| pruefer | 158 | 6004 | 5811 | 125 | 0 | 17 | 51 | 0 | 0 |
-| zufall | 100 | 3800 | 3449 | 0 | 0 | 30 | 321 | 0 | 0 |
+| abnahme-grund | 70 | 2660 | 2541 | 52 | 0 | 1 | 66 | 0 | 0 |
+| abnahme-luecken | 355 | 13490 | 13126 | 48 | 0 | 28 | 288 | 0 | 0 |
+| abnahme-schwelle | 60 | 2280 | 2254 | 0 | 0 | 20 | 6 | 0 | 0 |
+| Hauptsatz | 40 | 1520 | 1391 | 103 | 0 | 3 | 23 | 0 | 0 |
+| pruefer | 158 | 6004 | 5599 | 125 | 0 | 17 | 263 | 0 | 0 |
+| zufall | 100 | 3800 | 3435 | 0 | 0 | 30 | 335 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -162,11 +164,11 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 70 | 8540 | 8236 | 178 | 0 | 11 | 115 | 0 | 0 |
-| abnahme-luecken | 124 | 15128 | 13996 | 256 | 0 | 28 | 848 | 0 | 0 |
-| abnahme-schwelle | 60 | 7320 | 7240 | 60 | 0 | 20 | 0 | 0 | 0 |
-| Hauptsatz | 27 | 3294 | 2841 | 409 | 0 | 3 | 41 | 0 | 0 |
-| zufall | 100 | 12200 | 11305 | 100 | 0 | 41 | 754 | 0 | 0 |
+| abnahme-grund | 70 | 8540 | 8222 | 178 | 0 | 11 | 129 | 0 | 0 |
+| abnahme-luecken | 124 | 15128 | 13845 | 236 | 0 | 28 | 1019 | 0 | 0 |
+| abnahme-schwelle | 60 | 7320 | 7187 | 57 | 0 | 19 | 57 | 0 | 0 |
+| Hauptsatz | 27 | 3294 | 2839 | 409 | 0 | 3 | 43 | 0 | 0 |
+| zufall | 100 | 12200 | 11219 | 95 | 0 | 41 | 845 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -202,12 +204,12 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 70 | 4550 | 4287 | 172 | 0 | 11 | 80 | 0 | 0 |
-| abnahme-luecken | 232 | 15080 | 14103 | 949 | 0 | 28 | 0 | 0 | 0 |
-| abnahme-schwelle | 60 | 3900 | 3880 | 0 | 0 | 20 | 0 | 0 | 0 |
-| fehlend | 5 | 325 | 293 | 30 | 0 | 2 | 0 | 0 | 0 |
-| Hauptsatz | 74 | 4810 | 3969 | 791 | 0 | 9 | 41 | 0 | 0 |
-| zufall | 100 | 6500 | 5957 | 0 | 0 | 37 | 506 | 0 | 0 |
+| abnahme-grund | 70 | 4550 | 4276 | 172 | 0 | 11 | 91 | 0 | 0 |
+| abnahme-luecken | 232 | 15080 | 13574 | 949 | 0 | 25 | 532 | 0 | 0 |
+| abnahme-schwelle | 60 | 3900 | 3871 | 0 | 0 | 20 | 9 | 0 | 0 |
+| fehlend | 5 | 325 | 292 | 30 | 0 | 2 | 1 | 0 | 0 |
+| Hauptsatz | 74 | 4810 | 3966 | 791 | 0 | 9 | 44 | 0 | 0 |
+| zufall | 100 | 6500 | 5909 | 0 | 0 | 37 | 554 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -290,12 +292,12 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 110 | 26070 | 25320 | 483 | 0 | 7 | 260 | 0 | 0 |
-| abnahme-luecken | 291 | 68967 | 65117 | 1627 | 0 | 67 | 2156 | 0 | 0 |
-| abnahme-schwelle | 60 | 14220 | 14200 | 0 | 0 | 20 | 0 | 0 | 0 |
-| fehlend | 14 | 3318 | 2923 | 391 | 0 | 2 | 2 | 0 | 0 |
-| Hauptsatz | 60 | 14220 | 13276 | 765 | 0 | 3 | 176 | 0 | 0 |
-| zufall | 100 | 23700 | 22137 | 0 | 0 | 33 | 1530 | 0 | 0 |
+| abnahme-grund | 110 | 26070 | 25279 | 483 | 0 | 7 | 301 | 0 | 0 |
+| abnahme-luecken | 291 | 68967 | 64904 | 1627 | 0 | 63 | 2373 | 0 | 0 |
+| abnahme-schwelle | 60 | 14220 | 14077 | 0 | 0 | 17 | 126 | 0 | 0 |
+| fehlend | 14 | 3318 | 2922 | 391 | 0 | 2 | 3 | 0 | 0 |
+| Hauptsatz | 60 | 14220 | 13221 | 497 | 0 | 3 | 499 | 0 | 0 |
+| zufall | 100 | 23700 | 22010 | 0 | 0 | 33 | 1657 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -347,8 +349,8 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 | 46 | Teilweise: nur Buchwerte und Anzahlen der Schichten | 237 | 54 | 0 |
 | 47 | Teilweise: Wesentlichkeitsschwelle geleert | 237 | 49 | 0 |
 | 48 | Teilweise: voraussichtliche Fehlerquote fehlt | 237 | 84 | 0 |
-| 49 | Teilweise: sieben Schichten, voraussichtliche Standardabweichungen Zeitraum 1 und der Stichprobe fehlen | 237 | 174 | 0 |
-| 50 | Teilweise: sieben Schichten, aktualisierte Standardabweichungen Zeitraum 2 fehlen | 237 | 94 | 0 |
+| 49 | Teilweise: sieben Schichten, voraussichtliche Standardabweichungen Zeitraum 1 und der Stichprobe fehlen | 237 | 0 | 0 |
+| 50 | Teilweise: sieben Schichten, aktualisierte Standardabweichungen Zeitraum 2 fehlen | 237 | 0 | 0 |
 | 51 | Teilweise: aktualisierte Standardabweichungen fehlen, begrenzt zulässig | 237 | 55 | 0 |
 | 52 | Teilweise: aktualisierte Standardabweichung fehlt nur in Schicht 3 | 237 | 50 | 0 |
 | 53 | Teilweise: aktualisierte Standardabweichung fehlt nur in Schicht 3, Erhöhung | 237 | 11 | 0 |
@@ -364,12 +366,12 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 70 | 6510 | 6089 | 290 | 0 | 11 | 120 | 0 | 0 |
-| abnahme-luecken | 289 | 26877 | 24561 | 2291 | 0 | 25 | 0 | 0 | 0 |
-| abnahme-schwelle | 60 | 5580 | 5560 | 0 | 0 | 20 | 0 | 0 | 0 |
-| fehlend | 7 | 651 | 557 | 92 | 0 | 2 | 0 | 0 | 0 |
-| Hauptsatz | 86 | 7998 | 6328 | 1597 | 0 | 8 | 65 | 0 | 0 |
-| zufall | 100 | 9300 | 8362 | 0 | 0 | 26 | 912 | 0 | 0 |
+| abnahme-grund | 70 | 6510 | 6027 | 290 | 0 | 8 | 185 | 0 | 0 |
+| abnahme-luecken | 289 | 26877 | 23868 | 2291 | 0 | 23 | 695 | 0 | 0 |
+| abnahme-schwelle | 60 | 5580 | 5398 | 0 | 0 | 17 | 165 | 0 | 0 |
+| fehlend | 7 | 651 | 556 | 92 | 0 | 2 | 1 | 0 | 0 |
+| Hauptsatz | 86 | 7998 | 6324 | 1597 | 0 | 8 | 69 | 0 | 0 |
+| zufall | 100 | 9300 | 8302 | 0 | 0 | 26 | 972 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -464,11 +466,11 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 70 | 2590 | 2497 | 39 | 0 | 27 | 27 | 0 | 0 |
-| abnahme-luecken | 362 | 13394 | 13199 | 42 | 0 | 49 | 104 | 0 | 0 |
-| abnahme-schwelle | 60 | 2220 | 2200 | 0 | 0 | 20 | 0 | 0 | 0 |
-| Hauptsatz | 68 | 2516 | 2367 | 129 | 0 | 4 | 16 | 0 | 0 |
-| zufall | 100 | 3700 | 3508 | 0 | 0 | 32 | 160 | 0 | 0 |
+| abnahme-grund | 70 | 2590 | 2476 | 39 | 0 | 26 | 49 | 0 | 0 |
+| abnahme-luecken | 362 | 13394 | 12764 | 42 | 0 | 49 | 539 | 0 | 0 |
+| abnahme-schwelle | 60 | 2220 | 2185 | 0 | 0 | 20 | 15 | 0 | 0 |
+| Hauptsatz | 68 | 2516 | 2360 | 129 | 0 | 4 | 23 | 0 | 0 |
+| zufall | 100 | 3700 | 3455 | 0 | 0 | 28 | 217 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -545,11 +547,11 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 70 | 5390 | 5180 | 145 | 0 | 27 | 38 | 0 | 0 |
-| abnahme-luecken | 126 | 9702 | 9312 | 205 | 0 | 33 | 152 | 0 | 0 |
-| abnahme-schwelle | 60 | 4620 | 4540 | 60 | 0 | 20 | 0 | 0 | 0 |
-| Hauptsatz | 65 | 5005 | 4614 | 368 | 0 | 4 | 19 | 0 | 0 |
-| zufall | 100 | 7700 | 7321 | 0 | 0 | 67 | 312 | 0 | 0 |
+| abnahme-grund | 70 | 5390 | 5158 | 145 | 0 | 26 | 61 | 0 | 0 |
+| abnahme-luecken | 126 | 9702 | 9017 | 165 | 0 | 33 | 487 | 0 | 0 |
+| abnahme-schwelle | 60 | 4620 | 4519 | 60 | 0 | 20 | 21 | 0 | 0 |
+| Hauptsatz | 65 | 5005 | 4607 | 368 | 0 | 4 | 26 | 0 | 0 |
+| zufall | 100 | 7700 | 7255 | 0 | 0 | 61 | 384 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -623,11 +625,11 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 70 | 4200 | 4004 | 118 | 0 | 25 | 53 | 0 | 0 |
-| abnahme-luecken | 251 | 15060 | 13884 | 925 | 0 | 59 | 192 | 0 | 0 |
-| abnahme-schwelle | 60 | 3600 | 3580 | 0 | 0 | 20 | 0 | 0 | 0 |
-| Hauptsatz | 233 | 13980 | 11504 | 2371 | 0 | 12 | 93 | 0 | 0 |
-| zufall | 100 | 6000 | 5783 | 0 | 0 | 5 | 212 | 0 | 0 |
+| abnahme-grund | 70 | 4200 | 3993 | 118 | 0 | 25 | 64 | 0 | 0 |
+| abnahme-luecken | 251 | 15060 | 13555 | 925 | 0 | 59 | 521 | 0 | 0 |
+| abnahme-schwelle | 60 | 3600 | 3571 | 0 | 0 | 20 | 9 | 0 | 0 |
+| Hauptsatz | 233 | 13980 | 11454 | 2371 | 0 | 12 | 143 | 0 | 0 |
+| zufall | 100 | 6000 | 5638 | 0 | 0 | 5 | 357 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -869,12 +871,12 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 110 | 18040 | 17271 | 548 | 0 | 35 | 186 | 0 | 0 |
-| abnahme-luecken | 315 | 51660 | 49028 | 1236 | 0 | 116 | 1280 | 0 | 0 |
-| abnahme-schwelle | 60 | 9840 | 9820 | 0 | 0 | 20 | 0 | 0 | 0 |
-| Hauptsatz | 126 | 20664 | 18810 | 1610 | 0 | 7 | 237 | 0 | 0 |
+| abnahme-grund | 110 | 18040 | 17247 | 548 | 0 | 34 | 211 | 0 | 0 |
+| abnahme-luecken | 315 | 51660 | 48770 | 1236 | 0 | 116 | 1538 | 0 | 0 |
+| abnahme-schwelle | 60 | 9840 | 9814 | 0 | 0 | 20 | 6 | 0 | 0 |
+| Hauptsatz | 126 | 20664 | 18804 | 1610 | 0 | 7 | 243 | 0 | 0 |
 | teilbelegung | 13 | 2132 | 1890 | 242 | 0 | 0 | 0 | 0 | 0 |
-| zufall | 100 | 16400 | 15320 | 0 | 0 | 74 | 1006 | 0 | 0 |
+| zufall | 100 | 16400 | 15156 | 0 | 0 | 69 | 1175 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -1009,11 +1011,11 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 70 | 6020 | 5705 | 211 | 0 | 27 | 77 | 0 | 0 |
-| abnahme-luecken | 324 | 27864 | 25294 | 2233 | 0 | 33 | 304 | 0 | 0 |
-| abnahme-schwelle | 60 | 5160 | 5140 | 0 | 0 | 20 | 0 | 0 | 0 |
-| Hauptsatz | 231 | 19866 | 16158 | 3493 | 0 | 11 | 204 | 0 | 0 |
-| zufall | 100 | 8600 | 8424 | 0 | 0 | 50 | 126 | 0 | 0 |
+| abnahme-grund | 70 | 6020 | 5676 | 211 | 0 | 27 | 106 | 0 | 0 |
+| abnahme-luecken | 324 | 27864 | 24925 | 2233 | 0 | 33 | 673 | 0 | 0 |
+| abnahme-schwelle | 60 | 5160 | 5137 | 0 | 0 | 20 | 3 | 0 | 0 |
+| Hauptsatz | 231 | 19866 | 16086 | 3493 | 0 | 11 | 276 | 0 | 0 |
+| zufall | 100 | 8600 | 8220 | 0 | 0 | 47 | 333 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -1254,10 +1256,10 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | abnahme-grund | 64 | 1408 | 1328 | 22 | 0 | 58 | 0 | 0 | 0 |
-| abnahme-luecken | 108 | 2376 | 2234 | 38 | 0 | 104 | 0 | 0 | 0 |
+| abnahme-luecken | 108 | 2376 | 2114 | 14 | 0 | 79 | 169 | 0 | 0 |
 | abnahme-schwelle | 60 | 1320 | 1260 | 0 | 0 | 60 | 0 | 0 | 0 |
-| Hauptsatz | 47 | 1034 | 944 | 57 | 0 | 33 | 0 | 0 | 0 |
-| zufall | 120 | 2640 | 2520 | 0 | 0 | 120 | 0 | 0 | 0 |
+| Hauptsatz | 47 | 1034 | 936 | 57 | 0 | 32 | 9 | 0 | 0 |
+| zufall | 120 | 2640 | 2496 | 0 | 0 | 116 | 28 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -1314,10 +1316,10 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | abnahme-grund | 64 | 2560 | 2460 | 40 | 0 | 60 | 0 | 0 | 0 |
-| abnahme-luecken | 112 | 4480 | 4260 | 111 | 0 | 109 | 0 | 0 | 0 |
+| abnahme-luecken | 112 | 4480 | 4140 | 23 | 0 | 85 | 232 | 0 | 0 |
 | abnahme-schwelle | 60 | 2400 | 2340 | 0 | 0 | 60 | 0 | 0 | 0 |
-| Hauptsatz | 54 | 2160 | 1969 | 150 | 0 | 41 | 0 | 0 | 0 |
-| zufall | 120 | 4800 | 4680 | 0 | 0 | 120 | 0 | 0 | 0 |
+| Hauptsatz | 54 | 2160 | 1964 | 150 | 0 | 41 | 5 | 0 | 0 |
+| zufall | 120 | 4800 | 4558 | 0 | 0 | 109 | 133 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -1380,11 +1382,11 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 64 | 1664 | 1577 | 32 | 0 | 55 | 0 | 0 | 0 |
-| abnahme-luecken | 108 | 2808 | 2608 | 104 | 0 | 96 | 0 | 0 | 0 |
+| abnahme-grund | 64 | 1664 | 1559 | 32 | 0 | 53 | 20 | 0 | 0 |
+| abnahme-luecken | 108 | 2808 | 2584 | 104 | 0 | 94 | 26 | 0 | 0 |
 | abnahme-schwelle | 60 | 1560 | 1500 | 0 | 0 | 60 | 0 | 0 | 0 |
 | Hauptsatz | 54 | 1404 | 1280 | 86 | 0 | 38 | 0 | 0 | 0 |
-| zufall | 120 | 3120 | 3005 | 0 | 0 | 115 | 0 | 0 | 0 |
+| zufall | 120 | 3120 | 2981 | 0 | 0 | 111 | 28 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -1448,10 +1450,10 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | abnahme-grund | 64 | 4480 | 4347 | 75 | 0 | 58 | 0 | 0 | 0 |
-| abnahme-luecken | 113 | 7910 | 7435 | 372 | 0 | 103 | 0 | 0 | 0 |
-| abnahme-schwelle | 60 | 4200 | 4140 | 0 | 0 | 60 | 0 | 0 | 0 |
+| abnahme-luecken | 113 | 7910 | 7331 | 20 | 0 | 83 | 476 | 0 | 0 |
+| abnahme-schwelle | 60 | 4200 | 4101 | 0 | 0 | 57 | 42 | 0 | 0 |
 | Hauptsatz | 55 | 3850 | 3638 | 171 | 0 | 41 | 0 | 0 | 0 |
-| zufall | 120 | 8400 | 8280 | 0 | 0 | 120 | 0 | 0 | 0 |
+| zufall | 120 | 8400 | 8107 | 0 | 0 | 106 | 187 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -1517,7 +1519,7 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | abnahme-grund | 72 | 432 | 408 | 24 | 0 | 0 | 0 | 0 | 0 |
 | abnahme-luecken | 14 | 84 | 77 | 7 | 0 | 0 | 0 | 0 | 0 |
-| Hauptsatz | 16 | 96 | 92 | 4 | 0 | 0 | 0 | 0 | 0 |
+| Hauptsatz | 16 | 96 | 90 | 4 | 0 | 0 | 2 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -1543,9 +1545,9 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | abnahme-grund | 126 | 2772 | 2618 | 7 | 0 | 85 | 62 | 0 | 0 |
-| abnahme-luecken | 370 | 8140 | 7527 | 223 | 0 | 206 | 184 | 0 | 0 |
+| abnahme-luecken | 370 | 8140 | 7077 | 223 | 0 | 189 | 651 | 0 | 0 |
 | Hauptsatz | 55 | 1210 | 1102 | 61 | 0 | 37 | 10 | 0 | 0 |
-| zufall | 126 | 2772 | 2636 | 0 | 0 | 112 | 24 | 0 | 0 |
+| zufall | 126 | 2772 | 2519 | 0 | 0 | 103 | 150 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
 |---:|---|---:|---:|---:|
@@ -1609,9 +1611,9 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 98 | 3234 | 2989 | 13 | 108 | 73 | 51 | 0 | 0 |
-| abnahme-luecken | 410 | 13530 | 12325 | 207 | 422 | 370 | 206 | 0 | 0 |
-| Hauptsatz | 24 | 792 | 717 | 31 | 24 | 17 | 3 | 0 | 0 |
+| abnahme-grund | 98 | 3234 | 2970 | 11 | 98 | 73 | 82 | 0 | 0 |
+| abnahme-luecken | 410 | 13530 | 12093 | 207 | 410 | 342 | 478 | 0 | 0 |
+| Hauptsatz | 24 | 792 | 714 | 31 | 24 | 17 | 6 | 0 | 0 |
 | zufall | 56 | 1848 | 1724 | 0 | 56 | 56 | 12 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
@@ -1645,9 +1647,9 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 80 | 1040 | 943 | 89 | 8 | 0 | 0 | 0 | 0 |
+| abnahme-grund | 80 | 1040 | 907 | 89 | 0 | 0 | 44 | 0 | 0 |
 | abnahme-luecken | 9 | 117 | 82 | 35 | 0 | 0 | 0 | 0 | 0 |
-| Hauptsatz | 24 | 312 | 255 | 57 | 0 | 0 | 0 | 0 | 0 |
+| Hauptsatz | 24 | 312 | 253 | 57 | 0 | 0 | 2 | 0 | 0 |
 | zufall | 100 | 1300 | 1300 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
@@ -1681,9 +1683,9 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 80 | 1040 | 958 | 78 | 4 | 0 | 0 | 0 | 0 |
+| abnahme-grund | 80 | 1040 | 922 | 78 | 0 | 0 | 40 | 0 | 0 |
 | abnahme-luecken | 226 | 2938 | 2891 | 47 | 0 | 0 | 0 | 0 | 0 |
-| Hauptsatz | 28 | 364 | 296 | 68 | 0 | 0 | 0 | 0 | 0 |
+| Hauptsatz | 28 | 364 | 287 | 68 | 0 | 0 | 9 | 0 | 0 |
 | zufall | 100 | 1300 | 1300 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | Nr. | Fall (Hauptsatz) | Zellen | begründet | unbegründet |
@@ -1721,7 +1723,7 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 80 | 2880 | 2700 | 176 | 4 | 0 | 0 | 0 | 0 |
+| abnahme-grund | 80 | 2880 | 2620 | 176 | 0 | 0 | 84 | 0 | 0 |
 | abnahme-luecken | 16 | 576 | 412 | 164 | 0 | 0 | 0 | 0 | 0 |
 | Hauptsatz | 35 | 1260 | 1029 | 231 | 0 | 0 | 0 | 0 | 0 |
 | teilbelegung | 3 | 108 | 97 | 11 | 0 | 0 | 0 | 0 | 0 |
@@ -1769,7 +1771,7 @@ von Excel (Vergleichstoleranz, Aufrunden, genaue Suche, Wahrheitswert, `#DIV/0!`
 
 | Fallsatz | Fälle | verglichene Zellen | übereinstimmend | begründete Abweichungen | bewusst anders dargestellt | amtlicher Begriff | bewusst nach KOM | unbegründete Abweichungen (Soll 0) | Abweichungen „wie die Vorlage“ (Soll 0) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| abnahme-grund | 80 | 1600 | 1535 | 61 | 4 | 0 | 0 | 0 | 0 |
+| abnahme-grund | 80 | 1600 | 1523 | 61 | 0 | 0 | 16 | 0 | 0 |
 | abnahme-luecken | 20 | 400 | 281 | 119 | 0 | 0 | 0 | 0 | 0 |
 | Hauptsatz | 38 | 760 | 623 | 137 | 0 | 0 | 0 | 0 | 0 |
 | teilbelegung | 3 | 60 | 47 | 13 | 0 | 0 | 0 | 0 | 0 |

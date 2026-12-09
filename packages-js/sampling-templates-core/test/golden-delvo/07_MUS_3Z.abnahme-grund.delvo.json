@@ -15,7 +15,7 @@
   "position": 2,
   "name": "Abnahme 1: A002 te_lt_ae",
   "cells": {
-   "C23": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C23": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 41412.4024732629,
    "N7": 141156.876179699,
    "N10": 1051,
@@ -67,6 +67,87 @@
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
  },
  {
+  "position": 17,
+  "name": "Abnahme 1: A017 mittel60",
+  "cells": {
+   "C17": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 19,
+  "name": "Abnahme 1: A019 te_low",
+  "cells": {
+   "C17": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 20,
+  "name": "Abnahme 1: A020 te_high",
+  "cells": {
+   "C138": "✖ Gesamtfehlerquote über der Signifikanzschwelle – gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)"
+  },
+  "rule": "Würdigung gegen höchstens 2 % bzw. ohne obere Fehlergrenze"
+ },
+ {
+  "position": 22,
+  "name": "Abnahme 1: A022 big_err",
+  "cells": {
+   "C17": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 23,
+  "name": "Abnahme 1: A023 miss_sd_plan",
+  "cells": {
+   "C17": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 31,
+  "name": "Abnahme 1: A031 n_small",
+  "cells": {
+   "C17": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 34,
+  "name": "Abnahme 1: A034 N301",
+  "cells": {
+   "C17": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 35,
+  "name": "Abnahme 1: A035 nhigh_gt",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C113 abovePopulation",
+  "implausible": {
+   "C113": "abovePopulation"
+  }
+ },
+ {
+  "position": 37,
+  "name": "Abnahme 1: A037 glatt",
+  "cells": {
+   "C17": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 45,
+  "name": "Abnahme 1: A045 big_err",
+  "cells": {
+   "C17": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
   "position": 57,
   "name": "Abnahme 1: A057 te_eq_ae",
   "cells": {
@@ -77,6 +158,32 @@
   },
   "rule": "Anhang II: TE = AE (Division durch null); Anhang II: TE = AE (Division durch null)",
   "others": null
+ },
+ {
+  "position": 59,
+  "name": "Abnahme 1: A059 neg_nenner",
+  "cells": {
+   "C17": "⚠ mittel: höchstens 60 % – unter dem Niveau für mittlere Zuverlässigkeit, begründen"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
+ },
+ {
+  "position": 60,
+  "name": "Abnahme 1: A060 ae_upd",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C122 aboveUnits",
+  "implausible": {
+   "C122": "aboveUnits"
+  }
+ },
+ {
+  "position": 64,
+  "name": "Abnahme 1: A064 big_err",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C122 aboveUnits",
+  "implausible": {
+   "C122": "aboveUnits"
+  }
  },
  {
   "position": 66,
@@ -94,7 +201,7 @@
   "position": 67,
   "name": "Abnahme 1: A067 te_lt_ae",
   "cells": {
-   "C23": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01, 7.1)",
+   "C23": "⚠ AE > TE: Umfang mit der geplanten Genauigkeit |TE − AE| (KOM-Leitfaden EGESIF_16-0014-01 [Leitfaden 2014–2020, für 2021–2027 entsprechend angewandt], 7.1)",
    "N5": 1723636.9259882,
    "N7": 9912995.68592344,
    "N10": 88031,
@@ -147,5 +254,13 @@
    "C138": "✔ GFQ und obere Fehlergrenze unter der Schwelle"
   },
   "rule": "KOM-Leitfaden 7.1: AE > TE, Umfang mit |TE − AE|"
+ },
+ {
+  "position": 69,
+  "name": "Abnahme 1: A069 lim_cat1",
+  "cells": {
+   "C17": "✔ mittel: mind. 90 % – erfüllt auch die Anforderung bei geringer Zuverlässigkeit"
+  },
+  "rule": "Anh. I DelVO (EU) 2023/67: Konfidenzniveau bei mittlerer Zuverlässigkeit"
  }
 ]

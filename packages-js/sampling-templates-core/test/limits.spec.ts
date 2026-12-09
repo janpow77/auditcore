@@ -54,11 +54,11 @@ async function trace(state: WorkspaceState) {
   }
 }
 
-/** Der Text steht am Verfahren und – mit der Blattnummer davor – in Blatt 18, im Bericht (Bildschirm und Druck) und in jedem Exportblatt. */
+/** Der Text steht am Verfahren und – mit dem Schrittnamen davor – in Blatt 18, im Bericht (Bildschirm und Druck) und in jedem Exportblatt. */
 function expectEverywhere(found: Awaited<ReturnType<typeof trace>>, text: string, number: string): void {
-  const carried = `Blatt ${number}: ${text}`
+  const carried = `Schritt „Verfahren“: ${text}`
   expect(found.method, 'Verfahrensblatt').toContain(text)
-  expect(found.sheet18.map((hint) => hint.text), 'Blatt 18').toContain(carried)
+  expect(found.sheet18.map((hint) => hint.text), `Blatt 18, aus Blatt ${number}`).toContain(carried)
   expect(found.screen, 'Bericht am Bildschirm').toContain(carried)
   expect(found.print, 'Bericht im Druck').toContain(carried)
   expect(found.exportMethod, 'Export des Verfahrens').toContain(text)
@@ -71,7 +71,7 @@ describe('Hinweise reisen vom Verfahren über Blatt 18 und den Bericht bis in de
 
   it('„Keine Angabe, daher mit 0 berechnet“ (fehlende Standardabweichung der Stichprobe)', async () => {
     const found = await trace(stateWith(mus, { C39: null }))
-    expectEverywhere(found, 'Keine Angabe, daher mit 0 berechnet: Standardabweichung der Fehlerquoten in der Stichprobe der Zufallsschicht (s_r) (C39)', '03')
+    expectEverywhere(found, 'Keine Angabe, daher mit 0 berechnet: Standardabweichung der Fehlerquoten in der Stichprobe der Zufallsschicht (s_r)', '03')
     // Blatt 18 würdigt „✔“, zeigt es wegen des Hinweises aber nicht uneingeschränkt grün.
     expect(found.assessmentTone).toBe('warning')
     expect(found.sheet18.find((hint) => hint.id === 'C30')?.text).toMatch(/^✔ .* – Nicht uneingeschränkt: siehe Hinweise der Webfassung$/)
@@ -97,7 +97,7 @@ describe('Hinweise reisen vom Verfahren über Blatt 18 und den Bericht bis in de
 
   it('Auslegung der Vorlage (Erhöhung bei begrenztem Umfang, Blatt 05)', async () => {
     const found = await trace(stateWith(sheetOf('05_MUS_2Z')))
-    const carried = found.sheet18.map((hint) => hint.text).filter((entry) => entry.startsWith('Blatt 05: Auslegung der Vorlage'))
+    const carried = found.sheet18.map((hint) => hint.text).filter((entry) => entry.startsWith('Schritt „Verfahren“: Auslegung der Vorlage'))
     expect(carried.length).toBeGreaterThan(0)
     for (const text of carried) {
       expect(found.print).toContain(text)
@@ -111,9 +111,9 @@ describe('Hinweise reisen vom Verfahren über Blatt 18 und den Bericht bis in de
     const state: WorkspaceState = { ...emptyWorkspace(), activeMethod: legacy.id, sheets: { [legacy.id]: legacy.sample.inputs, [total.id]: defaultInputs(total.definition), [report.id]: defaultInputs(report.definition) } }
     const found = await trace(state)
     const hints = found.sheet18.map((hint) => hint.text)
-    expect(hints.some((entry) => entry.startsWith('Blatt X2: '))).toBe(true)
+    expect(hints.some((entry) => entry.startsWith('Schritt „Verfahren“: '))).toBe(true)
     expect(hints.some((entry) => entry.includes('hat keine Ergebnisübersicht'))).toBe(true)
-    const legacyNote = hints.find((entry) => entry.startsWith('Blatt X2: ')) ?? ''
+    const legacyNote = hints.find((entry) => entry.startsWith('Schritt „Verfahren“: ')) ?? ''
     expect(found.print).toContain(legacyNote)
     expect(found.export18).toContain(legacyNote)
   })

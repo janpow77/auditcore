@@ -14,6 +14,8 @@ import { withTemplateTerm } from './terms'
 /** Erfundene Beispielwerte eines Blatts; die Oberfläche kennzeichnet sie als Beispiel. */
 export interface SampleInputs {
   inputs: CellMap
+  /** Listenblätter (z. B. Blatt 17): alle Beispielzeilen; ohne Angabe nur `inputs` als einzige Zeile. */
+  rows?: readonly CellMap[]
 }
 
 /**

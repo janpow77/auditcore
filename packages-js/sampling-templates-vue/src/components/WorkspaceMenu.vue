@@ -4,7 +4,7 @@ import { FaButton, useClickOutside, useId } from '@auditcore/ui'
 import { computed, nextTick, ref } from 'vue'
 import type { MenuAction } from '../types'
 
-/** Menü „Arbeitsstand“: als JSON sichern, Datei einlesen, zurücksetzen, Beispielwerte, lokalen Entwurf löschen. */
+/** Menü „Arbeitsstand“: als JSON sichern, Datei einlesen, zurücksetzen, lokalen Entwurf löschen. „Beispiel laden“ steht sichtbar im Kopf. */
 const props = defineProps<{ t: Translate; draft: boolean }>()
 const emit = defineEmits<{ action: [action: MenuAction] }>()
 
@@ -18,7 +18,6 @@ const ENTRIES: readonly Entry[] = [
   { action: 'save', label: 'menuSave', hint: 'menuSaveHint' },
   { action: 'open', label: 'menuOpen', hint: 'menuOpenHint' },
   { action: 'new', label: 'menuNew', separated: true },
-  { action: 'sample', label: 'menuSample' },
   { action: 'clearDraft', label: 'menuClearDraft', separated: true },
 ]
 const entries = computed(() => ENTRIES.filter((entry) => entry.action !== 'clearDraft' || props.draft))

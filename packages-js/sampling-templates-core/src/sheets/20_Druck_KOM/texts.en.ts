@@ -13,7 +13,7 @@
  * über den Wortlaut „vorläufig“ in Spalte G), angezeigt werden sie übersetzt.
  */
 import type { FieldTexts, SheetTexts } from '../../model/texts'
-import { NOT_CALCULATED } from './compute'
+import { CAPPED_STATEMENT, NOT_CALCULATED } from './compute'
 import { CASE_ROWS, TITLE } from './definition'
 import { REPORT_LAYOUT } from './layout'
 
@@ -121,7 +121,7 @@ export const en: SheetTexts = {
     G40: { label: FIGURES.article98 },
     G41: { label: FIGURES.corrections },
     G42: { label: FIGURES.residualRate },
-    G43: { label: FIGURES.extrapolatedCorrection },
+    G43: { label: FIGURES.extrapolatedCorrection, hint: 'Fixed 2 % threshold of the template (Annex I point 1 Delegated Regulation (EU) 2023/67).' },
     A45: { label: '[Assessment of the results, systemic or anomalous errors, corrections envisaged and further steps.]' },
   },
   summary: {
@@ -163,7 +163,7 @@ export const en: SheetTexts = {
     Stand: CASE_HEADERS_EN.G,
     Summe: 'Total',
     Gesamtfehlerquote: FIGURES.totalErrorRate,
-    'Hochgerechneter Fehler (angepasst nach Anhang III)': FIGURES.extrapolatedError,
+    'Extrapolierter Fehler (angepasst nach Anhang III)': FIGURES.extrapolatedError,
     'Genauigkeit der Stichprobe': FIGURES.precision,
     'Obere Fehlergrenze': FIGURES.upperLimit,
     'Fehlerbetrag einschließlich Pauschale der technischen Hilfe (Artikel 8 Absatz 5 DelVO)': FIGURES.errorAmount,
@@ -182,6 +182,8 @@ export const en: SheetTexts = {
     'nicht erforderlich': 'not required',
     'Die Gesamtfehlerquote liegt über der Signifikanzschwelle.': 'The total error rate is above the materiality threshold.',
     'Die Gesamtfehlerquote liegt unter der Signifikanzschwelle.': 'The total error rate is below the materiality threshold.',
+    [CAPPED_STATEMENT.above]: 'The total error rate is above the materiality threshold of 2 %; the threshold entered above 2 % is not permitted.',
+    [CAPPED_STATEMENT.below]: 'The total error rate is below the materiality threshold of 2 %; the threshold entered above 2 % is not permitted.',
   },
   webHints: {
     'own-header': 'Header and footer name the programme and the audit authority as you enter them. The template carries fixed details in these places; the web version deliberately deviates from it',

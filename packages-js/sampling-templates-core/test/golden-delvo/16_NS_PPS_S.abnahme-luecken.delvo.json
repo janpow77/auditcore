@@ -1,0 +1,362 @@
+[
+ {
+  "position": 17,
+  "name": "Abnahme 2: S A000 std | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 18,
+  "name": "Abnahme 2: S A000 std | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 19,
+  "name": "Abnahme 2: S A000 std | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 20,
+  "name": "Abnahme 2: S A000 std | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 21,
+  "name": "Abnahme 2: S A000 std | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 22,
+  "name": "Abnahme 2: S A000 std | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 23,
+  "name": "Abnahme 2: S A000 std | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 24,
+  "name": "Abnahme 2: S A000 std | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 49,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 50,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 51,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 52,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 53,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 54,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 55,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 56,
+  "name": "Abnahme 2: S A004 cov_exact | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 57,
+  "name": "Abnahme 2: S A005 cov_minus1 | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 58,
+  "name": "Abnahme 2: S A005 cov_minus1 | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 59,
+  "name": "Abnahme 2: S A005 cov_minus1 | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 60,
+  "name": "Abnahme 2: S A005 cov_minus1 | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 61,
+  "name": "Abnahme 2: S A005 cov_minus1 | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 62,
+  "name": "Abnahme 2: S A005 cov_minus1 | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 63,
+  "name": "Abnahme 2: S A005 cov_minus1 | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 64,
+  "name": "Abnahme 2: S A005 cov_minus1 | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 81,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 82,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 83,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 84,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 85,
+  "name": "Abnahme 2: S A008 big_err | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 86,
+  "name": "Abnahme 2: S A008 big_err | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 87,
+  "name": "Abnahme 2: S A008 big_err | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 88,
+  "name": "Abnahme 2: S A008 big_err | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 97,
+  "name": "Abnahme 2: S A010 miss_n | GFQ=Schwelle (volle Genauigkeit)",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 98,
+  "name": "Abnahme 2: S A010 miss_n | GFQ=Schwelle +1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 99,
+  "name": "Abnahme 2: S A010 miss_n | GFQ=Schwelle −1e-13",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 100,
+  "name": "Abnahme 2: S A010 miss_n | GFQ=Schwelle +3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 101,
+  "name": "Abnahme 2: S A010 miss_n | GFQ=Schwelle −3e-15",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 102,
+  "name": "Abnahme 2: S A010 miss_n | GFQ Schwelle auf Cent gerundet",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 103,
+  "name": "Abnahme 2: S A010 miss_n | GFQ Schwelle +1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ },
+ {
+  "position": 104,
+  "name": "Abnahme 2: S A010 miss_n | GFQ Schwelle −1 Cent",
+  "cells": {},
+  "rule": "Eingabe unplausibel: C31 negative",
+  "implausible": {
+   "C31": "negative"
+  }
+ }
+]

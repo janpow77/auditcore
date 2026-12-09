@@ -1,5 +1,95 @@
 # Changelog @auditcore/sampling-templates-core
 
+## 0.1.16 – 2026-12-09
+
+Rechtefrage (§ 43 UrhG) geklärt, Veröffentlichung am 09.12.2026 freigegeben.
+Rechenwege, Excel-Golden- und KOM-Sollwerte unverändert.
+
+- README und `PROVENANCE.md`: Abschnitt „Offen vor einer Veröffentlichung“
+  ersetzt durch „Veröffentlichung“ mit der Freigabe; Herkunft der Inhalte
+  (Arbeitsentwurf einer Behörde) bleibt genannt. Versionsangaben der README
+  nachgezogen.
+
+## 0.1.15 – 2026-12-09
+
+Nachbesserungen aus der Durchsicht (noch nicht veröffentlicht; Release-Sperre
+in `scripts/npm_publish.py`). Rechenwege, Excel-Golden- und KOM-Sollwerte
+unverändert.
+
+- `docs/begriffe.md`: Fundstellen berichtigt – Art. 2 Nr. 35 Dachverordnung
+  betrifft die Gesamtfehlerquote, nicht die Grundgesamtheit; Stichprobeneinheit
+  Art. 2 Nr. 38 Dachverordnung; Auswahlintervall Art. 5 Abs. 2 UAbs. 2 DelVO.
+- Verknüpfte Werte gelten erst als überschrieben, wenn sie über die
+  Excel-Toleranz (15 signifikante Stellen) hinaus abweichen (`sheetView`).
+- Übersicht: Hängt eine Würdigung von einer ungültigen Eingabe ab, steht der
+  Hinweis „Würdigung offen …“ (Ton „fachlich zu würdigen“), statt dass die
+  Würdigung wortlos fehlt.
+- Neue Texte (DE/EN): `stepBlocked`, `noChoice`, `assessmentOpen`.
+- Stil `.fa-st__hint-tone`: sichtbarer Status an jedem Hinweis (WCAG 1.4.1).
+
+## 0.1.14 – 2026-12-09
+
+Begriffe, Beispiel und Formularführung (noch nicht veröffentlicht; nur lokal
+gepackt). Rechenwege unverändert; Excel-Golden- und KOM-Sollwerte unverändert.
+
+- Begriffsverzeichnis `docs/begriffe.md`: jeder Begriff mit Fundstelle in der
+  DelVO (EU) 2023/67 bzw. der VO (EU) 2021/1060, abweichende Ausdrücke von
+  Dachverordnung und Vorlage benannt, offene Punkte aufgeführt.
+- Amtliche Begriffe: „Extrapolierter Fehler (angepasst nach Anhang III)“ statt
+  „Hochgerechneter Fehler“ in Blatt 20; „Signifikanzschwelle“ ohne den Zusatz
+  der Vorlage an der Bezeichnung, der Begriff der Vorlage steht im Hinweis des
+  ersten Felds je Blatt („In der Vorlage: Wesentlichkeitsschwelle.“).
+  Fundstellen ergänzt: Blatt 18 C29 (Anh. I Nr. 1 DelVO i. V. m. Anh. XX
+  Nr. 5.9 VO (EU) 2021/1060), Blatt 20 G43.
+- Durchgängiges Beispiel: Blatt 17 mit acht Einheiten (zwei hochwertige,
+  sechs der Zufallsschicht, `SheetSample.rows`); die Summen gehen in das
+  Verfahren, der Bericht zeigt dieselben Werte und acht Fehlerfälle. Leere
+  Fehlerfälle (`ReportRow.empty`) und Platzhalter in eckigen Klammern blendet
+  die Berichtsseite aus. Sollwerte als Test festgelegt (unter anderem
+  Genauigkeit 140.612,94 €, obere Fehlergrenze 0,942 %).
+- Keine Excel-Interna in der Oberfläche: Schrittnamen statt Blattnummern
+  (`stepName`, „Schritt „Verfahren“: …“), keine Zellbezüge in Hinweisen und
+  Meldungen, kurze Eingabefehler (`inputErrorText`), Übernahme aus den
+  Unterstichproben als „In das Verfahren übernommen: …“. Zellbezüge bleiben im
+  Excel-Export.
+- Formularführung: `RowView.optional` (freiwillige Angaben nach Definition),
+  `RowView.defaultText` und `RowView.isDefault` (Vorgabe der Vorlage),
+  `checkFieldInput` (Prozentwerte zwischen 0 und 100 %), Meldungen für
+  Einleitungssätze je Schritt, „Weiter zu …“, „Beispiel laden“, Pflicht- und
+  Vorgabehinweise, „Fehlerfall hinzufügen“.
+- Stile: gestapelte Eingabezeilen, Einheit als Zusatz im Feld, Feldbreite nach
+  Inhalt, Mindesthöhe 44 px mit Fokusring, Optionsfelder, Karten statt Tabelle
+  unter 35rem Containerbreite; nur Host-Tokens, Hell- und Dunkelmodus.
+
+## 0.1.13 – 2026-11-23
+
+Befunde aus der Prüfung des Stichprobenrechners vom 23.11.2026 (noch nicht
+veröffentlicht; nur lokal gepackt). Einzelheiten in `docs/abweichungen.md`
+Nr. 17. Golden-Abgleich: 0 unbegründet, 0 „wie die Vorlage“.
+
+- Signifikanzschwelle über 2 %: Würdigung gegen höchstens 2 % mit Zusatz
+  „– gewürdigt gegen 2 % (eingegebene Signifikanzschwelle unzulässig)“, auch in
+  Blatt 18, Blatt 20 (Satz zur Schwelle) und auf der Skala der Ergebnisspalte.
+- Plausibilitätsprüfung der Eingaben (`model/plausibility.ts`): negative Werte,
+  Buchwert ≤ 0, Quoten über 100 %, nicht ganzzahlige Anzahlen, Fehler über dem
+  Buchwert, Stichprobe über der Grundgesamtheit, Auswahlwert außerhalb der
+  Liste. Abhängige Zellen bleiben offen, `SummaryView.invalidNote` und ein
+  Prüfhinweis nennen Eingabe und Regel; `SheetEvaluation.implausible`.
+  `dependentCells` prüft zusätzlich leeres Feld, 0 und den Beispielwert.
+  Blatt 18 rechnet ein unplausibles Methodenblatt nicht als 0.
+- Ohne obere Fehlergrenze kein „obere Fehlergrenze über der Schwelle“, sondern
+  „⚠ GFQ unter der Schwelle, obere Fehlergrenze nicht bestimmbar – weitere
+  Würdigung“.
+- Konfidenzniveau bei mittlerer Zuverlässigkeit: ab 90 % ✔, über 60 % ✔
+  zwischen den Eckwerten, bis 60 % ⚠ „unter dem Niveau für mittlere
+  Zuverlässigkeit“.
+- KOM-Leitfaden EGESIF_16-0014-01 überall mit dem Zusatz „(Leitfaden
+  2014–2020, für 2021–2027 entsprechend angewandt)“; Fundstellen ohne
+  Doppelklammern.
+- Bezeichnungen ohne doppeltes Kurzzeichen, deutsch und englisch (03 C28 und
+  15 C13 „(BV/n)“, 05/07 je Zeitraum „(BV1/n1)“ bis „(BV3/n3)“; Test über alle
+  Blätter); Prozentwerte der Skala mit drei Nachkommastellen wie die Kennzahlen.
+
 ## 0.1.12 – 2026-10-18
 
 Rest aus dem Browsertest von 0.1.11 (noch nicht veröffentlicht). Rechenwerte
