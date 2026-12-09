@@ -1,9 +1,10 @@
 import type { DownloadFile } from '@auditcore/common'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { createTranslate } from '@auditcore/sampling-templates-core'
 import { CellControl, SamplingCalculator } from '../src/index'
+import { useInvalidMark } from '../src/composables/invalidInputs'
 import { FOUNDATION_SHEETS, pickVariant } from './sheets'
 
 const delivered: DownloadFile[] = []
@@ -167,6 +168,60 @@ describe('Formularführung', () => {
     await wrapper.get('[data-action^="next-"]').trigger('click')
     await settle()
     expect(wrapper.get('[data-step-intro]').text()).not.toBe(intro)
+  })
+
+  it('„Verfahren ändern“ verwirft keine ungültige Eingabe still: Auswahl bleibt zu, Meldung und Fokus im Feld', async () => {
+    const wrapper = await withSample()
+    const percent = inputOf(wrapper, 'C14')
+    await percent.trigger('focus')
+    await percent.setValue('200')
+    await percent.trigger('blur')
+    const intro = wrapper.get('[data-step-intro]').text()
+    await wrapper.get('[data-action="change-method"]').trigger('click')
+    await nextTick()
+    expect(wrapper.get('[data-step-blocked]').attributes('role')).toBe('alert')
+    expect(document.activeElement).toBe(inputOf(wrapper, 'C14').element)
+    expect(wrapper.get('[data-step-intro]').text()).toBe(intro)
+    expect(inputOf(wrapper, 'C14').element.value).toBe('200')
+    // Berichtigt: „Verfahren ändern“ öffnet die Auswahl wieder.
+    await inputOf(wrapper, 'C14').setValue('2')
+    await wrapper.get('[data-action="change-method"]').trigger('click')
+    await settle()
+    expect(wrapper.find('[data-sheet-view]').exists()).toBe(false)
+    expect(wrapper.find('[data-step-blocked]').exists()).toBe(false)
+  })
+
+  it('auf der Berichtsseite steht die Sperrmeldung sichtbar und als Ansage, obwohl dort keine „Weiter“-Schaltfläche ist', async () => {
+    // Die Berichtsseite hat heute keine Felder, die ungültig werden können; ein Ersatz für die
+    // Berichtsansicht meldet ein ungültiges Feld wie CellControl, damit die Sperre greift.
+    const InvalidReport = defineComponent({
+      setup() {
+        useInvalidMark(() => 'R1')(true)
+        return () => h('input', { 'data-input-cell': 'R1', 'data-report-stub': '' })
+      },
+    })
+    const stubbed = mount(SamplingCalculator, {
+      attachTo: document.body,
+      // Voller Blattbestand: Der Bericht (Blatt 20) gehört nicht zum Fundament der übrigen Tests.
+      props: { localDraft: false, saveFile: (file: DownloadFile) => void delivered.push(file) },
+      global: { stubs: { ReportView: InvalidReport } },
+    })
+    mounted.push(stubbed)
+    await stubbed.get('[data-sheet="03_MUS_1Z"]').trigger('click')
+    await stubbed.get('[data-action="sample"]').trigger('click')
+    await settle()
+    await stubbed.get('[data-step="report"]').trigger('click')
+    await settle()
+    expect(stubbed.find('[data-report-stub]').exists()).toBe(true)
+    expect(stubbed.find('[data-action^="next-"]').exists()).toBe(false)
+    await stubbed.get('[data-step="method"]').trigger('click')
+    await nextTick()
+    const blocked = stubbed.get('[data-step-blocked]')
+    expect(blocked.attributes('role')).toBe('alert')
+    expect(blocked.isVisible()).toBe(true)
+    expect(blocked.text()).toContain('Bitte zuerst die ungültigen Eingaben')
+    expect(document.activeElement).toBe(stubbed.get('[data-report-stub]').element)
+    expect(stubbed.find('[data-report-stub]').exists()).toBe(true)
   })
 
   it('freiwillige Optionsfelder lassen sich mit „keine Angabe“ wieder leeren, Pflichtfelder nicht', async () => {

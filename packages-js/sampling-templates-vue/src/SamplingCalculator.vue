@@ -196,7 +196,7 @@ defineExpose({ dirty, isDirty: (): boolean => meta.value.dirty, state: workspace
       </div>
     </header>
 
-    <MethodBar :definition="activeSheet?.definition ?? null" :step="step" :choosing="choosing" :sheets="sheets" :t="t" @change="((step = 'method'), (pickerOpen = true))" @step="guard.go" @table="shownTable = $event" />
+    <MethodBar :definition="activeSheet?.definition ?? null" :step="step" :choosing="choosing" :sheets="sheets" :t="t" @change="guard.go('method') && (pickerOpen = true)" @step="guard.go" @table="shownTable = $event" />
     <div class="fa-st__inner"><NoticeList :notices="notices" :sample="meta.sample && !choosing" :t="t" @dismiss="session.dismiss" @clear="guarded(resetAll)" /></div>
     <MethodPicker v-if="choosing" :families="shownFamilies" :sheets="sheets" :t="t" :current="workspace.activeMethod" :guide="guide" @select="selectMethod" @table="shownTable = $event" />
     <div v-else-if="currentSheet" ref="sheetView" class="fa-st__inner fa-st__sheet" tabindex="-1" :aria-label="currentSheet.definition.title" :data-sheet-view="currentSheet.id">
@@ -213,8 +213,9 @@ defineExpose({ dirty, isDirty: (): boolean => meta.value.dirty, state: workspace
       </div>
       <div v-if="nextStep && !report" class="fa-st__step-actions">
         <FaButton :variant="listView ? 'secondary' : 'primary'" :label="t('nextStep', { step: t(STEP_TEXTS[nextStep.id].name) })" :data-action="`next-${nextStep.id}`" @click="goNext" />
-        <p v-if="guard.blocked.value" class="fa-st__error" role="alert" data-step-blocked>{{ guard.blocked.value }}</p>
       </div>
+      <!-- Außerhalb der Schrittschaltfläche: Die Sperre greift auch über Schrittleiste und „Verfahren ändern“, auf jeder Seite. -->
+      <p v-if="guard.blocked.value" class="fa-st__error" role="alert" data-step-blocked>{{ guard.blocked.value }}</p>
     </div>
 
     <footer class="fa-st__footer fa-st__inner">

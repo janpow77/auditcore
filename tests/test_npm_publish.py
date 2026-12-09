@@ -223,13 +223,15 @@ def test_workspace_metadata_allows_public_provenance(manifest):
 
 
 def test_held_packages_are_never_published_and_the_run_succeeds(tmp_path, monkeypatch):
-    """Release-Sperre: sampling-templates bleiben im Release, gehen aber nicht nach npm."""
-    data = {name: tarball(name, "0.1.15") for name in sorted(npm_publish.HELD)}
-    common = tarball("@auditcore/common", "0.1.0")
+    """Release-Sperre: Ein Paket in HELD bleibt im Release, geht aber nicht nach npm."""
+    held = "@auditcore/held-example"
+    monkeypatch.setattr(npm_publish, "HELD", frozenset({held}))
     release(
         tmp_path,
-        [("@auditcore/common", "0.1.0", {}, common)]
-        + [(name, "0.1.15", {}, body) for name, body in data.items()],
+        [
+            ("@auditcore/common", "0.1.0", {}, tarball("@auditcore/common", "0.1.0")),
+            (held, "0.1.0", {}, tarball(held, "0.1.0")),
+        ],
     )
     published = []
     monkeypatch.setattr(npm_publish, "npm_view", lambda name, field: None)
@@ -243,12 +245,9 @@ def test_held_packages_are_never_published_and_the_run_succeeds(tmp_path, monkey
     assert code == 0
     assert published == ["@auditcore/common"]
     actions = {s["name"]: s["action"] for s in json.loads(report.read_text())["steps"]}
-    assert actions == {
-        "@auditcore/common": "published",
-        "@auditcore/sampling-templates-core": "held",
-        "@auditcore/sampling-templates-vue": "held",
-    }
-    assert {
-        "@auditcore/sampling-templates-core",
-        "@auditcore/sampling-templates-vue",
-    } == npm_publish.HELD
+    assert actions == {"@auditcore/common": "published", held: "held"}
+
+
+def test_sampling_templates_are_released():
+    """Rechtefrage geklärt, Veröffentlichung am 09.12.2026 freigegeben: keine Sperre mehr."""
+    assert frozenset() == npm_publish.HELD

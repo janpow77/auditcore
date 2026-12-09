@@ -27,11 +27,11 @@ from typing import Any
 SCOPE = "@auditcore/"
 MANIFEST = "npm-packages.json"
 REPOSITORY = "github.com/janpow77/auditcore"
-# Release-Sperre: Diese Pakete werden nicht veröffentlicht, bis Urheberrecht und
-# Freigabe der nachgebildeten Kommissionsvorlagen geklärt sind
-# (packages-js/sampling-templates-core/PROVENANCE.md). Die Tarballs bleiben im
-# Release; nur der Weg nach npm ist gesperrt.
-HELD = frozenset({"@auditcore/sampling-templates-core", "@auditcore/sampling-templates-vue"})
+# Release-Sperre: Pakete in dieser Menge werden nie veröffentlicht (Plan "held").
+# Derzeit leer. Die sampling-templates-Pakete waren bis zur Klärung der
+# Rechtefrage gesperrt; Rechtefrage geklärt, Veröffentlichung am 09.12.2026
+# freigegeben (packages-js/sampling-templates-core/PROVENANCE.md).
+HELD: frozenset[str] = frozenset()
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?")
 
 

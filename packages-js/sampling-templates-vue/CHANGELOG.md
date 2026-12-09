@@ -1,5 +1,16 @@
 # Changelog @auditcore/sampling-templates-vue
 
+## 0.1.18 – 2026-12-09
+
+Exakt an `@auditcore/sampling-templates-core` 0.1.15 gebunden. Rechtefrage
+geklärt, Veröffentlichung am 09.12.2026 freigegeben; die Release-Sperre in
+`scripts/npm_publish.py` ist aufgehoben.
+
+- Die Sperrmeldung bei offenen ungültigen Eingaben steht außerhalb der
+  Schrittschaltfläche und damit auf jeder Seite, auch im Bericht.
+- „Verfahren ändern“ geht über den Schrittwächter: Ein ungültig getippter Wert
+  geht nicht mehr still verloren (Meldung und Fokus im Feld).
+
 ## 0.1.17 – 2026-12-09
 
 Exakt an `@auditcore/sampling-templates-core` 0.1.15 gebunden (noch nicht
