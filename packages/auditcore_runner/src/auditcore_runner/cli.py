@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import __version__, anwenden, backend, github, install, pool, profile_io, routing, status
 from .auth_setup import detect_auth
+from .commands_buildkit import add_buildkit_commands
 from .commands_scaleset import add_scaleset_commands
 from .commands_tools import add_tool_commands
 from .commands_webhook import add_webhook_commands
@@ -292,6 +293,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_tool_commands(sub)
     add_scaleset_commands(sub)
     add_webhook_commands(sub)
+    add_buildkit_commands(sub)
     return parser
 
 
