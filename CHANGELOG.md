@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Vor dem nächsten Release, der aus `main` gebaut wird, Versionen anheben:
+  `auditcore_extrapolation` auf 0.3.2 (#374) und jedes Paket, dessen README
+  seit v0.20.0 geändert wurde (#362: fast alle Python-Bibliotheken sowie
+  `@auditcore/bpmn-editor`, `bpmn-flowaudit`, `bpmn-react`, `bpmn-vue`,
+  `ui-core`, `ui`, `ui-react`). Sonst entstehen andere Dateien unter alten
+  Versionsnummern, und `npm-publish` färbt sich rot.
+
 ## v0.21.0 – 2026-12-09
 
 Versionen: `@auditcore/sampling-templates-core` 0.1.16 und
@@ -9,10 +16,14 @@ Versionen: `@auditcore/sampling-templates-core` 0.1.16 und
 Beispiel, Plausibilitätsprüfung und Formularführung, #374), `auditcore_runner`
 0.1.18 (#365, #366, #367, #372, #373). Die übrigen Pakete bleiben auf dem Stand
 von v0.20.0. Ihre README-Installationszeilen (#362) und Tests haben sich seitdem
-geändert, ihre Versionen nicht; die Release-Dateien sind deshalb aus dem Stand
-von v0.20.0 gebaut und bytegleich. Die neuen Texte der Auswertungserläuterung in
-`auditcore_extrapolation` (#374, im Paket-CHANGELOG „Unveröffentlicht“) sind
-nicht enthalten; sie erscheinen mit einer eigenen Version 0.3.2.
+geändert, ihre Versionen nicht; ihre Release-Dateien sind deshalb aus dem Stand
+von v0.20.0 gebaut (Commit `a85ed4b8`, Branch `release/v0.21.0-quellstand`,
+darauf liegt der Tag). Wheels, Debian-Pakete und npm-Tarballs dieser Pakete
+sind bytegleich zu v0.20.0, die SDists nur inhaltsgleich (Zeitstempel);
+Requirements-Dateien, APT-Index und Manifeste sind neu. Die neuen Texte der
+Auswertungserläuterung in `auditcore_extrapolation` (#374, im Paket-CHANGELOG
+„Unveröffentlicht“) sind nicht enthalten; sie erscheinen mit einer eigenen
+Version 0.3.2.
 
 - Stichprobenrechner (`@auditcore/sampling-templates-core` 0.1.16,
   `@auditcore/sampling-templates-vue` 0.1.19, #374): Begriffe nach der DelVO

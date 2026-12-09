@@ -19,13 +19,18 @@ BuildKit-Dienst für Docker-Builds ohne Docker-Socket.
 
 Alle übrigen Python-Bibliotheken und npm-Pakete sind gegenüber v0.20.0
 unverändert; ihre Wheels, Debian-Pakete und npm-Tarballs sind bytegleich, die
-SDists inhaltsgleich (nur Zeitstempel abweichend). Seit v0.20.0 haben sich bei
-ihnen nur README-Installationszeilen und Tests geändert, nicht die Versionen;
+SDists nur inhaltsgleich (Zeitstempel abweichend). Requirements-Dateien,
+APT-Index und Manifeste sind neu. Seit v0.20.0 haben sich bei diesen Paketen
+nur README-Installationszeilen und Tests geändert, nicht die Versionen;
 gebaut wurden sie daher aus dem Stand von v0.20.0, wie bei den Vorgängern mit
-setuptools 84.0.0. Diesen Quellstand hält der Commit `a85ed4b8` fest (Branch
-`release/v0.21.0-quellstand`, `source_commit` in `npm-packages.json`). Die neuen Texte der Auswertungserläuterung in
-`auditcore_extrapolation` (#374) sind noch nicht enthalten; sie erscheinen mit
-einer eigenen Version 0.3.2.
+setuptools 84.0.0. Diesen Quellstand hält der Commit `a85ed4b8` fest
+(`source_commit` in `npm-packages.json`). Der Tag v0.21.0 liegt bewusst auf
+diesem Commit außerhalb von `main`; der Branch `release/v0.21.0-quellstand`
+hält ihn erreichbar und darf nicht gelöscht werden. Die neuen Texte der
+Auswertungserläuterung in `auditcore_extrapolation` (#374) sind noch nicht
+enthalten; sie erscheinen mit einer eigenen Version 0.3.2. Vor dem nächsten
+Release aus `main` müssen deshalb `auditcore_extrapolation` (0.3.2) und alle
+Pakete mit geänderter README eine neue Version bekommen.
 
 Die Versionen und Prüfsummen stehen im
 [Release-Manifest](https://github.com/janpow77/auditcore/releases/download/v0.21.0/preview-manifest.json)
@@ -42,7 +47,7 @@ python -m pip install -r https://github.com/janpow77/auditcore/releases/download
 Vor der Veröffentlichung bestanden am 09.12.2026 Paketbau, selektive
 pip-Installation mit Funktionsprüfung und Entfernung, APT-Installation, Upgrade
 und Entfernung (zusammen 283 Prüfschritte) sowie die PDF-/Excel-Ausgabe.
-Alle 254 Dateien stimmen mit den signierten SHA256SUMS überein; 159 Dateien
+Die 252 in den signierten SHA256SUMS geführten Prüfsummen passen; 159 Dateien
 sind bytegleich zu v0.20.0, die 37 SDists der unveränderten Pakete
 inhaltsgleich. Der Probelauf von `scripts/npm_publish.py` plant
 `sampling-templates-core` 0.1.16 und `sampling-templates-vue` 0.1.19 zur
