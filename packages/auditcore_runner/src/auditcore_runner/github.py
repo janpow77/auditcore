@@ -321,7 +321,9 @@ def cached_registration_base(
 
 
 # Freie Plätze melden sich bei jeder Prüfung (alle ~20 s); ältere Einträge gelten als belegt oder weg.
-PLACEMENT_FRESH = 60
+# Belegte Plätze löschen ihren Eintrag selbst (``ziel --belegt``), die Frist fängt Abstürze ab.
+PLACEMENT_FRESH = 25
+SLOT_NAME = re.compile(r"[0-9A-Za-z_-][0-9A-Za-z._-]{0,99}")
 
 
 def _placement_dir(profile: Profile) -> Path:
@@ -337,6 +339,9 @@ def _free_placements(profile: Profile, runner_class: str) -> dict[str, str]:
     except OSError:
         return result
     for entry in entries:
+        # Temporärdateien von write_atomic (``.<slot>.…``) sind keine Plätze.
+        if not SLOT_NAME.fullmatch(entry.name):
+            continue
         try:
             if time.time() - entry.stat().st_mtime > PLACEMENT_FRESH:
                 continue
@@ -351,12 +356,19 @@ def _free_placements(profile: Profile, runner_class: str) -> dict[str, str]:
 def _record_placement(profile: Profile, runner_class: str, slot: str, base: str) -> None:
     from .profile_io import write_atomic
 
-    if not re.fullmatch(r"[0-9A-Za-z._-]{1,100}", slot) or not re.fullmatch(r"[0-9A-Za-z._-]{1,100}", runner_class):
+    if not SLOT_NAME.fullmatch(slot) or not SLOT_NAME.fullmatch(runner_class):
         return
     directory = _placement_dir(profile) / runner_class
     with suppress(OSError):
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         write_atomic(directory / slot, base + "\n", mode=0o600)
+
+
+def clear_placement(profile: Profile, runner_class: str, slot: str) -> None:
+    """The slot is busy (or its registration is gone): it no longer covers demand anywhere."""
+    if SLOT_NAME.fullmatch(slot) and SLOT_NAME.fullmatch(runner_class):
+        with suppress(OSError):
+            (_placement_dir(profile) / runner_class / slot).unlink(missing_ok=True)
 
 
 def cached_queued_by_repo(client: Client, profile: Profile) -> dict[str, dict[str, int]]:
@@ -516,6 +528,9 @@ def _registration_base(
         # Plätze reihum dieselbe Liste. Mehrere Staus teilen sich die Plätze anteilig.
         demand = [repo for repo in sorted(repos, key=lambda r: (-remaining[r], r)) for _ in range(remaining[repo])]
         index = movers.index(slot) if slot in movers else (number or 1) - 1
+        if slot in movers and index >= len(demand) and held and current is not None:
+            # Die übrige Nachfrage decken schon vorrangige Wechsler: bleiben statt nachlaufen.
+            return current
         return f"repos/{demand[index % len(demand)]}"
     return f"repos/{_busiest(remaining, slot)}"
 

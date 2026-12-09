@@ -13,7 +13,8 @@ NoNewPrivileges=yes
 # Obergrenzen gegen Last aus dem öffentlichen Tunnel (der Empfänger braucht wenig).
 LimitNOFILE=256
 MemoryMax=128M
-TasksMax=64
+# Threads: höchstens 32 Verbindungen + Hauptthread + Fristüberwachung.
+TasksMax=48
 
 [Install]
 WantedBy=default.target

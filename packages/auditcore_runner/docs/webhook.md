@@ -61,11 +61,14 @@ nur noch alle 15 Minuten.
 Die Verteilung auf die Instanzen einer Klasse gilt mit und ohne Webhook. Jede
 freie Registrierung meldet bei `ziel` ihren Platz (Dateien unter
 `~/.local/state/auditcore-runner/routing/<profil-hash>.plaetze/<klasse>/`,
-gültig 60 Sekunden). Wartet dort, wo sie sitzt, ein Job und sitzen dort nicht
+gültig 25 Sekunden). Sobald der Supervisor seinen Runner als belegt erkennt
+oder ein Wechsel scheitert, meldet er den Platz sofort ab
+(`ziel <klasse> <slot> --belegt`). Wartet dort, wo sie sitzt, ein Job und sitzen dort nicht
 mehr freie Registrierungen als Jobs warten, bleibt sie; nur die überzähligen
 ziehen um, sodass zwei Instanzen nie die Repositories tauschen. Die
-umziehenden nehmen reihum die verbleibenden Jobs der nach Warteschlangenlänge
-geordneten Liste. Warten Jobs in
+umziehenden nehmen die verbleibenden Jobs der nach Warteschlangenlänge
+geordneten Liste; ist sie schon durch vorrangige Wechsler gedeckt, bleiben die
+übrigen, wo sie sind. Warten Jobs in
 mehreren Repositories, teilen sich die freien Runner auf, statt geschlossen zum
 längsten Stau zu wechseln. Wartet kein Job der Klasse, bleibt eine freie
 Registrierung, wo sie ist (`ziel … --aktuell <basis>`, vom Supervisor
@@ -141,9 +144,11 @@ dieses Netz; dann den Zugriff per Firewall auf den Tunnel-Rechner beschränken.
 Der Empfänger nimmt nur `POST <pfad>` mit gültiger Signatur an und beantwortet
 `GET <pfad>` mit `{"bereit": true}` (ohne Inhalt, für Tunnel-Prüfungen).
 Alles andere ergibt 404. Schutzgrenzen: höchstens 256 KiB je Zustellung,
-20 Sekunden Gesamtfrist je Verbindung (danach wird sie geschlossen, auch wenn
-noch Daten tröpfeln), 32 gleichzeitige Verbindungen (darüber sofort 503); die
-Unit begrenzt zusätzlich Dateideskriptoren, Speicher und Threads.
+20 Sekunden Gesamtfrist je Verbindung (ein einziger Überwachungs-Thread
+schließt sie danach, auch wenn noch Daten tröpfeln), 32 gleichzeitige
+Verbindungen (darüber sofort 503); die Unit begrenzt zusätzlich
+Dateideskriptoren, Speicher und Threads (`TasksMax=48`). Abgebrochene
+Verbindungen erscheinen im Journal nur mit dem Fehlertyp.
 
 ## Grenzen
 

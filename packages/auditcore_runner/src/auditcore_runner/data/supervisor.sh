@@ -61,6 +61,11 @@ registration_bases() {
 
 # Mit Argument (bisherige Basis) bleibt eine freie Registrierung ohne Nachfrage, wo sie ist.
 registration_base() { "$PROGRAM" ziel "$CLASS" "$SLOT" ${1:+--aktuell "$1"}; }
+# Belegt oder abgemeldet: der eigene Platz deckt keine Nachfrage mehr (nur Repo-Pool).
+release_placement() {
+  [[ "$(cfg '.ziel.art')" == "repo" ]] || return 0
+  "$PROGRAM" ziel "$CLASS" "$SLOT" --belegt >/dev/null 2>&1 || true
+}
 
 # Token nur über das Paket (PAT-Datei oder GitHub App); bei „gh“ gilt gh auth.
 load_token() {
@@ -189,7 +194,7 @@ request_jit_config() {
 # wird sie gelöscht und der leere Container beendet. Einen belegten Runner lehnt
 # GitHub beim Löschen ab; dann läuft der Job normal zu Ende.
 watch_allowed() {
-  local id="$1" name="$2" base="$3" docker_pid="$4" desired busy failures=0 waited seen stamp
+  local id="$1" name="$2" base="$3" docker_pid="$4" desired busy failures=0 waited seen stamp released=0
   seen="$(cat "${TRIGGER_FILE:-}" 2>/dev/null || true)"
   while kill -0 "$docker_pid" 2>/dev/null; do
     # Höchstens 20 s warten, bei einer Webhook-Meldung (Dateiinhalt neu) sofort prüfen.
@@ -221,20 +226,28 @@ watch_allowed() {
       continue
     fi
     failures=0
+    if [[ "$busy" == "true" ]] && (( ! released )); then
+      release_placement
+      released=1
+    fi
     # Nur freie Registrierungen fragen nach dem Ziel (sie melden dabei ihren Platz).
     if [[ "$busy" == "false" && "$(cfg '.ziel.art')" == "repo" ]]; then
       desired="$(registration_base "$base" 2>/dev/null || true)"
-      if [[ -n "$desired" && "$desired" != "$base" ]] \
-        && remove_registration "$id" "$base"; then
-        log "freie Registrierung $id wechselt zum nachgefragten Repository"
-        docker stop --time 5 "$name" >/dev/null 2>&1 || true
-        return
+      if [[ -n "$desired" && "$desired" != "$base" ]]; then
+        if remove_registration "$id" "$base"; then
+          log "freie Registrierung $id wechselt zum nachgefragten Repository"
+          docker stop --time 5 "$name" >/dev/null 2>&1 || true
+          return
+        fi
+        # Wechsel gescheitert (meist inzwischen belegt): der gemeldete Platz stimmt nicht.
+        release_placement
       fi
     fi
     if ! allowed \
       && [[ "$busy" == "false" ]] \
       && remove_registration "$id" "$base"; then
       log "unbenutzte Registrierung $id entfernt"
+      release_placement
       docker stop --time 5 "$name" >/dev/null 2>&1 || true
       return
     fi

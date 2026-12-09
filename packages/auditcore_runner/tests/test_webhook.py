@@ -766,3 +766,136 @@ def test_n5_failed_reconciliation_does_not_scan_twice(profile: Profile, monkeypa
     first = len(calls)
     assert counts["owner/office"] == {"cpu-gross": 1}
     assert first and len([url for url in calls if "/runs/5/jobs?" in url]) == 1
+
+
+# --- Zweiter Prüfdurchgang ----------------------------------------------------------
+
+
+def test_m4_busy_slot_with_fresh_file_no_longer_covers_demand(profile: Profile) -> None:
+    """Belegter Slot mit frischer Platzierungsdatei: nach ``ziel --belegt`` zählt er nicht mehr."""
+    assert github.PLACEMENT_FRESH <= 25
+    _write_routing_cache(profile, QUIET, age=0)
+    client = github.Client("", _no_github, token_source=lambda: "t")
+    _write_state(profile, {1: "owner/office"}, last_event=time.time() - 10)
+    assert github.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1", "repos/owner/office") == (
+        "repos/owner/office"
+    )
+    # Slot 1 nimmt den Job; ein zweiter Job wartet in office, Slot 2 sitzt bei audit_designer.
+    path = profile_io.save(profile, profile_io.default_profile_path())
+    args = cli.build_parser().parse_args(["--profil", str(path), "ziel", "cpu-gross", "cpu-gross-1", "--belegt"])
+    assert args.func(args) == 0
+    _write_state(profile, {2: "owner/office"}, last_event=time.time() - 5)
+    assert github.cached_registration_base(
+        client, profile, "cpu-gross", "cpu-gross-2", "repos/owner/audit_designer"
+    ) == ("repos/owner/office")
+
+
+def test_m4_supervisor_releases_its_placement_when_busy_or_switch_fails(tmp_path: Path) -> None:
+    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
+    watcher = "watch_allowed() {" + script.split("\nwatch_allowed() {", 1)[1].split("\n}", 1)[0] + "\n}"
+    release = "release_placement() {" + script.split("\nrelease_placement() {", 1)[1].split("\n}", 1)[0] + "\n}\n"
+    common = r"""
+GPU=""
+TRIGGER_FILE=ausloeser
+cfg() { echo repo; }
+refresh_token() { :; }
+log() { :; }
+allowed() { return 0; }
+program() { echo "$*" >> program; }
+PROGRAM=program
+CLASS=cpu
+SLOT=cpu-1
+"""
+    # Belegt: genau einmal abmelden, auch über mehrere Runden.
+    busy = r"""
+sleep() { :; }
+docker() { :; }
+gh() { echo r >> runden; [[ "$(wc -l < runden)" -lt 4 ]] || touch fertig; echo true; }
+kill() { [[ ! -e fertig ]]; }
+registration_base() { echo repos/example/new; }
+remove_registration() { return 1; }
+watch_allowed 42 runner repos/example/old 1
+"""
+    subprocess.run(["bash", "-ec", release + watcher + common + busy], cwd=tmp_path, timeout=10, check=True)
+    assert (tmp_path / "program").read_text().splitlines() == ["ziel cpu cpu-1 --belegt"]
+    (tmp_path / "program").unlink()
+    (tmp_path / "fertig").unlink()
+    # Frei, Wechsel gewünscht, Abmeldung scheitert (inzwischen belegt): Platz abmelden.
+    failed = r"""
+sleep() { :; }
+docker() { :; }
+gh() { touch fertig; echo false; }
+kill() { [[ ! -e fertig ]]; }
+registration_base() { echo repos/example/new; }
+remove_registration() { return 1; }
+watch_allowed 42 runner repos/example/old 1
+"""
+    subprocess.run(["bash", "-ec", release + watcher + common + failed], cwd=tmp_path, timeout=10, check=True)
+    assert (tmp_path / "program").read_text().splitlines() == ["ziel cpu cpu-1 --belegt"]
+
+
+def test_n_neu_1_one_watchdog_thread_and_tasks_limit(tmp_path: Path, profile: Profile) -> None:
+    import socket
+    import threading
+
+    server = webhook_server.make_server(_receiver(tmp_path, profile))
+    Thread(target=server.serve_forever, daemon=True).start()
+    before = threading.active_count()
+    connections = [socket.create_connection(("127.0.0.1", server.server_address[1]), timeout=5) for _ in range(5)]
+    try:
+        time.sleep(0.3)
+        # Je Verbindung genau ein Thread (kein zusätzlicher Timer).
+        assert threading.active_count() - before <= 5
+        assert not [thread for thread in threading.enumerate() if isinstance(thread, threading.Timer)]
+    finally:
+        for connection in connections:
+            connection.close()
+        server.shutdown()
+        server.server_close()
+    unit = files("auditcore_runner").joinpath("data", "templates", "webhook.service").read_text(encoding="utf-8")
+    tasks = int(unit.split("TasksMax=", 1)[1].split()[0])
+    assert tasks >= webhook_server.MAX_CONNECTIONS + 4
+
+
+def test_n_neu_2_aborted_connections_log_only_the_type(
+    tmp_path: Path, profile: Profile, capfd: pytest.CaptureFixture[str]
+) -> None:
+    import socket
+
+    server = webhook_server.make_server(_receiver(tmp_path, profile))
+    server.RequestHandlerClass.deadline_seconds = 0.3  # type: ignore[attr-defined]
+    Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with socket.create_connection(("127.0.0.1", server.server_address[1]), timeout=5) as connection:
+            # Kopf vollständig, Körper fehlt: Frist läuft ab, während der Server liest.
+            connection.sendall(f"POST {webhook.DEFAULT_PATH} HTTP/1.1\r\nContent-Length: 100\r\n\r\n".encode())
+            time.sleep(1.0)
+        try:
+            raise BrokenPipeError("intern")
+        except BrokenPipeError:
+            server.handle_error(None, ("127.0.0.1", 1))
+    finally:
+        server.shutdown()
+        server.server_close()
+    err = capfd.readouterr().err
+    assert "Traceback" not in err and "intern" not in err
+    assert "Webhook-Verbindung abgebrochen: BrokenPipeError" in err
+
+
+def test_n_neu_3_temporary_files_are_no_placements(profile: Profile) -> None:
+    directory = github._placement_dir(profile) / "cpu-gross"
+    directory.mkdir(parents=True)
+    (directory / "cpu-gross-1").write_text("repos/owner/office\n", encoding="utf-8")
+    (directory / ".cpu-gross-2.x8k2").write_text("repos/owner/office\n", encoding="utf-8")
+    assert github._free_placements(profile, "cpu-gross") == {"cpu-gross-1": "repos/owner/office"}
+
+
+def test_surplus_movers_stay_when_other_movers_cover_the_demand(profile: Profile) -> None:
+    target = profile.target
+    counts = {"owner/office": {"cpu-gross": 1}}
+    placements = {"cpu-gross-1": "repos/owner/audit_designer", "cpu-gross-2": "repos/owner/flow-agent"}
+    chosen = [
+        github._registration_base(target, counts, "cpu-gross", slot, base, placements)
+        for slot, base in placements.items()
+    ]
+    assert chosen == ["repos/owner/office", "repos/owner/flow-agent"]

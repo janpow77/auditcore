@@ -13,7 +13,9 @@ from __future__ import annotations
 import json
 import re
 import socket
+import sys
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
@@ -94,23 +96,20 @@ class Handler(BaseHTTPRequestHandler):
     # Lesevorgang plus Gesamtfrist, nach der die Verbindung hart geschlossen wird.
     timeout = 10
     deadline_seconds = DEADLINE_SECONDS
-    _deadline: threading.Timer | None = None
 
     def setup(self) -> None:
         super().setup()
-        self._deadline = threading.Timer(self.deadline_seconds, self._abort)
-        self._deadline.daemon = True
-        self._deadline.start()
+        watch = getattr(self.server, "watch", None)
+        if watch is not None:
+            watch(self.connection, self.deadline_seconds)
 
     def finish(self) -> None:
-        if self._deadline is not None:
-            self._deadline.cancel()
-        super().finish()
-
-    def _abort(self) -> None:
-        # Gesamtfrist abgelaufen (z. B. tröpfelnde Kopfzeilen): Lesen und Schreiben beenden.
+        unwatch = getattr(self.server, "unwatch", None)
+        if unwatch is not None:
+            unwatch(self.connection)
+        # Nach Fristablauf ist der Socket schon zu; das Leeren des Puffers scheitert dann.
         try:
-            self.connection.shutdown(socket.SHUT_RDWR)
+            super().finish()
         except OSError:
             return
 
@@ -123,8 +122,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except OSError:
+            # Verbindung inzwischen geschlossen (Frist, Abbruch des Gegenübers): nichts mehr zu tun.
+            self.close_connection = True
 
     def _route(self) -> bool:
         return self.path.split("?", 1)[0] == self.receiver.settings.path
@@ -148,7 +151,14 @@ class Handler(BaseHTTPRequestHandler):
         if length > MAX_BODY:
             self._json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"fehler": "Anfrage zu groß"})
             return
-        body = self.rfile.read(length)
+        try:
+            body = self.rfile.read(length)
+        except OSError:
+            self.close_connection = True
+            return
+        if len(body) < length:
+            self.close_connection = True
+            return
         headers = {key.lower(): value for key, value in self.headers.items()}
         try:
             code, data = self.receiver.handle(headers, body)
@@ -171,6 +181,44 @@ class LimitedServer(ThreadingHTTPServer):
     def server_activate(self) -> None:
         super().server_activate()
         self._slots = threading.BoundedSemaphore(self.max_connections)
+        # Ein einziger Überwachungs-Thread für die Gesamtfrist aller Verbindungen
+        # (statt eines Timers je Verbindung: hält die Thread-Zahl bei Verbindungen + 2).
+        self._deadlines: dict[socket.socket, float] = {}
+        self._deadline_lock = threading.Lock()
+        self._closed = threading.Event()
+        threading.Thread(target=self._watchdog, name="webhook-frist", daemon=True).start()
+
+    def watch(self, connection: socket.socket, seconds: float) -> None:
+        with self._deadline_lock:
+            self._deadlines[connection] = time.monotonic() + seconds
+
+    def unwatch(self, connection: socket.socket) -> None:
+        with self._deadline_lock:
+            self._deadlines.pop(connection, None)
+
+    def _watchdog(self) -> None:
+        while not self._closed.wait(0.25):
+            now = time.monotonic()
+            with self._deadline_lock:
+                expired = [conn for conn, deadline in self._deadlines.items() if deadline <= now]
+                for conn in expired:
+                    del self._deadlines[conn]
+            for conn in expired:
+                # Gesamtfrist abgelaufen (z. B. tröpfelnde Kopfzeilen): Lesen und Schreiben beenden.
+                try:
+                    conn.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    continue
+
+    def server_close(self) -> None:
+        if hasattr(self, "_closed"):
+            self._closed.set()
+        super().server_close()
+
+    def handle_error(self, request: object, client_address: object) -> None:
+        # Keine Traceback-Flut im Journal (abgebrochene Verbindungen): nur der Typ.
+        error = sys.exc_info()[1]
+        print(f"Webhook-Verbindung abgebrochen: {type(error).__name__}", file=sys.stderr)
 
     def process_request(self, request: socket.socket, client_address: object) -> None:  # type: ignore[override]
         if not self._slots.acquire(blocking=False):
