@@ -86,7 +86,7 @@ def test_supervisor_checks_busy_for_all_target_scopes() -> None:
     busy_query = 'busy="$(gh api "$base/actions/runners/$id" -q .busy 2>/dev/null || echo unknown)"'
 
     assert script.count(busy_query) == 1
-    assert script.index(busy_query) < script.index('if [[ "$(cfg \'.ziel.art\')" == "repo" ]]')
+    assert script.index(busy_query) < script.index('if [[ "$busy" == "false" && "$(cfg \'.ziel.art\')" == "repo" ]]')
 
 
 @pytest.mark.skipif(not shutil.which("bash") or not shutil.which("jq"), reason="Supervisor benötigt Bash und jq")
