@@ -62,6 +62,27 @@ Container sehen es nie. Beim Backend `scaleset` gehen Tokens nur per TLS an
 `api.github.com` und Hosts unter `actions.githubusercontent.com`; andere
 Adressen in Antworten werden abgelehnt.
 
+## Webhook-Empfänger
+
+Der optionale Empfänger (`webhook lauschen`) ist ein eigener Prozess, getrennt
+von der lokalen Oberfläche, weil nur er über einen öffentlichen Tunnel
+erreichbar sein soll. Er nimmt ausschließlich `POST <pfad>` an (höchstens
+256 KiB, `application/json`, 20 s Gesamtfrist je Verbindung, höchstens 32
+gleichzeitige Verbindungen, darüber sofort 503) und verwirft jede
+Anfrage ohne gültige Signatur `X-Hub-Signature-256` (HMAC-SHA256, Vergleich in
+konstanter Zeit). Das Secret liegt in
+`~/.config/auditcore-runner/webhook-secret` mit Rechten 0600; bei anderen
+Rechten verweigert der Empfänger. Es steht nie im Profil, in Logs oder in
+Ausgaben von `webhook einrichten`; Fehler werden nur mit ihrem Typ
+protokolliert und als allgemeine 500 beantwortet. Zustellungs-IDs werden 25
+Stunden gespeichert (ohne Wirkung eine Stunde, höchstens 20 000), Wiederholungen
+und dieselbe Job-Aktion unter neuer ID ignoriert; `queued`-Meldungen älter als 24 Stunden
+und Ereignisse einer fremden App-Installation zählen nicht. Selbst eine
+gefälschte Nachfrage könnte nur bewirken, dass freie Runner das Repository
+wechseln. Jobs erhält ein Runner weiterhin nur von GitHub. Der Empfänger
+soll nur auf 127.0.0.1 lauschen und über den Tunnel erreichbar sein; die Unit
+begrenzt `LimitNOFILE`, `MemoryMax` und `TasksMax`.
+
 ## Überwachung
 
 `runner status` listet alle registrierten Runner (alle Seiten der API), deren

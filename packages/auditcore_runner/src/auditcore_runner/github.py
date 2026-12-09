@@ -10,16 +10,14 @@ from __future__ import annotations
 
 import http.client
 import json
-import os
 import subprocess
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import cast
 
-from .profile import Auth, Profile, Target, expand, state_dir
+from .profile import Auth, Profile, Target, expand
 
 API_HOST = "api.github.com"
 # (method, path, headers, body) → (status, response headers, body)
@@ -43,15 +41,20 @@ def _https(method: str, path: str, headers: dict[str, str], body: bytes | None) 
         connection.close()
 
 
-def _app_token(auth: Auth, fetch: Fetch) -> str:
-    """Installation token of a GitHub App (needs the optional ``PyJWT[crypto]``)."""
+def app_jwt(auth: Auth) -> str:
+    """Short-lived JWT of the GitHub App itself (``/app/...`` endpoints; needs ``PyJWT[crypto]``)."""
     try:
         import jwt
     except ImportError as error:  # pragma: no cover - depends on optional extra
         raise GitHubError("GitHub App braucht das Extra auditcore_runner[github-app]") from error
     key = expand(auth.app_key_file).read_text(encoding="utf-8")
     now = int(time.time())
-    assertion = jwt.encode({"iat": now - 60, "exp": now + 540, "iss": str(auth.app_id)}, key, algorithm="RS256")
+    return str(jwt.encode({"iat": now - 60, "exp": now + 540, "iss": str(auth.app_id)}, key, algorithm="RS256"))
+
+
+def _app_token(auth: Auth, fetch: Fetch) -> str:
+    """Installation token of a GitHub App."""
+    assertion = app_jwt(auth)
     status, _, body = fetch(
         "POST",
         f"/app/installations/{auth.installation_id}/access_tokens",
@@ -80,12 +83,17 @@ def resolve_token(auth: Auth, fetch: Fetch = _https) -> str:
 
 @dataclass
 class Client:
+    """REST client; with ``token_source`` the token is fetched on the first request only."""
+
     token: str
     fetch: Fetch = _https
     etags: dict[str, tuple[str, object]] = field(default_factory=dict)
     remaining: int | None = None
+    token_source: Callable[[], str] | None = None
 
     def get(self, path: str) -> object:
+        if not self.token and self.token_source is not None:
+            self.token = self.token_source()
         headers = {
             "Authorization": f"Bearer {self.token}",
             "Accept": "application/vnd.github+json",
@@ -205,14 +213,22 @@ def _recent_covers_active_runs(recent: object, now: datetime) -> bool:
     return oldest is not None and now - oldest > RECENT_HORIZON
 
 
-def queued_by_repo(client: Client, profile: Profile, *, full: bool = True) -> dict[str, dict[str, int]]:
-    """Waiting jobs by repository and runner class for repo-level pool routing.
+@dataclass(frozen=True)
+class QueuedJob:
+    job_id: int
+    repo: str
+    runner_class: str
+    created: float | None = None
+
+
+def queued_jobs(client: Client, profile: Profile, *, full: bool = True) -> list[QueuedJob]:
+    """Every waiting job a profile class could take (polling scan over all queue repos).
 
     With ``full=False`` quiet repositories cost two requests instead of three: the
     unfiltered run list and ``status=queued``; ``status=in_progress`` is skipped
     when the unfiltered list already covers the horizon.
     """
-    counts: dict[str, dict[str, int]] = {repo: {} for repo in profile.target.queue_repos}
+    found: list[QueuedJob] = []
     now = datetime.now(UTC)
     for repo in profile.target.queue_repos:
         run_ids: set[int] = set()
@@ -231,8 +247,32 @@ def queued_by_repo(client: Client, profile: Profile, *, full: bool = True) -> di
             for job in jobs:
                 name = class_of(_label_names(job), profile) if job.get("status") == "queued" else None
                 if name:
-                    counts[repo][name] = counts[repo].get(name, 0) + 1
+                    job_id = job.get("id")
+                    found.append(QueuedJob(job_id if isinstance(job_id, int) else 0, repo, name, _created_at(job)))
+    return found
+
+
+def _created_at(job: dict[str, object]) -> float | None:
+    value = job.get("created_at")
+    if not isinstance(value, str):
+        return None
+    try:
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return stamp.timestamp() if stamp.tzinfo else None
+
+
+def _count(jobs: list[QueuedJob], profile: Profile) -> dict[str, dict[str, int]]:
+    counts: dict[str, dict[str, int]] = {repo: {} for repo in profile.target.queue_repos}
+    for job in jobs:
+        counts[job.repo][job.runner_class] = counts[job.repo].get(job.runner_class, 0) + 1
     return counts
+
+
+def queued_by_repo(client: Client, profile: Profile, *, full: bool = True) -> dict[str, dict[str, int]]:
+    """Waiting jobs by repository and runner class for repo-level pool routing."""
+    return _count(queued_jobs(client, profile, full=full), profile)
 
 
 def queued_by_class(client: Client, profile: Profile) -> dict[str, int]:
@@ -242,94 +282,6 @@ def queued_by_class(client: Client, profile: Profile) -> dict[str, int]:
         for name, count in classes.items():
             totals[name] = totals.get(name, 0) + count
     return totals
-
-
-def registration_base(client: Client, profile: Profile, runner_class: str, slot: str) -> str:
-    """Choose the repo with the most queued work; spread idle slots deterministically."""
-    target = profile.target
-    if target.scope == "org":
-        return target.api_base
-    repos = target.registration_repos
-    if len(repos) < 2:
-        return target.api_base
-    return _registration_base(target, queued_by_repo(client, profile), runner_class, slot)
-
-
-def cached_registration_base(client: Client, profile: Profile, runner_class: str, slot: str) -> str:
-    """Share a short-lived queue snapshot across slots to keep GitHub API use bounded."""
-    target = profile.target
-    if target.scope == "org" or len(target.registration_repos) < 2:
-        return target.api_base
-    return _registration_base(target, cached_queued_by_repo(client, profile), runner_class, slot)
-
-
-def cached_queued_by_repo(client: Client, profile: Profile) -> dict[str, dict[str, int]]:
-    """One queue snapshot for registration and capacity reporting."""
-    from .profile_io import content_hash
-
-    target = profile.target
-
-    directory = state_dir() / "routing"
-    cache_path = directory / f"{content_hash(profile)}.json"
-    lock_path = cache_path.with_suffix(".lock")
-    try:
-        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        with lock_path.open("a", encoding="utf-8") as lock_file:
-            import fcntl
-
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
-            counts = _read_queue_cache(cache_path, max(15, 10 * len(target.queue_repos)))
-            if counts is not None and (
-                set(counts) != set(target.queue_repos)
-                or any(
-                    not isinstance(count, int) or count < 0 for values in counts.values() for count in values.values()
-                )
-            ):
-                counts = None
-            if counts is None:
-                full_marker = cache_path.with_suffix(".voll")
-                full = _older_than(full_marker, FULL_SCAN_SECONDS)
-                counts = queued_by_repo(client, profile, full=full)
-                if full:
-                    full_marker.touch(mode=0o600)
-                temporary = cache_path.with_suffix(f".{os.getpid()}.tmp")
-                temporary.write_text(json.dumps(counts, sort_keys=True), encoding="utf-8")
-                temporary.chmod(0o600)
-                temporary.replace(cache_path)
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
-    except (ImportError, OSError):
-        counts = queued_by_repo(client, profile)
-    return counts
-
-
-def _older_than(path: Path, seconds: int) -> bool:
-    try:
-        return time.time() - path.stat().st_mtime > seconds
-    except OSError:
-        return True
-
-
-def _read_queue_cache(path: Path, ttl_seconds: int) -> dict[str, dict[str, int]] | None:
-    try:
-        if time.time() - path.stat().st_mtime > ttl_seconds:
-            return None
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError, TypeError):
-        return None
-    if not isinstance(raw, dict) or any(not isinstance(value, dict) for value in raw.values()):
-        return None
-    return cast(dict[str, dict[str, int]], raw)
-
-
-def _registration_base(target: Target, counts: dict[str, dict[str, int]], runner_class: str, slot: str) -> str:
-    repos = target.registration_repos
-    busiest = max((classes.get(runner_class, 0) for classes in counts.values()), default=0)
-    if busiest:
-        candidates = [repo for repo in repos if counts[repo].get(runner_class, 0) == busiest]
-        offset = sum(map(ord, slot)) % len(candidates)
-        return f"repos/{candidates[offset]}"
-    offset = sum(map(ord, slot)) % len(repos)
-    return f"repos/{repos[offset]}"
 
 
 def busy_by_class(runners: list[RunnerInfo], profile: Profile, prefix: str) -> dict[str, int]:

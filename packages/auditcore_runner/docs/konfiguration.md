@@ -15,6 +15,14 @@ bei neuer Nachfrage, sofern sie gerade keinen Job ausführen. Dafür müssen die
 gewählte GitHub-App oder der Token auf jedes Zielrepo zugreifen können. Das
 Scale-Set-Backend unterstützt diese Mehrfachregistrierung nicht.
 
+Neue Jobs erkennt der Pool ohne weitere Einstellung durch Abfrage aller
+Repositories (Ergebnis `max(15, 10 × Anzahl)` Sekunden zwischengespeichert).
+Sofort und mit weniger API-Aufrufen geht es mit dem optionalen
+Webhook-Empfänger. Seine Einstellungen stehen außerhalb des Profils in
+`~/.config/auditcore-runner/webhook.json` (`adresse`, `port`, `pfad`,
+`abgleich_s`, `frisch_s`), das Secret in `webhook-secret`, siehe
+[webhook.md](webhook.md).
+
 | Bereich | Feld | Bedeutung | Standard |
 |---|---|---|---|
 | Kopf | `version`, `aenderung.{zeit,quelle,wer}` | fortlaufende Version, letzte Änderung (`lokal` oder `flow-agent`) | 0 |
