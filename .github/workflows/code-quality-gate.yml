@@ -22,6 +22,9 @@ jobs:
   code-quality-gate:
     runs-on: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || github.actor == 'dependabot[bot]' || (github.event_name == 'workflow_dispatch' && inputs.runner_fallback == 'ubuntu-latest')) && 'ubuntu-latest' || fromJSON(vars.AUDITCORE_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 60
+    env:
+      # venv auf dem Python von setup-python, nicht auf einem uv-verwalteten aus /opt/python.
+      UV_PYTHON_PREFERENCE: only-system
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -29,11 +32,16 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: '3.12'
+      # Eigene venv statt --system: Self-hosted-Runner behalten das Tool-Cache-Volume
+      # (setup-python) zwischen Jobs und Repos; Altpakete darin verfälschten pip-audit.
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7  # v10.2.0
         with:
+          python-version: '3.12'
+          activate-environment: true
+          venv-path: ${{ runner.temp }}/venv
           enable-cache: true
           cache-dependency-glob: requirements/ci.lock
-      - run: uv pip install --system -c requirements/ci.lock -e '.[dev]'
+      - run: uv pip install -c requirements/ci.lock -e '.[dev]'
       - name: Vergleichsstand bestimmen
         env:
           COMPARE_REF: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
@@ -55,7 +63,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          uv pip install --system --require-hashes -r requirements/zizmor.txt
+          uv pip install --require-hashes -r requirements/zizmor.txt
           zizmor --format sarif .github/workflows > zizmor.sarif || true
           zizmor --min-severity medium --format plain .github/workflows
       - name: Workflow-Syntax (actionlint 1.7.12, Prüfsumme gepinnt)
