@@ -1,0 +1,10 @@
+[Unit]
+Description=auditcore-runner: BuildKit-Zertifikate wöchentlich prüfen
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,20 @@
+[Unit]
+Description=auditcore-runner: BuildKit-Dienst für Docker-Builds der Runner (${container}, ${endpunkt})
+After=network-online.target docker.service
+Wants=docker.service
+
+[Service]
+Type=simple
+Environment=AUDITCORE_RUNNER_PROFILE=${profil}
+# Zertifikate anlegen oder erneuern (bald ablaufend, Name/Adresse geändert).
+ExecStartPre=${programm} buildkit zertifikate --still
+# Ein übrig gebliebener Container (Absturz, Neustart von Docker) gibt Name und Adresse frei.
+ExecStartPre=-/usr/bin/env docker rm -f ${container}
+ExecStart=${programm} buildkit dienst
+ExecStop=/usr/bin/env docker stop --time 30 ${container}
+Restart=always
+RestartSec=30
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target
