@@ -17,6 +17,12 @@ MIT-Verträglichkeit.
 |---|---|---|
 | github.com/actions/scaleset (Commit `e6daac7`) | Vorlage für das Protokoll des Backends `scaleset`; in Python nachgebaut, kein Code übernommen | MIT, Text in `LICENSES/actions-scaleset-MIT.txt` |
 
+## Übernommene Daten
+
+| Quelle | Verwendung | Lizenz |
+|---|---|---|
+| github.com/moby/profiles, `seccomp/default.json` (Modul `seccomp` v0.1.0, wie in Docker 29.1.3) | `data/buildkit/seccomp.json`: Docker-Standardprofil, geändert: `clone`, `mount`, `umount2`, `unshare`, `setns`, `pivot_root`, `keyctl`, die neuen Mount-Aufrufe sowie `sethostname`/`setdomainname` sind ohne `CAP_SYS_ADMIN` erlaubt (letzter Eintrag, Feld `comment`) | Apache-2.0, Text in `data/LICENSES/moby-profiles-Apache-2.0.txt` |
+
 ## Programme im Runner-Image (`data/Dockerfile`)
 
 Separate Programme, die nur als eigener Prozess aufgerufen werden; nichts

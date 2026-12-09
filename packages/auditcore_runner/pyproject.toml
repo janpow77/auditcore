@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "auditcore_runner"
-version = "0.1.17"
+version = "0.1.18"
 description = "Self-hosted GitHub runners with local autoscaling and a local check bench with unified, baseline-filtered findings"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -44,6 +44,7 @@ auditcore_runner = [
     "data/werkzeuge/*",
     "data/LICENSES/*",
     "data/templates/*",
+    "data/buildkit/*",
     "data/beispiele/*.json",
     "data/schemas/*.json",
     "data/web/*",

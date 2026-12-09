@@ -37,6 +37,20 @@ Auflösung kann ein Download scheitern); Ziele, die sich eine Adresse mit
 erlaubten Hosts teilen, sind mit erreichbar. DNS läuft über den Docker-Resolver
 auf dem Host und ist nicht eingeschränkt.
 
+**BuildKit-Dienst** (optional, `buildkit.aktiv`): Image-Builds laufen in einem
+eigenen rootless BuildKit-Container im Runner-Netz statt über den Docker-Socket.
+Zugang nur per mTLS mit Client-Zertifikat der paketeigenen CA (Blätter 30 Tage),
+das nur Klassen mit dem Label `buildkit.label` read-only erhalten. Der Dienst
+läuft unter eigener UID (nicht 1000) mit eigenem seccomp-Profil statt
+`unconfined`; das AppArmor-Profil `rootlesskit` ist allerdings selbst
+unbeschränkt, und `systempaths=unconfined` bleibt nötig. Die Netzsperre erlaubt
+allen Runnern zusätzlich Adresse und Port des Dienstes; mit Egress „allowlist“
+hat der Dienst eine eigene Zielliste (ipset `auditcore-ci-buildkit`), DNS der
+Build-Schritte läuft über den Docker-Resolver. Alle Label-Jobs teilen Dienst und
+Cache: nur für gleich vertrauenswürdige private Repositories, nie für Forks oder
+Dependabot. Rechte, Grenzen und Vorgehen bei abgeflossenem Schlüssel:
+[buildkit.md](buildkit.md#sicherheit).
+
 ## GPUs
 
 GPU-Runner bekommen je Job genau eine Karte per CDI
