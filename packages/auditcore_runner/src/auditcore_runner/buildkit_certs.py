@@ -159,7 +159,8 @@ def ensure_dirs() -> None:
     for directory in (server_dir(), client_dir(), service_dir()):
         directory.mkdir(exist_ok=True)
         # Durchsuchbar für die Container-Nutzer; der Elternordner (0700) schützt auf dem Host.
-        # Nur Zertifikate und der öffentliche CA-Teil liegen darin.
+        # Enthält auch den Leaf-Schlüssel, den der jeweilige Container lesen muss
+        # (Server: buildkitd UID 61000, Client: Runner-Jobs); der CA-Schlüssel bleibt in ca/ (0700).
         os.chmod(directory, 0o755)  # noqa: S103  # nosec B103
 
 
@@ -196,12 +197,13 @@ def _install_pair(files: dict[str, Path], target: Path) -> None:
     Die Dateien liegen in einem neuen Ordner ``paar-…``; ``aktuell`` zeigt per
     Symlink darauf und wird mit einem einzigen ``os.replace`` umgestellt.
     ``cert.pem`` usw. sind relative Links ``aktuell/cert.pem``: Leser (auch im
-    Container, der den Ordner eingehängt hat) sehen immer ein zusammengehöriges
-    Paar, nie neuen Schlüssel mit altem Zertifikat. Den Ordner selbst zu tauschen
+    Container, der den Ordner eingehängt hat) sehen ein Paar als Ganzes umgestellt.
+    Wer ``cert.pem`` und ``key.pem`` getrennt über den Pfad öffnet, hat zwischen
+    beiden Öffnungen ein sehr kleines Fenster für ein gemischtes Paar. Den Ordner selbst zu tauschen
     ginge nicht, weil eingehängte Container am alten Ordner hängen blieben.
     """
     pair = Path(tempfile.mkdtemp(dir=target, prefix="paar-"))
-    # Wie der eingehängte Ordner; auf dem Host schützt der Elternordner (0700).
+    # Wie der eingehängte Ordner, enthält auch den Leaf-Schlüssel; auf dem Host schützt der Elternordner (0700).
     os.chmod(pair, 0o755)  # noqa: S103  # nosec B103
     for name, source in files.items():
         shutil.copyfile(source, pair / name)
