@@ -10,9 +10,11 @@ from pathlib import Path
 from typing import cast
 
 from .profile import (
+    DEFAULT_BUILDKIT_EGRESS_HOSTS,
     DEFAULT_EGRESS_HOSTS,
     DEFAULT_GITHUB_META,
     Auth,
+    BuildKit,
     Change,
     GpuPolicy,
     Network,
@@ -156,6 +158,46 @@ def _network(reader: Reader) -> Network:
     )
 
 
+def _buildkit(reader: Reader) -> BuildKit:
+    """Fehlt der Block (Profile vor 0.1.18), gilt der Standard: Dienst aus."""
+    default = BuildKit()
+    return BuildKit(
+        enabled=reader.flag("aktiv", default.enabled),
+        version=reader.text("version", default.version),
+        image=reader.text("image", default.image),
+        name=reader.text("name", default.name),
+        address=reader.text("adresse", default.address),
+        port=reader.integer("port", default.port),
+        cache_gb=reader.integer("cache_gb", default.cache_gb),
+        cpus=reader.integer("cpus", default.cpus),
+        memory_gb=reader.integer("speicher_gb", default.memory_gb),
+        label=reader.text("label", default.label),
+        apparmor=reader.text("apparmor", default.apparmor),
+        uid=reader.integer("uid", default.uid),
+        subuid=reader.integer("subuid", default.subuid),
+        egress_hosts=reader.texts("egress_hosts", list(DEFAULT_BUILDKIT_EGRESS_HOSTS)),
+    )
+
+
+def _buildkit_json(buildkit: BuildKit) -> JsonObject:
+    return {
+        "aktiv": buildkit.enabled,
+        "version": buildkit.version,
+        "image": buildkit.image,
+        "name": buildkit.name,
+        "adresse": buildkit.address,
+        "port": buildkit.port,
+        "cache_gb": buildkit.cache_gb,
+        "cpus": buildkit.cpus,
+        "speicher_gb": buildkit.memory_gb,
+        "label": buildkit.label,
+        "apparmor": buildkit.apparmor,
+        "uid": buildkit.uid,
+        "subuid": buildkit.subuid,
+        "egress_hosts": list(buildkit.egress_hosts),
+    }
+
+
 def _scale_set(reader: Reader) -> ScaleSetSettings:
     return ScaleSetSettings(
         name_prefix=reader.text("name_praefix", ""),
@@ -178,6 +220,7 @@ def _parse_current(reader: Reader) -> Profile:
         reserve_cpus=reserve.integer("cpus"),
         reserve_memory_gb=reserve.integer("speicher_gb"),
         network=_network(reader.sub("netz")),
+        buildkit=_buildkit(reader.sub("buildkit")),
         source=TargetSource(kind=source.text("art", "statisch"), file=source.text("datei", TargetSource().file)),
         scaling=_scaling(reader.sub("skalierung")),
         classes={name: _class(classes.sub(name)) for name in classes.data},
@@ -287,6 +330,8 @@ def to_json(profile: Profile) -> JsonObject:
             "egress_github_meta": list(network.egress_github_meta),
             "egress_ports": list(network.egress_ports),
         },
+        # Nur abweichend vom Standard schreiben: Profile ohne BuildKit behalten Inhalt und Hash.
+        **({"buildkit": _buildkit_json(profile.buildkit)} if profile.buildkit != BuildKit() else {}),
         "soll_quelle": {"art": profile.source.kind, "datei": profile.source.file},
         "skalierung": _scaling_json(profile.scaling),
         "klassen": {name: _class_json(c) for name, c in profile.classes.items()},

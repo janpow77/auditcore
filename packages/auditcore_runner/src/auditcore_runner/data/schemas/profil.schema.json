@@ -193,6 +193,82 @@
       },
       "required": []
     },
+    "buildkit": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Gemeinsamer BuildKit-Dienst (rootless) im Runner-Netz für Docker-Builds ohne Docker-Socket; Klassen mit dem Label `label` erhalten Zugang per mTLS. Fehlt der Block, ist der Dienst aus; das Paket schreibt ihn nur, wenn er vom Standard abweicht. Wertebereiche prüft das Schema, Bezüge (Adresse im Subnetz und außerhalb des dynamischen Bereichs, Label an einer Klasse, Digest beim eigenen Abbild, UID außerhalb des Subuid-Bereichs) prüft `profil pruefen`.",
+      "properties": {
+        "aktiv": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "description": "BuildKit-Version (Abbild moby/buildkit:v<version>-rootless)"
+        },
+        "image": {
+          "type": "string",
+          "description": "eigenes Abbild statt der Version, nur mit Digest (…@sha256:…); leer = aus der Version"
+        },
+        "name": {
+          "type": "string",
+          "description": "Container- und DNS-Name im Runner-Netz"
+        },
+        "adresse": {
+          "type": "string",
+          "description": "feste IPv4-Adresse im Runner-Subnetz; leer = letzte Host-Adresse"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "cache_gb": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 4096,
+          "description": "Obergrenze des Build-Caches (Garbage Collection)"
+        },
+        "cpus": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "speicher_gb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "label": {
+          "type": "string",
+          "description": "Runner-Label der Klassen mit BuildKit-Zugang"
+        },
+        "apparmor": {
+          "type": "string",
+          "description": "AppArmor-Profil mit Recht auf User-Namespaces (Ubuntu: rootlesskit); leer = unconfined"
+        },
+        "uid": {
+          "type": "integer",
+          "minimum": 10000,
+          "maximum": 2147483647,
+          "description": "eigene, auf dem Host unbenutzte UID/GID für buildkitd (nicht 1000)"
+        },
+        "subuid": {
+          "type": "integer",
+          "minimum": 100000,
+          "maximum": 4294901759,
+          "description": "Beginn der 65536 untergeordneten Kennungen für Build-Schritte; darf keinen Host-Bereich überschneiden"
+        },
+        "egress_hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ziele des Dienstes bei Egress „allowlist“"
+        }
+      },
+      "required": []
+    },
     "soll_quelle": {
       "type": "object",
       "additionalProperties": false,

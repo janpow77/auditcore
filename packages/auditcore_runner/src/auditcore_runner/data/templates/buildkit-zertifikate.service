@@ -1,0 +1,8 @@
+[Unit]
+Description=auditcore-runner: BuildKit-Zertifikate prüfen und bei Bedarf erneuern
+
+[Service]
+Type=oneshot
+Environment=AUDITCORE_RUNNER_PROFILE=${profil}
+# Nur bei neuem Server-Zertifikat startet der Dienst neu (buildkitd liest es nur beim Start).
+ExecStart=${programm} buildkit zertifikate --still --neustart
