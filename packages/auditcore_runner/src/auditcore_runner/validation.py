@@ -10,6 +10,7 @@ from .hardware import HostFacts
 from .profile import (
     AUTH_KINDS,
     BACKENDS,
+    BUILDKIT_DIGESTS,
     CHANGE_SOURCES,
     CLASS_KINDS,
     CLASS_NAME,
@@ -190,6 +191,94 @@ def _egress(found: Findings, profile: Profile) -> None:
         found.add("netz.egress_ports", "Ports 1–65535 erwartet")
 
 
+VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
+APPARMOR = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$")
+# Container-Name = DNS-Name im Zertifikat: ein Hostname-Label (RFC 1123), klein geschrieben.
+DNS_LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
+DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
+SUBUID_COUNT = 65536
+
+
+def _buildkit(found: Findings, profile: Profile) -> None:
+    buildkit = profile.buildkit
+    if not buildkit.enabled:
+        users = sorted(name for name, c in profile.classes.items() if c.enabled and buildkit.label in c.labels)
+        if users:
+            found.add("buildkit.aktiv", f"Label {buildkit.label} bei {', '.join(users)} verlangt den BuildKit-Dienst")
+        return
+    if not profile.network.enabled:
+        found.add("buildkit.aktiv", "BuildKit-Dienst verlangt ein aktives Runner-Netz")
+    if not VERSION.fullmatch(buildkit.version):
+        found.add("buildkit.version", "Form 0.35.1 erwartet")
+    elif not buildkit.image and buildkit.version not in BUILDKIT_DIGESTS:
+        known = ", ".join(sorted(BUILDKIT_DIGESTS))
+        found.add("buildkit.version", f"ohne bekannten Digest (bekannt: {known}); sonst image mit @sha256 angeben")
+    if buildkit.image and not IMAGE.fullmatch(buildkit.image):
+        found.add("buildkit.image", "ungültiger Image-Name")
+    elif buildkit.image and not DIGEST.search(buildkit.image):
+        found.add("buildkit.image", "eigenes Abbild nur mit Digest (…@sha256:<64 Hex>)")
+    _buildkit_names(found, profile)
+    _buildkit_ids(found, profile)
+    found.within("buildkit.port", buildkit.port, 1, 65535)
+    found.within("buildkit.cache_gb", buildkit.cache_gb, 5, 4096)
+    found.within("buildkit.cpus", buildkit.cpus, 1, 64)
+    found.within("buildkit.speicher_gb", buildkit.memory_gb, 1, 256)
+    _buildkit_address(found, profile)
+    bad_hosts = [h for h in buildkit.egress_hosts if not HOSTNAME.fullmatch(h)]
+    if bad_hosts:
+        found.add("buildkit.egress_hosts", "keine Hostnamen: " + ", ".join(bad_hosts))
+    if not profile.buildkit_classes():
+        found.add("buildkit.label", f"keine Klasse trägt das Label {buildkit.label}")
+
+
+def _buildkit_names(found: Findings, profile: Profile) -> None:
+    buildkit = profile.buildkit
+    if not DNS_LABEL.fullmatch(buildkit.name):
+        found.add("buildkit.name", "Hostname-Label erwartet (a–z, 0–9, Bindestrich, höchstens 63 Zeichen)")
+    if not LABEL.fullmatch(buildkit.label):
+        found.add("buildkit.label", "ungültiges Label")
+    if buildkit.apparmor and not APPARMOR.fullmatch(buildkit.apparmor):
+        found.add("buildkit.apparmor", "ungültiger Profilname")
+
+
+def _buildkit_ids(found: Findings, profile: Profile) -> None:
+    """Eigene UID außerhalb des eigenen Subuid-Bereichs; 1000 ist die UID des Abbilds."""
+    buildkit = profile.buildkit
+    found.within("buildkit.uid", buildkit.uid, 10000, 2**31 - 1)
+    found.within("buildkit.subuid", buildkit.subuid, 100000, 2**32 - 1 - SUBUID_COUNT)
+    if buildkit.subuid <= buildkit.uid < buildkit.subuid + SUBUID_COUNT:
+        found.add("buildkit.uid", f"liegt im eigenen Subuid-Bereich ab {buildkit.subuid}")
+
+
+def _buildkit_address(found: Findings, profile: Profile) -> None:
+    """Feste Adresse im Runner-Subnetz: nicht Netz, Gateway, Broadcast und nicht im dynamischen Bereich."""
+    text = profile.buildkit_address()
+    try:
+        subnet = ipaddress.ip_network(profile.network.subnet)
+        address = ipaddress.ip_address(text)
+    except ValueError:
+        found.add("buildkit.adresse", "keine gültige IPv4-Adresse im Runner-Subnetz")
+        return
+    if address.version != 4 or str(address) != text:
+        found.add("buildkit.adresse", "IPv4-Adresse in kanonischer Form erwartet")
+        return
+    reserved = {subnet.network_address, subnet.broadcast_address, subnet.network_address + 1}
+    if address not in subnet or address in reserved:
+        found.add("buildkit.adresse", f"freie Host-Adresse in {subnet} erwartet (nicht Netz, Gateway, Broadcast)")
+        return
+    dynamic = profile.dynamic_range()
+    if dynamic and address in ipaddress.ip_network(dynamic):
+        found.add("buildkit.adresse", f"liegt im dynamischen Bereich {dynamic} der Runner; obere Hälfte wählen")
+
+
+def validate_buildkit(profile: Profile) -> list[Problem]:
+    """Nur Netz und BuildKit-Dienst (für ``buildkit dienst``/``zertifikate`` ohne Hardware-Erfassung)."""
+    found = Findings()
+    _network(found, profile)
+    _buildkit(found, profile)
+    return list(found)
+
+
 def _scaling(found: Findings, scaling: Scaling) -> None:
     found.within("skalierung.leerlauf_minuten", scaling.idle_minutes, 1, 240)
     found.within("skalierung.interaktive_karten_leerlauf_minuten", scaling.interactive_card_idle_minutes, 1, 240)
@@ -267,6 +356,7 @@ def validate(profile: Profile, facts: HostFacts) -> list[Problem]:
     _budget(found, profile, facts)
     _gpus(found, profile, facts)
     _network(found, profile)
+    _buildkit(found, profile)
     _scaling(found, profile.scaling)
     _priorities(found, profile)
     indices = {g.index for g in facts.gpus}
