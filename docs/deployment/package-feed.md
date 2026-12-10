@@ -52,8 +52,12 @@ sind bytegleich zu v0.20.0, die 37 SDists der unveränderten Pakete
 inhaltsgleich. Der Probelauf von `scripts/npm_publish.py` plant
 `sampling-templates-core` 0.1.16 und `sampling-templates-vue` 0.1.19 zur
 Veröffentlichung; die übrigen zehn npm-Pakete sind mit gleicher Integrität
-bereits vorhanden. Hochladen und die Workflows `package-index` und
-`npm-publish` stehen noch aus.
+bereits vorhanden. Veröffentlicht am 10.12.2026: Alle 254 hochgeladenen
+Dateien stimmen mit den lokalen überein, die Signatur ist gültig. Die Workflows
+`package-index` und `npm-publish` liefen grün; veröffentlicht wurden
+`sampling-templates-core` 0.1.16 und `sampling-templates-vue` 0.1.19 (beide
+`latest`, Integrität wie in `npm-packages.json`), die übrigen zehn waren bereits
+vorhanden.
 Ein anonymer Installationsnachweis gegen den öffentlichen Pfad liegt für
 v0.21.0 nicht vor. Der Bibliotheksrelease stellt produktive Anwendungen nicht
 automatisch um.

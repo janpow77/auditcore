@@ -9,7 +9,7 @@
   `ui-core`, `ui`, `ui-react`). Sonst entstehen andere Dateien unter alten
   Versionsnummern, und `npm-publish` färbt sich rot.
 
-## v0.21.0 – 2026-12-09
+## v0.21.0 – 2026-12-10
 
 Versionen: `@auditcore/sampling-templates-core` 0.1.16 und
 `@auditcore/sampling-templates-vue` 0.1.19 (amtliche Begriffe, durchgehendes
