@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "@auditcore/common": "0.1.1",
-    "fflate": "^0.8.3"
+    "fflate": "^0.8.4"
   },
   "devDependencies": {
     "ajv": "^8.20.0"
