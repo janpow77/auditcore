@@ -22,6 +22,9 @@ mit Paketindex oder lokalem Wheel-Vorrat ausführen. Für eine bearbeitbare Inst
 ohne Netz müssen setuptools ab 83 und wheel bereits installiert sein.
 Dann funktioniert `python -m pip install --no-index --no-build-isolation -e .`.
 
+Aktuell nicht veröffentlicht sind der Paketindex (`--index-url https://janpow77.github.io/auditcore/simple/`),
+eine Direkt-URL mit `#sha256=` und das APT-Paket `python3-auditcore-company-branch-research`.
+
 ## Schnellstart
 
 ```python
