@@ -11,10 +11,10 @@ bekannten Unternehmen und Fördermitteln gibt es separat auditcore_company_resea
 
 ## Installation
 
-Lokaler Entwicklungsstand 0.1.1. Das Wheel läuft offline mit Python ab 3.11.
+Lokaler Entwicklungsstand 0.1.2. Das Wheel läuft offline mit Python ab 3.11.
 
 ```bash
-python -m pip install --no-index auditcore_company_branch_research-0.1.1-py3-none-any.whl
+python -m pip install --no-index auditcore_company_branch_research-0.1.2-py3-none-any.whl
 ```
 
 Für die Entwicklung im Paketverzeichnis `python -m pip install -e '.[dev]'`
@@ -57,6 +57,7 @@ assert review.matches and review.warnings
 | Modul | Kurzbeschreibung |
 |---|---|
 | `auditcore_company_branch_research.core` | Regeln für die fachliche Sichtung. Ein Treffer ist keine Aufnahmeentscheidung. |
+| `auditcore_company_branch_research.profiles` | Branchenprofile und Offline-Adapter für vorhandene Tabellen. |
 <!-- api-overview:end -->
 
 ## Profile und Konfiguration
@@ -90,6 +91,38 @@ Objekten hat der gemeinsame Treffer Vorrang, danach der Name. Vor jeder Auswertu
 und getrennte Textblöcke auf Mehrdeutigkeit hin. Die Heuristik erkennt nicht alle
 Mehrfirmen-Impressen. Ein Worttreffer erfordert immer eine manuelle Prüfung.
 Webabruf, Dublettenabgleich, Register, Protokoll und Freigabe übernimmt der Aufrufer.
+
+### Versionierte Profile und Eingabetabellen
+
+```python
+import json
+from importlib.resources import files
+from auditcore_company_branch_research.profiles import load_candidates, load_profile
+
+path = files("auditcore_company_branch_research").joinpath("data").joinpath("biotech.json")
+raw = json.loads(path.read_text(encoding="utf-8"))
+branch = load_profile(raw)
+rows = [{"Name": "Test", "Quelle": "https://example.org", "NUTS": "DE712"}]
+open_rows = load_candidates(rows, adapter="verzeichnis", region="DE7", profile=raw)
+assert open_rows[0]["Prüfstatus"] == "Offen"
+```
+
+Die Beispiele biotech.json und medtech.json sind Suchhilfen. Eigene JSON-Dateien können
+ohne Änderung der Bibliothek eingelesen werden. Pflichtangaben sind id, version und
+mindestens ein Begriff oder WZ-Code. Für Codes ist wz_version erforderlich.
+begriffe und synonyme werden gemeinsam durchsucht, wz_kern und wz_rand gemeinsam
+gefiltert. negativbegriffe liefern Warnungen. wz_ausschluss, regeln und patentklassen
+sind Prüfvorgaben für die Fachanwendung. Die Patentklassen sind Suchhinweise und
+allein für eine statistische Patentabgrenzung ungeeignet. Das Modul vergibt keine
+Zulassung, keine automatische Freigabe und keine amtliche Branchenzugehörigkeit.
+
+`verzeichnis` und `foerderung` lesen bereits vorliegende Tabellenzeilen. Name, Quelle
+(Quellenname oder HTTPS-URL) und NUTS sind erforderlich. Suchtext, Projekt, Betragsart
+und Betrag bleiben einzeln erhalten. Fehlende Felder ergeben None. Der Aufrufparameter
+region hat Vorrang vor der Profilregion. Ohne Texttreffer bleiben Kandidaten sichtbar.
+Mehrere Profile werden getrennt ausgeführt. Gleiche Rechtseinheiten können mehreren
+Branchen angehören. Vor Aggregationen ist nach der gewählten Zähleinheit zu bereinigen.
+Das Paket ruft keine Daten über das Internet ab.
 
 ## Lokale Prüfung
 

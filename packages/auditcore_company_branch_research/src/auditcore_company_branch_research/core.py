@@ -154,7 +154,7 @@ class Branch:
 
 def _code(value: str) -> str:
     value = value.strip().upper()
-    if re.fullmatch(r"[A-Z]|[0-9]{2,5}|[0-9]{2}\.[0-9]{1,2}(?:\.[0-9])?", value):
+    if re.fullmatch(r"[A-Z]|[0-9]{2,5}|[0-9]{2}\.[0-9](?:[0-9](?:\.[0-9])?)?", value):
         return value.replace(".", "")
     return ""
 

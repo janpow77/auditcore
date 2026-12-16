@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.1.2
+Versionierte Branchenprofile und tabellarische Kandidatenimporte für Verzeichnisse und Fördervorhaben.
+
 ## 0.1.1
 Profilvalidierung, mehrdeutige Impressen, strukturierte Adressen, WZ-Prüfgründe, originale Textauszüge und gemeinsame Wortgrenzen.
 
