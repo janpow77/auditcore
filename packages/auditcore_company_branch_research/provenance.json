@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "package": "auditcore_company_branch_research",
+  "version": "0.1.0",
+  "classification": "NEW_IMPLEMENTATION",
+  "sources": [],
+  "characterization": {"kind":"synthetic_contract_regression"}
+}
