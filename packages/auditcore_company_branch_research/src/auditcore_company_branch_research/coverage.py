@@ -2,6 +2,7 @@
 
 import math
 import random
+import re
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -27,12 +28,19 @@ class CoverageRow:
     reference_date: str
 
 
-def _key(row: _Row, level: int, digits: int) -> tuple[str, str]:
-    region = _region(str(row.get("NUTS", "")))
+def _key(row: _Row, level: int, digits: int, *, exact: bool = False) -> tuple[str, str]:
+    nuts = row.get("NUTS")
+    if not isinstance(nuts, str) or "*" in nuts:
+        raise ValueError("Konkrete NUTS-Kennung erforderlich.")
+    region = _region(nuts)
     code = _code(str(row.get("WZ", "")))
-    if not region or not code:
+    if not region or not code.isdigit():
         raise ValueError("NUTS und WZ erforderlich.")
-    return region[:level], code.replace(".", "")[:digits]
+    if exact and (len(region), len(code)) != (level, digits):
+        raise ValueError("Amtliche Kennungen müssen exakt der Zielebene entsprechen.")
+    if len(region) < level or len(code) < digits:
+        raise ValueError("Fund gröber als die Zielebene.")
+    return region[:level], code[:digits]
 
 
 def _official(value: object) -> int | None:
@@ -40,10 +48,28 @@ def _official(value: object) -> int | None:
         return None
     if isinstance(value, bool) or not isinstance(value, (int, str)):
         raise TypeError("Amtliche Anzahl muss eine Ganzzahl oder ein Sperrzeichen sein.")
-    number = int(str(value).replace(".", "").strip())
-    if number < 0:
-        raise ValueError("Amtliche Anzahl darf nicht negativ sein.")
-    return number
+    text = str(value).strip()
+    if not re.fullmatch(r"[0-9]+|[1-9][0-9]{0,2}(?:\.[0-9]{3})+", text):
+        raise ValueError("Nichtnegative ganze Anzahl ohne Dezimalstellen erforderlich.")
+    return int(text.replace(".", ""))
+
+
+def _reference(row: _Row) -> tuple[str, str]:
+    source, date = row.get("Quelle"), row.get("Stichtag")
+    if not isinstance(source, str) or not source.strip():
+        raise ValueError("Amtliche Zeile ohne Quelle.")
+    if type(date) not in (str, int) or not str(date).strip():
+        raise ValueError("Amtliche Zeile ohne Stichtag.")
+    return source.strip(), str(date).strip()
+
+
+def _dimensions(level: int, digits: int, min_ratio: float) -> None:
+    if type(level) is not int or not 2 <= level <= 5:
+        raise ValueError("NUTS-Präfixlänge muss zwischen 2 und 5 liegen.")
+    if type(digits) is not int or not 2 <= digits <= 5:
+        raise ValueError("WZ-Stellenzahl muss zwischen 2 und 5 liegen.")
+    if isinstance(min_ratio, bool) or not 0 < min_ratio <= 1:
+        raise ValueError("min_ratio muss zwischen 0 und 1 liegen.")
 
 
 def coverage(
@@ -59,16 +85,17 @@ def coverage(
     ``min_ratio`` setzt der Aufrufer fachlich fest; das Paket nennt keinen Schwellenwert.
     Amtliche Zeilen brauchen ``Quelle`` und ``Stichtag``.
     """
-    if not 0 < min_ratio <= 1:
-        raise ValueError("min_ratio muss zwischen 0 und 1 liegen.")
+    _dimensions(level, digits, min_ratio)
     counts = Counter(_key(r, level, digits) for r in found)
     result = []
+    seen: set[tuple[str, str]] = set()
     for row in official:
-        key = _key(row, level, digits)
+        key = _key(row, level, digits, exact=True)
+        if key in seen:
+            raise ValueError(f"Mehrere amtliche Zeilen für {key}. Zielgröße vorab klären.")
+        seen.add(key)
         number = _official(row.get("Anzahl"))
-        source, date = str(row.get("Quelle", "")).strip(), str(row.get("Stichtag", "")).strip()
-        if not source or not date:
-            raise ValueError("Amtliche Zeile ohne Quelle oder Stichtag.")
+        source, date = _reference(row)
         ratio = counts[key] / number if number else None
         below = None if ratio is None else ratio < min_ratio
         result.append(CoverageRow(*key, counts.pop(key, 0), number, ratio, below, source, date))
@@ -113,6 +140,8 @@ def review_sample(
         raise ValueError("Mit Schichten ist genau allocation anzugeben.")
     if missing := [i for i in population if i not in strata]:
         raise ValueError(f"Ohne Schicht: {missing[:5]}")
+    if set(allocation) != {strata[i] for i in population}:
+        raise ValueError("Alle vorhandenen Schichten zuteilen, gegebenenfalls explizit mit 0.")
     chosen: list[str] = []
     for stratum, n in sorted(allocation.items()):
         members = [i for i in population if strata[i] == stratum]
@@ -138,6 +167,10 @@ def agreement(automatic: Mapping[str, str], manual: Mapping[str, str]) -> Agreem
     shared = [i for i in manual if i in automatic]
     if not shared:
         raise ValueError("Keine gemeinsam geprüften Profile.")
+    for key in shared:
+        for label in (automatic[key], manual[key]):
+            if not isinstance(label, str) or not label.strip():
+                raise ValueError("Leere Entscheidung in der Stichprobe.")
     n, k, z = len(shared), sum(automatic[i] == manual[i] for i in shared), 1.96
     p = k / n
     centre = (p + z * z / (2 * n)) / (1 + z * z / n)

@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 0.1.3
+Strengere Referenzschlüssel, getrennte Verbundkennungen, Prüfung von Leerwerten und optionaler Import öffentlicher Förderlisten.
 Abdeckung gegen amtliche Zählungen, zufällige Prüfstichprobe mit Übereinstimmungsintervall, Netzwerksuche über gemeinsame Verbünde und Veränderungssuche zwischen zwei Ständen.
 
 ## 0.1.2

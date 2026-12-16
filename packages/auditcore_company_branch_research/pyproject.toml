@@ -13,6 +13,7 @@ license-files = ["LICENSE", "NOTICE"]
 dependencies = []
 
 [project.optional-dependencies]
+funding = ["auditcore_funding_sources[xlsx]==0.1.7", "auditcore_harvest==0.1.5"]
 dev = ["pytest>=8", "pytest-xdist>=3.6", "ruff>=0.11", "mypy>=1.15", "build>=1.2"]
 
 [tool.setuptools.packages.find]

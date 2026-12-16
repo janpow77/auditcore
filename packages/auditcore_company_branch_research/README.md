@@ -12,6 +12,7 @@ bekannten Unternehmen und Fördermitteln gibt es separat auditcore_company_resea
 ## Installation
 
 Lokaler Entwicklungsstand 0.1.3. Das Wheel läuft offline mit Python ab 3.11.
+Für den optionalen Förderimport das Extra `[funding]` mit den zugehörigen Auditcore-Wheels installieren.
 
 ```bash
 python -m pip install --no-index auditcore_company_branch_research-0.1.3-py3-none-any.whl
@@ -39,24 +40,41 @@ assert review.matches and review.warnings
 ## API-Überblick
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Öffentliche Namen aus `auditcore_company_branch_research.__all__` (8):
+Öffentliche Namen aus `auditcore_company_branch_research.__all__` (21):
 
 | Name | Art | Kurzbeschreibung (erste Docstring-Zeile) | Modul |
 |---|---|---|---|
+| `Agreement` | Datenklasse | Übereinstimmung automatischer Einstufung mit manueller Prüfung in der Stichprobe. | `coverage` |
 | `Assessment` | Datenklasse | Ein Prüfergebnis pro Eingabe, auch ohne Treffer. | `core` |
 | `Branch` | Datenklasse | Suchprofil mit optionalen WZ-Codes aus einer einzelnen Fassung. | `core` |
+| `Change` | Datenklasse | Unterschied je Profil; ``kind`` ist neu, entfallen oder geändert. | `changes` |
+| `CoverageRow` | Datenklasse | Gefundene gegen amtliche Anzahl je Gebiet und Code; kein Vollständigkeitsnachweis. | `coverage` |
 | `Evidence` | Datenklasse | Ein Text mit Quelle und Verfahrensangabe, etwa HTML oder Browser. | `core` |
 | `Identity` | Datenklasse | Nur Vergleich des Namens und Orts, keine rechtliche Identitätsfeststellung. | `core` |
+| `NetworkCandidate` | Datenklasse | Ein Hinweis auf Zusammenarbeit, kein Branchennachweis. | `network` |
+| `ReviewSample` | Datenklasse | Zufallsauswahl mit Seed; wiederholbar bei gleicher Grundgesamtheit. | `coverage` |
+| `agreement` | Funktion | Anteil gleicher Einstufungen mit Wilson-Intervall; nur für ungewichtete Zufallsauswahl. | `coverage` |
 | `assess` | Funktion | Sichtet auch ausgeschlossene Profile. Der Katalog enthält kompakte Codes einer Fassung. | `core` |
+| `compare` | Funktion | Vergleicht zwei Stände über eine stabile ID. | `changes` |
+| `coverage` | Funktion | Vergleicht Zählungen; ``below`` ist None, wenn die amtliche Zahl fehlt oder gesperrt ist. | `coverage` |
+| `harvest_funding` | Funktion | Importiert offene Hinweise aus öffentlichen CSV- oder XLSX-Begünstigtenlisten. | `funding` |
 | `identity` | Funktion | Lokaler Wortfolgenvergleich auf bereits extrahiertem Impressumstext. | `core` |
 | `matches_term` | Funktion | Prüft eine vollständige Wortfolge mit denselben Grenzen wie assess. | `core` |
+| `name_key` | Funktion | Vergleichsschlüssel ohne Rechtsform; ersetzt keine Identitätsprüfung. | `network` |
+| `network` | Funktion | Teilnehmer gemeinsamer Verbünde mit bestätigten Profilen in der Region. | `network` |
+| `recheck` | Funktion | Profile, die erneut fachlich zu prüfen sind: neu oder Änderung in einem Auslösefeld. | `changes` |
+| `review_sample` | Funktion | Einfache oder geschichtete Zufallsstichprobe ohne Zurücklegen. | `coverage` |
 | `structured_identity` | Funktion | Vergleicht nur Felder derselben JSON-LD-Entität. Fehlende Felder bleiben offen. | `core` |
 
 Öffentliche Module:
 
 | Modul | Kurzbeschreibung |
 |---|---|
+| `auditcore_company_branch_research.changes` | Veränderungssuche zwischen zwei Ständen derselben Erhebung. |
 | `auditcore_company_branch_research.core` | Regeln für die fachliche Sichtung. Ein Treffer ist keine Aufnahmeentscheidung. |
+| `auditcore_company_branch_research.coverage` | Abdeckung gegen amtliche Zählungen und zufällige Prüfstichproben. |
+| `auditcore_company_branch_research.funding` | Begünstigtenlisten aus freigegebenen Downloads lokal mit Auditcore auswerten. |
+| `auditcore_company_branch_research.network` | Netzwerksuche: Partner bestätigter Profile aus Förder-, Patent- oder Publikationslisten. |
 | `auditcore_company_branch_research.profiles` | Branchenprofile und Offline-Adapter für vorhandene Tabellen. |
 <!-- api-overview:end -->
 
@@ -145,6 +163,30 @@ Alle Funktionen arbeiten auf vorliegenden Tabellen, ohne Netzabruf.
 - `compare(alt, neu, key=, fields=)` und `recheck(änderungen, triggers=)` zeigen neue,
   entfallene und geänderte Profile zwischen zwei Stichtagen.
 
+### Vor der Auswertung prüfen
+
+* Für die Abdeckung eine Zeile pro Zähleinheit übergeben. WZ-Fassung,
+  Gebietsversion, Stichtag und statistische Einheit müssen zu den amtlichen
+  Zahlen passen. Eine WZ-Vergleichsquote zeigt keine Vollständigkeit einer
+  branchenübergreifenden Suche. NUTS-Präfixlänge und numerische WZ-Stellenzahl
+  liegen jeweils zwischen 2 und 5. Der Nenner muss pro Zielschlüssel eindeutig
+  sein und exakt auf der Zielebene vorliegen. Funde dürfen feiner sein.
+  Nur fachlich addierbare Teilgebiete vorab zusammenfassen. Das Paket
+  lehnt doppelte Nenner ab. Zahlen als Ganzzahl oder mit deutschen
+  Tausenderpunkten wie `1.234` liefern.
+* Jede Schicht der Stichprobe ausdrücklich zuteilen, gegebenenfalls mit null.
+  Das Wilson-Intervall gilt für ungewichtete Zufallsstichproben. Leere
+  Entscheidungen vorab separat ausweisen und aus der Berechnung herausnehmen.
+* Die Netzwerksuche verbindet Teilnehmer nur bei gleicher `Art`, gleichem
+  `Quellsystem` und gleichem `Verbund`. Ohne Quellsystem dient `Quelle` als
+  Namensraum. Mit `Organisations_ID` erfolgt der Abgleich über `confirmed_ids=`
+  aus derselben ID-Systematik, sonst über Namen. Namensähnlichkeit erfordert
+  fachliche Prüfung. `evidence` enthält je Verbindung Art, Quellsystem, Verbund,
+  Kandidatenquelle, Partnername, Partnerquelle und Partner-ID.
+* Nur Stände derselben Kohorte mit stabilen ganzzahligen oder textlichen IDs
+  vergleichen. Fehlende Schlüssel sind unzulässig. Felder und Auslöser als
+  Listen übergeben, etwa `fields=["Ort"]`. Änderungen sind Prüfhinweise.
+
 ## Herkunft und Charakterisierung
 
 Eigenständige Entwicklung im Auditcore-Repository. Synthetische Vertragstests
@@ -171,3 +213,22 @@ Anwender müssen Auszüge vor der Weitergabe auf personenbezogene Daten prüfen.
 ## Änderungen
 
 [Versionsverlauf](CHANGELOG.md)
+
+### Förderlisten
+
+Mit dem Extra `funding` verarbeitet `harvest_funding` bereits heruntergeladene öffentliche CSV- und XLSX-Dateien. Die Funktion verwendet den Begünstigtenadapter aus auditcore_funding_sources und die HarvestEngine mit lokalem ReplayTransport. Die Quellenadresse löst keinen weiteren Abruf aus. Im Portal wird die kompatible Kombination funding_sources 0.1.6 und harvest 0.1.4 separat gebunden. Der Dateihash identifiziert den Eingangsstand. Bei Einlesestatus partial ist zuerst die Ursache zu prüfen. NUTS bezeichnet das Fördergebiet der Quelle. Gemeinsame Förderung oder Forschungskooperation darf nur aus tatsächlichen Teilnehmerlisten erschlossen werden.
+
+```python
+from pathlib import Path
+from auditcore_company_branch_research import harvest_funding
+
+def read_list(path: Path, url: str, mapping: dict[str, str]):
+    return harvest_funding(
+        path.read_bytes(), source=url, file_name=path.name, source_key="HE-EFRE-2127",
+        fund="EFRE", period="2021-2027", region="DE7", header_row=6,
+        amount_kind="Förderfähige Gesamtkosten in Euro", field_mapping=mapping,
+    )
+```
+
+Der Fondsfilter dokumentiert die angefragte Kategorie. Er belegt keine tatsächliche Fondszugehörigkeit einzelner Vorhaben. Die Zuordnung enthält für name, projekt, beschreibung, aktenzeichen und kosten die Originalspalten der Datei. Beträge bleiben in ihrer ursprünglichen Kategorie. Eine Projektzeile entspricht keiner Unternehmenszählung.
+Das optionale Profil biotech_plus 1.1.0 ergänzt unter anderem Sequenzierung, Zellkultur und Omics. Die bisherige Auswahl bleibt mit biotech 1.0.0 reproduzierbar. Worttreffer sind unbestätigte Hinweise.

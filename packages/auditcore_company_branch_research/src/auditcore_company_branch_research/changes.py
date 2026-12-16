@@ -18,13 +18,25 @@ class Change:
 def _index(rows: Iterable[_Row], key: str, label: str) -> dict[str, _Row]:
     result: dict[str, _Row] = {}
     for row in rows:
-        value = str(row.get(key, "")).strip()
+        raw = row.get(key)
+        if type(raw) not in (str, int):
+            raise ValueError(f"{label}: {key} muss eine ID sein.")
+        value = str(raw).strip()
         if not value:
             raise ValueError(f"{label}: Zeile ohne {key}.")
         if value in result:
             raise ValueError(f"{label}: {key} {value} doppelt.")
         result[value] = row
     return result
+
+
+def _field_names(values: Iterable[str]) -> tuple[str, ...]:
+    if isinstance(values, (str, bytes)):
+        raise TypeError("Feldnamen als Liste übergeben.")
+    names = tuple(dict.fromkeys(values))
+    if any(not isinstance(n, str) or not n.strip() for n in names):
+        raise ValueError("Leerer oder ungültiger Feldname.")
+    return names
 
 
 def compare(
@@ -40,7 +52,7 @@ def compare(
     URL oder HTTP-Status. Fehlt ein Feld in einem Stand, gilt es als None, nicht als leer.
     Unveränderte Profile erscheinen nicht.
     """
-    names = tuple(dict.fromkeys(fields))
+    names = _field_names(fields)
     if not names:
         raise ValueError("Mindestens ein Vergleichsfeld erforderlich.")
     before, after = _index(old, key, "Alter Stand"), _index(new, key, "Neuer Stand")
@@ -59,7 +71,7 @@ def compare(
 
 def recheck(changes: Iterable[Change], *, triggers: Iterable[str]) -> list[str]:
     """Profile, die erneut fachlich zu prüfen sind: neu oder Änderung in einem Auslösefeld."""
-    watched = set(triggers)
+    watched = set(_field_names(triggers))
     return [
         c.profile
         for c in changes

@@ -98,3 +98,10 @@ def test_invalid_row(field: str, value: str) -> None:
 def test_bad_adapter() -> None:
     with pytest.raises(ValueError):
         load_candidates([], adapter="falsch", region="DE7", profile=profile("biotech"))
+
+
+def test_extended_profile_is_opt_in() -> None:
+    base = load_profile(profile("biotech"))
+    extended = load_profile(profile("biotech_plus"))
+    assert "Sequenzierung" in extended.terms and "Sequenzierung" not in base.terms
+    assert profile("biotech_plus")["version"] != profile("biotech")["version"]

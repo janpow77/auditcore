@@ -12,6 +12,7 @@ from .core import (
     structured_identity,
 )
 from .coverage import Agreement, CoverageRow, ReviewSample, agreement, coverage, review_sample
+from .funding import harvest_funding
 from .network import NetworkCandidate, name_key, network
 
 __all__ = [
@@ -28,6 +29,7 @@ __all__ = [
     "assess",
     "compare",
     "coverage",
+    "harvest_funding",
     "identity",
     "matches_term",
     "name_key",

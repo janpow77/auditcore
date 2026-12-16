@@ -26,57 +26,115 @@ class NetworkCandidate:
     kinds: tuple[str, ...]
     sources: tuple[str, ...]
 
+    organization_id: str = ""
+    # Art, Quellsystem, Verbund-ID, Quelle des Kandidaten, Partner, Partnerquelle, Partner-ID
+    evidence: tuple[tuple[str, ...], ...] = ()
 
-def _link(row: _Row) -> tuple[str, str, str, str, str]:
-    values = [str(row.get(k, "")).strip() for k in ("Verbund", "Name", "Art", "Quelle")]
-    link, name, kind, source = values
-    if not link or not name or not source:
-        raise ValueError("Verbund, Name und Quelle erforderlich.")
+
+@dataclass(frozen=True)
+class _Member:
+    name: str
+    source: str
+    region: str
+    organization: str
+    confirmed: bool
+
+
+def _text(row: _Row, field: str) -> str:
+    value = row.get(field)
+    if type(value) not in (str, int) or not str(value).strip():
+        raise ValueError(f"{field} erforderlich.")
+    return str(value).strip()
+
+
+def _link(row: _Row, known: set[str], ids: set[str]) -> tuple[tuple[str, str, str], _Member]:
+    link = _text(row, "Verbund")
+    name = _text(row, "Name")
+    kind = _text(row, "Art")
+    source = _text(row, "Quelle")
+    system = _text(row, "Quellsystem") if "Quellsystem" in row else source
     if kind not in _KINDS:
         raise ValueError(f"Art muss eine von {sorted(_KINDS)} sein.")
-    return link, name, kind, source, _region(str(row.get("NUTS", "")))
+    org = _text(row, "Organisations_ID") if row.get("Organisations_ID") not in (None, "") else ""
+    if not name_key(name):
+        raise ValueError("Name ohne unterscheidbare Wörter.")
+    confirmed = org in ids if org else name_key(name) in known
+    raw = row.get("NUTS")
+    if not isinstance(raw, str) or "*" in raw or not raw.strip():
+        raise ValueError("Konkrete NUTS-Kennung erforderlich.")
+    nuts = _region(raw)
+    return (kind, system, link), _Member(name, source, nuts, org, confirmed)
+
+
+def _members(
+    links: Iterable[_Row], known: set[str], ids: set[str]
+) -> dict[tuple[str, str, str], list[_Member]]:
+    groups: dict[tuple[str, str, str], list[_Member]] = defaultdict(list)
+    for i, row in enumerate(links, 1):
+        try:
+            key, member = _link(row, known, ids)
+        except ValueError as exc:
+            raise ValueError(f"Zeile {i}: {exc}") from exc
+        groups[key].append(member)
+    return groups
 
 
 def network(
-    links: Iterable[_Row], confirmed: Iterable[str], *, region: str
+    links: Iterable[_Row],
+    confirmed: Iterable[str],
+    *,
+    region: str,
+    confirmed_ids: Iterable[str] = (),
 ) -> list[NetworkCandidate]:
-    """Findet Teilnehmer gemeinsamer Verbünde mit bestätigten Profilen in der Region.
+    """Teilnehmer gemeinsamer Verbünde mit bestätigten Profilen in der Region.
 
-    Jede Zeile ist eine Teilnahme (Verbund = Projekt, Patentfamilie oder Publikation).
-    Bekannte Profile werden über den Namensschlüssel ausgeschlossen; Gleichnamige
-    werden nicht zusammengeführt, wenn die Region abweicht.
+    Verbund-IDs gelten nur innerhalb einer Art und eines Quellsystems.
+    Organisations_ID hat Vorrang vor Namensähnlichkeit. Nur bei fehlender
+    ID wird der Name mit den bestätigten Namen verglichen.
     """
     area = _region(region)
     if not area:
         raise ValueError("Region erforderlich.")
+    if isinstance(confirmed, str) or isinstance(confirmed_ids, str):
+        raise TypeError("Bestätigte Namen und IDs als Listen übergeben.")
     known = {name_key(n) for n in confirmed}
-    groups: dict[str, list[tuple[str, str, str, str, str]]] = defaultdict(list)
-    for i, row in enumerate(links, 1):
-        try:
-            item = _link(row)
-        except ValueError as exc:
-            raise ValueError(f"Zeile {i}: {exc}") from exc
-        groups[item[0]].append(item)
-    found: dict[tuple[str, str], dict[str, set[str]]] = {}
-    for link, members in groups.items():
-        partners = {m[1] for m in members if name_key(m[1]) in known}
+    ids = {i.strip() for i in confirmed_ids}
+    found: dict[tuple[str, str, str], set[tuple[str, ...]]] = defaultdict(set)
+    names: dict[tuple[str, str, str], set[str]] = defaultdict(set)
+    for (kind, system, link), members in _members(links, known, ids).items():
+        partners = [m for m in members if m.confirmed]
         if not partners:
             continue
-        for _, name, kind, source, nuts in members:
-            if name_key(name) in known or not nuts.startswith(area):
+        for m in members:
+            if m.confirmed or not m.region.startswith(area):
                 continue
-            entry = found.setdefault((name_key(name), nuts), defaultdict(set))
-            entry["name"].add(name)
-            entry["partners"] |= partners
-            entry["links"].add(link)
-            entry["kinds"].add(kind)
-            entry["sources"].add(source)
+            key = (m.organization, "" if m.organization else name_key(m.name), m.region)
+            names[key].add(m.name)
+            for partner in partners:
+                found[key].add(
+                    (
+                        kind,
+                        system,
+                        link,
+                        m.source,
+                        partner.name,
+                        partner.source,
+                        partner.organization,
+                    )
+                )
     result = [
         NetworkCandidate(
-            sorted(e["name"])[0],
-            nuts,
-            *(tuple(sorted(e[k])) for k in ("partners", "links", "kinds", "sources")),
+            min(names[key]),
+            key[2],
+            tuple(sorted({e[4] for e in rows})),
+            tuple(sorted({e[2] for e in rows})),
+            tuple(sorted({e[0] for e in rows})),
+            tuple(sorted({e[3] for e in rows})),
+            organization_id=key[0],
+            evidence=tuple(sorted(rows)),
         )
-        for (_, nuts), e in found.items()
+        for key, rows in found.items()
     ]
-    return sorted(result, key=lambda c: (-len(c.partners), -len(c.links), c.name))
+    return sorted(
+        result, key=lambda c: (-len(c.partners), -len(c.links), c.name, c.region, c.organization_id)
+    )
