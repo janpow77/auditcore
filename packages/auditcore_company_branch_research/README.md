@@ -11,20 +11,16 @@ bekannten Unternehmen und Fördermitteln gibt es separat auditcore_company_resea
 
 ## Installation
 
-Lokaler Entwicklungsstand 0.1.0. Im Repository mit
-`python -m pip install ./packages/auditcore_company_branch_research` installieren.
-Erst nach einer Veröffentlichung sind die folgenden Bezugswege vorgesehen.
+Lokaler Entwicklungsstand 0.1.1. Das Wheel läuft offline mit Python ab 3.11.
 
 ```bash
-python -m pip install 'auditcore_company_branch_research==0.1.0' --index-url https://janpow77.github.io/auditcore/simple/
+python -m pip install --no-index auditcore_company_branch_research-0.1.1-py3-none-any.whl
 ```
 
-```text
-auditcore_company_branch_research @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_company_branch_research-0.1.0-py3-none-any.whl#sha256=<sha256>
-```
-
-Das vorgesehene APT-Paket `python3-auditcore-company-branch-research` ist noch nicht veröffentlicht.
-Das Extra `[dev]` enthält die Prüfwerkzeuge.
+Für die Entwicklung im Paketverzeichnis `python -m pip install -e '.[dev]'`
+mit Paketindex oder lokalem Wheel-Vorrat ausführen. Für eine bearbeitbare Installation
+ohne Netz müssen setuptools ab 83 und wheel bereits installiert sein.
+Dann funktioniert `python -m pip install --no-index --no-build-isolation -e .`.
 
 ## Schnellstart
 
@@ -40,7 +36,7 @@ assert review.matches and review.warnings
 ## API-Überblick
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Öffentliche Namen aus `auditcore_company_branch_research.__all__` (7):
+Öffentliche Namen aus `auditcore_company_branch_research.__all__` (8):
 
 | Name | Art | Kurzbeschreibung (erste Docstring-Zeile) | Modul |
 |---|---|---|---|
@@ -50,6 +46,7 @@ assert review.matches and review.warnings
 | `Identity` | Datenklasse | Nur Vergleich des Namens und Orts, keine rechtliche Identitätsfeststellung. | `core` |
 | `assess` | Funktion | Sichtet auch ausgeschlossene Profile. Der Katalog enthält kompakte Codes einer Fassung. | `core` |
 | `identity` | Funktion | Lokaler Wortfolgenvergleich auf bereits extrahiertem Impressumstext. | `core` |
+| `matches_term` | Funktion | Prüft eine vollständige Wortfolge mit denselben Grenzen wie assess. | `core` |
 | `structured_identity` | Funktion | Vergleicht nur Felder derselben JSON-LD-Entität. Fehlende Felder bleiben offen. | `core` |
 
 Öffentliche Module:
@@ -61,19 +58,35 @@ assert review.matches and review.warnings
 
 ## Profile und Konfiguration
 
+Für Such- und Ausschlussbegriffe sowie Codes Tupel oder Listen übergeben.
+Die Funktion `matches_term` wertet ganze Wörter aus. Unterstrich und Bindestrich
+trennen Wörter. Ä, Ö, Ü und ß entsprechen ae, oe, ue und ss. Dadurch können
+auch unterschiedliche Eigennamen gleich erscheinen.
+
+`region` akzeptiert NUTS-Präfixe wie DE7 und de7*. Die Prüfung ist syntaktisch.
+`code_status` meldet compared, not_requested, missing_catalogue, missing_version,
+different_version, missing_code, invalid_code, unknown_code oder missing_section.
+Eine nicht leere Katalogmenge muss alle Suchcodes enthalten. Der Aufrufer liefert den
+zur Profilfassung passenden Katalog. Es erfolgt kein eigener Abgleich mit Destatis.
+
 Alle Zeilen bleiben in der Prüfung. Gebietscodes werden als hierarchische Präfixe
 verglichen. Für WZ ist ein Satz kompakter amtlicher Codes der gewählten Fassung
 zu übergeben. Die Präfixprüfung unterstützt numerische Hierarchien, für Buchstaben
 liefert `sections` die Abteilungen je Abschnitt und Fassung. Ohne Zuordnung bleibt
 der Vergleich zwischen Abschnitt und numerischem Code offen. Bei fehlender Version oder unbekanntem
-Eingangscode bleibt das Ergebnis offen. Das Ergebnis enthält normalisierte
+Eingangscode bleibt das Ergebnis offen. Das Ergebnis enthält originale
 Textfenster mit höchstens 200 Zeichen auf jeder Seite des Treffers. Ein Vorkommen
 ist kein Nachweis eigener Tätigkeit. Verneinungen und Konflikte sind fachlich zu prüfen.
 
 `identity` prüft Namens- und Ortswortfolgen im Impressum. `structured_identity`
 prüft Felder desselben JSON-LD-Objekts, bei fehlenden Angaben ist das Ergebnis
 `None`. Diese Prüfung ist keine Feststellung der rechtlichen Identität.
-Bei mehreren Organisationen auf derselben Seite ist eine manuelle Prüfung nötig.
+Listen, @graph, mainEntity und Adresslisten werden berücksichtigt. Bei mehreren
+Objekten hat der gemeinsame Treffer Vorrang, danach der Name. Vor jeder Auswertung
+`ambiguous` prüfen. Im Freitext weisen abweichende oder fehlende Rechtsformen
+und getrennte Textblöcke auf Mehrdeutigkeit hin. Die Heuristik erkennt nicht alle
+Mehrfirmen-Impressen. Ein Worttreffer erfordert immer eine manuelle Prüfung.
+Webabruf, Dublettenabgleich, Register, Protokoll und Freigabe übernimmt der Aufrufer.
 
 ## Lokale Prüfung
 
@@ -92,7 +105,7 @@ Kein Vorgänger. Bei widersprüchlichen Hinweisen bleiben beide Befunde sichtbar
 ## Abhängigkeiten
 
 Python ab 3.11 und Standardbibliothek. Das Extra `[dev]` enthält pytest,
-pytest-xdist, pytest-timeout, Ruff, mypy und build.
+pytest-xdist, Ruff, mypy und build.
 
 ## Sicherheit und Datenschutz
 

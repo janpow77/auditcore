@@ -10,7 +10,7 @@ from auditcore_company_branch_research import (
 )
 
 
-def test_location_and_legal_name():
+def test_location_and_legal_name() -> None:
     source = Evidence("https://example.org/imprint", "DOM", "Test-GmbH · Gießen")
     assert identity("TEST GmbH", "GIESSEN", source) == Identity(True, True)
     assert identity("Test", "Essen", source) == Identity(True, False)
@@ -18,7 +18,7 @@ def test_location_and_legal_name():
     assert len(source.digest) == 64
 
 
-def test_structured_evidence():
+def test_structured_evidence() -> None:
     adr = {"addressLocality": "A"}
     company = {"name": "Muster", "address": adr}
     assert structured_identity("Muster", "A", {"mainEntity": company}) == Identity(True, True)
@@ -27,7 +27,7 @@ def test_structured_evidence():
         assert structured_identity("Muster", "A", partial) is None
 
 
-def test_separate_fields_never_suppress_a_row():
+def test_separate_fields_never_suppress_a_row() -> None:
     profile = Branch(("RNA", "Genom"), ("Labor",), region="DE7")
     evidence = Evidence("https://example.org/a", "HTML", "Labor ohne eigene RNA-Entwicklung")
     record = assess(profile, "abc", [evidence], region="DE71")
@@ -37,10 +37,10 @@ def test_separate_fields_never_suppress_a_row():
     assert not assess(profile, "abc", [Evidence("https://example.org", "DOM", "internat")]).matches
 
 
-def test_vintage_and_prefix():
+def test_vintage_and_prefix() -> None:
     profile = Branch((), version="WZ 2008", codes=("72.11",))
 
-    def match(raw, version):
+    def match(raw: str, version: str) -> bool | None:
         return assess(
             profile,
             "id",
@@ -57,7 +57,7 @@ def test_vintage_and_prefix():
     assert match("72113", "WZ 2008") is None
 
 
-def test_validation():
+def test_validation() -> None:
     with pytest.raises(ValueError):
         Evidence("file:///tmp/x", "HTML", "")
     with pytest.raises(ValueError):
@@ -70,7 +70,7 @@ def test_validation():
         assess(Branch(("x",)), "", [])
 
 
-def test_conflict_and_repeated_methods():
+def test_conflict_and_repeated_methods() -> None:
     branch = Branch(("RNA", "RNA"), ("Routinediagnostik",), region="DE7")
     evidence = [
         Evidence("https://example.org/a", method, "RNA in der Routinediagnostik")
@@ -97,10 +97,10 @@ def test_conflict_and_repeated_methods():
         )
 
 
-def test_section_requires_vintage_mapping():
+def test_section_requires_vintage_mapping() -> None:
     profile = Branch((), version="WZ 2008", codes=("M",))
 
-    def match(sections):
+    def match(sections: dict[str, tuple[str, ...]] | None) -> bool | None:
         return assess(
             profile,
             "a",

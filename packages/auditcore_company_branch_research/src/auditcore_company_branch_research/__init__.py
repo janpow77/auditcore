@@ -7,6 +7,7 @@ from .core import (
     Identity,
     assess,
     identity,
+    matches_term,
     structured_identity,
 )
 
@@ -17,5 +18,6 @@ __all__ = [
     "Identity",
     "assess",
     "identity",
+    "matches_term",
     "structured_identity",
 ]
