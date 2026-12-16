@@ -63,8 +63,9 @@ assert review.matches and review.warnings
 
 Alle Zeilen bleiben in der Prüfung. Gebietscodes werden als hierarchische Präfixe
 verglichen. Für WZ ist ein Satz kompakter amtlicher Codes der gewählten Fassung
-zu übergeben. Die Präfixprüfung unterstützt numerische Hierarchien, Buchstaben
-bezeichnen nur den Abschnitt selbst. Bei fehlender Version oder unbekanntem
+zu übergeben. Die Präfixprüfung unterstützt numerische Hierarchien, für Buchstaben
+liefert `sections` die Abteilungen je Abschnitt und Fassung. Ohne Zuordnung bleibt
+der Vergleich zwischen Abschnitt und numerischem Code offen. Bei fehlender Version oder unbekanntem
 Eingangscode bleibt das Ergebnis offen. Das Ergebnis enthält normalisierte
 Textfenster mit höchstens 200 Zeichen auf jeder Seite des Treffers. Ein Vorkommen
 ist kein Nachweis eigener Tätigkeit. Verneinungen und Konflikte sind fachlich zu prüfen.

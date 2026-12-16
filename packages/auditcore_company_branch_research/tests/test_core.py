@@ -95,3 +95,22 @@ def test_conflict_and_repeated_methods():
             version="WZ 2025",
             catalogue=frozenset({"7210"}),
         )
+
+
+def test_section_requires_vintage_mapping():
+    profile = Branch((), version="WZ 2008", codes=("M",))
+
+    def match(sections):
+        return assess(
+            profile,
+            "a",
+            [],
+            version="WZ 2008",
+            code="72.11",
+            catalogue=frozenset({"M", "7211"}),
+            sections=sections,
+        ).code_match
+
+    assert match(None) is None
+    assert match({"M": ("72",)}) is True
+    assert match({"M": ("73",)}) is False

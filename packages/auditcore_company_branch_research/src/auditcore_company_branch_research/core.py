@@ -1,7 +1,7 @@
 """Regeln für die fachliche Sichtung. Ein Treffer ist keine Aufnahmeentscheidung."""
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from hashlib import sha256
@@ -122,6 +122,19 @@ def _excerpt(body: str, term: str) -> str | None:
     return body[max(0, hit.start() - 200) : hit.end() + 200]
 
 
+def _hierarchy(
+    code: str, prefixes: tuple[str, ...], sections: Mapping[str, tuple[str, ...]]
+) -> bool | None:
+    if code.startswith(prefixes):
+        return True
+    letters = [key for key in prefixes if key.isalpha()]
+    if code.isalpha() or not letters:
+        return False
+    if any(code.startswith(sections[key]) for key in letters if key in sections):
+        return True
+    return None if any(key not in sections for key in letters) else False
+
+
 def assess(
     branch: Branch,
     profile_id: str,
@@ -131,6 +144,7 @@ def assess(
     code: str = "",
     version: str = "",
     catalogue: frozenset[str] = frozenset(),
+    sections: Mapping[str, tuple[str, ...]] | None = None,
 ) -> Assessment:
     """Sichtet auch ausgeschlossene Profile. Der Katalog enthält kompakte Codes einer Fassung."""
     if not profile_id.strip():
@@ -142,7 +156,7 @@ def assess(
         prefixes = tuple(_code(key) for key in branch.codes)
         if not set(prefixes).issubset(catalogue):
             raise ValueError("Suchprofil und WZ-Katalog passen nicht zusammen.")
-        code_match = raw.startswith(prefixes)
+        code_match = _hierarchy(raw, prefixes, sections or {})
     found: dict[str, None] = {}
     passages = []
     keys = tuple(dict.fromkeys((*branch.terms, *branch.exclusions)))
