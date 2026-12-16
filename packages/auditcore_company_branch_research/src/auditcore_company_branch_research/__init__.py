@@ -1,5 +1,6 @@
 """Branchensuche auf bereits vorliegenden Belegen, ohne Netz- oder Datenbankzugriff."""
 
+from .changes import Change, compare, recheck
 from .core import (
     Assessment,
     Branch,
@@ -10,14 +11,28 @@ from .core import (
     matches_term,
     structured_identity,
 )
+from .coverage import Agreement, CoverageRow, ReviewSample, agreement, coverage, review_sample
+from .network import NetworkCandidate, name_key, network
 
 __all__ = [
+    "Agreement",
     "Assessment",
     "Branch",
+    "Change",
+    "CoverageRow",
     "Evidence",
     "Identity",
+    "NetworkCandidate",
+    "ReviewSample",
+    "agreement",
     "assess",
+    "compare",
+    "coverage",
     "identity",
     "matches_term",
+    "name_key",
+    "network",
+    "recheck",
+    "review_sample",
     "structured_identity",
 ]

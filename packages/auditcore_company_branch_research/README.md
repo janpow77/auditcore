@@ -11,10 +11,10 @@ bekannten Unternehmen und Fördermitteln gibt es separat auditcore_company_resea
 
 ## Installation
 
-Lokaler Entwicklungsstand 0.1.2. Das Wheel läuft offline mit Python ab 3.11.
+Lokaler Entwicklungsstand 0.1.3. Das Wheel läuft offline mit Python ab 3.11.
 
 ```bash
-python -m pip install --no-index auditcore_company_branch_research-0.1.2-py3-none-any.whl
+python -m pip install --no-index auditcore_company_branch_research-0.1.3-py3-none-any.whl
 ```
 
 Für die Entwicklung im Paketverzeichnis `python -m pip install -e '.[dev]'`
@@ -128,6 +128,22 @@ Das Paket ruft keine Daten über das Internet ab.
 
 Im Repository `auditcore-runner lokal company_branch_research --host --ohne-cache`
 ausführen. Im Paketverzeichnis erzeugt `python -m build` die Distribution.
+
+## Abdeckung, Stichprobe, Netzwerk und Veränderungen (ab 0.1.3)
+
+Alle Funktionen arbeiten auf vorliegenden Tabellen, ohne Netzabruf.
+
+- `coverage(found, official, level=, digits=, min_ratio=)` vergleicht gefundene Profile je
+  NUTS-Präfix und WZ-Stelle mit amtlichen Anzahlen. Gesperrte oder fehlende Werte ergeben
+  `None`, nicht `False`. Den Schwellenwert legt der Aufrufer fachlich fest.
+- `review_sample(ids, seed=, size=)` oder mit `strata=` und `allocation=` zieht eine
+  wiederholbare Zufallsstichprobe. Die Zuteilung je Schicht kann aus
+  `auditcore_sampling.stratified_allocation` stammen. `agreement(auto, manuell)` meldet
+  die Übereinstimmung mit Wilson-Intervall.
+- `network(links, bestätigte_namen, region=)` nennt Teilnehmer gemeinsamer Förderprojekte,
+  Patentfamilien oder Publikationen. Ein Treffer ist ein Hinweis, kein Branchennachweis.
+- `compare(alt, neu, key=, fields=)` und `recheck(änderungen, triggers=)` zeigen neue,
+  entfallene und geänderte Profile zwischen zwei Stichtagen.
 
 ## Herkunft und Charakterisierung
 
