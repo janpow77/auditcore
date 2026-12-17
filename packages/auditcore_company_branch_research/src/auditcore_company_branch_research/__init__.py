@@ -14,6 +14,7 @@ from .core import (
 from .coverage import Agreement, CoverageRow, ReviewSample, agreement, coverage, review_sample
 from .funding import harvest_funding
 from .network import NetworkCandidate, name_key, network
+from .state_aid import state_aid_candidates
 
 __all__ = [
     "Agreement",
@@ -36,5 +37,6 @@ __all__ = [
     "network",
     "recheck",
     "review_sample",
+    "state_aid_candidates",
     "structured_identity",
 ]

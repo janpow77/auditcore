@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.1.4
+Optionales Suchprofil biotech_recall und lokaler Namensabgleich öffentlicher Beihilfemeldungen über state_aid_candidates.
+
 ## 0.1.3
 Strengere Referenzschlüssel, getrennte Verbundkennungen, Prüfung von Leerwerten und optionaler Import öffentlicher Förderlisten.
 Abdeckung gegen amtliche Zählungen, zufällige Prüfstichprobe mit Übereinstimmungsintervall, Netzwerksuche über gemeinsame Verbünde und Veränderungssuche zwischen zwei Ständen.

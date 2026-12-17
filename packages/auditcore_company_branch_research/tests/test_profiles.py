@@ -105,3 +105,23 @@ def test_extended_profile_is_opt_in() -> None:
     extended = load_profile(profile("biotech_plus"))
     assert "Sequenzierung" in extended.terms and "Sequenzierung" not in base.terms
     assert profile("biotech_plus")["version"] != profile("biotech")["version"]
+
+
+def test_recall_profile_preserves_baseline_and_portal_budget() -> None:
+    baseline = load_profile(profile("biotech_plus"))
+    expanded = load_profile(profile("biotech_recall"))
+    assert set(baseline.terms) < set(expanded.terms)
+    assert expanded.exclusions == baseline.exclusions
+    assert expanded.codes == baseline.codes
+    assert len(expanded.terms) + len(expanded.exclusions) <= 160
+
+
+def test_recall_profile_review_not_automatic_exclusion() -> None:
+    from auditcore_company_branch_research import Evidence
+
+    text = "Brauerei mit enzymatischer Forschung. Viral vectors. Impfstoffhandel."
+    evidence = Evidence("https://example.org", "text", text)
+    result = assess(load_profile(profile("biotech_recall")), "a", [evidence], region="DE71")
+    assert set(result.matches) == {"enzymatischer", "viral vectors"}
+    assert result.warnings == ("Brauerei",)
+    assert result.region_match is True

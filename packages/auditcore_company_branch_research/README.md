@@ -232,3 +232,26 @@ def read_list(path: Path, url: str, mapping: dict[str, str]):
 
 Der Fondsfilter dokumentiert die angefragte Kategorie. Er belegt keine tatsächliche Fondszugehörigkeit einzelner Vorhaben. Die Zuordnung enthält für name, projekt, beschreibung, aktenzeichen und kosten die Originalspalten der Datei. Beträge bleiben in ihrer ursprünglichen Kategorie. Eine Projektzeile entspricht keiner Unternehmenszählung.
 Das optionale Profil biotech_plus 1.1.0 ergänzt unter anderem Sequenzierung, Zellkultur und Omics. Die bisherige Auswahl bleibt mit biotech 1.0.0 reproduzierbar. Worttreffer sind unbestätigte Hinweise.
+
+### Nachrecherche mit dem Profil biotech_recall (1.2.0)
+
+Für den Vergleich mit biotech_plus (1.1.0) dieselben Quellen, Felder und Stichtage
+verwenden. In FlowStat unter Unternehmensrecherche das Branchenprofil
+„Biotechnologie · Nachrecherche“ oder „Eigene JSON-Konfiguration“ mit der Datei
+`data/biotech_recall.json` wählen. Suchfelder für Projekt und Suchtext gemeinsam
+angeben. Die zusätzlichen deutschen Wortformen und englischen Fachbegriffe werden
+als ganze Wörter gesucht. Ein Projekttreffer kann auch einen Dienstleister betreffen.
+Warnbegriffe bleiben sichtbar. Treffer nach Quellsystem, Vorhaben und Teilnehmer
+prüfen, die Namen mit dem Bestand abgleichen und erst nach fachlicher Prüfung
+übernehmen. Ein gleicher Namensschlüssel beweist keine Identität. Keine Hochrechnung.
+
+### Beihilferegister
+
+`state_aid_candidates(rows, profiles, region="DE7")` verarbeitet die öffentlichen
+Ergebniszeilen des eCohesion-Werkzeugs state-aid-register und die Spalten Name
+und Profil einer Bestandsliste. Der Aufrufer prüft den Abrufumfang gegen total.
+Die Ausgabe enthält pro Quellsystem und Meldungs-ID einen Prüfhinweis mit
+Originalquelle. Widersprüche in den ausgegebenen Feldern führen zum Abbruch.
+Mehrere Profile zum selben Namen bleiben sichtbar. Die Förderregion belegt
+keinen Unternehmenssitz. Weder SA-Nummern noch Beihilfeziele belegen eine Branche.
+Beträge und personenbezogene Identifikatoren werden nicht übernommen.
