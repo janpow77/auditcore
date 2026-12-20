@@ -21,7 +21,7 @@ jobs:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          enable-cache: true
+          enable-cache: auto  # Lokale Runner nutzen ihr eigenes uv-Volume.
           cache-dependency-glob: requirements/ci.lock
       - name: Bewertungswerkzeuge installieren
         run: uv pip install --system -c requirements/ci.lock -e '.[dev]'
