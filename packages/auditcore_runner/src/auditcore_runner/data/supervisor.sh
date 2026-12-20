@@ -271,12 +271,15 @@ pip_cache_args() {
 }
 
 container_args() {
-  local network volume shares
+  local network volume shares cpus workers
+  cpus="$(cfg '.klassen[$c].cpus')"
+  workers="$(jq -nr --argjson quota "$cpus" '[1, ($quota | floor)] | max')"
   shares="$(cfg '.klassen[$c].cpu_shares')"
   args=(
     --init --rm --name "$container"
     --volume "$jit_file:/run/auditcore/jit:ro"
-    --cpus "$(cfg '.klassen[$c].cpus')" --cpu-shares "$shares"
+    --cpus "$cpus" --cpu-shares "$shares"
+    --env "PYTEST_XDIST_AUTO_NUM_WORKERS=$workers"
     --memory "$(cfg '.klassen[$c].speicher_gb')g" --pids-limit 4096
     --cap-drop ALL --security-opt no-new-privileges
     --label "auditcore-runner.klasse=$CLASS" --label "auditcore-runner.platz=$SLOT"

@@ -1,5 +1,9 @@
 # Changelog – auditcore_runner
 
+## 0.1.22 – 2026-12-20
+
+- Der Supervisor begrenzt die automatische Workerzahl von pytest-xdist auf die CPU-Quote des Runner-Containers.
+
 ## 0.1.21 – 2026-12-20
 
 - Während einer laufenden GitHub-Abfrage verwenden freie Slots aktuelle Webhooks oder einen zeitlich begrenzten vollständigen Zwischenstand. Große Pools prüfen höchstens vier Repositories gleichzeitig.

@@ -46,6 +46,13 @@ Webhook-Empfänger. Seine Einstellungen stehen außerhalb des Profils in
 | `gpus[]` | `index`, `uuid`, `name`, `vram_mb`, `erlaubt`, `klasse` | erlaubte Karten; welche genutzt wird, entscheidet sich je Job | erkannt |
 | `prioritaeten[]` | `klasse`, `rang`, `verdraengbar`, `min` | Rangfolge (1 = höchste) von Klassen und Prüfprofilen; bei knapper Kapazität werden verdrängbare Klassen mit hohem Rang zuerst bis `min` gesenkt | [] |
 
+## Parallelität der Tests
+
+Der Supervisor setzt `PYTEST_XDIST_AUTO_NUM_WORKERS` nur im Runner-Container.
+Bei `pytest -n auto` richtet sich die Workerzahl nach der abgerundeten
+CPU-Quote von Docker und beträgt mindestens eins. Eine explizite Workerzahl
+im Testbefehl bleibt wirksam.
+
 ## Lokaler pip-Paketserver
 
 Mit `"pip_lan_cache": true` in einer Runnerklasse können JIT-Runner mit
