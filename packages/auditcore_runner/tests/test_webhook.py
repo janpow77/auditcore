@@ -909,3 +909,29 @@ def test_surplus_movers_stay_when_other_movers_cover_the_demand(profile: Profile
         for slot, base in placements.items()
     ]
     assert chosen == ["repos/owner/office", "repos/owner/flow-agent"]
+
+
+def test_old_single_job_precedes_backlog_even_on_second_slot(profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    now = time.time()
+    jobs = [github.QueuedJob(i, "owner/audit_designer", "cpu-gross", now - 1000) for i in range(1, 7)]
+    jobs.append(github.QueuedJob(9, "owner/office", "cpu-gross", now - 14400))
+    monkeypatch.setattr(routing, "queued_jobs", lambda *a, **kw: jobs)
+    client = github.Client("t", _no_github)
+    routing.cached_queued_by_repo(client, profile)
+    monkeypatch.setattr(routing, "queued_jobs", _no_github)
+    assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-2") == "repos/owner/office"
+    assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/audit_designer"
+
+
+def test_young_foreign_and_other_class_jobs_do_not_change_order(profile: Profile) -> None:
+    now = time.time()
+    arrivals = [
+        (now - 800, "owner/office", "cpu-gross"),
+        (now - 2000, "owner/office", "gpu"),
+        (now - 2000, "other/repo", "cpu-gross"),
+    ]
+    counts = {"owner/office": {"cpu-gross": 1}, "owner/audit_designer": {"cpu-gross": 4}}
+    assert (
+        routing._registration_base(profile.target, counts, "cpu-gross", "cpu-gross-1", arrivals=arrivals)
+        == "repos/owner/audit_designer"
+    )

@@ -9,6 +9,7 @@ jobs wait and only the surplus moves.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import sys
@@ -20,16 +21,24 @@ from typing import cast
 from .github import FULL_SCAN_SECONDS, Client, GitHubError, QueuedJob, _count, queued_by_repo, queued_jobs
 from .profile import Profile, Target, state_dir
 
+MAX_WAIT_SECONDS = 900
+Arrival = tuple[float, str, str]  # creation, repository, class
+
+
+def _arrivals(jobs: list[QueuedJob]) -> list[Arrival]:
+    return [(job.created, job.repo, job.runner_class) for job in jobs if job.created is not None]
+
 
 def registration_base(client: Client, profile: Profile, runner_class: str, slot: str) -> str:
-    """Choose the repo with the most queued work; spread idle slots deterministically."""
+    """Prioritize old jobs, then queue length; spread idle slots deterministically."""
     target = profile.target
     if target.scope == "org":
         return target.api_base
     repos = target.registration_repos
     if len(repos) < 2:
         return target.api_base
-    return _registration_base(target, queued_by_repo(client, profile), runner_class, slot)
+    jobs = queued_jobs(client, profile)
+    return _registration_base(target, _count(jobs, profile), runner_class, slot, arrivals=_arrivals(jobs))
 
 
 def cached_registration_base(
@@ -43,13 +52,26 @@ def cached_registration_base(
     target = profile.target
     if target.scope == "org" or len(target.registration_repos) < 2:
         return target.api_base
-    counts = cached_queued_by_repo(client, profile)
-    placements = _free_placements(profile, runner_class)
-    if current is not None:
-        placements[slot] = current
-    chosen = _registration_base(target, counts, runner_class, slot, current, placements)
-    _record_placement(profile, runner_class, slot, chosen)
-    return chosen
+    arrivals: list[Arrival] = []
+    counts = cached_queued_by_repo(client, profile, arrivals)
+
+    def choose() -> str:
+        placements = _free_placements(profile, runner_class)
+        if current is not None:
+            placements[slot] = current
+        chosen = _registration_base(target, counts, runner_class, slot, current, placements, arrivals)
+        _record_placement(profile, runner_class, slot, chosen)
+        return chosen
+
+    # Nur die lokale Platzvergabe serialisieren, keine Netzaufrufe unter dieser Sperre.
+    try:
+        import fcntl
+
+        with _cache_path(profile).with_suffix(".vergabe").open("a") as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+            return choose()
+    except (ImportError, OSError):
+        return choose()
 
 
 # Freie Plätze melden sich bei jeder Prüfung (alle ~20 s); ältere Einträge gelten als belegt oder weg.
@@ -103,7 +125,9 @@ def clear_placement(profile: Profile, runner_class: str, slot: str) -> None:
             (_placement_dir(profile) / runner_class / slot).unlink(missing_ok=True)
 
 
-def cached_queued_by_repo(client: Client, profile: Profile) -> dict[str, dict[str, int]]:
+def cached_queued_by_repo(
+    client: Client, profile: Profile, arrivals: list[Arrival] | None = None
+) -> dict[str, dict[str, int]]:
     """One queue snapshot for registration and capacity reporting.
 
     While ``workflow_job`` webhooks arrive (:mod:`webhook`), their state is the
@@ -116,7 +140,7 @@ def cached_queued_by_repo(client: Client, profile: Profile) -> dict[str, dict[st
     hooked = webhook.active(webhook.load_state(), settings)
     ttl = settings.scan_seconds if hooked else max(15, 10 * len(profile.target.queue_repos))
     if not hooked:
-        return _cached_scan(client, profile, ttl)
+        return _cached_scan(client, profile, ttl, arrivals)
     # Der Abgleich ist nur Korrektur: Scheitert er, gilt der Webhook-Zustand weiter,
     # und der nächste Versuch folgt frühestens nach RECONCILE_BACKOFF Sekunden.
     failed = _cache_path(profile).with_suffix(".fehler")
@@ -127,6 +151,8 @@ def cached_queued_by_repo(client: Client, profile: Profile) -> dict[str, dict[st
             with suppress(OSError):
                 failed.touch(mode=0o600)
     state = webhook.load_state()
+    if arrivals is not None and state is not None:
+        arrivals.extend((job.since, job.repo, job.runner_class) for job in state.jobs.values())
     return webhook.counts(state, profile) if state is not None else {repo: {} for repo in profile.target.queue_repos}
 
 
@@ -154,7 +180,24 @@ def _cache_path(profile: Profile) -> Path:
     return state_dir() / "routing" / f"{content_hash(profile)}.json"
 
 
-def _cached_scan(client: Client, profile: Profile, ttl_seconds: int) -> dict[str, dict[str, int]]:
+def _cached_arrivals(path: Path) -> list[Arrival]:
+    """Only trust timestamps for this exact scan. Older installations write counts alone."""
+    try:
+        stamp, rows = json.loads(path.with_suffix(".zeiten").read_text(encoding="utf-8"))
+        if stamp == path.stat().st_mtime_ns:
+            return [
+                (t, r, c)
+                for t, r, c in rows
+                if isinstance(t, (int, float)) and math.isfinite(t) and isinstance(r, str) and isinstance(c, str)
+            ]
+    except (OSError, ValueError, TypeError, OverflowError):
+        pass
+    return []
+
+
+def _cached_scan(
+    client: Client, profile: Profile, ttl_seconds: int, arrivals: list[Arrival] | None = None
+) -> dict[str, dict[str, int]]:
     target = profile.target
     cache_path = _cache_path(profile)
     directory = cache_path.parent
@@ -191,6 +234,13 @@ def _cached_scan(client: Client, profile: Profile, ttl_seconds: int) -> dict[str
                 temporary.write_text(json.dumps(counts, sort_keys=True), encoding="utf-8")
                 temporary.chmod(0o600)
                 temporary.replace(cache_path)
+                from .profile_io import write_atomic
+
+                with suppress(OSError):
+                    metadata = (cache_path.stat().st_mtime_ns, _arrivals(jobs))
+                    write_atomic(cache_path.with_suffix(".zeiten"), json.dumps(metadata), mode=0o600)
+            if arrivals is not None:
+                arrivals.extend(_cached_arrivals(cache_path))
             fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
     except (ImportError, OSError):
         counts = queued_by_repo(client, profile)
@@ -229,6 +279,7 @@ def _registration_base(
     slot: str,
     current: str | None = None,
     placements: dict[str, str] | None = None,
+    arrivals: list[Arrival] | None = None,
 ) -> str:
     """Choose where one free registration of ``slot`` should wait.
 
@@ -254,17 +305,37 @@ def _registration_base(
     if not any(remaining.values()):
         # Jeder wartende Job hat schon einen freien Platz: nicht umziehen.
         return current if held and current is not None else f"repos/{_busiest(waiting, slot)}"
+    priority = _overdue(arrivals or [], runner_class, waiting, remaining)
     number = _slot_number(slot, runner_class)
-    if number is not None or slot in movers:
+    if priority or number is not None or slot in movers:
         # Je verbleibendem Job ein Platz, nach Länge der Warteschlange geordnet; überzählige
         # Plätze reihum dieselbe Liste. Mehrere Staus teilen sich die Plätze anteilig.
-        demand = [repo for repo in sorted(repos, key=lambda r: (-remaining[r], r)) for _ in range(remaining[repo])]
-        index = movers.index(slot) if slot in movers else (number or 1) - 1
+        rest = remaining.copy()
+        for repo in priority:
+            rest[repo] -= 1
+        demand = priority + [repo for repo in sorted(repos, key=lambda r: (-rest[r], r)) for _ in range(rest[repo])]
+        index = movers.index(slot) if slot in movers else (0 if priority else (number or 1) - 1)
         if slot in movers and index >= len(demand) and held and current is not None:
             # Die übrige Nachfrage decken schon vorrangige Wechsler: bleiben statt nachlaufen.
             return current
         return f"repos/{demand[index % len(demand)]}"
     return f"repos/{_busiest(remaining, slot)}"
+
+
+def _overdue(
+    arrivals: list[Arrival], runner_class: str, waiting: dict[str, int], remaining: dict[str, int]
+) -> list[str]:
+    """Free slots cover the oldest jobs at their current repo. Order uncovered old jobs by age."""
+    seen = dict.fromkeys(waiting, 0)
+    cutoff = time.time() - MAX_WAIT_SECONDS
+    overdue = []
+    for created, repo, kind in sorted(arrivals):
+        if kind != runner_class or not waiting.get(repo) or not 0 < created <= cutoff:
+            continue
+        seen[repo] += 1
+        if waiting[repo] - remaining[repo] < seen[repo] <= waiting[repo]:
+            overdue.append(repo)
+    return overdue
 
 
 def _keep_where_demanded(waiting: dict[str, int], free: dict[str, str]) -> tuple[set[str], dict[str, int], list[str]]:
