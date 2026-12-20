@@ -13,6 +13,7 @@ import json
 import subprocess
 import time
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import cast
@@ -228,27 +229,50 @@ def queued_jobs(client: Client, profile: Profile, *, full: bool = True) -> list[
     unfiltered run list and ``status=queued``; ``status=in_progress`` is skipped
     when the unfiltered list already covers the horizon.
     """
-    found: list[QueuedJob] = []
     now = datetime.now(UTC)
-    for repo in profile.target.queue_repos:
-        run_ids: set[int] = set()
-        # GitHub can omit an active PR run from its status-filtered index.
-        recent = client.get(f"repos/{repo}/actions/runs?per_page=100")
-        for run in _objects(recent, "workflow_runs"):
-            run_id = run.get("id")
-            if run.get("status") in ("queued", "in_progress") and isinstance(run_id, int):
-                run_ids.add(run_id)
-        states = ("queued", "in_progress") if full or not _recent_covers_active_runs(recent, now) else ("queued",)
-        for state in states:
-            runs = _pages(client, f"repos/{repo}/actions/runs?status={state}", "workflow_runs")
-            run_ids.update(run_id for run in runs if isinstance(run_id := run.get("id"), int))
-        for run_id in run_ids:
-            jobs = _pages(client, f"repos/{repo}/actions/runs/{run_id}/jobs?filter=latest", "jobs")
-            for job in jobs:
-                name = class_of(_label_names(job), profile) if job.get("status") == "queued" else None
-                if name:
-                    job_id = job.get("id")
-                    found.append(QueuedJob(job_id if isinstance(job_id, int) else 0, repo, name, _created_at(job)))
+    repos = profile.target.queue_repos
+    if len(repos) < 8:
+        return [job for repo in repos for job in _repo_jobs(client, profile, repo, full, now)]
+    # Token genau einmal auflösen. ETags gehören zu disjunkten Repo-Pfaden.
+    if not client.token and client.token_source is not None:
+        client.token = client.token_source()
+    found: list[QueuedJob] = []
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for index in range(0, len(repos), 4):
+            batch = repos[index : index + 4]
+            workers = [Client(client.token, client.fetch, client.etags) for _ in batch]
+            futures = [
+                pool.submit(_repo_jobs, worker, profile, repo, full, now)
+                for worker, repo in zip(workers, batch, strict=True)
+            ]
+            for future in futures:
+                found.extend(future.result())
+            limits = [worker.remaining for worker in workers if worker.remaining is not None]
+            if limits:
+                client.remaining = min(limits)
+    return found
+
+
+def _repo_jobs(client: Client, profile: Profile, repo: str, full: bool, now: datetime) -> list[QueuedJob]:
+    found: list[QueuedJob] = []
+    run_ids: set[int] = set()
+    # GitHub can omit an active PR run from its status-filtered index.
+    recent = client.get(f"repos/{repo}/actions/runs?per_page=100")
+    for run in _objects(recent, "workflow_runs"):
+        run_id = run.get("id")
+        if run.get("status") in ("queued", "in_progress") and isinstance(run_id, int):
+            run_ids.add(run_id)
+    states = ("queued", "in_progress") if full or not _recent_covers_active_runs(recent, now) else ("queued",)
+    for state in states:
+        runs = _pages(client, f"repos/{repo}/actions/runs?status={state}", "workflow_runs")
+        run_ids.update(run_id for run in runs if isinstance(run_id := run.get("id"), int))
+    for run_id in run_ids:
+        jobs = _pages(client, f"repos/{repo}/actions/runs/{run_id}/jobs?filter=latest", "jobs")
+        for job in jobs:
+            name = class_of(_label_names(job), profile) if job.get("status") == "queued" else None
+            if name:
+                job_id = job.get("id")
+                found.append(QueuedJob(job_id if isinstance(job_id, int) else 0, repo, name, _created_at(job)))
     return found
 
 

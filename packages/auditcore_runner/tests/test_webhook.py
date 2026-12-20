@@ -935,3 +935,35 @@ def test_young_foreign_and_other_class_jobs_do_not_change_order(profile: Profile
         routing._registration_base(profile.target, counts, "cpu-gross", "cpu-gross-1", arrivals=arrivals)
         == "repos/owner/audit_designer"
     )
+
+
+def test_other_scan_never_blocks_current_webhook(profile: Profile) -> None:
+    fcntl = pytest.importorskip("fcntl")
+    _write_state(profile, {18: "owner/office"}, last_event=time.time())
+    cache = routing._cache_path(profile)
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    with cache.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        client = github.Client("", _no_github, token_source=_no_github)
+        assert routing.cached_registration_base(client, profile, "cpu-gross", "slot") == "repos/owner/office"
+    assert not cache.with_suffix(".fehler").exists()
+
+
+def test_other_scan_uses_only_complete_recent_cache(profile: Profile) -> None:
+    fcntl = pytest.importorskip("fcntl")
+    snapshot = {**QUIET, "owner/office": {"cpu-gross": 1}}
+    cache = _write_routing_cache(profile, snapshot, age=50)
+    stamp = time.time() - 1500
+    cache.with_suffix(".zeiten").write_text(
+        json.dumps([cache.stat().st_mtime_ns, [[stamp, "owner/office", "cpu-gross"]]])
+    )
+    with cache.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        client = github.Client("t", _no_github)
+        arrivals: list[routing.Arrival] = []
+        assert routing.cached_queued_by_repo(client, profile, arrivals) == snapshot
+        assert arrivals == [(stamp, "owner/office", "cpu-gross")]
+        for counts, age in [(snapshot, 400), (snapshot, -20), ({}, 0), ({**QUIET, "owner/office": {"cpu": -1}}, 0)]:
+            _write_routing_cache(profile, counts, age)
+            with pytest.raises(github.GitHubError, match="Zwischenstand"):
+                routing.cached_queued_by_repo(client, profile)

@@ -1,5 +1,9 @@
 # Changelog – auditcore_runner
 
+## 0.1.21 – 2026-12-20
+
+- Während einer laufenden GitHub-Abfrage verwenden freie Slots aktuelle Webhooks oder einen zeitlich begrenzten vollständigen Zwischenstand. Große Pools prüfen höchstens vier Repositories gleichzeitig.
+
 ## 0.1.20 – 2026-12-20
 
 - Optionaler Zugang zum FlowAgent-Paketserver über Unix-Socket für JIT-Repo-Ziele je Runnerklasse.

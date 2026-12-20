@@ -423,3 +423,52 @@ def test_cached_queue_runs_a_full_scan_every_half_hour(
     calls.clear()
     routing.cached_queued_by_repo(client, profile)
     assert sum("status=in_progress" in url for url in calls) == 1
+
+
+def test_large_pool_keeps_all_jobs_with_one_token(workstation: Profile) -> None:
+    from threading import Barrier
+
+    repos = tuple(f"owner/repo{i}" for i in range(9))
+    target = replace(workstation.target, name=repos[0], watched_repos=repos[1:])
+    profile = replace(workstation, target=target)
+    tokens = []
+    barrier = Barrier(4, timeout=5)
+
+    def fetch(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
+        number = int(url.split("/")[3].removeprefix("repo"))
+        assert headers["Authorization"] == "Bearer t"
+        if "/jobs?" in url:
+            data = {"jobs": [{"id": number + 1, "status": "queued", "labels": ["cpu-gross"]}]}
+        else:
+            if "status=" not in url and number < 4:
+                barrier.wait()
+            data = {"workflow_runs": [{"id": 10, "status": "queued"}]}
+        return 200, {"etag": "x", "x-ratelimit-remaining": str(99 - number)}, json.dumps(data).encode()
+
+    def token() -> str:
+        tokens.append("t")
+        return "t"
+
+    client = github.Client("", fetch, token_source=token)
+    jobs = github.queued_jobs(client, profile)
+    assert [job.repo for job in jobs] == list(repos)
+    assert tokens == ["t"] and client.remaining == 91 and len(client.etags) == len(repos) * 4
+
+
+def test_large_pool_failure_does_not_replace_cache(
+    workstation: Profile, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = replace(workstation.target, watched_repos=tuple(f"owner/repo{i}" for i in range(8)))
+    profile = replace(workstation, target=target)
+    monkeypatch.setattr(routing, "state_dir", lambda: tmp_path)
+    cache = routing._cache_path(profile)
+    cache.parent.mkdir()
+    cache.write_text("{}")
+
+    def fetch(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
+        return (503 if "repo1/" in url else 200), {}, b"{}"
+
+    with pytest.raises(github.GitHubError, match="503"):
+        routing._cached_scan(github.Client("t", fetch), profile, 15)
+    assert cache.read_text() == "{}"
+    assert not cache.with_suffix(".voll").exists()

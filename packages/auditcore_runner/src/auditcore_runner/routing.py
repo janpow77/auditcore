@@ -147,6 +147,8 @@ def cached_queued_by_repo(
     if _older_than(failed, RECONCILE_BACKOFF):
         try:
             _cached_scan(client, profile, ttl)
+        except _ScanBusy:
+            pass  # Fremder Abgleich läuft, kein Fehler und keine neue Sperrfrist.
         except GitHubError:
             with suppress(OSError):
                 failed.touch(mode=0o600)
@@ -195,6 +197,30 @@ def _cached_arrivals(path: Path) -> list[Arrival]:
     return []
 
 
+class _ScanBusy(GitHubError):
+    """No usable snapshot while another process refreshes the queue."""
+
+
+def _snapshot(path: Path, target: Target, ttl: int) -> dict[str, dict[str, int]] | None:
+    counts = _read_queue_cache(path, ttl)
+    if counts is None or set(counts) != set(target.queue_repos):
+        return None
+    if any(type(n) is not int or n < 0 for classes in counts.values() for n in classes.values()):
+        return None
+    return counts
+
+
+def _during_scan(path: Path, target: Target, ttl: int, arrivals: list[Arrival] | None) -> dict[str, dict[str, int]]:
+    # Atomar ersetzte Zähler bleiben lesbar. Beim Kaltstart ohne Daten nie
+    # eine leere Schlange vortäuschen oder einen zweiten Vollscan beginnen.
+    counts = _snapshot(path, target, ttl + 300)
+    if counts is None:
+        raise _ScanBusy("Warteschlange wird gerade ermittelt, noch kein gültiger Zwischenstand")
+    if arrivals is not None:
+        arrivals.extend(_cached_arrivals(path))
+    return counts
+
+
 def _cached_scan(
     client: Client, profile: Profile, ttl_seconds: int, arrivals: list[Arrival] | None = None
 ) -> dict[str, dict[str, int]]:
@@ -207,15 +233,11 @@ def _cached_scan(
         with lock_path.open("a", encoding="utf-8") as lock_file:
             import fcntl
 
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
-            counts = _read_queue_cache(cache_path, ttl_seconds)
-            if counts is not None and (
-                set(counts) != set(target.queue_repos)
-                or any(
-                    not isinstance(count, int) or count < 0 for values in counts.values() for count in values.values()
-                )
-            ):
-                counts = None
+            try:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return _during_scan(cache_path, target, ttl_seconds, arrivals)
+            counts = _snapshot(cache_path, target, ttl_seconds)
             if counts is None:
                 full_marker = cache_path.with_suffix(".voll")
                 full = _older_than(full_marker, FULL_SCAN_SECONDS)
@@ -256,7 +278,7 @@ def _older_than(path: Path, seconds: int) -> bool:
 
 def _read_queue_cache(path: Path, ttl_seconds: int) -> dict[str, dict[str, int]] | None:
     try:
-        if time.time() - path.stat().st_mtime > ttl_seconds:
+        if not 0 <= time.time() - path.stat().st_mtime <= ttl_seconds:
             return None
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError):

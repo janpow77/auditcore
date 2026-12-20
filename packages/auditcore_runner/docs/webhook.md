@@ -58,6 +58,14 @@ nur noch alle 15 Minuten.
 6. Kommen keine Zustellungen mehr (Empfänger oder Tunnel aus), gilt nach
    `frisch_s` wieder das bisherige Verhalten mit kurzem Abfragetakt.
 
+Während ein Prozess GitHub abfragt, warten andere Slots nicht auf die
+Abfragesperre. Sie nutzen frische Webhook-Daten oder den letzten vollständigen
+Zwischenstand desselben Profils bis höchstens fünf Minuten nach dessen
+regulärem Ablauf. Fehlt beides, bleibt die Nachfrage unbekannt und die
+Zielauswahl wird erneut versucht. Pools ab acht Repositories fragen höchstens
+vier Repositories gleichzeitig ab. Erst der vollständige Durchlauf ersetzt
+den bisherigen Zwischenstand.
+
 Die Verteilung auf die Instanzen einer Klasse gilt mit und ohne Webhook. Jede
 freie Registrierung meldet bei `ziel` ihren Platz (Dateien unter
 `~/.local/state/auditcore-runner/routing/<profil-hash>.plaetze/<klasse>/`,
