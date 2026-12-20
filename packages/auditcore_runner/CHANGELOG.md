@@ -1,5 +1,9 @@
 # Changelog – auditcore_runner
 
+## Unveröffentlicht
+
+- Das Runner-Image enthält die Buildabhängigkeiten für GTK4-/libadwaita-Desktop-Apps: `libgtk-4-dev`, `libadwaita-1-dev`, `libasound2-dev` und `cmake` (`pkg-config` war schon enthalten). Die Pakete stehen in der vorhandenen APT-Systemschicht, es kommt keine Schicht hinzu. Anlass: Der CI-Job `linux-app` in janpow77/bildklang brach mit „fehlend: gtk4 libadwaita-1 alsa cmake“ ab; im Runner gibt es kein `sudo`. Die Systemschicht wächst um rund 160 MB (1,17 auf 1,33 GB, unkomprimiert).
+
 ## 0.1.19 – 2026-12-20
 
 - Neu zu verteilende Plätze berücksichtigen ab 15 Minuten zuerst den ältesten passenden Job. Bereits passend registrierte Runner bleiben am bisherigen Repository. Der Polling-Cache hält die GitHub-Erstellungszeiten separat vor. Webhooks liefern die Zeiten direkt. Ohne Zeitdaten gilt die bisherige Verteilung nach Warteschlangenlänge. Die Schwelle garantiert keine Startzeit.
