@@ -97,7 +97,8 @@ def test_health_through_relay(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, s
 
 
 @pytest.mark.parametrize("ready", [True, False])
-def test_pip_env_only_when_ready(monkeypatch: pytest.MonkeyPatch, ready: bool) -> None:
+def test_pip_env_only_when_ready(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ready: bool) -> None:
+    monkeypatch.setattr(pip_relay.tempfile, "tempdir", str(tmp_path))
     monkeypatch.setattr(pip_relay, "ADDRESS", ("127.0.0.1", 0))
     monkeypatch.setattr(pip_relay, "healthy", lambda _: ready)
     monkeypatch.setattr(os, "fork", lambda: 100)
@@ -108,7 +109,9 @@ def test_pip_env_only_when_ready(monkeypatch: pytest.MonkeyPatch, ready: bool) -
     if ready:
         pip_relay.enable_cache()
         assert os.environ["PIP_INDEX_URL"].endswith("/root/pypi/+simple/")
-        assert os.environ["PIP_CACHE_DIR"] == "/tmp/pip-cache"
+        cache = Path(os.environ["PIP_CACHE_DIR"])
+        assert cache.parent == tmp_path and cache.name.startswith("pip-cache-")
+        assert cache.stat().st_mode & 0o777 == 0o700
     else:
         with pytest.raises(OSError):
             pip_relay.enable_cache()

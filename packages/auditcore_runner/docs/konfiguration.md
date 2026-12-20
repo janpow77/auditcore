@@ -57,7 +57,7 @@ FlowAgent muss die Zugriffe auf lesende Paketabrufe beschränken.
 
 Das Relay prüft `GET /health` vor Jobstart. Bei Erfolg setzt es
 `PIP_INDEX_URL=http://127.0.0.1:13141/root/pypi/+simple/` und
-`PIP_CACHE_DIR=/tmp/pip-cache` je Runner-Container. Bei fehlendem Socket
+`PIP_CACHE_DIR=/tmp/pip-cache-<Zufallssuffix>` je Runner-Container. Bei fehlendem Socket
 oder fehlgeschlagener Startprüfung bleibt der pip-Standard aktiv und der
 Runner protokolliert den Grund. Bei späterem Ausfall greifen die regulären
 Wiederholungen von pip. Docker-Builds und explizite Indexoptionen können

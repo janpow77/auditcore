@@ -10,6 +10,7 @@ import signal
 import socket
 import socketserver
 import sys
+import tempfile
 from pathlib import Path
 
 ADDRESS = ("127.0.0.1", 13141)
@@ -47,13 +48,14 @@ def enable_cache() -> None:
     try:
         if not healthy(ADDRESS):
             raise OSError("GET /health nicht erfolgreich")
+        cache = tempfile.mkdtemp(prefix="pip-cache-")
     except (OSError, http.client.HTTPException):
         with contextlib.suppress(ProcessLookupError):
             os.kill(pid, signal.SIGTERM)
         os.waitpid(pid, 0)
         raise
     os.environ["PIP_INDEX_URL"] = f"http://{ADDRESS[0]}:{ADDRESS[1]}/root/pypi/+simple/"
-    os.environ["PIP_CACHE_DIR"] = "/tmp/pip-cache"  # noqa: S108 - ephemeral container
+    os.environ["PIP_CACHE_DIR"] = cache
     print("FlowAgent-Paketserver für pip aktiv", flush=True)
 
 
