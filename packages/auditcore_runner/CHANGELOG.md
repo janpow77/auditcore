@@ -1,5 +1,9 @@
 # Changelog – auditcore_runner
 
+## 0.1.20 – 2026-12-20
+
+- Optionaler Zugang zum FlowAgent-Paketserver über Unix-Socket für JIT-Repo-Ziele je Runnerklasse.
+
 ## 0.1.19 – 2026-12-20
 
 - Neu zu verteilende Plätze berücksichtigen ab 15 Minuten zuerst den ältesten passenden Job. Bereits passend registrierte Runner bleiben am bisherigen Repository. Der Polling-Cache hält die GitHub-Erstellungszeiten separat vor. Webhooks liefern die Zeiten direkt. Ohne Zeitdaten gilt die bisherige Verteilung nach Warteschlangenlänge. Die Schwelle garantiert keine Startzeit.

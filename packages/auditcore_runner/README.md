@@ -28,7 +28,7 @@ Direkt-URL und `sha256` stehen nach dem Release im Index unter
 `https://janpow77.github.io/auditcore/simple/auditcore-runner/`):
 
 ```text
-auditcore_runner @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_runner-0.1.19-py3-none-any.whl#sha256=<sha256>
+auditcore_runner @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_runner-0.1.20-py3-none-any.whl#sha256=<sha256>
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -124,6 +124,7 @@ JSON-API der lokalen Oberfläche, Status-Datei und Exit-Codes:
 | `auditcore_runner.install_buildkit` | Installationsteile des BuildKit-Dienstes: Werte für die Netzsperre, Hinweise, Startreihenfolge. |
 | `auditcore_runner.measure` | Repeatable baseline measurement: CI durations (via ``gh``) and LLM token usage. |
 | `auditcore_runner.nachfrage` | Demand file: jobs waiting per class, written by the scale set listener or the local regulator. |
+| `auditcore_runner.pip_relay` | Entrypoint for the optional, container-local FlowAgent pip relay. |
 | `auditcore_runner.pool` | Target instance counts per class – the contract with an external regulator. |
 | `auditcore_runner.profile` | Runner profile of one machine: classes, limits, target source and scaling rules. |
 | `auditcore_runner.profile_io` | Profile file format (JSON, German keys) with schema versions and migration. |

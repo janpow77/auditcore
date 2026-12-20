@@ -46,6 +46,24 @@ Webhook-Empfänger. Seine Einstellungen stehen außerhalb des Profils in
 | `gpus[]` | `index`, `uuid`, `name`, `vram_mb`, `erlaubt`, `klasse` | erlaubte Karten; welche genutzt wird, entscheidet sich je Job | erkannt |
 | `prioritaeten[]` | `klasse`, `rang`, `verdraengbar`, `min` | Rangfolge (1 = höchste) von Klassen und Prüfprofilen; bei knapper Kapazität werden verdrängbare Klassen mit hohem Rang zuerst bis `min` gesenkt | [] |
 
+## Lokaler pip-Paketserver
+
+Mit `"pip_lan_cache": true` in einer Runnerklasse können JIT-Runner mit
+Repo-Ziel den FlowAgent-Paketserver nutzen. Standardmäßig ist der Schalter
+aus. Nur das Verzeichnis `~/.local/share/flow-agent/pypi/run/` mit
+`proxy.sock` und die Relay-Datei werden schreibgeschützt eingebunden.
+Der Socket selbst benötigt Verbindungsrechte für den Container-Benutzer.
+FlowAgent muss die Zugriffe auf lesende Paketabrufe beschränken.
+
+Das Relay prüft `GET /health` vor Jobstart. Bei Erfolg setzt es
+`PIP_INDEX_URL=http://127.0.0.1:13141/root/pypi/+simple/` und
+`PIP_CACHE_DIR=/tmp/pip-cache` je Runner-Container. Bei fehlendem Socket
+oder fehlgeschlagener Startprüfung bleibt der pip-Standard aktiv und der
+Runner protokolliert den Grund. Bei späterem Ausfall greifen die regulären
+Wiederholungen von pip. Docker-Builds und explizite Indexoptionen können
+abweichen. Das Runner-Image muss wie das mitgelieferte Image Python 3
+und `/home/runner/run.sh` bereitstellen.
+
 ## BuildKit-Dienst (`buildkit`)
 
 Optional; fehlt der Block (Profile vor 0.1.18), ist der Dienst aus. Das Paket

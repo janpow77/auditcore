@@ -152,6 +152,7 @@ class RunnerClass:
     min_instances: int = 0
     vram_mb: int = 0
     kind: str = "cpu"
+    pip_lan_cache: bool = False
 
     @property
     def is_gpu(self) -> bool:

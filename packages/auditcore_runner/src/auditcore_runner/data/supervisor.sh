@@ -254,6 +254,22 @@ watch_allowed() {
   done
 }
 
+pip_cache_args() {
+  entry_args=()
+  [[ "$BACKEND" == jit && "$current_base" == repos/* ]] || return 0
+  [[ "$(cfg '.klassen[$c].pip_lan_cache == true')" == true ]] || return 0
+  local run="$HOME/.local/share/flow-agent/pypi/run" relay
+  relay="$(dirname "${BASH_SOURCE[0]}")/../pip_relay.py"
+  if [[ ! -S "$run/proxy.sock" || ! -r "$relay" ]]; then
+    log "FlowAgent-Paketserver oder Relay fehlt, verwende den pip-Standard"
+    return 0
+  fi
+  args+=(--mount "type=bind,src=$run,dst=/run/auditcore/pypi,readonly"
+    --mount "type=bind,src=$relay,dst=/run/auditcore/pip_relay.py,readonly"
+    --entrypoint /usr/bin/python3)
+  entry_args=(-I -B /run/auditcore/pip_relay.py)
+}
+
 container_args() {
   local network volume shares
   shares="$(cfg '.klassen[$c].cpu_shares')"
@@ -286,6 +302,7 @@ container_args() {
     args+=(--env PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True)
     args+=(--label "auditcore-runner.gpu=$GPU")
   fi
+  pip_cache_args
   buildkit_args
 }
 
@@ -323,7 +340,7 @@ run_one_job() {
   (umask 022; jq -r '.encoded_jit_config' <<<"$response" >"$jit_file")
   container_args
   log "Runner $runner_id registriert, starte Container"
-  docker run "${args[@]}" "$(cfg '.image')" &
+  docker run "${args[@]}" "$(cfg '.image')" "${entry_args[@]}" &
   job=$!
   watch_allowed "$runner_id" "$container" "$current_base" "$job" &
   watcher=$!

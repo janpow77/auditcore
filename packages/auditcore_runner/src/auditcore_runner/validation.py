@@ -324,6 +324,9 @@ def _scale_set(found: Findings, profile: Profile) -> None:
 
 
 def _repo_pool(found: Findings, profile: Profile) -> None:
+    for name, runner_class in profile.classes.items():
+        if runner_class.pip_lan_cache and (profile.backend != "jit" or profile.target.scope != "repo"):
+            found.add(f"klassen.{name}.pip_lan_cache", "LAN-Paketserver nur für JIT-Repo-Ziele verfügbar")
     if profile.backend == "scaleset" and profile.target.scope == "repo" and profile.target.watched_repos:
         found.add("ziel.repos_beobachten", "Repo-Pools mit mehreren Zielen benötigen das JIT-Backend")
 
