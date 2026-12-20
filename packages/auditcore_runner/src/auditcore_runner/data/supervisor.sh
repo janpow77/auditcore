@@ -335,7 +335,7 @@ run_one_job() {
   # Eine ruhende Instanz kann lange in wait_until_allowed gewartet haben.
   refresh_token
   # Das Repo-Ziel muss auch nach der Command Substitution für Überwachung und Abmeldung gelten.
-  current_base="$(registration_base)" || return 1
+  current_base="$(registration_base)" || return $?
   [[ -n "$current_base" ]] || return 1
   refresh_token
   if ! target_accessible; then
@@ -372,11 +372,18 @@ run_one_job() {
 while true; do
   wait_for_prerequisites
   wait_until_allowed
-  if ! run_one_job; then
+  if run_one_job; then
+    sleep 2
+  else
+    result=$?
     cleanup
     GPU=""
+    if [[ "$result" == 75 ]]; then
+      log "Warteschlangenabgleich läuft, neue Zielauswahl in 5 s"
+      sleep 5
+      continue
+    fi
     log "Registrierung fehlgeschlagen, neuer Versuch in 60 s"
     sleep 60
   fi
-  sleep 2
 done

@@ -66,9 +66,17 @@ Zielauswahl wird erneut versucht. Pools ab acht Repositories fragen höchstens
 vier Repositories gleichzeitig ab. Erst der vollständige Durchlauf ersetzt
 den bisherigen Zwischenstand.
 
+Der Routing-Schlüssel umfasst Rechner, Ziel, Authentifizierung, Backend,
+Scale-Set-Einstellungen und Klassen mit Typ, Aktivierung und Labels. Änderungen
+der CPU-Quote oder der GPU-Diensteliste lösen keinen Kaltstart aus. Beim
+Upgrade kann nur der zum vollständigen bisherigen Konfigurationshash passende
+Zwischenstand mit ursprünglicher Frist und Ankunftszeiten übernommen werden.
+Ohne gültigen Zwischenstand während des Abgleichs meldet `ziel` den
+Rückgabewert 75 und der Supervisor versucht es nach fünf Sekunden erneut.
+
 Die Verteilung auf die Instanzen einer Klasse gilt mit und ohne Webhook. Jede
 freie Registrierung meldet bei `ziel` ihren Platz (Dateien unter
-`~/.local/state/auditcore-runner/routing/<profil-hash>.plaetze/<klasse>/`,
+`~/.local/state/auditcore-runner/routing/<routing-schlüssel>.plaetze/<klasse>/`,
 gültig 25 Sekunden). Sobald der Supervisor seinen Runner als belegt erkennt
 oder ein Wechsel scheitert, meldet er den Platz sofort ab
 (`ziel <klasse> <slot> --belegt`). Wartet dort, wo sie sitzt, ein Job und sitzen dort nicht

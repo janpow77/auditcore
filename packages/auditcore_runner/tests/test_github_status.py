@@ -199,14 +199,12 @@ def test_cached_repo_routing_reuses_a_fresh_queue_snapshot(
 def test_cached_repo_routing_refreshes_stale_queue_snapshot(
     workstation: Profile, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from auditcore_runner.profile_io import content_hash
-
     target = replace(workstation.target, name="owner/auditcore", watched_repos=("owner/flow-agent",))
     profile = replace(workstation, target=target)
     monkeypatch.setattr(routing, "state_dir", lambda: tmp_path)
     cache_dir = tmp_path / "routing"
     cache_dir.mkdir()
-    cache = cache_dir / f"{content_hash(profile)}.json"
+    cache = routing._cache_path(profile)
     cache.write_text('{"owner/auditcore":{"cpu-gross":99},"owner/flow-agent":{"cpu-gross":0}}', encoding="utf-8")
     os.utime(cache, (0, 0))
 

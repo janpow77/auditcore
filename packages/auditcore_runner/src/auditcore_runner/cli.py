@@ -228,7 +228,11 @@ def cmd_select_target(args: argparse.Namespace) -> int:
         return 0
     # Token erst bei Bedarf: Mit aktuellem Webhook-Zustand braucht die Auswahl keinen GitHub-Aufruf.
     client = github.Client("", token_source=lambda: github.resolve_token(profile.auth))
-    print(routing.cached_registration_base(client, profile, args.klasse, args.platz, args.aktuell))
+    try:
+        print(routing.cached_registration_base(client, profile, args.klasse, args.platz, args.aktuell))
+    except routing._ScanBusy as error:
+        print(error, file=sys.stderr)
+        return 75
     return 0
 
 

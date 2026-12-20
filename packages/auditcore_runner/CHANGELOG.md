@@ -1,5 +1,9 @@
 # Changelog – auditcore_runner
 
+## 0.1.24 – 2026-12-20
+
+- Für die Zielauswahl bleibt die Warteschlange bei Ressourcenänderungen gültig. Ein laufender Erstabgleich führt nach fünf Sekunden zur erneuten Zielauswahl.
+
 ## 0.1.23 – 2026-12-20
 
 - Für gemeinsame GPU-Dienste akzeptiert das Profil exakte Docker-Containernamen.

@@ -18,6 +18,7 @@ from contextlib import suppress
 from pathlib import Path
 from typing import cast
 
+from ._routing_cache import queue_key, refresh_lock
 from .github import FULL_SCAN_SECONDS, Client, GitHubError, QueuedJob, _count, queued_by_repo, queued_jobs
 from .profile import Profile, Target, state_dir
 
@@ -177,9 +178,7 @@ RECONCILE_BACKOFF = 300
 
 
 def _cache_path(profile: Profile) -> Path:
-    from .profile_io import content_hash
-
-    return state_dir() / "routing" / f"{content_hash(profile)}.json"
+    return state_dir() / "routing" / f"{queue_key(profile)}.json"
 
 
 def _cached_arrivals(path: Path) -> list[Arrival]:
@@ -227,16 +226,11 @@ def _cached_scan(
     target = profile.target
     cache_path = _cache_path(profile)
     directory = cache_path.parent
-    lock_path = cache_path.with_suffix(".lock")
     try:
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        with lock_path.open("a", encoding="utf-8") as lock_file:
-            import fcntl
-
-            try:
-                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                return _during_scan(cache_path, target, ttl_seconds, arrivals)
+        with refresh_lock(profile, cache_path) as busy:
+            if busy is not None:
+                return _during_scan(busy, target, ttl_seconds, arrivals)
             counts = _snapshot(cache_path, target, ttl_seconds)
             if counts is None:
                 full_marker = cache_path.with_suffix(".voll")
@@ -263,7 +257,6 @@ def _cached_scan(
                     write_atomic(cache_path.with_suffix(".zeiten"), json.dumps(metadata), mode=0o600)
             if arrivals is not None:
                 arrivals.extend(_cached_arrivals(cache_path))
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
     except (ImportError, OSError):
         counts = queued_by_repo(client, profile)
     return counts

@@ -240,9 +240,7 @@ def _write_state(profile: Profile, jobs: dict[int, str], last_event: float, age:
 
 
 def _write_routing_cache(profile: Profile, counts: dict[str, dict[str, int]], age: float) -> Path:
-    from auditcore_runner.profile import state_dir
-
-    cache = state_dir() / "routing" / f"{profile_io.content_hash(profile)}.json"
+    cache = routing._cache_path(profile)
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps(counts), encoding="utf-8")
     stamp = time.time() - age
