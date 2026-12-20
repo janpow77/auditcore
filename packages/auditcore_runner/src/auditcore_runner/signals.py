@@ -142,11 +142,16 @@ def classify_process(name: str, shared_services: tuple[str, ...]) -> str:
     """``runner`` (our containers), ``dienst`` (shared service) or ``nutzer`` (has priority)."""
     if name.startswith(RUNNER_HOME):
         return "runner"
-    return "dienst" if any(pattern in name for pattern in shared_services) else "nutzer"
+    patterns = (p for p in shared_services if p and not p.startswith("docker:"))
+    return "dienst" if any(pattern in name for pattern in patterns) else "nutzer"
 
 
 def parse_gpu_use(
-    free_csv: str, apps_csv: str, shared_services: tuple[str, ...], runner_pids: frozenset[str] = frozenset()
+    free_csv: str,
+    apps_csv: str,
+    shared_services: tuple[str, ...],
+    runner_pids: frozenset[str] = frozenset(),
+    service_pids: frozenset[str] = frozenset(),
 ) -> GpuUse:
     """Classify GPU processes by container ownership before using the reported executable name."""
     free: dict[str, int] = {}
@@ -161,6 +166,8 @@ def parse_gpu_use(
         if len(parts) < 2 or not parts[0]:
             continue
         owned = len(parts) == 3 and parts[1] in runner_pids
+        if not owned and len(parts) == 3 and parts[1] in service_pids:
+            continue
         kind = "runner" if owned else classify_process(parts[-1], shared_services)
         if kind == "nutzer":
             user.add(parts[0])
@@ -178,10 +185,29 @@ def _runner_gpu_pids() -> frozenset[str]:
     return frozenset(pids)
 
 
+def _docker_service_pids(shared_services: tuple[str, ...]) -> frozenset[str]:
+    names = {p.removeprefix("docker:") for p in shared_services if p.startswith("docker:")}
+    if not names:
+        return frozenset()
+    # Resolve exact names to full IDs. Docker accepts ID prefixes as well as names.
+    containers = _run(["docker", "ps", "--no-trunc", "--format", "{{.Names}} {{.ID}}"]) or ""
+    pids: set[str] = set()
+    for line in containers.splitlines():
+        name, _, container = line.partition(" ")
+        if name not in names or not re.fullmatch(r"[a-f0-9]{64}", container):
+            continue
+        rows = (_run(["docker", "top", container, "-eo", "pid"]) or "").split()
+        if rows[:1] == ["PID"] and all(re.fullmatch(r"[1-9][0-9]*", pid) for pid in rows[1:]):
+            pids.update(rows[1:])
+    return frozenset(pids)
+
+
 def gpu_use(shared_services: tuple[str, ...]) -> GpuUse:
     free = _run(["nvidia-smi", "--query-gpu=uuid,memory.free", "--format=csv,noheader,nounits"], 10) or ""
     apps = _run(["nvidia-smi", "--query-compute-apps=gpu_uuid,pid,process_name", "--format=csv,noheader"], 10) or ""
-    return parse_gpu_use(free, apps, shared_services, _runner_gpu_pids() if apps.strip() else frozenset())
+    if not apps.strip():
+        return parse_gpu_use(free, apps, shared_services)
+    return parse_gpu_use(free, apps, shared_services, _runner_gpu_pids(), _docker_service_pids(shared_services))
 
 
 def _number(value: object) -> float | None:

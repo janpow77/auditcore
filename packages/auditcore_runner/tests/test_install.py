@@ -98,8 +98,11 @@ def test_supervisor_keeps_registration_target(tmp_path: Path, backend: str) -> N
         functions
         + r"""
 registration_base() { echo repos/example/project; }
+registration_bases() { echo repos/example/other; echo repos/example/project; }
 cfg() { echo 1; }
 gh() {
+  echo "$*" >> calls
+  if [[ "$*" == "api repos/example/project --silent" ]]; then return 0; fi
   cat >/dev/null
   [[ "$*" == *"repos/example/project/actions/runners/generate-jitconfig"* ]] || return 1
   echo '{"runner":{"id":42},"encoded_jit_config":"test"}'
@@ -125,6 +128,9 @@ run_one_job
         check=True,
     )
     assert (tmp_path / "removed").read_text() == "42 repos/example/project"
+    calls = (tmp_path / "calls").read_text().splitlines()
+    assert calls[0] == "api repos/example/project --silent"
+    assert len(calls) == (2 if backend == "jit" else 1)
 
 
 def test_supervisor_persists_cargo_cache_per_runner_instance() -> None:
@@ -322,3 +328,33 @@ def test_supervisor_falls_back_on_invalid_token_max_age(tmp_path: Path, value: s
     harness = script[start:end] + '[[ "$TOKEN_MAX_AGE" == 1800 && "$TOKEN_MAX_AGE_INVALID" == "$V" ]]\n'
     env = {**os.environ, "AUDITCORE_RUNNER_TOKEN_MAX_AGE": value, "V": value}
     subprocess.run(["bash", "-euo", "pipefail", "-c", harness], cwd=tmp_path, env=env, timeout=5, check=True)
+
+
+@pytest.mark.skipif(not shutil.which("bash") or not shutil.which("jq"), reason="Supervisor benötigt Bash und jq")
+@pytest.mark.parametrize(
+    ("target", "available", "ok", "calls"),
+    [("orgs/owner", True, True, 1), ("orgs/foreign", True, False, 0), ("orgs/owner", False, False, 1)],
+)
+def test_supervisor_verifies_the_selected_target(
+    tmp_path: Path, target: str, available: bool, ok: bool, calls: int
+) -> None:
+    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
+    harness = (
+        script.rsplit("\nwhile true; do", 1)[0]
+        + """
+current_base="$3"
+gh() { echo "$*" >> calls; "$available"; }
+target_accessible
+"""
+    )
+    (tmp_path / "profile").write_text('{"ziel":{"art":"org","name":"owner"}}')
+    (tmp_path / "calls").touch()
+    result = subprocess.run(
+        ["bash", "-c", harness, "supervisor", "cpu", "1", target],
+        cwd=tmp_path,
+        env={"PATH": "/usr/bin:/bin", "AUDITCORE_RUNNER_PROFILE": "profile", "available": str(available).lower()},
+        timeout=5,
+        check=False,
+    )
+    assert (result.returncode == 0) is ok
+    assert (tmp_path / "calls").read_text().splitlines() == ["api orgs/owner --silent"] * calls

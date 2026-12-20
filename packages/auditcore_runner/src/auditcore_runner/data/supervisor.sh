@@ -54,7 +54,7 @@ fi
 
 cfg() { jq -r --arg c "$CLASS" --arg g "$GPU" "$1" "$PROFILE"; }
 
-# Alle Repo-Ziele werden geprüft; die konkrete JIT-Registrierung wird je Slot gewählt.
+# Die vollständige Abfrage aller Ziele übernimmt der Statusdienst.
 registration_bases() {
   cfg 'if .ziel.art == "org" then "orgs/" + .ziel.name else ([.ziel.name] + (.ziel.repos_beobachten // []) | unique[] | "repos/" + .) end'
 }
@@ -156,8 +156,8 @@ wait_until_allowed() {
 
 wait_for_prerequisites() {
   load_token
-  until docker info >/dev/null 2>&1 && all_targets_accessible; do
-    log "warte auf Docker und GitHub-Erreichbarkeit"
+  until docker info >/dev/null 2>&1; do
+    log "warte auf Docker"
     sleep 30
     load_token
   done
@@ -169,11 +169,15 @@ wait_for_prerequisites() {
   fi
 }
 
-all_targets_accessible() {
+target_accessible() {
   local base
   while IFS= read -r base; do
-    [[ -n "$base" ]] && gh api "$base" --silent >/dev/null 2>&1 || return 1
+    if [[ -n "$base" && "$base" == "$current_base" ]]; then
+      gh api "$base" --silent >/dev/null 2>&1 || return 1
+      return 0
+    fi
   done <<<"$(registration_bases)"
+  return 1
 }
 
 request_jit_config() {
@@ -333,6 +337,11 @@ run_one_job() {
   # Das Repo-Ziel muss auch nach der Command Substitution für Überwachung und Abmeldung gelten.
   current_base="$(registration_base)" || return 1
   [[ -n "$current_base" ]] || return 1
+  refresh_token
+  if ! target_accessible; then
+    log "Registrierungsziel fehlt im Profil oder ist nicht erreichbar"
+    return 1
+  fi
   response="$(request_jit_config)" || return 1
   runner_id="$(jq -r '.runner.id' <<<"$response")"
   container="auditcore-runner-$CLASS-$INSTANCE-$runner_id"

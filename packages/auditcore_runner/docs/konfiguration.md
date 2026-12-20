@@ -46,6 +46,15 @@ Webhook-Empfänger. Seine Einstellungen stehen außerhalb des Profils in
 | `gpus[]` | `index`, `uuid`, `name`, `vram_mb`, `erlaubt`, `klasse` | erlaubte Karten; welche genutzt wird, entscheidet sich je Job | erkannt |
 | `prioritaeten[]` | `klasse`, `rang`, `verdraengbar`, `min` | Rangfolge (1 = höchste) von Klassen und Prüfprofilen; bei knapper Kapazität werden verdrängbare Klassen mit hohem Rang zuerst bis `min` gesenkt | [] |
 
+## Prüfung der Registrierungsziele
+
+Vor jeder Registrierung prüft der Supervisor das ausgewählte Ziel gegen das
+aktuelle Rechnerprofil und fragt seine Erreichbarkeit mit dem GitHub-Token ab.
+Scheitert die Prüfung, startet für dieses Ziel kein Runner. Die eigentliche
+Registrierung erfordert weiterhin die Berechtigungen des gewählten Backends.
+Der Statusdienst prüft alle Ziele und liest sämtliche Seiten der Runnerlisten.
+Ab acht Zielen laufen höchstens vier Abfragen gleichzeitig.
+
 ## Parallelität der Tests
 
 Der Supervisor setzt `PYTEST_XDIST_AUTO_NUM_WORKERS` nur im Runner-Container.
@@ -110,7 +119,7 @@ Ein Label ohne aktiven Dienst gilt als Fehler (Jobs fänden sonst keinen Builder
 | `volllast_von`, `volllast_bis` | Zeitfenster ohne Nutzungsbegrenzung; gleiche Werte = kein Fenster | 0, 0 |
 | `freie_reserve`, `haltezeit_s`, `intervall_s` | freie Runner über dem Bedarf; Haltezeit vor dem Absenken; Messintervall | 1, 300, 30 |
 | `thermik.{aktiv,url,felder,leise_wert,abstand_c}` | optionale HTTP-JSON-Quelle; `felder.drosselung_aktiv`/`temperatur`/`grenze` sind Pfadlisten (`a.b`, `liste[*].feld`), `felder.modus` ein Pfad | aus |
-| `gpu_dienste_teilen` | Prozessnamen-Muster, mit denen GPU-Runner eine Karte teilen; alle anderen Prozesse gelten als Nutzer | [] |
+| `gpu_dienste_teilen` | Prozessnamen-Muster oder `docker:<exakter-name>` für gemeinsam nutzbare Dienste. Nur über die vollständige Container-ID bestätigte Host-PIDs zählen für eine Docker-Freigabe. Unbekannte Prozesse behalten Vorrang. | [] |
 
 Druck-, Thermik- und Nutzer-Vorrang-Grenzen wirken sofort; alle anderen
 Absenkungen erst nach der Haltezeit. Mindestzahlen (`min_instanzen`,

@@ -472,3 +472,17 @@ def test_large_pool_failure_does_not_replace_cache(
         routing._cached_scan(github.Client("t", fetch), profile, 15)
     assert cache.read_text() == "{}"
     assert not cache.with_suffix(".voll").exists()
+
+
+def test_runner_list_keeps_order_and_pagination_for_large_pools(workstation: Profile) -> None:
+    target = replace(workstation.target, watched_repos=tuple(f"owner/repo{i}" for i in range(8)))
+    bases = target.registration_bases
+
+    def fetch(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
+        base = url.removeprefix("/").split("/actions/")[0]
+        offset = 1000 * bases.index(base)
+        ids = range(100) if url.endswith("page=1") else [100]
+        return 200, {}, json.dumps({"runners": [{"id": offset + i} for i in ids]}).encode()
+
+    runners = github.list_runners(github.Client("t", fetch), target)
+    assert [r.runner_id for r in runners] == [1000 * index + i for index in range(len(bases)) for i in range(101)]

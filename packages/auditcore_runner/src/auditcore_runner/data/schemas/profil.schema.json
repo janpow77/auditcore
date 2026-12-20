@@ -423,7 +423,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Prozessnamen-Muster, mit denen GPU-Runner eine Karte teilen"
+          "description": "Prozessnamen-Muster oder docker:<exakter-name> für gemeinsam genutzte GPU-Dienste"
         }
       },
       "required": []

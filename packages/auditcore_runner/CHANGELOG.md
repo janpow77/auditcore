@@ -1,5 +1,10 @@
 # Changelog – auditcore_runner
 
+## 0.1.23 – 2026-12-20
+
+- Für gemeinsame GPU-Dienste akzeptiert das Profil exakte Docker-Containernamen.
+- Der Supervisor prüft vor der Registrierung nur das gewählte Ziel. Der Statusdienst erfasst weiter alle Ziele, bei großen Pools in Vierergruppen.
+
 ## 0.1.22 – 2026-12-20
 
 - Der Supervisor begrenzt die automatische Workerzahl von pytest-xdist auf die CPU-Quote des Runner-Containers.

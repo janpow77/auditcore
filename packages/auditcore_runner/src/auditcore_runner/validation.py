@@ -280,6 +280,9 @@ def validate_buildkit(profile: Profile) -> list[Problem]:
 
 
 def _scaling(found: Findings, scaling: Scaling) -> None:
+    for service in scaling.gpu_shared_services:
+        if service.startswith("docker:") and not DOCKER_NAME.fullmatch(service.removeprefix("docker:")):
+            found.add("skalierung.gpu_dienste_teilen", "Nach docker: wird ein exakter Containername erwartet")
     found.within("skalierung.leerlauf_minuten", scaling.idle_minutes, 1, 240)
     found.within("skalierung.interaktive_karten_leerlauf_minuten", scaling.interactive_card_idle_minutes, 1, 240)
     found.within("skalierung.anteil_bei_nutzung", scaling.share_while_active, 0.0, 1.0)

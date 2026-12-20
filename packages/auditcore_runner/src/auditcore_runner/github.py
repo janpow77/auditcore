@@ -16,7 +16,7 @@ from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import cast
+from typing import TypeVar, cast
 
 from .profile import Auth, Profile, Target, expand
 
@@ -141,24 +141,52 @@ def _label_names(item: dict[str, object]) -> tuple[str, ...]:
     return tuple(str(name) for name in names if name)
 
 
+_Item = TypeVar("_Item")
+
+
+def _collect_targets(
+    client: Client, targets: tuple[str, ...], read: Callable[[Client, str], list[_Item]]
+) -> list[_Item]:
+    if len(targets) < 8:
+        return [job for repo in targets for job in read(client, repo)]
+    # Token genau einmal auflösen. ETags gehören zu disjunkten Repo-Pfaden.
+    if not client.token and client.token_source is not None:
+        client.token = client.token_source()
+    found: list[_Item] = []
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for index in range(0, len(targets), 4):
+            batch = targets[index : index + 4]
+            workers = [Client(client.token, client.fetch, client.etags) for _ in batch]
+            futures = [pool.submit(read, worker, repo) for worker, repo in zip(workers, batch, strict=True)]
+            for future in futures:
+                found.extend(future.result())
+            limits = [worker.remaining for worker in workers if worker.remaining is not None]
+            if limits:
+                client.remaining = min(limits)
+    return found
+
+
 def list_runners(client: Client, target: Target, max_pages: int = 20) -> list[RunnerInfo]:
     """Every registered runner of the target (all pages)."""
+    return _collect_targets(client, target.registration_bases, lambda worker, base: _runners(worker, base, max_pages))
+
+
+def _runners(client: Client, base: str, max_pages: int) -> list[RunnerInfo]:
     runners: list[RunnerInfo] = []
-    for base in target.registration_bases:
-        for page in range(1, max_pages + 1):
-            items = _objects(client.get(f"{base}/actions/runners?per_page=100&page={page}"), "runners")
-            runners += [
-                RunnerInfo(
-                    runner_id=int(str(item.get("id", 0))),
-                    name=str(item.get("name", "")),
-                    online=item.get("status") == "online",
-                    busy=bool(item.get("busy")),
-                    labels=_label_names(item),
-                )
-                for item in items
-            ]
-            if len(items) < 100:
-                break
+    for page in range(1, max_pages + 1):
+        items = _objects(client.get(f"{base}/actions/runners?per_page=100&page={page}"), "runners")
+        runners += [
+            RunnerInfo(
+                runner_id=int(str(item.get("id", 0))),
+                name=str(item.get("name", "")),
+                online=item.get("status") == "online",
+                busy=bool(item.get("busy")),
+                labels=_label_names(item),
+            )
+            for item in items
+        ]
+        if len(items) < 100:
+            break
     return runners
 
 
@@ -231,26 +259,7 @@ def queued_jobs(client: Client, profile: Profile, *, full: bool = True) -> list[
     """
     now = datetime.now(UTC)
     repos = profile.target.queue_repos
-    if len(repos) < 8:
-        return [job for repo in repos for job in _repo_jobs(client, profile, repo, full, now)]
-    # Token genau einmal auflösen. ETags gehören zu disjunkten Repo-Pfaden.
-    if not client.token and client.token_source is not None:
-        client.token = client.token_source()
-    found: list[QueuedJob] = []
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        for index in range(0, len(repos), 4):
-            batch = repos[index : index + 4]
-            workers = [Client(client.token, client.fetch, client.etags) for _ in batch]
-            futures = [
-                pool.submit(_repo_jobs, worker, profile, repo, full, now)
-                for worker, repo in zip(workers, batch, strict=True)
-            ]
-            for future in futures:
-                found.extend(future.result())
-            limits = [worker.remaining for worker in workers if worker.remaining is not None]
-            if limits:
-                client.remaining = min(limits)
-    return found
+    return _collect_targets(client, repos, lambda worker, repo: _repo_jobs(worker, profile, repo, full, now))
 
 
 def _repo_jobs(client: Client, profile: Profile, repo: str, full: bool, now: datetime) -> list[QueuedJob]:
