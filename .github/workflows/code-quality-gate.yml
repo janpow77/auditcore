@@ -39,7 +39,7 @@ jobs:
           python-version: '3.12'
           activate-environment: true
           venv-path: ${{ runner.temp }}/venv
-          enable-cache: true
+          enable-cache: auto  # Lokale Runner nutzen ihr eigenes uv-Volume.
           cache-dependency-glob: requirements/ci.lock
       - run: uv pip install -c requirements/ci.lock -e '.[dev]'
       - name: Vergleichsstand bestimmen
