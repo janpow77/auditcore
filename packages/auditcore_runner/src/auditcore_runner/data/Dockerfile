@@ -17,7 +17,8 @@ FROM ${BASE}
 USER root
 
 # Systembibliotheken, die Tests auf ubuntu-latest vorfinden: Compiler, PDF-/Bild-
-# Renderer (Pango, Cairo), XML, Schriften und deutsche Locale.
+# Renderer (Pango, Cairo), XML, Schriften und deutsche Locale. Dazu GTK3/WebKit
+# für Tauri sowie GTK4, libadwaita, ALSA und CMake für GTK4-Desktop-Apps.
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       build-essential pkg-config git curl ca-certificates jq unzip zstd xz-utils ffmpeg \
@@ -27,6 +28,7 @@ RUN apt-get update \
       libharfbuzz0b libjpeg-turbo8 libopenjp2-7 shared-mime-info \
       libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libxdo-dev wget file \
       libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev \
+      libgtk-4-dev libadwaita-1-dev libasound2-dev cmake \
       fonts-dejavu-core fonts-liberation fonts-noto-core fonts-noto-color-emoji locales \
  && sed -i 's/^# *de_DE.UTF-8/de_DE.UTF-8/' /etc/locale.gen \
  && sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen \
