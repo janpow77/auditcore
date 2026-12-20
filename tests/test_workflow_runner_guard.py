@@ -65,3 +65,20 @@ def test_code_quality_gate_routes_trusted_pull_requests_locally() -> None:
     assert "vars.AUDITCORE_RUNNER" in runs_on
     assert "head.repo.full_name != github.repository" in runs_on
     assert "ubuntu-latest" in runs_on
+
+
+def test_pr_checks_are_linked_to_ci_ok() -> None:
+    """No new PR workflow may silently escape the required aggregate check."""
+    triggers = {name for name, doc in DOCUMENTS.items() if "pull_request" in doc.get(True, {})}
+    assert triggers == {"autofix.yml", "dependabot-automerge.yml", "code-quality-gate.yml"}
+    jobs = DOCUMENTS["code-quality-gate.yml"]["jobs"]
+    assert set(jobs["ci-ok"]["needs"]) == jobs.keys() - {"ci-ok"}
+    assert "always()" in jobs["ci-ok"]["if"]
+    paths = jobs["changes"]["steps"][-1]["run"]
+    for name in ("domain-packages", "js-packages", "donut-train-image"):
+        target = DOCUMENTS[f"{name}.yml"][True]
+        assert "workflow_call" in target
+        assert jobs[name]["uses"] == f"./.github/workflows/{name}.yml"
+        section = paths.split(f"affected {name} ", 1)[1].split("\naffected ", 1)[0]
+        for pattern in target["push"]["paths"]:
+            assert f"':(top,glob){pattern}'" in section

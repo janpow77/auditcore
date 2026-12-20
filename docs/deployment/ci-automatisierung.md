@@ -10,7 +10,7 @@ man einzelne Teile abschaltet.
 
 | Baustein | Datei | Auslöser | Ergebnis |
 |---|---|---|---|
-| Sammel-Check `ci-ok` | `.github/workflows/ci-ok.yml` | jeder PR | grün, wenn alle übrigen Workflows des Commits grün sind |
+| Sammel-Check `ci-ok` | `.github/workflows/code-quality-gate.yml` | jeder PR | grün, wenn alle übrigen Workflows des Commits grün sind |
 | Autofix | `.github/workflows/autofix.yml` | PR aus diesem Repository | Commit „chore(autofix): …“ |
 | Branches aktuell halten | `.github/workflows/update-pr-branches.yml` | Push auf main | Merge von main in offene PR-Branches, Label „konflikt“ |
 | Dependabot | `.github/dependabot.yml` | montags 05:00 | gruppierte Update-PRs für pip, npm, GitHub Actions |
@@ -22,20 +22,17 @@ man einzelne Teile abschaltet.
 
 Branch-Protection auf main verlangt `code-quality-gate` und `ci-ok`.
 
-Die Fach-Workflows `domain-packages` und `js-packages` haben Pfadfilter und
-starten nur, wenn ihr Bereich betroffen ist. Direkt als Required Check würden sie
-jeden PR blockieren, bei dem sie nicht starten. `ci-ok` löst das: Der Workflow
-startet bei jedem PR, wartet auf alle anderen Workflow-Läufe desselben Commits
-(REST `actions/runs?head_sha=…`) und ist nur grün, wenn keiner fehlschlägt.
-Nicht gestartete Workflows gelten als nicht betroffen. `autofix` und
-`dependabot-automerge` zählen nicht mit, weil sie nichts prüfen.
+Der Workflow `code-quality-gate.yml` startet die PR-Prüfungen gemeinsam.
+`quality` und das Qualitätsgate sind immer erforderlich. Der Job `changes`
+prüft den vollständigen Git-Diff ab dem gemeinsamen Vorfahren. Bei einer
+Umbenennung berücksichtigt er beide Pfade. Er bestimmt, ob die Prüfungen
+für Fachpakete, JavaScript und das Donut-Image erforderlich sind.
 
-- Neue Prüf-Workflows werden automatisch mitgezählt; an der Branch-Protection
-  muss dafür nichts geändert werden.
-- Wird ein fehlgeschlagener Lauf von Hand neu gestartet, muss `ci-ok` ebenfalls
-  neu gestartet werden („Re-run“ im Lauf von `ci-ok`).
-- `ci-ok` läuft bewusst auf `ubuntu-latest` (öffentliches Repository, kostenlos),
-  damit der Warte-Job keinen eigenen Runner belegt. Zeitlimit: 110 Minuten.
+GitHub startet `ci-ok` erst nach Abschluss dieser Jobs. Während der Wartezeit
+bleiben die Runner frei. Ein fehlender Pfadentscheid, eine abgebrochene
+Prüfung oder ein übersprungener Pflichtjob lässt den Sammelcheck scheitern.
+Neue PR-Prüfungen in den Abhängigkeitsgraphen und die Auswertung aufnehmen.
+Bei einem Fehler die fehlgeschlagenen Jobs im gemeinsamen Lauf erneut starten.
 
 ## Auto-Merge
 
