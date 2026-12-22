@@ -301,7 +301,10 @@ je einem Tupel `Candidate.keys`; derselbe Name und Ort mit anderer Kennung derse
 als neu. Passt ein Kandidat ohne Ort nur über den Namen zum Bestand, steht das als Hinweis da.
 Ist der gespeicherte Ort im Bestand, in einer Entscheidung oder in `previous` ungenauer als der
 heutige, nennt das ein Hinweis. Fehlt er ganz oder steht dort nur „Deutschland“ oder ein Land wie
-„Hessen“, ist auch `clarify` gesetzt. Bei gleicher Kennung entfällt der Hinweis. Reine Namen im
+„Hessen“, ist auch `clarify` gesetzt. Bei gleicher Kennung entfällt der Hinweis. Ist der
+heutige Ort ungenauer, steht das ebenfalls als Hinweis da, ohne `clarify`. Steht derselbe Name mit
+anderer Ortsangabe in einer Entscheidung oder in `previous`, bleibt der Kandidat eigenständig,
+nennt den früheren Eintrag und trägt `clarify`. Reine Namen im
 Bestand sind deshalb zu klären, sobald der Kandidat einen Ort hat. Berlin, Hamburg, Bremen und
 Brandenburg gelten allein als Ort.
 Kommen mehrere gleichnamige Bestandseinträge in Frage, passt ein Eintrag zu mehreren

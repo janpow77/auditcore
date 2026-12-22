@@ -5,7 +5,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from .places import compatible, place_gap, same_place
+from .names import listed
+from .places import best_gap, compatible, gap_note, place_gap, place_text, same_place
 from .rules import NO_ACTIVITY_KINDS, STRENGTHS, Hit
 
 _Row = Mapping[str, object]
@@ -157,6 +158,16 @@ class KeyIndex:
                 found |= self._by_place(*named, places[named[0]])
         return sorted(p for p in found if not _conflict(keys, self.entries[p]))
 
+    def elsewhere(self, keys: tuple[str, ...]) -> dict[tuple[str, str], set[int]]:
+        """Gleichnamige Einträge mit anderer Ortsangabe: Name und Ort mit den Positionen."""
+        own = {named for key in keys if (named := split_name(key))}
+        return {
+            (name, place): positions
+            for name in {name for name, _ in own}
+            for place, positions in self._places.get(name, {}).items()
+            if (name, place) not in own
+        }
+
 
 def key_gap(entry: Iterable[str], keys: tuple[str, ...]) -> int:
     """Wie place_gap für gespeicherte Schlüssel; ein gleicher Schlüssel ist immer genau."""
@@ -165,14 +176,11 @@ def key_gap(entry: Iterable[str], keys: tuple[str, ...]) -> int:
         return 0
     names = [named for key in keys if (named := split_name(key))]
     old = [named for key in stored if (named := split_name(key))]
-    return min(
-        (
-            place_gap([before], [place])
-            for name, place in names
-            for other, before in old
-            if name == other and compatible(place, before)
-        ),
-        default=0,
+    return best_gap(
+        place_gap([before], [place])
+        for name, place in names
+        for other, before in old
+        if name == other and compatible(place, before)
     )
 
 
@@ -207,3 +215,52 @@ def verdict(decisions: list[Decision], marks: Iterable[Mark]) -> tuple[str, str]
             return "neuer_beleg", ""
         note = NEW_RULES
     return ("neuer_beleg", note) if note else ("abgelehnt", "")
+
+
+class History:
+    """Entscheidungen und Schlüssel früherer Läufe."""
+
+    def __init__(self, decisions: Mapping[str, _Row], previous: Iterable[tuple[str, ...]]) -> None:
+        self.decisions = read_decisions(decisions)
+        self.decided, self.seen = KeyIndex(), KeyIndex()
+        for decision in self.decisions:
+            self.decided.add(decision.keys)
+        for keys in previous:
+            self.seen.add(keys)
+
+    def status(
+        self,
+        keys: tuple[str, ...],
+        places: Mapping[str, Iterable[str]],
+        marks: Iterable[Mark],
+        names: set[str],
+    ) -> tuple[str, list[str]]:
+        """Stand eines Kandidaten außerhalb des Bestands und die Hinweise dazu."""
+        found = [self.decisions[i] for i in self.decided.find(keys, places)]
+        if not found:
+            return self._undecided(keys, places)
+        status, note = verdict(found, marks)
+        decided = {name for decision in found for name in decision.names}
+        other = "" if decided & names else "Entscheidung betraf: " + listed(decided)
+        vague = gap_note("in der Entscheidung", key_gap(latest(found).keys, keys))
+        return status, [text for text in (note, other, *vague) if text]
+
+    def _undecided(
+        self, keys: tuple[str, ...], places: Mapping[str, Iterable[str]]
+    ) -> tuple[str, list[str]]:
+        """Ohne Entscheidung, mit Hinweis auf gleichnamige Einträge mit anderem Ort."""
+        before = [self.seen.entries[i] for i in self.seen.find(keys, places)]
+        notes = gap_note("im früheren Lauf", best_gap(key_gap(entry, keys) for entry in before))
+        decided = {
+            f"{name} ({place_text(place)})"
+            for (_, place), positions in self.decided.elsewhere(keys).items()
+            for position in positions
+            for name in self.decisions[position].names
+        }
+        text = "Klären, gleicher Name {} mit anderer Ortsangabe: "
+        if decided:
+            notes.append(text.format("in einer Entscheidung") + listed(decided))
+        elif not before and (earlier := self.seen.elsewhere(keys)):
+            found = (f"{name} ({place_text(place)})" for name, place in earlier)
+            notes.append(text.format("im früheren Lauf") + listed(found))
+        return ("bekannt_offen" if before else "neu"), notes

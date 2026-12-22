@@ -404,6 +404,7 @@ def test_state_separates_decisions_and_stock() -> None:
 
 OPEN = "Klären, Ort {} offen"
 VAGUE = "Ort {} ungenauer als heute"
+LESS = "Ort heute ungenauer als {}"
 
 
 @pytest.mark.parametrize(
@@ -419,7 +420,8 @@ VAGUE = "Ort {} ungenauer als heute"
         ("Berlin", "Berlin", ""),
         ("Hamburg", "Hamburg, Deutschland", ""),
         ("Bremen", "Bremen, Bremen", ""),
-        (HESSE, "Friedberg", ""),
+        (HESSE, "Friedberg", LESS),
+        ("Frankfurt am Main", "Frankfurt", LESS),
     ],
 )
 def test_vague_stored_place_is_never_silent(stored: str, today: str, note: str) -> None:
@@ -433,9 +435,7 @@ def test_vague_stored_place_is_never_silent(stored: str, today: str, note: str) 
     assert states == ["im_bestand", "abgelehnt", "bekannt_offen"]
     for where, candidate in found.items():
         assert candidate.clarify is (note == OPEN)
-        gaps = [
-            text for text in candidate.notes if text.endswith(("ungenauer als heute", " offen"))
-        ]
+        gaps = [text for text in candidate.notes if "ungenauer" in text or text.endswith(" offen")]
         assert gaps == ([note.format(where)] if note else [])
 
 
@@ -450,6 +450,40 @@ def test_plain_stock_name_or_same_code() -> None:
     # Ein genauer Eintrag genügt.
     both = ["Muster GmbH", {"Name": "Muster GmbH", "Ort": "Fulda"}]
     assert not one([row(Ort="Fulda")], inventory=both).clarify
+
+
+def test_same_name_with_other_place_shows_the_earlier_decision() -> None:
+    state, today = one([row(Ort="Hessen")]), [row(Ort="Fulda")]
+    text = "Klären, gleicher Name {} mit anderer Ortsangabe: "
+    note = text.format("in einer Entscheidung") + "Muster GmbH (hessen)"
+    rejected = one(today, decisions=decision(state), previous=[state.keys])
+    assert rejected.status == "neu" and rejected.clarify and rejected.notes == (note,)
+    known = one(today, decisions=decision(state), previous=[one(today).keys])
+    assert known.status == "bekannt_offen" and known.notes == (note,)
+    seen = one(today, previous=[state.keys])
+    assert seen.status == "neu" and seen.clarify
+    assert seen.notes == (text.format("im früheren Lauf") + "muster (hessen)",)
+
+
+def test_vague_place_fits_several_stored_entries() -> None:
+    hesse, bavaria = one([row(Ort=HESSE)]), one([row(Ort=BAVARIA)])
+    today = [row(Ort="Friedberg")]
+    unsure = one(today, decisions={**decision(hesse), **decision(bavaria)})
+    assert unsure.status == "neu" and unsure.clarify
+    unsure = one(today, previous=[hesse.keys, bavaria.keys])
+    assert unsure.status == "neu" and unsure.clarify
+    # Genau wiedergefundene Einträge verweisen nicht auf andere.
+    assert one([row(Ort=HESSE)], previous=[hesse.keys, bavaria.keys]).notes == ()
+
+
+def test_same_code_needs_no_note_for_a_vaguer_place() -> None:
+    coded = {"Quellsystem": "x", "Organisations_ID": "1"}
+    before = one([row(**{"Ort": HESSE, **coded})])
+    today = [row(**{"Ort": "Friedberg", **coded})]
+    stock = [{"Name": "Muster GmbH", "Ort": HESSE, **coded}]
+    assert one(today, inventory=stock).notes == ()
+    assert one(today, decisions=decision(before)).notes == ()
+    assert one(today, previous=[before.keys]).notes == ()
 
 
 @pytest.mark.parametrize("place", ["Deutschland", "Hessen", ""])

@@ -130,26 +130,41 @@ def has_town(key: str) -> bool:
     return bool(_parts(key)[0])
 
 
-def place_gap(stored: Iterable[str], places: Iterable[str]) -> int:
-    """Wie viel ungenauer ist die beste gespeicherte Angabe als die heutige?
+def best_gap(gaps: Iterable[int]) -> int:
+    """Die genaueste Zuordnung zählt, ohne Angabe 0."""
+    return min(gaps, key=lambda gap: (gap != 0, gap), default=0)
 
-    0 mindestens so genau, 1 ohne Zusatz oder Land, 2 ohne Ort.
+
+def _gap(stored: str, place: str) -> int:
+    if stored == place:
+        return 0
+    if _within(place, stored):
+        return -1
+    return 1 if has_town(stored) else 2
+
+
+def place_gap(stored: Iterable[str], places: Iterable[str]) -> int:
+    """Vergleicht die am besten passende gespeicherte Angabe mit der heutigen.
+
+    0 gleich genau, -1 heute ungenauer, 1 gespeichert ohne Zusatz oder Land, 2 ohne Ort.
     """
     now = list(places)
-    return min(
-        (
-            0 if _within(place, other) else 1 if has_town(other) else 2
-            for other in stored
-            for place in now
-            if compatible(place, other)
-        ),
-        default=0,
-    )
+    return best_gap(_gap(old, new) for old in stored for new in now if compatible(new, old))
 
 
 def gap_note(where: str, gap: int) -> list[str]:
-    """Hinweis zu place_gap; ein fehlender Ort ist zu klären."""
-    return [[], [f"Ort {where} ungenauer als heute"], [f"Klären, Ort {where} offen"]][gap]
+    """Hinweis zu place_gap; ein fehlender gespeicherter Ort ist zu klären."""
+    texts = {
+        -1: f"Ort heute ungenauer als {where}",
+        1: f"Ort {where} ungenauer als heute",
+        2: f"Klären, Ort {where} offen",
+    }
+    return [texts[gap]] if gap else []
+
+
+def place_text(key: str) -> str:
+    """Lesbare Ortsangabe aus dem Schlüssel."""
+    return ", ".join(filter(None, _parts(key))) or "Ort offen"
 
 
 def _detail(key: str) -> tuple[int, str]:

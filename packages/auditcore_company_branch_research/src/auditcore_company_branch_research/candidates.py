@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 
 from .core import _words
-from .decisions import KeyIndex, Mark, key_gap, latest, rank, read_decisions, strongest, verdict
+from .decisions import History, Mark, rank, strongest
 from .names import company_key, entry_name, listed, name_notes, name_parts
 from .organisations import _key, field_text, organisation
 from .places import compatible, gap_note, has_town, one_place, place_gap, place_key, resolve
@@ -222,12 +222,7 @@ class _Context:
         self.stock_codes: dict[str, set[_Stock]] = defaultdict(set)
         for entry in inventory:
             self._add_stock(entry)
-        self.decisions = read_decisions(decisions)
-        self.decided, self.seen = KeyIndex(), KeyIndex()
-        for decision in self.decisions:
-            self.decided.add(decision.keys)
-        for keys in previous:
-            self.seen.add(keys)
+        self.history = History(decisions, previous)
 
     def _add_stock(self, entry: str | _Row) -> None:
         row: _Row = {"Name": entry} if isinstance(entry, str) else entry
@@ -295,21 +290,6 @@ def _stock_notes(
     return ["Nur über den Namen dem Bestand zugeordnet, Ort offen"]
 
 
-def _status(
-    marks: tuple[Mark, ...], names: set[str], keys: tuple[str, ...], context: _Context
-) -> tuple[str, list[str]]:
-    found = [context.decisions[i] for i in context.decided.find(keys, context.places)]
-    if not found:
-        seen = [context.seen.entries[i] for i in context.seen.find(keys, context.places)]
-        gap = min((key_gap(entry, keys) for entry in seen), default=0)
-        return ("bekannt_offen" if seen else "neu"), gap_note("im früheren Lauf", gap)
-    status, note = verdict(found, marks)
-    decided = {name for decision in found for name in decision.names}
-    other = "" if decided & names else "Entscheidung betraf: " + listed(decided)
-    vague = gap_note("in der Entscheidung", key_gap(latest(found).keys, keys))
-    return status, [text for text in (note, other, *vague) if text]
-
-
 def _common(values: Iterable[str]) -> str:
     """Häufigster Wert, bei Gleichstand der alphabetisch erste."""
     counts = Counter(values)
@@ -326,7 +306,7 @@ def _candidate(items: list[_Item], keys: tuple[str, ...], context: _Context) -> 
     status, notes = (
         ("im_bestand", _stock_notes(items, keys, stock, context))
         if stock
-        else _status(marks, names, keys, context)
+        else context.history.status(keys, context.places, marks, names)
     )
     if elsewhere and not stock:
         found = (f"{entry.name} ({entry.place})" for entry in elsewhere)
