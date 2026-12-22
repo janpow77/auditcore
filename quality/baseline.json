@@ -59,6 +59,9 @@
       },
       "coverage_percent": 99.58
     },
+    "auditcore_company_branch_research": {
+      "coverage_percent": 100.0
+    },
     "auditcore_compute": {
       "metrics": {
         "any_usages": 0,
