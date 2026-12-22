@@ -129,3 +129,13 @@ def test_save_is_atomic_and_loadable(tmp_path: Path, workstation_facts: HostFact
     target = profile_io.save(propose(workstation_facts, "owner/repo"), tmp_path / "p" / "profil.json")
     assert profile_io.load(target).host == "workstation"
     assert not list(target.parent.glob(".profil.json.*"))
+
+
+def test_shared_gpu_service_requires_exact_container_name(server_facts: HostFacts) -> None:
+    base = propose(server_facts, "owner/repo")
+    scaling = replace(base.scaling, gpu_shared_services=("docker:voice-gpu0", "legacy"))
+    assert not validate(replace(base, scaling=scaling), server_facts)
+    invalid = replace(scaling, gpu_shared_services=("docker:voice*",))
+    assert any(
+        p.field == "skalierung.gpu_dienste_teilen" for p in validate(replace(base, scaling=invalid), server_facts)
+    )

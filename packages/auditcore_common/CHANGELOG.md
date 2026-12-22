@@ -1,5 +1,11 @@
 # Changelog auditcore_common
 
+## 0.2.2 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+
 ## 0.2.1 – 2026-10-03
 
 - `rest.decode_body` nimmt `too_large_code` und `invalid_json_code` (Vorgabe

@@ -27,6 +27,7 @@ Webhook-Empfänger. Seine Einstellungen stehen außerhalb des Profils in
 |---|---|---|---|
 | Kopf | `version`, `aenderung.{zeit,quelle,wer}` | fortlaufende Version, letzte Änderung (`lokal` oder `flow-agent`) | 0 |
 | | `sync` | nur Anzeige: `aus` oder `flow-agent` (zentral mitgepflegt) | `aus` |
+| | `verwaiste_loeschen` | eigene, seit einer Stunde verwaiste Runner-Registrierungen löschen (`sicherheit.md`) | aus |
 | | `rechner` | Name; Präfix der Runner-Namen | Hostname |
 | `ziel` | `art`, `name` | `repo` (`<owner>/<repo>`) oder `org` | – |
 | | `runner_gruppe`, `repos_beobachten`, `bekannte_runner` | Runner-Gruppe; bei `org` Repos für die Warteschlange, bei `repo` zusätzliche Registrierungsziele im selben Pool; Namenspräfixe anderer eigener Rechner | 1, [], [] |
@@ -37,6 +38,7 @@ Webhook-Empfänger. Seine Einstellungen stehen außerhalb des Profils in
 | `scale_set` | `name_praefix`, `runner_gruppe` | nur Backend `scaleset`: Scale-Set je Klasse `<praefix>-<klasse>` (leer = Rechnername); Runner-Gruppe (Repositories: `default`) | `""`, `default` |
 | `reserve` | `cpus`, `speicher_gb` | für den Rechner freigehalten; Summe aller Klassen × max muss darunter bleiben | 4, 12 |
 | `netz` | `name`, `subnetz`, `bruecke`, `aktiv`, `sperre_pflicht` | eigenes Docker-Netz; Supervisor wartet auf die Netzsperre, wenn Pflicht | `auditcore-ci`, `172.30.250.0/24` |
+| | `mtu` | Paketgröße im Runner-Netz: 0 = Docker-Standard (1500), sonst 1280 bis 9000. Läuft der Rechner über ein VPN, höchstens die MTU des Tunnels eintragen (`ip link`), sonst brechen Downloads in den Runnern ab. Wirkt nur beim Anlegen des Netzes; weicht ein vorhandenes ab, melden das `runner install` und „Anwenden“. Umstellung wie unter „Feste Adresse“ in [buildkit.md](buildkit.md): Runner-Units und BuildKit-Dienst stoppen, Netz entfernen, erneut installieren | 0 |
 | | `egress` | `aus` (Internet offen, nur private Netze gesperrt) oder `allowlist` (nur die Ziele unten) | `aus` |
 | | `egress_hosts`, `egress_github_meta`, `egress_ports` | Hostnamen (GitHub, PyPI, npm, Container-Registrys), Bereiche aus `api.github.com/meta` (`api`, `web`, `git`, `packages`, `actions` …), erlaubte TCP-Ports | siehe `profil schema`, 80/443 |
 | `buildkit` | siehe unten | gemeinsamer BuildKit-Dienst für Docker-Builds ([buildkit.md](buildkit.md)) | aus |
@@ -45,6 +47,40 @@ Webhook-Empfänger. Seine Einstellungen stehen außerhalb des Profils in
 | | `leise_max`, `vram_mb`, `labels`, `cpu_shares`, `nice`, `io_gewicht`, `uv_cache_volume` | Maximum im Leise-Modus (-1 = wie max), VRAM-Bedarf je GPU-Runner, Runner-Labels, Priorität | – |
 | `gpus[]` | `index`, `uuid`, `name`, `vram_mb`, `erlaubt`, `klasse` | erlaubte Karten; welche genutzt wird, entscheidet sich je Job | erkannt |
 | `prioritaeten[]` | `klasse`, `rang`, `verdraengbar`, `min` | Rangfolge (1 = höchste) von Klassen und Prüfprofilen; bei knapper Kapazität werden verdrängbare Klassen mit hohem Rang zuerst bis `min` gesenkt | [] |
+
+## Prüfung der Registrierungsziele
+
+Vor jeder Registrierung prüft der Supervisor das ausgewählte Ziel gegen das
+aktuelle Rechnerprofil und fragt seine Erreichbarkeit mit dem GitHub-Token ab.
+Scheitert die Prüfung, startet für dieses Ziel kein Runner. Die eigentliche
+Registrierung erfordert weiterhin die Berechtigungen des gewählten Backends.
+Der Statusdienst prüft alle Ziele und liest sämtliche Seiten der Runnerlisten.
+Ab acht Zielen laufen höchstens vier Abfragen gleichzeitig.
+
+## Parallelität der Tests
+
+Der Supervisor setzt `PYTEST_XDIST_AUTO_NUM_WORKERS` nur im Runner-Container.
+Bei `pytest -n auto` richtet sich die Workerzahl nach der abgerundeten
+CPU-Quote von Docker und beträgt mindestens eins. Eine explizite Workerzahl
+im Testbefehl bleibt wirksam.
+
+## Lokaler pip-Paketserver
+
+Mit `"pip_lan_cache": true` in einer Runnerklasse können JIT-Runner mit
+Repo-Ziel den FlowAgent-Paketserver nutzen. Standardmäßig ist der Schalter
+aus. Nur das Verzeichnis `~/.local/share/flow-agent/pypi/run/` mit
+`proxy.sock` und die Relay-Datei werden schreibgeschützt eingebunden.
+Der Socket selbst benötigt Verbindungsrechte für den Container-Benutzer.
+FlowAgent muss die Zugriffe auf lesende Paketabrufe beschränken.
+
+Das Relay prüft `GET /health` vor Jobstart. Bei Erfolg setzt es
+`PIP_INDEX_URL=http://127.0.0.1:13141/root/pypi/+simple/` und
+`PIP_CACHE_DIR=/tmp/pip-cache-<Zufallssuffix>` je Runner-Container. Bei fehlendem Socket
+oder fehlgeschlagener Startprüfung bleibt der pip-Standard aktiv und der
+Runner protokolliert den Grund. Bei späterem Ausfall greifen die regulären
+Wiederholungen von pip. Docker-Builds und explizite Indexoptionen können
+abweichen. Das Runner-Image muss wie das mitgelieferte Image Python 3
+und `/home/runner/run.sh` bereitstellen.
 
 ## BuildKit-Dienst (`buildkit`)
 
@@ -85,7 +121,7 @@ Ein Label ohne aktiven Dienst gilt als Fehler (Jobs fänden sonst keinen Builder
 | `volllast_von`, `volllast_bis` | Zeitfenster ohne Nutzungsbegrenzung; gleiche Werte = kein Fenster | 0, 0 |
 | `freie_reserve`, `haltezeit_s`, `intervall_s` | freie Runner über dem Bedarf; Haltezeit vor dem Absenken; Messintervall | 1, 300, 30 |
 | `thermik.{aktiv,url,felder,leise_wert,abstand_c}` | optionale HTTP-JSON-Quelle; `felder.drosselung_aktiv`/`temperatur`/`grenze` sind Pfadlisten (`a.b`, `liste[*].feld`), `felder.modus` ein Pfad | aus |
-| `gpu_dienste_teilen` | Prozessnamen-Muster, mit denen GPU-Runner eine Karte teilen; alle anderen Prozesse gelten als Nutzer | [] |
+| `gpu_dienste_teilen` | Prozessnamen-Muster oder `docker:<exakter-name>` für gemeinsam nutzbare Dienste. Nur über die vollständige Container-ID bestätigte Host-PIDs zählen für eine Docker-Freigabe. Unbekannte Prozesse behalten Vorrang. | [] |
 
 Druck-, Thermik- und Nutzer-Vorrang-Grenzen wirken sofort; alle anderen
 Absenkungen erst nach der Haltezeit. Mindestzahlen (`min_instanzen`,

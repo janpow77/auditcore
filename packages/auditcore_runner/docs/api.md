@@ -33,11 +33,20 @@ wird nichts geschrieben; die Antwort nennt Version, letzte Quelle und den Diff.
 `klassen.<k>.{aktiv,max,soll,gruende,instanzen_aktiv,registriert,belegt,warteschlange}`
 (mit Scale-Sets zusätzlich `nachfrage_soll`, `scale_set`, `scale_set_statistik`),
 `image_vorhanden`, `netz_vorhanden`, `netzsperre_aktiv`, `unbekannte_runner`,
-`unbekannte_runner_details[]` (`name`, `id`, `online`, `belegt`, `labels`,
-`passt_zu_klasse`), `github_rest_kontingent`, `webhook` (`null` ohne
+`verwaiste_runner`, `unbekannte_runner_details[]` (`name`, `id`, `online`, `belegt`, `labels`,
+`passt_zu_klasse`), `verwaiste_geloescht` (`null`, solange nichts gelöscht wurde, sonst
+`gesamt`, `je_ziel`, `zuletzt[]` mit `name`, `ziel`, `zeit`), `github_rest_kontingent`, `abgleich` (`null`, wenn der
+letzte Durchlauf der Warteschlange vollständig war, sonst `grund`, `vor_s`,
+`versuche_ohne_fortschritt`, `repos_ohne_zugriff`), `webhook` (`null` ohne
 Empfänger, sonst `eingerichtet`, `aktiv`, `letztes_ereignis_vor_s`,
 `abgleich_vor_s`, `korrekturen_letzter_abgleich`, `wartende_jobs`,
 `abgleich_s`).
+
+`registriert` und `belegt` zählen die Runner-Container dieses Rechners (`null`,
+wenn Docker nicht antwortet). `unbekannte_runner` und `verwaiste_runner` (eigene
+Registrierungen ohne Container) stammen aus einer Suche, die jedes Repository
+einmal je Stunde liest; sie sind `null`, solange der erste Umlauf läuft oder ein
+Repository länger als drei Stunden nicht lesbar war und nichts gefunden ist.
 
 `warteschlange` stammt aus der Nachfrage-Datei (unten) und ist `null`, wenn sie
 fehlt oder älter als 5 Minuten ist; ein externer Regler muss GitHub nicht selbst

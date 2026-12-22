@@ -1,5 +1,11 @@
 # Changelog – auditcore_kanban
 
+## 0.1.4 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+
 ## 0.1.3 – 2026-10-03
 
 Gemeinsamer Release v0.6.0 mit aktuellem Paketstand, Dokumentation und

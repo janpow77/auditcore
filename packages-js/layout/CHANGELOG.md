@@ -1,5 +1,11 @@
 # Changelog @auditcore/layout
 
+## 0.1.6 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- Exakte Bindungen angehoben: `@auditcore/ui@0.9.0`.
+
 ## 0.1.5 – 2026-11-29
 
 - Abhängigkeit `@auditcore/ui` auf 0.8.0 angehoben; keine Änderung am Paket selbst.

@@ -1,5 +1,6 @@
 import { parseDateInput, type DateInput } from './date'
 import { EMPTY_VALUE, localeTag, toFiniteNumber, type DisplayOptions } from './locale'
+import { numberFormat, relativeTimeFormat } from './cache'
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
@@ -7,7 +8,7 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 function decimal(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value)
+  return numberFormat(locale, { maximumFractionDigits: 1 }).format(value)
 }
 
 function pair(big: number, bigUnit: string, small: number, smallUnit: string): string {
@@ -58,7 +59,7 @@ export function formatRelativeTime(value: DateInput, options: RelativeTimeOption
   const now = options.now === undefined ? new Date() : parseDateInput(options.now)
   if (!date || !now) return options.empty ?? EMPTY_VALUE
   const diff = date.getTime() - now.getTime()
-  const format = new Intl.RelativeTimeFormat(localeTag(options.locale ?? 'de'), { numeric: 'auto' })
+  const format = relativeTimeFormat(localeTag(options.locale ?? 'de'), { numeric: 'auto' })
   const step = RELATIVE_STEPS.find(([, size]) => Math.abs(diff) >= size)
   if (!step) return format.format(Math.round(diff / SECOND), 'second')
   return format.format(Math.trunc(diff / step[1]), step[0])

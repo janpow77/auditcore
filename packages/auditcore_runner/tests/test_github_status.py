@@ -199,14 +199,12 @@ def test_cached_repo_routing_reuses_a_fresh_queue_snapshot(
 def test_cached_repo_routing_refreshes_stale_queue_snapshot(
     workstation: Profile, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from auditcore_runner.profile_io import content_hash
-
     target = replace(workstation.target, name="owner/auditcore", watched_repos=("owner/flow-agent",))
     profile = replace(workstation, target=target)
     monkeypatch.setattr(routing, "state_dir", lambda: tmp_path)
     cache_dir = tmp_path / "routing"
     cache_dir.mkdir()
-    cache = cache_dir / f"{content_hash(profile)}.json"
+    cache = routing._cache_path(profile)
     cache.write_text('{"owner/auditcore":{"cpu-gross":99},"owner/flow-agent":{"cpu-gross":0}}', encoding="utf-8")
     os.utime(cache, (0, 0))
 
@@ -267,13 +265,21 @@ def test_pat_token_from_file(tmp_path: Path) -> None:
 
 
 def test_status_and_prometheus(
-    workstation: Profile, workstation_facts: HostFacts, monkeypatch: pytest.MonkeyPatch
+    workstation: Profile,
+    workstation_facts: HostFacts,
+    monkeypatch: pytest.MonkeyPatch,
+    containers: dict[str, str | None],
 ) -> None:
+    containers["auditcore-runner-cpu-gross-1-11"] = "PID COMMAND\n7 Runner.Worker\n"
     monkeypatch.setattr(status.install, "image_present", lambda image: True)
     monkeypatch.setattr(status.install, "network_present", lambda name: False)
     monkeypatch.setattr(status, "active_instances", lambda name: 2)
     workstation = replace(workstation, source=replace(workstation.source, kind="datei", file="/nonexistent/pool"))
-    current = status.collect(workstation, workstation_facts, github.Client("t", FakeGitHub()))
+    client = github.Client("t", FakeGitHub())
+    cold = status.collect(workstation, workstation_facts, client)["klassen"]
+    assert isinstance(cold, dict) and cold["cpu-gross"]["warteschlange"] is None  # unbekannt, nicht 0
+    routing.refresh_queue(client, workstation)
+    current = status.collect(workstation, workstation_facts, client)
     assert current["unbekannte_runner"] == ["fremder-runner", "server-host2-cpu-3-17904"]
     known = replace(workstation, target=replace(workstation.target, known_runner_prefixes=("server-",)))
     assert status.unknown_runners(known, github.list_runners(github.Client("t", FakeGitHub()), known.target)) == [
@@ -308,6 +314,7 @@ def test_status_without_github(
     monkeypatch.setattr(status.install, "image_present", lambda image: False)
     monkeypatch.setattr(status.install, "network_present", lambda name: False)
     monkeypatch.setattr(status, "active_instances", lambda name: 0)
+    monkeypatch.setattr(status._runner_registry, "_docker", lambda *arguments: None)  # Docker antwortet nicht
     current = status.collect(workstation, workstation_facts, None)
     assert current["unbekannte_runner"] is None and current["klassen"]["cpu-gross"]["registriert"] is None  # type: ignore[index]
 
@@ -423,3 +430,66 @@ def test_cached_queue_runs_a_full_scan_every_half_hour(
     calls.clear()
     routing.cached_queued_by_repo(client, profile)
     assert sum("status=in_progress" in url for url in calls) == 1
+
+
+def test_large_pool_keeps_all_jobs_with_one_token(workstation: Profile) -> None:
+    from threading import Barrier
+
+    repos = tuple(f"owner/repo{i}" for i in range(9))
+    target = replace(workstation.target, name=repos[0], watched_repos=repos[1:])
+    profile = replace(workstation, target=target)
+    tokens = []
+    barrier = Barrier(4, timeout=5)
+
+    def fetch(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
+        number = int(url.split("/")[3].removeprefix("repo"))
+        assert headers["Authorization"] == "Bearer t"
+        if "/jobs?" in url:
+            data = {"jobs": [{"id": number + 1, "status": "queued", "labels": ["cpu-gross"]}]}
+        else:
+            if "status=" not in url and number < 4:
+                barrier.wait()
+            data = {"workflow_runs": [{"id": 10, "status": "queued"}]}
+        return 200, {"etag": "x", "x-ratelimit-remaining": str(99 - number)}, json.dumps(data).encode()
+
+    def token() -> str:
+        tokens.append("t")
+        return "t"
+
+    client = github.Client("", fetch, token_source=token)
+    jobs = github.queued_jobs(client, profile)
+    assert [job.repo for job in jobs] == list(repos)
+    assert tokens == ["t"] and client.remaining == 91 and len(client.etags) == len(repos) * 4
+
+
+def test_large_pool_failure_does_not_replace_cache(
+    workstation: Profile, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = replace(workstation.target, watched_repos=tuple(f"owner/repo{i}" for i in range(8)))
+    profile = replace(workstation, target=target)
+    monkeypatch.setattr(routing, "state_dir", lambda: tmp_path)
+    cache = routing._cache_path(profile)
+    cache.parent.mkdir()
+    cache.write_text("{}")
+
+    def fetch(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
+        return (503 if "repo1/" in url else 200), {}, b"{}"
+
+    with pytest.raises(github.GitHubError, match="503"):
+        routing._cached_scan(github.Client("t", fetch), profile, 15)
+    assert cache.read_text() == "{}"
+    assert not cache.with_suffix(".voll").exists()
+
+
+def test_runner_list_keeps_order_and_pagination_for_large_pools(workstation: Profile) -> None:
+    target = replace(workstation.target, watched_repos=tuple(f"owner/repo{i}" for i in range(8)))
+    bases = target.registration_bases
+
+    def fetch(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
+        base = url.removeprefix("/").split("/actions/")[0]
+        offset = 1000 * bases.index(base)
+        ids = range(100) if url.endswith("page=1") else [100]
+        return 200, {}, json.dumps({"runners": [{"id": offset + i} for i in ids]}).encode()
+
+    runners = github.list_runners(github.Client("t", fetch), target)
+    assert [r.runner_id for r in runners] == [1000 * index + i for index in range(len(bases)) for i in range(101)]

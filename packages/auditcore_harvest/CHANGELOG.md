@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.6 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_common==0.2.2`.
+
 ## 0.1.5 – unveröffentlicht
 
 Additiv; bestehende Aufrufe verhalten sich unverändert.

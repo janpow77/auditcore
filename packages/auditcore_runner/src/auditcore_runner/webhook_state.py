@@ -13,7 +13,7 @@ import fcntl
 import json
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -270,24 +270,43 @@ def counts(state: State, profile: Profile) -> dict[str, dict[str, int]]:
 
 
 def active(state: State | None, settings: Settings, now: float | None = None) -> bool:
-    """Webhook data is trusted while deliveries arrive and the last check found nothing missing.
+    """Webhook data is used while deliveries arrive.
 
-    Fand der letzte Abgleich Jobs, die der Webhook nicht kannte, gilt bis zum nächsten
-    Abgleich ohne Lücke wieder der kurze Abfragetakt.
+    Fand der letzte Abgleich Jobs, die der Webhook nicht kannte (``missed``), verkürzt
+    das nur den Abstand zum nächsten Abgleich (:func:`routing._scan_interval`).
     """
-    if state is None or state.last_event <= 0 or state.missed:
+    if state is None or state.last_event <= 0:
         return False
     return (time.time() if now is None else now) - state.last_event <= settings.fresh_seconds
 
 
-def reconcile(state: State, scanned: dict[int, Job], scan_started: float, now: float | None = None) -> int:
+def _delivered(state: State, job_id: int) -> bool:
+    """Reported as queued before; if it is gone by now, that is no lost delivery."""
+    return f"job:{job_id}:queued" in state.deliveries
+
+
+def reconcile(
+    state: State,
+    scanned: dict[int, Job],
+    scan_started: float,
+    now: float | None = None,
+    gone: Collection[int] = (),
+    waiting: Collection[int] = (),
+    unread: Collection[str] = (),
+    complete: bool = True,
+) -> int:
     """Correct the jobs with a polling scan; returns the number of corrections.
 
     Scanned jobs the state lacks are added (``missed`` counts those the webhook
-    should have reported: created before the scan minus the grace period). A
+    should have reported: created before the scan minus the grace period and
+    never delivered). A
     webhook job the scan does not show stays while it arrived after
     ``scan_started - GRACE_SECONDS`` (the API lags) and is dropped as a phantom
-    only after :data:`MISSES_TO_DROP` scans without it.
+    only after :data:`MISSES_TO_DROP` scans without it, or at once if GitHub
+    confirmed that it no longer waits (``gone``). Jobs GitHub confirmed as
+    ``waiting`` stay although the run lists omit them. The scan says nothing
+    about ``unread`` repositories: their jobs stay as they are. Only a
+    ``complete`` pass counts as reconciliation and resets ``missed``.
     """
     current = time.time() if now is None else now
     prune(state, current)
@@ -305,20 +324,22 @@ def reconcile(state: State, scanned: dict[int, Job], scan_started: float, now: f
             continue
         jobs[job_id] = job
         added += 1
-        if job.since < cutoff:
-            missed += 1
+        missed += job.since < cutoff and not _delivered(state, job_id)
     for job_id, job in state.jobs.items():
         if job_id in jobs:
             continue
-        if job.received >= cutoff:
+        if job.received >= cutoff or job.repo in unread:
             jobs[job_id] = job
-        elif job.misses + 1 < MISSES_TO_DROP:
+        elif job_id in waiting:
+            jobs[job_id] = replace(job, misses=0)
+        elif job_id not in gone and job.misses + 1 < MISSES_TO_DROP:
             jobs[job_id] = replace(job, misses=job.misses + 1)
         else:
             state.done[job_id] = current
             removed += 1
     state.jobs = jobs
-    state.reconciled = current
     state.corrections = added + removed
-    state.missed = missed
+    state.missed = missed if complete else max(state.missed, missed)
+    if complete:
+        state.reconciled = current
     return added + removed

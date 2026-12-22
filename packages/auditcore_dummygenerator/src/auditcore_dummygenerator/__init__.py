@@ -14,7 +14,7 @@ from auditcore_dummygenerator.generator import (
 )
 from auditcore_dummygenerator.profiles import list_profiles, profile_reference
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = [
     "ENTITY_FORMS",

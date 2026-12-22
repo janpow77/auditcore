@@ -1,5 +1,11 @@
 # Changelog @auditcore/bpmn-editor
 
+## 0.1.3 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+
 ## 0.1.2 – 2026-10-07
 
 - **Pools lassen sich in der Fläche greifen und verschieben.** Bahnen füllen

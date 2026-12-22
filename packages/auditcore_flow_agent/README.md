@@ -17,20 +17,20 @@ Aus dem Repository, Python ab 3.11:
 python -m pip install ./packages/auditcore_common ./packages/auditcore_flow_agent
 ```
 
-Paketname und Import: `auditcore_flow_agent`, Version `0.1.0`. Eine Veröffentlichung
+Paketname und Import: `auditcore_flow_agent`, Version `0.1.1`. Eine Veröffentlichung
 im Paketindex ist ein eigener Release-Schritt. `[dev]` enthält Prüfwerkzeuge.
 
 Nach Veröffentlichung stehen die üblichen Installationswege zur Verfügung;
 die folgenden Release- und Hashangaben sind ausdrücklich Platzhalter:
 
 ```bash
-python -m pip install 'auditcore_flow_agent==0.1.0' \
+python -m pip install 'auditcore_flow_agent==0.1.1' \
   --index-url https://janpow77.github.io/auditcore/simple/
 sudo apt-get install python3-auditcore-flow-agent
 ```
 
 ```text
-auditcore_flow_agent @ https://github.com/janpow77/auditcore/releases/download/<release>/auditcore_flow_agent-0.1.0-py3-none-any.whl#sha256=<sha256>
+auditcore_flow_agent @ https://github.com/janpow77/auditcore/releases/download/<release>/auditcore_flow_agent-0.1.1-py3-none-any.whl#sha256=<sha256>
 ```
 
 Den tatsächlichen Hash dem Paketindex entnehmen; die APT-Quelle ist in der
@@ -219,7 +219,7 @@ Freigabe einer möglicherweise noch arbeitenden GPU allein wegen Lease-Ablauf.
 
 ## Abhängigkeiten
 
-Python `>=3.11`, `auditcore_common==0.2.1` und Python-Standardbibliothek.
+Python `>=3.11`, `auditcore_common==0.2.2` und Python-Standardbibliothek.
 Kein Webframework, Message-Broker, CUDA, PyTorch oder Plattformimport erforderlich.
 
 ## Sicherheit und Datenschutz

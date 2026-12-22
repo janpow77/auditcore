@@ -1,5 +1,13 @@
 # Changelog – @auditcore/bpmn-react
 
+## 0.5.6 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `@auditcore/bpmn-editor@0.1.3`,
+  `@auditcore/bpmn-flowaudit@0.5.1`, `@auditcore/ui-core@0.8.0`.
+
 ## 0.5.5 – 2026-11-29
 
 - Abhängigkeit `@auditcore/ui-core` auf 0.7.0 und `@auditcore/bpmn-vue` auf 0.5.5 angehoben (Paritätstests gegen `@auditcore/bpmn-vue` 0.5.5); keine Änderung am Paket selbst.

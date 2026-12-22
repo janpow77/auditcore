@@ -11,11 +11,12 @@ Die Bibliothek stellt Fachanwendungen einen framework-freien Kern für Baumstruk
 Aus dem Paketindex von auditcore (PEP 503, jede Datei mit SHA-256 verlinkt):
 
 ```bash
-python -m pip install 'auditcore_checklists==0.1.0' \
+python -m pip install 'auditcore_checklists==0.1.1' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (Direkt-URL und `sha256` stehen im
+Hashgebunden in einer `requirements.txt` (zuletzt veröffentlicht: 0.1.0 im
+Release v0.20.0; Direkt-URL und `sha256` weiterer Versionen stehen im
 Index unter `https://janpow77.github.io/auditcore/simple/auditcore-checklists/`):
 
 ```text
@@ -133,7 +134,7 @@ Keine Verhaltensabweichungen gegenüber dem Referenzformat aus `audit_designer`.
 
 ## Abhängigkeiten
 
-- Pflicht: `auditcore_common==0.2.1`, Python `>=3.11`
+- Pflicht: `auditcore_common==0.2.2`, Python `>=3.11`
 - Optional: `[dev]` – Test- und Prüfwerkzeuge (pytest, ruff, mypy, build).
 - Bewusst keine Abhängigkeit: kein SQLAlchemy, kein FastAPI/Starlette, keine Datenbanktreiber.
 

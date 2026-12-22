@@ -1,5 +1,13 @@
 # Changelog auditcore_dataprotection
 
+## 0.6.1 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_common==0.2.2`,
+  `auditcore_reporting==0.3.2`.
+
 ## 0.6.0 – 2026-10-08 – Prüfkatalog VVT/DSFA
 
 Umsetzung des Prüfkatalogs für VVT und DSFA (Abgleich je Anforderung:

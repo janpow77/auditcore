@@ -1,5 +1,13 @@
 # Changelog – auditcore_documents
 
+## 0.5.3 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_common==0.2.2`,
+  `auditcore_identifiers==0.3.2`.
+
 ## 0.5.2 – 2026-11-25
 
 - Bindung an `auditcore_identifiers==0.3.1` (nur die Zusammenfassung von
