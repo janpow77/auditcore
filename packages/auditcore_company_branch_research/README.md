@@ -121,7 +121,7 @@ assert review.matches and review.warnings
 | `auditcore_company_branch_research.network` | Netzwerksuche: Partner bestätigter Profile aus Förder-, Patent- oder Publikationslisten. |
 | `auditcore_company_branch_research.organisations` | Einrichtungsart je Treffer. Ein Vorschlag nach festen Regeln, keine Freigabe. |
 | `auditcore_company_branch_research.periods` | Zeitvergleich zweier Bestände: neu entstanden ist etwas anderes als neu entdeckt. |
-| `auditcore_company_branch_research.places` | Ortsangaben vergleichen, ohne Frankfurt am Main und Frankfurt (Oder) zu vermischen. |
+| `auditcore_company_branch_research.places` | Ortsangaben vergleichen: Grundname, Zusatz und Land sind getrennte Merkmale. |
 | `auditcore_company_branch_research.profiles` | Branchenprofile und Offline-Adapter für vorhandene Tabellen. |
 | `auditcore_company_branch_research.quality` | Prüfbare Güte: Stichproben mit Obergrenze, Güte je Schritt und Trichter je Lauf. |
 | `auditcore_company_branch_research.regions` | Kreiswerte je Einwohner: Rohwert mit Vertrauensbereich und geglättete zweite Ansicht. |
@@ -270,10 +270,13 @@ und keinen Zusatz nach der Rechtsform. Alle Originalnamen stehen in `names`. Abw
 Rechtsformen und Schreibweisen (ü, ue und u) sowie weggelassene Zusätze stehen in `notes`.
 „AG“ am Anfang eines Namens oder in einem Institut gilt als Arbeitsgruppe. Gleiche Namen an
 verschiedenen Orten bleiben getrennt und verweisen aufeinander. Ortszusätze unterscheiden:
-Frankfurt am Main und Frankfurt (Oder) sind zwei Orte. Staat und angehängtes Land zählen nicht,
-ein Ortsteil hinter dem Flussnamen gehört zum selben Ort; ohne Flussnamen gilt er als genauere
-Angabe, etwa Kassel (Nord). Eine Angabe ohne Ort oder ohne Zusatz
-wird nur zugeordnet, wenn genau ein Ort in Frage kommt, und gekennzeichnet. `similar_names`
+Frankfurt am Main und Frankfurt (Oder) sind zwei Orte, ebenso Friedberg in Hessen und in Bayern.
+Verschiedene Länder werden nie vereint, ein fehlendes Land passt zu jedem. „Frankfurt am Main“
+und „Frankfurt, Hessen“ bleiben zwei Zeilen, weil das Paket keine Liste der Flüsse und Länder
+führt. Ein Ortsteil hinter dem Flussnamen gehört zum selben Ort; ohne Flussnamen gilt er als
+genauere Angabe, etwa Kassel (Nord). „Deutschland“ allein gilt als offener Ort. Eine ungenaue
+Angabe wird nur zugeordnet, wenn genau ein Ort in Frage kommt, und gekennzeichnet; passt sie zu
+mehreren, bleibt sie eine eigene Zeile mit `clarify`. `similar_names`
 nennt ähnliche Bestandsnamen nur als Hinweis.
 
 `points` dient der Sortierung (stark 20, mittel 8, schwach 1 je Art des Treffers, höchstens
@@ -295,7 +298,8 @@ gelten als bekannt. Eine Entscheidung wirkt nicht auf denselben Namen an einem a
 Bestandszeilen dürfen `Quellsystem` und `Organisations_ID` tragen. `previous` ist eine Liste mit
 je einem Tupel `Candidate.keys`; derselbe Name und Ort mit anderer Kennung derselben Quelle gilt
 als neu. Passt ein Kandidat ohne Ort nur über den Namen zum Bestand, steht das als Hinweis da.
-Bei mehreren gleichnamigen Bestandseinträgen oder anderer Rechtsform ist `clarify` gesetzt.
+Kommen mehrere gleichnamige Bestandseinträge in Frage, passt ein Eintrag zu mehreren
+Einrichtungen oder weicht ohne Ort die Rechtsform ab, ist `clarify` gesetzt.
 
 Ein Beleg wird über Quellsystem und Fundstelle erkannt, ohne Fundstelle über seinen Inhalt.
 Beide Angaben müssen deshalb zwischen den Läufen gleich bleiben. Eine Ablehnung wird wieder
@@ -342,7 +346,9 @@ nennt `method_key` und `method_version`. Ohne Eintrag im Verzeichnis entsteht ke
 
 `own_names` nimmt bei `activity_intensity` und `innovation_signals` die Namen der Einrichtung
 auf, etwa `Candidate.names`. Nur dann zählt „Die Muster GmbH entwickelt Enzyme“ als eigene
-Tätigkeit; andere Firmennamen zählen nicht.
+Tätigkeit. Namen aus einem Wort brauchen dafür die angegebene Rechtsform. Andere Rechtsformen,
+Namenszusätze und „Muster und Beispiel“ zählen nicht als der eigene Name. Die Regeln vergleichen
+nur den Wortlaut: Ein mehrteiliger Name aus allgemeinen Wörtern kann auch etwas anderes meinen.
 
 `website` ist `keine_webseite_bekannt`, `nicht_abrufbar` oder `gelesen`. Nur nach dem Lesen
 entsteht ein Wert. `Unit` nimmt dazu `role` (`kern`, `ausruester`, `kern_und_ausruester`,

@@ -19,6 +19,7 @@ _FORM = re.compile(
 )
 # Ausgeschriebene und abgekürzte Rechtsformen sind dieselbe; der erste Treffer gilt.
 _SHORT_FORMS = (
+    ("ggmbh", re.compile(r"g ?gmbh|gemeinn\w* .*(?:mbh|m b h|haftung)")),
     ("kgaa", re.compile(r"kgaa|.*auf aktien")),
     ("gbr", re.compile(r"gbr|.*rechts")),
     ("ohg", re.compile(r"ohg|offene.*")),
@@ -132,3 +133,27 @@ def similar_names(name: str, inventory: Iterable[str | _Row]) -> tuple[str, ...]
     key = company_key(name)
     names = {entry_name(entry) for entry in inventory}
     return tuple(sorted(n for n in names if _similar(key, company_key(n))))
+
+
+_SHOWN = 3
+
+
+def listed(values: Iterable[str]) -> str:
+    """Höchstens drei Werte und die Zahl der übrigen."""
+    found = sorted(set(values))
+    more = f" und {len(found) - _SHOWN} weitere" if len(found) > _SHOWN else ""
+    return ", ".join(found[:_SHOWN]) + more
+
+
+def name_notes(names: Iterable[str]) -> list[str]:
+    """Hinweise auf Rechtsformen, Schreibweisen und Zusätze, die der Schlüssel weglässt."""
+    parts = [name_parts(name) for name in sorted(names)]
+    notes = []
+    if len({part.legal_form for part in parts}) > 1:
+        notes.append("Abweichende Rechtsform")
+    if len({part.spelling for part in parts}) > len({part.key for part in parts}):
+        notes.append("Abweichende Schreibweise")
+    extras = {part.extra for part in parts} - {""}
+    if extras:
+        notes.append("Zusätze zusammengefasst: " + listed(extras))
+    return notes

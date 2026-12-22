@@ -7,10 +7,10 @@ from dataclasses import dataclass
 from hashlib import sha256
 
 from .core import _words
-from .decisions import KeyIndex, Mark, rank, read_decisions, split_name, strongest, verdict
-from .names import company_key, entry_name, name_parts
+from .decisions import KeyIndex, Mark, rank, read_decisions, strongest, verdict
+from .names import company_key, entry_name, listed, name_notes, name_parts
 from .organisations import _key, field_text, organisation
-from .places import compatible, distinct, place_key, resolve
+from .places import compatible, one_place, place_key, resolve
 from .rules import PLACE_DIRECTORY, Hit, contributions
 
 _Row = Mapping[str, object]
@@ -18,7 +18,6 @@ STATUSES = ("im_bestand", "neu", "bekannt_offen", "abgelehnt", "zurueckgestellt"
 _YEAR_FIELDS = ("Jahr", "Gewährt", "Bewilligungsdatum", "Laufzeit_von")
 _YEAR = re.compile(r"(?<!\d)(?:19|20)\d\d(?!\d)")
 _CONTENT = ("Projekt", "Suchtext", "Projektziel", "LPS_Code", "Patentklassen", "Fachklassifikation")
-_SHOWN = 3
 
 
 @dataclass(frozen=True)
@@ -141,11 +140,11 @@ def _items(rows: Iterable[_Row]) -> list[_Item]:
     return result
 
 
-_Places = Mapping[str, set[str]]
+_Places = Mapping[str, Mapping[str, str]]
 
 
 def _node(item: _Item, places: _Places) -> str:
-    return f"name|{item.name_key}|{resolve(item.place_key, places[item.name_key])}"
+    return f"name|{item.name_key}|{places[item.name_key][item.place_key]}"
 
 
 def _find(parents: dict[str, str], key: str) -> str:
@@ -154,12 +153,13 @@ def _find(parents: dict[str, str], key: str) -> str:
     return key
 
 
-def _links(items: list[_Item], places: _Places) -> dict[str, str]:
+def _links(items: list[_Item], context: "_Context") -> dict[str, str]:
     """Verbindet Kennung und Name, solange der Name je Quelle nur eine Kennung trägt."""
     codes: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     for item in items:
-        if item.organisation_id:
-            codes[_node(item, places)][item.source].add(item.organisation_id)
+        # Eine mehrdeutige Ortsangabe darf zwei Kennungen nicht verbinden.
+        if item.organisation_id and item.place_key not in context.unclear[item.name_key]:
+            codes[_node(item, context.resolved)][item.source].add(item.organisation_id)
     parents: dict[str, str] = {}
     for node, systems in codes.items():
         if any(len(found) > 1 for found in systems.values()):
@@ -170,12 +170,12 @@ def _links(items: list[_Item], places: _Places) -> dict[str, str]:
     return parents
 
 
-def _groups(items: list[_Item], places: _Places) -> list[tuple[tuple[str, ...], list[_Item]]]:
+def _groups(items: list[_Item], context: "_Context") -> list[tuple[tuple[str, ...], list[_Item]]]:
     """Einrichtungen mit Hauptschlüssel und weiteren Schlüsseln."""
-    parents = _links(items, places)
+    parents = _links(items, context)
     groups: dict[str, list[_Item]] = defaultdict(list)
     for item in items:
-        groups[_find(parents, item.organisation_id or _node(item, places))].append(item)
+        groups[_find(parents, item.organisation_id or _node(item, context.resolved))].append(item)
     keys: dict[str, set[str]] = defaultdict(set)
     for key in list(parents):
         keys[_find(parents, key)].add(key)
@@ -209,10 +209,15 @@ class _Context:
         previous: Iterable[tuple[str, ...]],
     ) -> None:
         self.shown: dict[str, set[str]] = defaultdict(set)
-        self.places: dict[str, set[str]] = defaultdict(set)
+        given: dict[str, set[str]] = defaultdict(set)
         for item in items:
             self.shown[item.name_key].add(item.place)
-            self.places[item.name_key].add(item.place_key)
+            given[item.name_key].add(item.place_key)
+        self.resolved: dict[str, dict[str, str]] = {}
+        self.unclear: dict[str, set[str]] = {}
+        for name, found in given.items():
+            self.resolved[name], self.unclear[name] = resolve(found)
+        self.places = {name: set(found.values()) for name, found in self.resolved.items()}
         self.stock: dict[str, list[_Stock]] = defaultdict(list)
         self.stock_codes: dict[str, set[_Stock]] = defaultdict(set)
         for entry in inventory:
@@ -236,61 +241,53 @@ class _Context:
     def known(self, items: list[_Item], keys: tuple[str, ...]) -> tuple[set[_Stock], set[_Stock]]:
         """Bestand mit passender Kennung oder passendem Ort und Bestand an anderem Ort."""
         names = {key for i in items for key in (i.name_key, company_key(i.original))}
-        places = {named[1] for named in map(split_name, keys) if named} | {
-            item.place_key for item in items
-        }
+        places = {self.resolved[item.name_key][item.place_key] for item in items}
         same = {entry for key in keys for entry in self.stock_codes.get(key, ())}
         named_stock = {entry for name in names for entry in self.stock.get(name, ())} - same
         for entry in set(named_stock):
-            if any(compatible(place_key(entry.place), place) for place in distinct(places)):
+            if any(compatible(place_key(entry.place), place) for place in places):
                 same.add(entry)
         return same, named_stock - same
 
 
-def _listed(values: Iterable[str]) -> str:
-    found = sorted(set(values))
-    more = f" und {len(found) - _SHOWN} weitere" if len(found) > _SHOWN else ""
-    return ", ".join(found[:_SHOWN]) + more
-
-
-def _name_notes(names: Iterable[str]) -> list[str]:
-    parts = [name_parts(name) for name in sorted(names)]
-    notes = []
-    if len({part.legal_form for part in parts}) > 1:
-        notes.append("Abweichende Rechtsform")
-    if len({part.spelling for part in parts}) > len({part.key for part in parts}):
-        notes.append("Abweichende Schreibweise")
-    extras = {part.extra for part in parts} - {""}
-    if extras:
-        notes.append("Zusätze zusammengefasst: " + _listed(extras))
-    return notes
-
-
 def _place_notes(items: list[_Item], context: _Context) -> list[str]:
-    own = {resolve(i.place_key, context.places[i.name_key]) for i in items}
+    own = {context.resolved[i.name_key][i.place_key] for i in items}
     others = {
         place
         for name in {item.name_key for item in items}
         for place in context.shown[name]
         if place and not any(compatible(place_key(place), key) for key in own if key)
     }
-    notes = ["Gleicher Name an anderem Ort: " + _listed(others)] if others else []
+    notes = ["Gleicher Name an anderem Ort: " + listed(others)] if others else []
     if any(not item.place for item in items):
         notes.append("Ort in einzelnen Belegen offen" if any(own) else "Ort offen")
     if any(item.place and item.place_key not in own for item in items):
-        notes.append("Ort in einzelnen Belegen ohne Zusatz")
+        notes.append("Ort in einzelnen Belegen ohne Zusatz oder Land")
     return notes
 
 
-def _stock_notes(items: list[_Item], keys: tuple[str, ...], stock: set[_Stock]) -> list[str]:
-    """Hinweis, wenn ohne Ort und Kennung allein der Name zum Bestand passt."""
-    places = {named[1] for named in map(split_name, keys) if named}
-    if any(places) or any(i.place_key for i in items) or any(e.code in keys for e in stock):
+def _shared(items: list[_Item], entry: _Stock, context: _Context) -> bool:
+    """Passt der Bestandseintrag auch zu einem anderen Ort als dem dieser Einrichtung?"""
+    known = {place for item in items for place in context.places[item.name_key]}
+    return not one_place(p for p in known if p and compatible(place_key(entry.place), p))
+
+
+def _stock_notes(
+    items: list[_Item], keys: tuple[str, ...], stock: set[_Stock], context: _Context
+) -> list[str]:
+    """Hinweis, wenn ohne Kennung der Ort fehlt oder zu mehreren Bestandseinträgen passt."""
+    if any(entry.code in keys for entry in stock):
+        return []
+    if not one_place(place_key(entry.place) for entry in stock):
+        return ["Klären, mehrere gleichnamige Bestandseinträge kommen in Frage"]
+    if any(_shared(items, entry, context) for entry in stock):
+        return ["Klären, Bestandseintrag passt zu mehreren Einrichtungen gleichen Namens"]
+    if any(item.place_key for item in items):
         return []
     entries = {(name_parts(e.name).legal_form, place_key(e.place), e.code) for e in stock}
     forms = {name_parts(item.original).legal_form for item in items}
     if len(entries) > 1:
-        return ["Klären, Ort offen und mehrere gleichnamige Bestandseinträge"]
+        return ["Klären, mehrere gleichnamige Bestandseinträge kommen in Frage"]
     if forms != {form for form, _, _ in entries}:
         return ["Klären, Ort offen und andere Rechtsform als im Bestand"]
     return ["Nur über den Namen dem Bestand zugeordnet, Ort offen"]
@@ -304,7 +301,7 @@ def _status(
         return ("bekannt_offen" if context.seen.find(keys, context.places) else "neu"), []
     status, note = verdict(found, marks)
     decided = {name for decision in found for name in decision.names}
-    other = "" if decided & names else "Entscheidung betraf: " + _listed(decided)
+    other = "" if decided & names else "Entscheidung betraf: " + listed(decided)
     return status, [text for text in (note, other) if text]
 
 
@@ -322,15 +319,17 @@ def _candidate(items: list[_Item], keys: tuple[str, ...], context: _Context) -> 
     names = {item.original for item in items}
     stock, elsewhere = context.known(items, keys)
     status, notes = (
-        ("im_bestand", _stock_notes(items, keys, stock))
+        ("im_bestand", _stock_notes(items, keys, stock, context))
         if stock
         else _status(marks, names, keys, context)
     )
     if elsewhere and not stock:
         found = (f"{entry.name} ({entry.place})" for entry in elsewhere)
-        notes.append("Klären, gleicher Name im Bestand an anderem Ort: " + _listed(found))
+        notes.append("Klären, gleicher Name im Bestand an anderem Ort: " + listed(found))
     if all(PLACE_DIRECTORY in {hit.term for hit in item.hits} for item in items) and not stock:
         notes.append("Klären, nur im Ortsverzeichnis gefunden")
+    if any(item.place_key in context.unclear[item.name_key] for item in items):
+        notes.append("Klären, Ortsangabe passt zu mehreren Einrichtungen gleichen Namens")
     if len({item.name_key for item in items}) > 1:
         notes.append("Verschiedene Namen unter einer Kennung")
     return Candidate(
@@ -353,7 +352,7 @@ def _candidate(items: list[_Item], keys: tuple[str, ...], context: _Context) -> 
         status=status,
         inventory=tuple(sorted({entry.name for entry in stock})),
         notes=(
-            *_name_notes(names | {entry.name for entry in stock}),
+            *name_notes(names | {entry.name for entry in stock}),
             *_place_notes(items, context),
             *notes,
         ),
@@ -384,5 +383,5 @@ def group_candidates(
         raise TypeError("Bestand als Liste, frühere Schlüssel je Kandidat als Tupel übergeben.")
     items = _items(rows)
     context = _Context(items, inventory, decisions or {}, earlier)
-    result = [_candidate(found, keys, context) for keys, found in _groups(items, context.places)]
+    result = [_candidate(found, keys, context) for keys, found in _groups(items, context)]
     return sorted(result, key=lambda c: (-c.points, -(c.last_year or 0), c.name, c.key))

@@ -5,7 +5,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from .places import compatible, distinct
+from .places import same_place
 from .rules import NO_ACTIVITY_KINDS, STRENGTHS, Hit
 
 _Row = Mapping[str, object]
@@ -140,14 +140,11 @@ class KeyIndex:
 
     def _by_place(self, name: str, place: str, current: Iterable[str]) -> set[int]:
         stored = self._places.get(name, {})
-        fitting = {other for other in stored if compatible(place, other)}
-        if len(distinct(fitting)) > 1:
-            return set()
         return {
             position
-            for other in fitting
-            if len(distinct(p for p in current if compatible(p, other))) == 1
-            for position in stored[other]
+            for other, positions in stored.items()
+            if same_place(place, other, current, stored)
+            for position in positions
         }
 
     def find(self, keys: tuple[str, ...], places: Mapping[str, Iterable[str]]) -> list[int]:

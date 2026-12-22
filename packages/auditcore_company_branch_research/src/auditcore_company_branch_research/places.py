@@ -1,44 +1,48 @@
-"""Ortsangaben vergleichen, ohne Frankfurt am Main und Frankfurt (Oder) zu vermischen."""
+"""Ortsangaben vergleichen: Grundname, Zusatz und Land sind getrennte Merkmale."""
 
 import re
+from collections import defaultdict
 from collections.abc import Iterable
 from functools import lru_cache
+from itertools import pairwise
 
 from .core import _words
 from .names import fold
 
 _POSTCODE = re.compile(r"\b(?:[A-Z]{1,2}[- ])?\d{5}\b", re.IGNORECASE)
-_PART = re.compile(r"([(/,])")
+_PART = re.compile(r"[(/,)]")
 # Ab dem Bindewort oder dem Flussnamen beginnt der Zusatz, frühestens nach dem ersten Wort.
 _SUFFIX = re.compile(
     r"(?<=\w) (?:(?:am|an|im|in|a|i|v|vor|ob|bei) |(?=(?:main|oder|lahn|rhein|taunus)\b))"
 )
 _FILLER = frozenset({"am", "an", "a", "der", "dem", "den", "d", "im", "in", "i", "v", "vor"})
 _SHORT = {"m": "main", "o": "oder", "l": "lahn", "rh": "rhein", "ts": "taunus", "h": "hohe"}
-_COUNTRIES = frozenset({"deutschland", "bundesrepublik deutschland", "germany", "brd", "de"})
-_STATES = frozenset(
-    fold(state)
-    for state in (
-        "baden wuerttemberg",
-        "bayern",
-        "berlin",
-        "brandenburg",
-        "bremen",
-        "hamburg",
-        "hessen",
-        "hesse",
-        "mecklenburg vorpommern",
-        "niedersachsen",
-        "nordrhein westfalen",
-        "nrw",
-        "rheinland pfalz",
-        "saarland",
-        "sachsen",
-        "sachsen anhalt",
-        "schleswig holstein",
-        "thueringen",
-    )
-)
+_COUNTRIES = ("bundesrepublik deutschland", "deutschland", "germany", "brd", "de")
+_STATES = {
+    "baden wurttemberg": "baden wurttemberg",
+    "bayern": "bayern",
+    "bay": "bayern",
+    "berlin": "berlin",
+    "brandenburg": "brandenburg",
+    "bremen": "bremen",
+    "hamburg": "hamburg",
+    "hessen": "hessen",
+    "hesse": "hessen",
+    "hess": "hessen",
+    "mecklenburg vorpommern": "mecklenburg vorpommern",
+    "niedersachsen": "niedersachsen",
+    "nordrhein westfalen": "nordrhein westfalen",
+    "nrw": "nordrhein westfalen",
+    "rheinland pfalz": "rheinland pfalz",
+    "saarland": "saarland",
+    "sachsen": "sachsen",
+    "sachsen anhalt": "sachsen anhalt",
+    "schleswig holstein": "schleswig holstein",
+    "thuringen": "thuringen",
+}
+# Diese Ländernamen sind allein stehend eine Stadt.
+_CITIES = frozenset({"berlin", "brandenburg", "bremen", "hamburg"})
+_Place = tuple[str, str, str]
 
 
 def _suffix(words: str) -> str:
@@ -47,63 +51,134 @@ def _suffix(words: str) -> str:
     return found[0] if found and found[0] in _SHORT.values() else " ".join(found)
 
 
-def _suffixes(tail: list[str]) -> list[str]:
-    """Zusätze nach Klammer, Komma oder Schrägstrich ohne Staat und ohne angehängtes Land.
-
-    In Klammern gehört das Land zum Namen wie bei Neustadt (Hessen) und bleibt stehen.
-    """
-    pairs = zip(tail[::2], (fold(_words(text)) for text in tail[1::2]), strict=True)
-    return [
-        _suffix(words)
-        for mark, words in pairs
-        if words and words not in _COUNTRIES and (mark == "(" or words not in _STATES)
-    ]
-
-
-def _without_area(words: str) -> str:
-    """„Kassel Hessen Deutschland“ ohne Land und Staat, „Berlin“ bleibt „Berlin“."""
-    for area in (*sorted(_COUNTRIES), *sorted(_STATES, key=len, reverse=True)):
-        words = words.removesuffix(f" {area}")
-    return words
+def _strip_area(words: str) -> tuple[str, str]:
+    """Trennt Staat und Land am Ende ab: „kassel hessen“ wird („kassel“, „hessen“)."""
+    for country in _COUNTRIES:
+        words = f" {words}".removesuffix(f" {country}").strip()
+    if words in _CITIES:
+        return words, ""
+    for state in sorted(_STATES, key=len, reverse=True):
+        if f" {words}".endswith(f" {state}"):
+            rest = words.removesuffix(state).split()
+            while rest and rest[-1] in _FILLER:
+                rest.pop()
+            return " ".join(rest), _STATES[state]
+    return words, ""
 
 
 @lru_cache(maxsize=65536)
 def place_key(place: str) -> str:
-    """Grundname und Zusatz, getrennt durch „/“, etwa „frankfurt/main“.
+    """Schlüssel wie „frankfurt/main@hessen“ aus Grundname, erstem Zusatz und Land.
 
-    Nur der erste Zusatz zählt. Ein Ortsteil hinter dem Flussnamen ist derselbe Ort.
+    Fehlendes bleibt weg, „Deutschland“ allein ist eine offene Ortsangabe. Ein Ortsteil
+    hinter dem Flussnamen ist derselbe Ort.
     """
     head, *tail = _PART.split(_POSTCODE.sub(" ", place))
-    words = _without_area(fold(_words(head)))
-    found = _SUFFIX.search(words)
-    base = words[: found.start()] if found else words
-    named = _suffix(words[found.end() :]).split()[:1] if found else []
-    suffixes = [suffix for suffix in (*named, *_suffixes(tail)) if suffix]
-    return f"{base}/{suffixes[0]}" if base and suffixes else base
+    base, state = _strip_area(fold(_words(head)))
+    # „34117, Kassel“ oder „Germany, Kassel“: Der Ort steht erst im nächsten Teil.
+    while tail and not base:
+        base, area = _strip_area(fold(_words(tail.pop(0))))
+        state = state or area
+    found = _SUFFIX.search(base)
+    suffix = ""
+    if found:
+        base, rest = base[: found.start()], base[found.end() :]
+        suffix = next(iter(_suffix(rest).split()), "")
+    for text in tail:
+        words = fold(_words(text))
+        rest, area = ("", _STATES[words]) if words in _STATES else _strip_area(words)
+        suffix, state = suffix or _suffix(rest), state or area
+    if not base:
+        return f"@{state}" if state else ""
+    return base + (f"/{suffix}" if suffix else "") + (f"@{state}" if state else "")
 
 
-def _covers(general: str, exact: str) -> bool:
-    """Ist die erste Angabe eine ungenauere Fassung der zweiten?"""
-    return general != exact and (not general or exact.startswith(f"{general}/"))
+@lru_cache(maxsize=65536)
+def _parts(key: str) -> _Place:
+    name, _, state = key.partition("@")
+    base, _, suffix = name.partition("/")
+    return base, suffix, state
+
+
+def _within(general: str, exact: str) -> bool:
+    """Widerspricht die erste Angabe der zweiten in nichts und nennt nichts darüber hinaus?"""
+    base, suffix, state = _parts(general)
+    other = _parts(exact)
+    return (
+        (not base or base == other[0])
+        and (not suffix or suffix == other[1])
+        and (not state or state == other[2])
+    )
 
 
 def compatible(left: str, right: str) -> bool:
-    """Gleicher Ort oder eine der Angaben ist ungenauer als die andere."""
-    return left == right or _covers(left, right) or _covers(right, left)
+    """Gleicher Ort oder eine Angabe ist die ungenauere Fassung der anderen.
+
+    „Frankfurt am Main“ und „Frankfurt, Hessen“ sagen Verschiedenes und bleiben getrennt.
+    """
+    return _within(left, right) or _within(right, left)
 
 
-def distinct(places: Iterable[str]) -> set[str]:
-    """Verschiedene Orte ohne die ungenaueren Fassungen derselben Angabe."""
-    known = set(places)
-    general = {place.partition("/")[0] for place in known if "/" in place}
-    if len(known) > 1:
-        general.add("")
-    return known - general
+def _detail(key: str) -> tuple[int, str]:
+    return sum(map(bool, _parts(key))), key
 
 
-def resolve(place: str, known: Iterable[str]) -> str:
-    """Ergänzt eine ungenaue Angabe, wenn nur ein genauer Ort in Frage kommt."""
-    if "/" in place:
-        return place
-    exact = distinct(other for other in known if _covers(place, other))
-    return next(iter(exact)) if len(exact) == 1 else place
+def one_place(places: Iterable[str]) -> bool:
+    """Können alle Angaben denselben Ort meinen, jede genauer als die vorige?"""
+    ordered = sorted(set(places), key=_detail)
+    return all(_within(left, right) for left, right in pairwise(ordered))
+
+
+def same_place(place: str, other: str, places: Iterable[str], others: Iterable[str]) -> bool:
+    """Meinen Angaben zweier Läufe eindeutig denselben Ort?
+
+    Von der ungenaueren Angabe aus darf in keinem der Läufe mehr als ein Ort in Frage kommen.
+    """
+    if not compatible(place, other):
+        return False
+    general = place if _within(place, other) else other
+    return all(one_place(p for p in known if _within(general, p)) for known in (places, others))
+
+
+def _with_state(known: set[str]) -> dict[str, str]:
+    """Ergänzt das Land bei gleichem Grundnamen und Zusatz, wenn nur eines vorkommt."""
+    states: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for base, suffix, state in map(_parts, known):
+        if suffix and state:
+            states[base, suffix].add(state)
+    result = {}
+    for key in known:
+        base, suffix, state = _parts(key)
+        found = states.get((base, suffix), set())
+        result[key] = f"{key}@{next(iter(found))}" if len(found) == 1 and not state else key
+    return result
+
+
+def resolve(places: Iterable[str]) -> tuple[dict[str, str], set[str]]:
+    """Ergänzt ungenaue Angaben und nennt jene, zu denen mehrere Orte passen.
+
+    Eine mehrdeutige Angabe bleibt für sich und verbindet nie zwei Orte.
+    """
+    filled = _with_state(set(places))
+    groups: dict[str, set[str]] = defaultdict(set)
+    for key in filled.values():
+        groups[_parts(key)[0]].add(key)
+    near = {
+        key: [other for other in _near(key, groups) if compatible(key, other)]
+        for key in set(filled.values())
+    }
+    clear = {key for key, found in near.items() if one_place(found)}
+    best = {
+        key: max((o for o in found if o in clear), key=_detail) if key in clear else key
+        for key, found in near.items()
+    }
+    return (
+        {place: best[key] for place, key in filled.items()},
+        {place for place, key in filled.items() if key not in clear},
+    )
+
+
+def _near(key: str, groups: dict[str, set[str]]) -> set[str]:
+    """Angaben mit demselben oder ohne Grundnamen; ohne eigenen Grundnamen alle."""
+    base = _parts(key)[0]
+    return groups[base] | groups.get("", set()) if base else set().union(*groups.values())

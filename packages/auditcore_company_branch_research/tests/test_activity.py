@@ -128,7 +128,7 @@ def test_long_text_takes_linear_time() -> None:
 
 OWN = (
     "Die Muster GmbH entwickelt und produziert Enzyme.",
-    "Muster entwickelt Enzyme für die Industrie.",
+    "Müller-Bio entwickelt Enzyme für die Industrie.",
     "Seit 1990 entwickelt die Muster GmbH Enzyme für Labore.",
     "Muster GmbH stellt Enzyme in Kassel her.",
     "Bei uns werden Enzyme entwickelt und hergestellt.",
@@ -143,7 +143,13 @@ OWN = (
     "Die Muster GmbH hat neue Enzyme entwickelt.",
     "Enzyme werden bei der Muster GmbH in Kassel hergestellt.",
     "Bei der Müller-Bio GmbH & Co. KG werden Enzyme hergestellt.",
-    "Enzymes are produced by Muster in Kassel.",
+    "Enzymes are produced by Muster GmbH in Kassel.",
+    "Enzymes are developed and sold by us worldwide.",
+    "Seit 1990 entwickelt die Muster GmbH neue Enzyme.",
+    "Enzyme werden bei uns in Kassel hergestellt.",
+    "Bei uns werden Enzyme und Antikörper hergestellt und vertrieben.",
+    "Diese Enzyme sind von uns entwickelt und hergestellt worden.",
+    "Neue Enzyme, entwickelt von uns für Labore.",
 )
 FOREIGN = (
     "Die Beispiel AG entwickelt und produziert Enzyme.",
@@ -164,6 +170,30 @@ FOREIGN = (
     "Die Muster GmbH freut sich, dass die Beispiel AG Enzyme entwickelt.",
     "Die Muster GmbH beliefert die Beispiel AG, die Enzyme entwickelt.",
     "Die Muster GmbH entwickelt Software und vertreibt Enzyme.",
+    "Die bei uns erhältlichen Enzyme werden in Japan hergestellt.",
+    "Bei uns erhältliche Enzyme werden in Japan hergestellt.",
+    "Bei uns werden Enzyme verkauft, hergestellt in Japan.",
+    "Bei uns werden Enzyme verkauft und in Japan hergestellt.",
+    "Bei uns werden Enzyme angeboten, in Japan hergestellt.",
+    "Die von uns gelieferten Enzyme werden in Japan hergestellt.",
+    "Enzyme, die von uns geliefert und in Japan hergestellt werden.",
+    "Enzyme werden bei uns gelagert und in Japan hergestellt.",
+    "Enzyme werden von uns aus Japan importiert und dort hergestellt.",
+    "Wir haben Enzyme im Angebot, in Japan entwickelt.",
+    "Bei uns werden Enzyme zugekauft und Antikörper hergestellt.",
+    "Enzymes sold by us are manufactured in Japan.",
+    "Enzyme von Muster werden in Japan hergestellt.",
+    "Enzyme von der Muster GmbH werden in Japan hergestellt.",
+    "Muster entwickelt Enzyme für die Industrie.",
+    "Die Muster gGmbH entwickelt Enzyme für Labore.",
+    "Die Muster 2 GmbH entwickelt Enzyme für Labore.",
+    "Die Muster GmbH Österreich entwickelt Enzyme für Labore.",
+    "Seit 1990 entwickelt die Muster GmbH Österreich Enzyme.",
+    "Der Muster GmbH-Partner Beispiel entwickelt Enzyme für Labore.",
+    "Muster GmbH-Partner Beispiel entwickelt Enzyme für Labore.",
+    "Muster und Beispiel entwickeln Enzyme für Labore.",
+    "Muster GmbH und Beispiel AG entwickelt Enzyme für Labore.",
+    "Müller-Bio 2 entwickelt Enzyme für Labore.",
     "Die Muster GmbH & Co. KG entwickelt Enzyme für Labore.",
 )
 NAMES = ("Muster GmbH", "MUELLER-BIO GmbH & Co. KG")
@@ -179,6 +209,13 @@ def test_other_companies_never_count(text: str) -> None:
     assert classify(Paragraph(text, URL), WITH_FORMS, NAMES).kind != "eigene_taetigkeit"
 
 
+def test_name_with_leading_legal_form_counts_only_in_full() -> None:
+    text = "Die GmbH Muster Bio entwickelt Enzyme für Labore."
+    assert classify(Paragraph(text, URL), BRANCH, ("GmbH Muster Bio",)).kind == "eigene_taetigkeit"
+    text = "Die GmbH Muster entwickelt Enzyme für Labore."
+    assert classify(Paragraph(text, URL), BRANCH, ("GmbH Muster Bio",)).kind == "erwaehnung"
+
+
 def test_own_name_is_optional() -> None:
     page = [Paragraph("Die Muster GmbH entwickelt und produziert Enzyme.", URL)]
     assert activity_intensity(page, BRANCH).wert == 0
@@ -186,6 +223,14 @@ def test_own_name_is_optional() -> None:
     assert innovation_signals(BRANCH, paragraphs=page, own_names=["Muster GmbH"])[2].wert == 1
     with pytest.raises(TypeError, match="Liste"):
         activity_intensity(page, BRANCH, own_names="Muster GmbH")
+
+
+@pytest.mark.parametrize("word", ["Natur", "Zelle", "Hefe", "Labor", "Industrie"])
+def test_everyday_word_is_no_company(word: str) -> None:
+    text = f"Die {word} produziert Enzyme in großer Menge."
+    assert classify(Paragraph(text, URL), BRANCH, (f"{word} GmbH",)).kind == "erwaehnung"
+    own = f"Die {word} GmbH produziert Enzyme in großer Menge."
+    assert classify(Paragraph(own, URL), BRANCH, (f"{word} GmbH",)).kind == "eigene_taetigkeit"
 
 
 def test_short_or_technical_name_needs_the_legal_form() -> None:

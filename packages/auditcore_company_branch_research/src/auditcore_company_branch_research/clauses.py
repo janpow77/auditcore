@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass
+from itertools import pairwise
 
 from .core import _words
 from .self_reference import replace_own_names
@@ -56,12 +57,15 @@ _ADVERB = re.compile(r"\w+ly|also|auch|selbst|heute|hier|zudem|now|both")
 _TRADE = re.compile(
     r"vertreib\w*|vertrieben|verkauf\w*|liefer\w*|handeln|sell|sells|distribut\w*|supply"
 )
-_JOIN = re.compile(r"und|sowie|oder|sondern|auch|and|or|but|also")
+_JOIN = re.compile(r",|und|sowie|oder|sondern|auch|and|or|but|also")
 _OTHER = re.compile(
     r"kunde\w*|partner\w*|lieferant\w*|hersteller\w*|customers?|clients?|suppliers?|"
     r"manufacturers?|partners?"
 )
-_BECOME = re.compile(r"w(?:e|u)rden?|wird")
+_BECOME = re.compile(r"w(?:e|u)rden?|wird|worden")
+_FILLING = re.compile(r",|und|sowie|oder|auch|selbst|heute|\d+|jahren|bereits|eigens")
+# Mittelwörter anderer Handlungen: verkauft, geliefert, eingesetzt, angeboten.
+_DONE = re.compile(r"(?:ge|ver|be|er|ent|ein|an|auf|aus|ab|zu|vor|unter)\w+(?:t|en)|\w+iert")
 _MAKER = re.compile(
     r"(?P<research>entwickler|developers?)|hersteller|produzent(?:en)?|manufacturers?|producers?"
 )
@@ -98,7 +102,7 @@ def clauses(sentence: str) -> list[Clause]:
             result.append(Clause(words, tuple(main[-4:]), True))
         elif main and not any(_WE.fullmatch(word) for word in words):
             # Das Komma zählt wie ein Bindewort: „entwickeln, produzieren und vertreiben“.
-            main += ["und", *words]
+            main += [",", *words]
         else:
             main = list(words)
             result.append(Clause(main))
@@ -110,17 +114,61 @@ def clauses(sentence: str) -> list[Clause]:
     ]
 
 
+def _plain(words: list[str]) -> bool:
+    """Nur Ort, Zeit, Bindewörter und Tätigkeiten: „in Kassel entwickelt und“."""
+    k = 0
+    while k < len(words):
+        if words[k] in ("in", "im", "am", "an", "seit"):
+            k += 2
+        elif _FILLING.fullmatch(words[k]) or _PARTICIPLE.fullmatch(words[k]):
+            k += 1
+        else:
+            return False
+    return True
+
+
+def _verb_end(words: list[str], i: int) -> bool:
+    """Steht die Tätigkeit am Satzende und gehört zu keiner anderen Handlung davor?
+
+    „Bei uns werden Enzyme verkauft und in Japan hergestellt“ beschreibt keine Herstellung.
+    """
+    tail = words[i + 1 :]
+    if tail and not _JOIN.fullmatch(tail[0]) and tail[0] != "worden":
+        return False
+    return not any(
+        _JOIN.fullmatch(after) and _DONE.fullmatch(word) and not _PARTICIPLE.fullmatch(word)
+        for word, after in pairwise(words[:i])
+    )
+
+
+def _agent(words: list[str], k: int, i: int) -> bool:
+    """Handelt „bei uns“ oder „von uns“ an Stelle ``k`` in der Tätigkeit an Stelle ``i``?"""
+    if i < k:
+        return words[k] != "bei" and all(_BECOME.fullmatch(w) for w in words[i + 1 : k])
+    between = words[k + 2 : i]
+    become = next((n for n, word in enumerate(between) if _BECOME.fullmatch(word)), None)
+    leading = k == 0 and become is not None and become <= 3 and _plain(between[:become])
+    if leading or (k > 0 and _BECOME.fullmatch(words[k - 1])):
+        others = {"von", "durch"} & {*words[:k], *words[k + 1 :]}
+        return not others and _verb_end(words, i)
+    ending = words[i + 1 :]
+    closed = bool(ending) and bool(_BECOME.fullmatch(ending[-1])) and _plain(ending[:-1])
+    return closed and _plain(between)
+
+
 def _passive(words: list[str], i: int) -> bool:
     """„von uns entwickelt“ und „bei uns werden … entwickelt“, nicht „Kunden von uns“."""
-    for k in range(1, len(words)):
-        if words[k] != "uns" or (k > 1 and _OTHER.fullmatch(words[k - 2])):
+    for k in range(len(words) - 1):
+        if words[k] not in ("von", "durch", "bei") or words[k + 1] != "uns":
             continue
-        if words[k - 1] in ("von", "durch") and -6 <= k - i <= 2:
+        if not (k and _OTHER.fullmatch(words[k - 1])) and _agent(words, k, i):
             return True
-        if words[k - 1] == "bei" and any(_BECOME.fullmatch(word) for word in words):
-            # Mit „von“ oder „durch“ wäre ein anderer als Handelnder genannt.
-            return not {"von", "durch"} & set(words)
-    return "by us" in " ".join(words[i : i + 4])
+    end = next((k for k in range(i, min(i + 6, len(words) - 1)) if words[k] == "by"), None)
+    return (
+        end is not None
+        and words[end + 1] == "us"
+        and all(_JOIN.fullmatch(w) or w.endswith("ed") or w == "sold" for w in words[i:end])
+    )
 
 
 def _by_us(words: list[str], i: int) -> bool:
@@ -129,6 +177,9 @@ def _by_us(words: list[str], i: int) -> bool:
         return True
     before = words[:i]
     if not any(_WE.fullmatch(word) for word in before) and not _SELF.search(" ".join(before[:2])):
+        return False
+    # „Wir haben Enzyme im Angebot, in Japan entwickelt“ meint einen anderen Hersteller.
+    if any(a == "," and b in ("in", "im", "aus", "von") for a, b in pairwise(before)):
         return False
     # Deutsch steht das Partizip am Ende, Englisch unmittelbar hinter dem Hilfsverb.
     joined = any(_HAVE.fullmatch(word) for word in before[-2:])

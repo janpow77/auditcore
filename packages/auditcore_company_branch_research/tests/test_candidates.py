@@ -70,7 +70,9 @@ def test_same_name_in_other_places_stays_separate() -> None:
     assert found["name|muster|"].notes == (
         "Gleicher Name an anderem Ort: Fulda, Kassel",
         "Ort offen",
+        "Klären, Ortsangabe passt zu mehreren Einrichtungen gleichen Namens",
     )
+    assert found["name|muster|"].clarify and not found["name|muster|kassel"].clarify
     assert found["name|muster|kassel"].keys == ("name|muster|kassel",)
 
 
@@ -266,6 +268,24 @@ def test_unreadable_evidence_is_refused() -> None:
         ("Bad Homburg v. d. H.", "Bad Homburg v. d. Höhe", True),
         ("Kassel, Hessen", "Kassel Deutschland", True),
         ("Kassel", "Kassel (Nord)", True),
+        ("Friedberg, Hessen", "Friedberg, Bayern", False),
+        ("Friedberg (Hess)", "61169 Friedberg Hessen", True),
+        ("Halle, Sachsen-Anhalt", "Halle, NRW", False),
+        ("Frankfurt, Hessen", "Frankfurt, Brandenburg", False),
+        ("Königstein im Taunus", "Königstein, Sachsen", False),
+        ("Königstein im Taunus, Hessen", "Königstein, Hessen", True),
+        ("Neustadt (Hessen)", "Neustadt, Sachsen", False),
+        ("Neustadt in Sachsen", "Neustadt Sachsen", True),
+        ("Friedberg", "Friedberg, Bayern", True),
+        ("Hessen", "Friedberg, Bayern", False),
+        ("Hamburg", "Hamburg, Deutschland", True),
+        ("Deutschland", "Kassel", True),
+        ("Germany, Kassel", "Kassel", True),
+        ("Germany, Kassel", "Germany, Fulda", False),
+        ("34117, Kassel", "36037, Fulda", False),
+        ("Hessen, Friedberg", "Friedberg, Bayern", False),
+        # Ohne Liste der Flüsse und Länder nicht entscheidbar, deshalb zwei Zeilen.
+        ("Frankfurt am Main", "Frankfurt, Hessen", False),
         ("Kassel (Nord)", "Kassel (Süd)", False),
     ],
 )
@@ -290,7 +310,7 @@ def test_merged_spellings_and_extras_are_named() -> None:
     found = one(rows)
     assert "Abweichende Schreibweise" in found.notes
     assert any("und 2 weitere" in note for note in found.notes)
-    assert "Ort in einzelnen Belegen ohne Zusatz" in found.notes
+    assert "Ort in einzelnen Belegen ohne Zusatz oder Land" in found.notes
 
 
 def test_decision_survives_missing_source_and_later_place() -> None:
@@ -328,6 +348,56 @@ def test_rejection_survives_a_more_exact_place() -> None:
         assert one([row(Ort=place)], previous=[before.keys]).status == "bekannt_offen"
 
 
+HESSE, BAVARIA = "Friedberg, Hessen", "Friedberg, Bayern"
+
+
+def test_place_without_state_never_joins_two_states() -> None:
+    rows = [row(number=str(i), Ort=p) for i, p in enumerate((HESSE, BAVARIA, "Friedberg"))]
+    for order in permutations(rows):
+        found = {c.places[0]: c for c in group_candidates(order)}
+        assert len(found) == 3
+        assert found["Friedberg"].clarify and not found[HESSE].clarify
+        assert "Friedberg, Bayern" in " ".join(found[HESSE].notes)
+    # Auch zwei Quellen mit eigener Kennung verbindet die offene Angabe nicht.
+    coded = [
+        row(number=f"{system}{place}", Ort=place, Quellsystem=system, Organisations_ID=system)
+        for system, place in (("a", HESSE), ("a", "Friedberg"), ("b", BAVARIA), ("b", "Friedberg"))
+    ]
+    assert len(group_candidates(coded)) == 2
+
+
+def test_state_separates_decisions_and_stock() -> None:
+    hesse, bavaria = one([row(Ort=HESSE)]), one([row(Ort=BAVARIA)])
+    assert one([row(Ort=BAVARIA)], decisions=decision(hesse)).status == "neu"
+    assert one([row(Ort=BAVARIA)], previous=[hesse.keys]).status == "neu"
+    assert one([row(Ort="Friedberg")], decisions=decision(hesse)).status == "abgelehnt"
+    both = {**decision(hesse), **decision(bavaria)}
+    assert one([row(Ort="Friedberg")], decisions=both).status == "neu"
+    opened = decision(one([row(Ort="Friedberg")]))
+    assert one([row(Ort=HESSE)], decisions=opened).status == "abgelehnt"
+    rows = [row(Ort=HESSE), row(number="2", Ort=BAVARIA)]
+    assert {c.status for c in group_candidates(rows, decisions=opened)} == {"neu"}
+
+    stock = [{"Name": "Muster GmbH", "Ort": HESSE}]
+    other = one([row(Ort=BAVARIA)], inventory=stock)
+    assert other.status == "neu" and other.clarify
+    twice = [*stock, {"Name": "Muster GmbH", "Ort": BAVARIA}]
+    unsure = one([row(Ort="Friedberg")], inventory=twice)
+    assert unsure.status == "im_bestand" and unsure.clarify
+    assert not one([row(Ort=HESSE)], inventory=twice).clarify
+    # Ein Eintrag ohne Land oder Ort darf nicht still zu beiden Einrichtungen gehören.
+    for place in ("Friedberg", ""):
+        opened_stock = [{"Name": "Muster GmbH", "Ort": place}]
+        both_found = group_candidates(rows, inventory=opened_stock)
+        assert [(c.status, c.clarify) for c in both_found] == [("im_bestand", True)] * 2
+        assert not one([row(Ort=HESSE)], inventory=opened_stock).clarify
+
+
+def test_nonprofit_form_is_named() -> None:
+    found = one([row(), row("Muster gGmbH", "2")])
+    assert "Abweichende Rechtsform" in found.notes
+
+
 def test_same_name_and_place_with_another_code_was_not_seen_before() -> None:
     before = one([row(Quellsystem="cordis", Organisations_ID="1")])
     other = row(number="2", Quellsystem="cordis", Organisations_ID="2")
@@ -344,6 +414,9 @@ def test_stock_found_by_name_without_place() -> None:
     status, clarify, notes = found("Muster GmbH", kassel)
     assert (status, clarify) == ("im_bestand", False) and "Nur über den Namen" in notes
     status, clarify, notes = found("Muster GmbH", kassel, {**kassel, "Ort": "Fulda"})
+    assert (status, clarify) == ("im_bestand", True) and "mehrere gleichnamige" in notes
+    coded = [{**kassel, "Quellsystem": "x", "Organisations_ID": number} for number in "12"]
+    status, clarify, notes = found("Muster GmbH", *coded)
     assert (status, clarify) == ("im_bestand", True) and "mehrere gleichnamige" in notes
     status, clarify, notes = found("Muster AG", kassel)
     assert (status, clarify) == ("im_bestand", True) and "andere Rechtsform" in notes

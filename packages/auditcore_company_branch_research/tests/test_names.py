@@ -65,7 +65,8 @@ def test_name_parts() -> None:
     [
         ("Muster Aktiengesellschaft", "ag"),
         ("Muster Gesellschaft mit beschränkter Haftung", "gmbh"),
-        ("Muster gGmbH", "gmbh"),
+        ("Muster gGmbH", "ggmbh"),
+        ("Muster gemeinnützige GmbH", "ggmbh"),
         ("Muster G.m.b.H.", "gmbh"),
         ("Muster UG (haftungsbeschränkt)", "ug"),
         ("Muster Kommanditgesellschaft auf Aktien", "kgaa"),
