@@ -219,6 +219,7 @@ EXPECTED_SOURCES: dict[str, frozenset[tuple[str, str]]] = {
 #: Other packages may declare extras of the same name; those stay ordinary extras.
 RENDERER_OWNERS = {"pdf": "auditcore_invoicegenerator", "excel": "auditcore_reporting"}
 PACKAGES = {
+    "auditcore_company_branch_research",
     "auditcore_flow_agent",
     "auditcore_officebank",
     "auditcore_account",
@@ -387,6 +388,15 @@ def prepare_inputs(source: Path, release_version: str) -> dict[str, bytes]:
                 check_extracted_authorization(
                     name, json.loads(archive.read(f"{name}/provenance.json"))
                 )
+            elif name == "auditcore_company_branch_research":
+                origin = json.loads(archive.read(f"{name}/provenance.json"))
+                if (
+                    origin.get("classification") != "NEW_IMPLEMENTATION"
+                    or origin.get("package") != name
+                    or origin.get("version") != version
+                    or origin.get("sources") != []
+                ):
+                    raise ValueError("Invalid provenance for the branch research core")
             elif name not in {
                 "auditcore_reporting",
                 "auditcore_account",
