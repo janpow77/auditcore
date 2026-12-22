@@ -99,8 +99,9 @@ begrenzt `LimitNOFILE`, `MemoryMax` und `TasksMax`.
 
 ## Überwachung
 
-`runner status` listet alle registrierten Runner (alle Seiten der API), deren
-Name keinem eigenen Rechner gehört (`unbekannte_runner`, Details mit Labels und
+`runner status` liest reihum jedes Repository einmal je Stunde (alle Seiten der
+API) und nennt die registrierten Runner, deren Name keinem eigenen Rechner
+gehört (`unbekannte_runner`, Details mit Labels und
 passender Klasse in `unbekannte_runner_details`, Metriken
 `auditcore_runner_unknown_registered` und `…_unknown_matching_class`) – ein
 bekanntes Angriffsmuster ist das Registrieren fremder Runner mit gestohlenen

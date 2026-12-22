@@ -265,8 +265,12 @@ def test_pat_token_from_file(tmp_path: Path) -> None:
 
 
 def test_status_and_prometheus(
-    workstation: Profile, workstation_facts: HostFacts, monkeypatch: pytest.MonkeyPatch
+    workstation: Profile,
+    workstation_facts: HostFacts,
+    monkeypatch: pytest.MonkeyPatch,
+    containers: dict[str, str | None],
 ) -> None:
+    containers["auditcore-runner-cpu-gross-1-11"] = "PID COMMAND\n7 Runner.Worker\n"
     monkeypatch.setattr(status.install, "image_present", lambda image: True)
     monkeypatch.setattr(status.install, "network_present", lambda name: False)
     monkeypatch.setattr(status, "active_instances", lambda name: 2)
@@ -310,6 +314,7 @@ def test_status_without_github(
     monkeypatch.setattr(status.install, "image_present", lambda image: False)
     monkeypatch.setattr(status.install, "network_present", lambda name: False)
     monkeypatch.setattr(status, "active_instances", lambda name: 0)
+    monkeypatch.setattr(status._runner_registry, "_docker", lambda *arguments: None)  # Docker antwortet nicht
     current = status.collect(workstation, workstation_facts, None)
     assert current["unbekannte_runner"] is None and current["klassen"]["cpu-gross"]["registriert"] is None  # type: ignore[index]
 

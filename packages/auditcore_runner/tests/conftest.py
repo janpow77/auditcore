@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from auditcore_runner import _queue_refresh
+from auditcore_runner import _queue_refresh, _runner_registry
 from auditcore_runner.hardware import Gpu, HostFacts
 from auditcore_runner.profile import Profile
 
@@ -53,3 +53,17 @@ def waited_refreshes(monkeypatch: pytest.MonkeyPatch) -> list[Profile]:
     waited: list[Profile] = []
     monkeypatch.setattr(_queue_refresh, "run", lambda profile, seconds: waited.append(profile))
     return waited
+
+
+@pytest.fixture(autouse=True)
+def containers(monkeypatch: pytest.MonkeyPatch) -> dict[str, str | None]:
+    """Container → process list as ``docker`` would report it; never asks the real Docker."""
+    running: dict[str, str | None] = {}
+
+    def docker(*arguments: str) -> str | None:
+        if arguments[0] == "top":
+            return running[arguments[1]]
+        return "".join(f"{name} {name.removeprefix('auditcore-runner-').rsplit('-', 2)[0]}\n" for name in running)
+
+    monkeypatch.setattr(_runner_registry, "_docker", docker)
+    return running

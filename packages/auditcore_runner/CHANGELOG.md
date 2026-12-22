@@ -1,5 +1,11 @@
 # Changelog – auditcore_runner
 
+## 0.1.27 – 2026-12-22
+
+- `runner status` fragt nicht mehr bei jedem Lauf die Runner-Liste jedes Repositories ab. `registriert` und `belegt` zählen die Runner-Container dieses Rechners (belegt: im Container läuft `Runner.Worker`) und brauchen keine GitHub-Anfrage; antwortet Docker nicht, sind sie `null`. Fremde und verwaiste Registrierungen sucht der Status reihum, jedes Repository einmal je Stunde. Bei 80 Repositories und einem Lauf alle fünf Minuten sinkt der Bedarf von 960 auf 80 Anfragen je Stunde.
+- `unbekannte_runner` ist erst nach einem vollständigen Umlauf eine leere Liste, vorher `null`. Eine neue fremde Registrierung fällt in der Regel binnen ein bis zwei Stunden auf statt beim nächsten Lauf. Repositories mit Befund werden bei jedem Lauf erneut gelesen (höchstens fünf).
+- Neues Statusfeld `verwaiste_runner` und Metrik `auditcore_runner_orphaned_registered`: eigene Registrierungen, die offline sind und zu keinem Container mehr gehören.
+
 ## 0.1.26 – 2026-12-22
 
 - Freie Plätze stehen nicht mehr still, wenn der Abgleich der Warteschlange hängt oder scheitert. Solange Webhook-Zustellungen ankommen, wählt jeder Platz sein Ziel sofort aus dem Webhook-Zustand; der Abgleich läuft in einem eigenen, kurzlebigen Prozess (höchstens 9 Minuten Lesezeit, nach 10,5 Minuten beendet ihn das Betriebssystem und gibt die Abfragesperre frei). Bisher schaltete schon ein verpasster Job den Webhook-Zustand ab: Ein Platz fragte minutenlang alle Repositories ab, die anderen warteten auf ihn. Verpasste Jobs verkürzen jetzt nur den Abstand zum nächsten Abgleich.
