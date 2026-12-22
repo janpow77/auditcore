@@ -50,8 +50,7 @@ Bei einem Fehler die fehlgeschlagenen Jobs im gemeinsamen Lauf erneut starten.
 - **main, nightly, Handstart:** alle Pakete.
 - **Node 20 und 22:** Tests, Bau, README-Schnellstarts und Beispiele laufen auf beiden
   Versionen. Typprüfung, Lint, Lizenzen, Paritäts-Gate und API-Überblick hängen nicht
-  von der Node-Version ab und laufen nur mit Node 22. Node 20 läuft auf
-  `ubuntu-latest`, Node 22 auf den eigenen Runnern.
+  von der Node-Version ab und laufen nur mit Node 22.
 - Liest ein Paket neue Dateien außerhalb von `packages-js/`, gehören sie in
   `EXTERNAL_INPUTS`; `scripts/js/test/affected-packages.test.mjs` schlägt sonst fehl.
 
