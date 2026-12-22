@@ -64,9 +64,13 @@ def _run(profile: Profile, fake: GitHub, facts: HostFacts) -> dict[str, object]:
 
 def _hour(profile: Profile, fake: GitHub, facts: HostFacts, clock: list[float], step: int = 300) -> int:
     fake.calls.clear()
+    # Kein Lauf liest mehr als seinen Anteil am Umlauf, auch nicht nach dem ersten Lauf über alle.
+    share = -(-len(REPOS) * step // 3600)
     for _ in range(3600 // step):
+        before = len(fake.calls)
         clock[0] += step
         _run(profile, fake, facts)
+        assert len(fake.calls) - before <= share
     return len(fake.calls)
 
 
@@ -80,24 +84,19 @@ def test_requests_per_hour(
     assert len(fake.calls) * 3600 // step == before
     _run(profile, fake, server_facts)
     hours = [_hour(profile, fake, server_facts, clock, step) for _ in range(4)]
-    assert max(hours) <= 80 and sum(hours) >= 3 * 70
-    # Nach dem ersten Umlauf verteilt: kein Lauf liest alles.
+    assert hours == [80] * 4
     fake.calls.clear()
     clock[0] += step
     current = _run(profile, fake, server_facts)
     assert len(fake.calls) <= 7 and current["github_rest_kontingent"] == 4000
 
 
-def test_every_repo_is_read_again_within_two_hours(
-    profile: Profile, server_facts: HostFacts, clock: list[float]
-) -> None:
+def test_every_repo_is_read_every_hour(profile: Profile, server_facts: HostFacts, clock: list[float]) -> None:
     fake = GitHub()
     _run(profile, fake, server_facts)
-    seen: set[str] = set()
-    for _ in range(2):
+    for _ in range(3):
         _hour(profile, fake, server_facts, clock)
-        seen.update(fake.calls)
-    assert seen == set(REPOS)
+        assert set(fake.calls) == set(REPOS)
 
 
 def test_own_numbers_come_from_containers(
@@ -123,7 +122,7 @@ def test_container_ending_during_the_count_is_skipped(monkeypatch: pytest.Monkey
         return BUSY if arguments[1].endswith("-11") else None
 
     monkeypatch.setattr(registry, "_docker", docker)
-    assert registry.local_runners() == [registry.LocalRunner("11", "cpu", True)]
+    assert registry.local_runners() == [registry.LocalRunner("cpu-1", "11", "cpu", True)]
 
 
 def test_docker_command_failures_are_unknown(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -137,7 +136,7 @@ def test_docker_command_failures_are_unknown(monkeypatch: pytest.MonkeyPatch, tm
     program.write_text(
         '#!/bin/sh\nif [ "$1" = ps ]; then echo "auditcore-runner-cpu-1-7 cpu"; else echo "9 Runner.Worker"; fi\n'
     )
-    assert registry.local_runners() == [registry.LocalRunner("7", "cpu", True)]
+    assert registry.local_runners() == [registry.LocalRunner("cpu-1", "7", "cpu", True)]
 
 
 def test_foreign_runner_is_found_and_the_warning_ends_quickly(
@@ -150,7 +149,7 @@ def test_foreign_runner_is_found_and_the_warning_ends_quickly(
     while not _run(profile, fake, server_facts)["unbekannte_runner"]:
         clock[0] += 300
         runs += 1
-        assert runs <= 24
+        assert runs <= 13
     del fake.runners[REPOS[42]]
     clock[0] += 300
     assert _run(profile, fake, server_facts)["unbekannte_runner"] == []
@@ -179,6 +178,30 @@ def test_orphaned_registration_is_reported(
     assert status.collect(profile, server_facts, None)["verwaiste_runner"] is None
 
 
+def test_same_runner_id_in_another_repo_does_not_hide_an_orphan(
+    profile: Profile, server_facts: HostFacts, containers: dict[str, str | None], clock: list[float]
+) -> None:
+    fake = GitHub()
+    name = f"build-01-host-cpu-1-{int(clock[0]) - 7200}"
+    fake.runners[REPOS[7]] = [{"id": 5, "name": name, "status": "offline", "labels": []}]
+    containers["auditcore-runner-cpu-2-5"] = BUSY  # gleiche ID, anderer Platz: Runner eines anderen Repositories
+    assert _run(profile, fake, server_facts)["verwaiste_runner"] == [name]
+
+
+def test_own_runners_are_counted_after_the_search(
+    profile: Profile, server_facts: HostFacts, containers: dict[str, str | None]
+) -> None:
+    containers["auditcore-runner-cpu-1-11"] = BUSY
+    fake = GitHub()
+
+    def slow(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
+        containers["auditcore-runner-cpu-1-11"] = FREE  # Der Job endet während der Suche.
+        return fake(method, url, headers, body)
+
+    classes = status.collect(profile, server_facts, github.Client("t", slow))["klassen"]
+    assert isinstance(classes, dict) and classes["cpu"]["belegt"] == 0
+
+
 def test_unread_repos_keep_the_answer_unknown(profile: Profile, server_facts: HostFacts, clock: list[float]) -> None:
     fake = GitHub()
     fake.errors = {REPOS[3]: 502, REPOS[4]: 404}
@@ -187,7 +210,7 @@ def test_unread_repos_keep_the_answer_unknown(profile: Profile, server_facts: Ho
     fake.errors = {REPOS[4]: 404}  # gelöscht: keine Runner, aber kein Hindernis
     fake.calls.clear()
     clock[0] += registry.RETRY_SECONDS
-    assert _run(profile, fake, server_facts)["unbekannte_runner"] == [] and fake.calls == [REPOS[3]]
+    assert _run(profile, fake, server_facts)["unbekannte_runner"] == [] and REPOS[3] in fake.calls
 
 
 def test_missing_permission_is_not_an_empty_answer(profile: Profile, server_facts: HostFacts) -> None:

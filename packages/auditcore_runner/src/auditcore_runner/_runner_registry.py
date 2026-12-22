@@ -36,6 +36,7 @@ ORPHAN_AFTER = 600
 
 @dataclass(frozen=True)
 class LocalRunner:
+    slot: str
     runner_id: str
     runner_class: str
     busy: bool | None
@@ -76,9 +77,15 @@ def local_runners() -> list[LocalRunner] | None:
             return None
         containers = {name: kind for name, kind in containers.items() if processes[name] or name in remaining}
     return [
-        LocalRunner(name.rsplit("-", 1)[-1], kind, None if (seen := processes[name]) is None else _works(seen))
+        LocalRunner(*_slot_and_id(name), kind, None if (seen := processes[name]) is None else _works(seen))
         for name, kind in containers.items()
     ]
+
+
+def _slot_and_id(container: str) -> tuple[str, str]:
+    """``auditcore-runner-<klasse>-<n>-<runner-id>`` (the supervisor's naming)."""
+    slot, _, runner_id = container.removeprefix("auditcore-runner-").rpartition("-")
+    return slot, runner_id
 
 
 def _works(processes: str) -> bool:
@@ -139,14 +146,17 @@ def orphans(profile: Profile, runners: list[RunnerInfo], local: list[LocalRunner
     """Own registrations that are offline although no container belongs to them any more."""
     if local is None:
         return []
-    alive = {runner.runner_id for runner in local}
+    # Runner-IDs gelten nur je Repository; der Platz im Namen (…-<klasse>-<n>-<zeit>) gehört dazu.
+    alive = [(f"-{runner.slot}", runner.runner_id) for runner in local]
     limit = time.time() - ORPHAN_AFTER
     return sorted(
         runner.name
         for runner in runners
         if runner.name.startswith(profile.runner_prefix())
         and not runner.online
-        and str(runner.runner_id) not in alive
+        and not any(
+            str(runner.runner_id) == number and runner.name.rsplit("-", 1)[0].endswith(slot) for slot, number in alive
+        )
         # Der Name endet mit der Zeit der Registrierung.
         and (stamp := runner.name.rsplit("-", 1)[-1]).isdigit()
         and int(stamp) < limit
@@ -161,11 +171,17 @@ def _due(profile: Profile, results: dict[str, BaseResult], local: list[LocalRunn
     bases = profile.target.registration_bases
     round_seconds = _round_seconds(profile)
     known = {base: results.get(base, BaseResult(0.0)) for base in bases}
-    waiting = [base for base in bases if not 0 <= now - known[base].attempted < round_seconds]
-    # Gleichmäßig verteilen: nur der Anteil des Umlaufs, der seit der letzten Abfrage verging.
-    elapsed = now - max(result.attempted for result in known.values())
-    share = len(bases) if elapsed < 0 else math.ceil(len(bases) * min(1.0, elapsed / round_seconds))
-    due = sorted(waiting, key=lambda base: known[base].attempted)[:share]
+
+    def turn(base: str, moment: float) -> int:
+        # Jede Basis hat ihren festen Zeitpunkt im Umlauf; auch nach einem Lauf über alle verteilt sich der nächste.
+        return math.floor(moment / round_seconds - bases.index(base) / len(bases))
+
+    due = [
+        base
+        for base, result in known.items()
+        if turn(base, now) != turn(base, result.attempted)
+        or (result.read < result.attempted and now - result.attempted >= RETRY_SECONDS)
+    ]
     findings = [
         base
         for base, result in known.items()
@@ -195,10 +211,9 @@ def search(client: Client, profile: Profile, local: list[LocalRunner] | None) ->
         client.remaining = limited.remaining
         # Ein gelöschtes Repository hat keine Runner. Antwortet daneben keins, fehlt eher das Recht.
         gone = {base for base, error in unread.items() if found and str(error).endswith("HTTP 404")}
-        again = now - _round_seconds(profile) + RETRY_SECONDS
         for base in due:
             if base in unread and base not in gone:
-                results[base] = replace(results.get(base, BaseResult(now)), attempted=min(now, again))
+                results[base] = replace(results.get(base, BaseResult(now)), attempted=now)
             else:
                 results[base] = BaseResult(now, now, found.get(base, ()))
         results = {base: result for base, result in results.items() if base in bases}

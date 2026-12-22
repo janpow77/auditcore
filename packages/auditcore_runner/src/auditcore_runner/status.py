@@ -146,12 +146,11 @@ def _capacity_demand(profile: Profile, client: github.Client | None) -> nachfrag
     )
 
 
-def _registered(
-    profile: Profile, client: github.Client | None, local: list[_runner_registry.LocalRunner] | None
-) -> dict[str, object]:
+def _registered(profile: Profile, client: github.Client | None) -> dict[str, object]:
     """Foreign and orphaned registrations; null while unknown, an empty list only after a full round."""
     if client is None:
         return {"unbekannte_runner": None, "unbekannte_runner_details": None, "verwaiste_runner": None}
+    local = _runner_registry.local_runners()
     runners, complete = _runner_registry.search(client, profile, local)
     unknown = unknown_runners(profile, runners)
     orphaned = _runner_registry.orphans(profile, runners, local)
@@ -172,9 +171,9 @@ def _remaining(client: github.Client | None) -> int | None:
 
 def collect(profile: Profile, facts: HostFacts, client: github.Client | None) -> dict[str, object]:
     """Full status; unknown numbers are null, never 0."""
-    local = _runner_registry.local_runners()
-    counts = _runner_registry.local_counts(profile, local)
-    registered = _registered(profile, client, local)
+    # Die Suche kann dauern: erst suchen, dann zählen, damit die Zahlen zu „zeit“ passen.
+    registered = _registered(profile, client)
+    counts = _runner_registry.local_counts(profile, _runner_registry.local_runners())
     current = pool.load(profile.pool_path())
     demand = _capacity_demand(profile, client)
     classes: dict[str, object] = {}

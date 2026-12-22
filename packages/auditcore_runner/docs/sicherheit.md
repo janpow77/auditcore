@@ -107,7 +107,8 @@ passender Klasse in `unbekannte_runner_details`, Metriken
 bekanntes Angriffsmuster ist das Registrieren fremder Runner mit gestohlenen
 Tokens, die dann eigene Jobs abgreifen. Jede neu auftauchende Registrierung
 meldet der Status-Zeitgeber einmal als `WARNUNG` im Journal;
-`runner status --streng` endet dann mit Exit 4 (für Überwachung). Die Runner-Version im Image prüft `image pruefen` (Mindestversion,
+`runner status --streng` endet dann mit Exit 4 (für Überwachung). Ein fremder
+Runner, der weniger als etwa eine Stunde besteht, kann ganz unbemerkt bleiben. Die Runner-Version im Image prüft `image pruefen` (Mindestversion,
 30-Tage-Frist nach einem neuen Release).
 
 ## Workflows

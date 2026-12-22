@@ -3,7 +3,7 @@
 ## 0.1.27 – 2026-12-22
 
 - `runner status` fragt nicht mehr bei jedem Lauf die Runner-Liste jedes Repositories ab. `registriert` und `belegt` zählen die Runner-Container dieses Rechners (belegt: im Container läuft `Runner.Worker`) und brauchen keine GitHub-Anfrage; antwortet Docker nicht, sind sie `null`. Fremde und verwaiste Registrierungen sucht der Status reihum, jedes Repository einmal je Stunde. Bei 80 Repositories und einem Lauf alle fünf Minuten sinkt der Bedarf von 960 auf 80 Anfragen je Stunde.
-- `unbekannte_runner` ist erst nach einem vollständigen Umlauf eine leere Liste, vorher `null`. Eine neue fremde Registrierung fällt in der Regel binnen ein bis zwei Stunden auf statt beim nächsten Lauf. Repositories mit Befund werden bei jedem Lauf erneut gelesen (höchstens fünf).
+- `unbekannte_runner` ist erst nach einem vollständigen Umlauf eine leere Liste, vorher `null`. Eine neue fremde Registrierung fällt in der Regel binnen gut einer Stunde auf statt beim nächsten Lauf; besteht sie kürzer, kann sie unbemerkt bleiben. Repositories mit Befund werden bei jedem Lauf erneut gelesen (höchstens fünf).
 - Neues Statusfeld `verwaiste_runner` und Metrik `auditcore_runner_orphaned_registered`: eigene Registrierungen, die offline sind und zu keinem Container mehr gehören.
 
 ## 0.1.26 – 2026-12-22
