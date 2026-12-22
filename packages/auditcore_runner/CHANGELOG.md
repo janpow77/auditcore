@@ -1,5 +1,13 @@
 # Changelog – auditcore_runner
 
+## Unveröffentlicht
+
+- Das Runner-Image enthält die Buildabhängigkeiten für GTK4-/libadwaita-Desktop-Apps: `libgtk-4-dev`, `libadwaita-1-dev`, `libasound2-dev` und `cmake` (`pkg-config` war schon enthalten). Die Pakete stehen in der vorhandenen APT-Systemschicht, es kommt keine Schicht hinzu. Anlass: Der CI-Job `linux-app` in janpow77/bildklang brach mit „fehlend: gtk4 libadwaita-1 alsa cmake“ ab; im Runner gibt es kein `sudo`. Die Systemschicht wächst um rund 160 MB (1,17 auf 1,33 GB, unkomprimiert).
+
+## 0.1.19 – 2026-12-20
+
+- Neu zu verteilende Plätze berücksichtigen ab 15 Minuten zuerst den ältesten passenden Job. Bereits passend registrierte Runner bleiben am bisherigen Repository. Der Polling-Cache hält die GitHub-Erstellungszeiten separat vor. Webhooks liefern die Zeiten direkt. Ohne Zeitdaten gilt die bisherige Verteilung nach Warteschlangenlänge. Die Schwelle garantiert keine Startzeit.
+
 ## 0.1.18 – 2026-12-09
 
 - Docker-Abbilder lassen sich auf den eigenen Runnern bauen und nach GHCR schieben, ohne den Docker-Socket in die Runner-Container zu geben. Neuer, optionaler Profilblock `buildkit` (`aktiv`, `version`, `cache_gb`, `adresse`, `port`, `label`, `egress_hosts` und weitere; Standard aus): Das Paket betreibt dann einen rootless BuildKit-Dienst (`moby/buildkit:v0.35.1-rootless`, per Digest gepinnt) als systemd-User-Unit `auditcore-runner-buildkit.service` mit fester Adresse im Runner-Netz und dauerhaftem Cache-Volume mit Garbage Collection (Standard 60 GB). Zugang nur per mTLS; `auditcore-runner buildkit zertifikate` erzeugt CA, Server- und Client-Zertifikat und erneuert sie bei Bedarf (Zeitgeber wöchentlich, Neustart des Dienstes nur bei neuem Server-Zertifikat). Klassen mit dem Label `docker-build` bekommen die Client-Zertifikate read-only eingehängt sowie `AUDITCORE_BUILDKIT_ENDPOINT` und `AUDITCORE_BUILDKIT_CERTS`. Die Netzsperre lässt Runner auf den Dienst-Port zu und gibt dem Dienst bei Egress „allowlist“ eine eigene Zielliste (Registries, PyPI, npm, Debian, Rust, GitHub). Workflow-Muster mit `docker/setup-buildx-action` (Treiber `remote`), `docker/login-action` und `docker/build-push-action`: `docs/buildkit.md`. Das Schema bleibt `auditcore-runner/profil/3`; Profile ohne Block lesen sich unverändert; das Paket schreibt den Block nur, wenn er vom Standard abweicht, Inhalt und `profil_hash` bisheriger Profile bleiben gleich.

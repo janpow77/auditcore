@@ -46,7 +46,7 @@ jobs:
     needs: auswahl
     if: needs.auswahl.outputs.pakete != '[]'
     runs-on: [self-hosted, auditcore, cpu-gross]
-    timeout-minutes: 30
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -58,19 +58,38 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          enable-cache: true
+          enable-cache: auto  # Lokale Runner nutzen ihr eigenes uv-Volume.
       - name: Paket und mutmut installieren
         working-directory: ${{ matrix.paket }}
         run: |
-          uv venv .venv
-          uv pip install --python .venv/bin/python -e '.[dev]' mutmut==3.3.1
+          uv venv --python 3.12 .venv
+          .venv/bin/python "$GITHUB_WORKSPACE/scripts/ci_mutation_dependencies.py" > "$RUNNER_TEMP/local-deps"
+          mapfile -t deps < "$RUNNER_TEMP/local-deps"
+          uv pip install --python .venv/bin/python -e '.[dev]' "${deps[@]}" mutmut==3.3.1 'pytest>=8.4,<9'
+      - name: Unveränderte Quellen einschließlich Architektur prüfen
+        working-directory: ${{ matrix.paket }}
+        run: .venv/bin/python -m pytest tests -q
       - name: Mutationstests
         working-directory: ${{ matrix.paket }}
-        run: .venv/bin/mutmut run
+        # AST-Importregeln prüfen oben den Originalcode. mutmut fügt selbst Imports ein.
+        env:
+          PYTEST_ADDOPTS: '-p ci_mutation_probe --ignore=tests/test_architecture.py'
+        shell: bash
+        run: |
+          export PYTHONPATH="$GITHUB_WORKSPACE/scripts"
+          mkdir -p mutants
+          prefix=$(git rev-parse --show-prefix)
+          git -C "$GITHUB_WORKSPACE" archive "HEAD:${prefix%/}" | tar -x -C mutants
+          .venv/bin/mutmut run --max-children 4
       - name: Ergebnis exportieren
         if: always()
         working-directory: ${{ matrix.paket }}
-        run: .venv/bin/mutmut results > mutation-results.txt || true
+        run: |
+          if [ -x .venv/bin/mutmut ]; then
+            .venv/bin/mutmut results > mutation-results.txt
+          else
+            echo "Installation fehlgeschlagen, keine Mutationsergebnisse" > mutation-results.txt
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

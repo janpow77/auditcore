@@ -216,7 +216,7 @@
         "mypy_strict_errors": 0,
         "non_english_identifiers": 0
       },
-      "coverage_percent": 92.34
+      "coverage_percent": 92.37
     },
     "auditcore_kanban": {
       "metrics": {
@@ -372,7 +372,7 @@
       "coverage_percent": 98.37
     },
     "auditcore_runner": {
-      "coverage_percent": 88.54,
+      "coverage_percent": 88.63,
       "metrics": {
         "any_usages": 0,
         "complexity_over_10": 0,
