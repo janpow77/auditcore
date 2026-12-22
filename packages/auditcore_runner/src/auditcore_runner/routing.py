@@ -126,7 +126,8 @@ def _free_placements(profile: Profile, runner_class: str) -> dict[str, str]:
         if not SLOT_NAME.fullmatch(entry.name):
             continue
         try:
-            if time.time() - entry.stat().st_mtime > PLACEMENT_FRESH:
+            # Nach einem Uhrsprung zurück liegen alte Dateien in der Zukunft.
+            if not -5 <= time.time() - entry.stat().st_mtime <= PLACEMENT_FRESH:
                 continue
             base = entry.read_text(encoding="utf-8").strip()
         except OSError:

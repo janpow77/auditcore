@@ -130,25 +130,26 @@ def test_github_is_asked_right_before(world: World, answer: dict[str, object]) -
     assert world.github.deleted == [1]
 
 
+# Feste Testnamen: xdist bricht ab, wenn seine Prozesse verschiedene sammeln (Uhrzeit, Hostname).
 @pytest.mark.parametrize(
-    "name",
+    "template",
     [
-        _name(host=f"build-02-{HOST}"),
-        _name(host="build-01-andererhost"),
-        _name(host=f"build-01-{HOST}2"),
-        _name(host=f"build-01-{HOST}-x"),
-        _name(host=f"xbuild-01-{HOST}"),
-        _name("unbekannt-1"),
-        _name("cpu-0"),
-        _name("cpu-x"),
-        _name() + "-1",
-        f"build-01-{HOST}-cpu-1",
-        f"build-01-{HOST}-cpu-1-123",
+        "build-02-HOST-cpu-1-ZEIT",
+        "build-01-andererhost-cpu-1-ZEIT",
+        "build-01-HOST2-cpu-1-ZEIT",
+        "build-01-HOST-x-cpu-1-ZEIT",
+        "xbuild-01-HOST-cpu-1-ZEIT",
+        "build-01-HOST-unbekannt-1-ZEIT",
+        "build-01-HOST-cpu-0-ZEIT",
+        "build-01-HOST-cpu-x-ZEIT",
+        "build-01-HOST-cpu-1-ZEIT-1",
+        "build-01-HOST-cpu-1",
+        "build-01-HOST-cpu-1-123",
         "fremd",
     ],
 )
-def test_foreign_or_unclear_names_are_never_touched(world: World, name: str) -> None:
-    world.github.add(name)
+def test_foreign_or_unclear_names_are_never_touched(world: World, template: str) -> None:
+    world.github.add(template.replace("HOST", HOST).replace("ZEIT", str(int(time.time()) - 7200)))
     world.runs(180)
     assert not world.github.deleted and not world.github.asked
 

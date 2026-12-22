@@ -29,6 +29,8 @@ SHARE_SECONDS = 1800
 MOVE_SECONDS = 120
 # Bekommt ein freier Runner so lange keinen der wartenden Jobs, warten sie nicht wirklich.
 IDLE_SECONDS = 180
+# Danach zählen sie wieder, auch wenn der nächste Abgleich ausbleibt.
+IDLE_KEEP = 1800
 
 
 @dataclass(frozen=True)
@@ -60,6 +62,8 @@ class History:
     seats: dict[str, Seat] = field(default_factory=dict)
     # Repository → (Jobs bis zu diesem Zeitpunkt warten nicht wirklich, festgestellt um)
     idle: dict[str, tuple[float, float]] = field(default_factory=dict)
+    # Zuteilungen (Zeit, Platz), denen keine Registrierung folgte: Dort wurde kein Auftrag bearbeitet.
+    failed: list[tuple[float, str]] = field(default_factory=list)
 
     def order(self, remaining: dict[str, int], overdue: dict[str, float]) -> list[str]:
         """Repositories for the next free slots, one entry per waiting job.
@@ -91,14 +95,18 @@ class History:
 
     def settle(self, slot: str, current: str | None) -> None:
         """Note where the slot waits now; notice jobs a free runner did not get for :data:`IDLE_SECONDS`."""
+        now = time.time()
+        # Nach einem Uhrsprung zurück gelten Einträge aus der Zukunft nicht.
+        self.log = [entry for entry in self.log if entry[0] <= now]
         if current is None:
             # Der Auftrag ist fertig, auch wenn er zu kurz war, um als „belegt“ aufzufallen.
             if slot in self.seats and self.seats[slot].registered:
                 self.release(slot)
             return
-        now, repo = time.time(), current.removeprefix("repos/")
+        repo = current.removeprefix("repos/")
         seat = self.seats.get(slot)
         if seat is None or seat.repo != repo or not seat.registered or seat.since > now:
+            self.release(slot)
             self.seats[slot] = Seat(repo, now, True)
         elif now - seat.since >= IDLE_SECONDS:
             self.idle[repo] = (now - IDLE_SECONDS, now)
@@ -120,15 +128,28 @@ class History:
         repeated = current is not None and any(
             entry[1:] == (repo, slot) and 0 <= now - entry[0] <= MOVE_SECONDS for entry in self.log
         )
+        if not announced:
+            self.release(slot)
         self.seats[slot] = Seat(repo, now, current is None)
+        if repeated:
+            self.failed = [entry for entry in self.failed if entry != self._latest(slot)]
         if announced or repeated:
             return
         self.turns += 1
         self.log = [entry for entry in self.log if 0 <= now - entry[0] <= LOG_SECONDS][1 - LOG_ENTRIES :]
         self.log.append((now, repo, slot))
+        kept = {(moment, name) for moment, _, name in self.log}
+        self.failed = [entry for entry in self.failed if entry in kept]
 
     def release(self, slot: str) -> None:
-        self.seats.pop(slot, None)
+        """The slot is busy or a move failed; without a registration nobody took a job there."""
+        seat = self.seats.pop(slot, None)
+        entry = self._latest(slot)
+        if seat is not None and not seat.registered and entry is not None and entry not in self.failed:
+            self.failed.append(entry)
+
+    def _latest(self, slot: str) -> tuple[float, str] | None:
+        return next(((moment, name) for moment, _, name in reversed(self.log) if name == slot), None)
 
     def open_demand(
         self, counts: Counts, runner_class: str, offers: list[Offer], last_scan: float
@@ -140,14 +161,14 @@ class History:
         one of them, the oldest first. Jobs an idle runner did not get do not
         count until the next scan confirms them.
         """
-        gone = self._taken(last_scan)
+        gone, now = self._taken(last_scan), time.time()
         result = {repo: dict(classes) for repo, classes in counts.items()}
         arrivals: list[Arrival] = []
         for offer in sorted(offers, key=lambda item: (item.created, item.repo, item.runner_class, item.since)):
             if offer.runner_class != runner_class:
                 continue
             until, noticed = self.idle.get(offer.repo, (0.0, 0.0))
-            dropped = noticed > last_scan and offer.since <= until
+            dropped = max(last_scan, now - IDLE_KEEP) < noticed <= now and offer.since <= until
             if not dropped and not offer.delivered and offer.since <= last_scan and gone[offer.repo] > 0:
                 gone[offer.repo] -= 1
                 dropped = True
@@ -160,7 +181,9 @@ class History:
 
     def _taken(self, last_scan: float) -> Counter[str]:
         """Assignments per repository since the scan, without slots that still wait there."""
-        taken = Counter(repo for moment, repo, _ in self.log if moment > last_scan)
+        taken = Counter(
+            repo for moment, repo, name in self.log if moment > last_scan and (moment, name) not in self.failed
+        )
         latest = {name: (moment, repo) for moment, repo, name in self.log}
         for name, seat in self.seats.items():
             moment, repo = latest.get(name, (0.0, ""))
@@ -175,6 +198,7 @@ def _to_json(history: History) -> dict[str, object]:
         "verlauf": history.log,
         "plaetze": {slot: [seat.repo, seat.since, seat.registered] for slot, seat in history.seats.items()},
         "ohne_auftrag": history.idle,
+        "gescheitert": history.failed,
     }
 
 
@@ -195,6 +219,7 @@ def _load(path: Path) -> Served:
                 [(float(moment), str(repo), str(slot)) for moment, repo, slot in raw["verlauf"]],
                 {slot: Seat(str(repo), float(since), bool(at)) for slot, (repo, since, at) in raw["plaetze"].items()},
                 {repo: (float(until), float(noticed)) for repo, (until, noticed) in raw["ohne_auftrag"].items()},
+                [(float(moment), str(slot)) for moment, slot in raw.get("gescheitert", [])],
             )
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         return Served()

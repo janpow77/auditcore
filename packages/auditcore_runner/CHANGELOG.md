@@ -1,5 +1,11 @@
 # Changelog – auditcore_runner
 
+## 0.1.30 – 2026-12-22
+
+- Ein gescheiterter Umzug zählt nicht mehr als bearbeiteter Auftrag. Bisher galt der einzige Auftrag eines Repositories ohne `workflow_job`-Meldungen danach bis zum nächsten Abgleich als erledigt.
+- Der Vermerk, dass ein freier Runner keinen der wartenden Aufträge bekam, gilt höchstens 30 Minuten und nicht, wenn er nach einem Uhrsprung in der Zukunft liegt. Auch Platzdateien freier Runner aus der Zukunft gelten nicht mehr. Ein stehender Abgleich blendet damit kein Repository mehr dauerhaft aus.
+- Die Testnamen von `test_orphan_cleanup.py` hängen nicht mehr von Uhrzeit und Rechnernamen ab; `pytest-xdist` brach deshalb die Sammlung ab.
+
 ## 0.1.29 – 2026-12-22
 
 - Kein Repository geht mehr leer aus, wenn anderswo ein alter Auftrag liegen bleibt. Bisher ging jeder frei werdende Platz an das Repository des ältesten Auftrags; welchen Auftrag der Runner erhält, entscheidet aber GitHub, oft einen jüngeren. Dasselbe Repository gewann deshalb immer wieder. Jetzt geht jede zweite Zuteilung an das Repository mit überfälligen Aufträgen, das am längsten nicht bedient wurde, die übrigen richten sich nach der Länge der Warteschlangen. Bei `n` solchen Repositories kommt jedes nach höchstens `2 n` Zuteilungen eines Rechners dran.

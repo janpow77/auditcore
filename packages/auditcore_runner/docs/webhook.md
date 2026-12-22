@@ -123,9 +123,10 @@ Zwei Regeln verhindern, dass längst erledigte Aufträge Plätze anziehen:
 
 - Hat ein Auftrag nie eine `queued`-Meldung geschickt, stammt er aus dem Abgleich, und
   auch sein Ende bleibt unbemerkt. Jede Zuteilung an sein Repository seit dem Abgleich
-  zählt deshalb als ein bearbeiteter Auftrag, die ältesten zuerst.
+  zählt deshalb als ein bearbeiteter Auftrag, die ältesten zuerst; ein gescheiterter
+  Umzug zählt nicht.
 - Bekommt ein freier Runner drei Minuten lang keinen der Aufträge, die währenddessen dort
-  warten sollen, zählen sie bis zum nächsten Abgleich nicht mehr.
+  warten sollen, zählen sie bis zum nächsten Abgleich nicht mehr, höchstens 30 Minuten.
 
 Beides ist nur ein Ersatz: Jedes beobachtete Repository sollte `workflow_job` melden,
 über die GitHub App (*Subscribe to events*) oder einen eigenen Webhook. Welche es nicht tun,

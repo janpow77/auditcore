@@ -263,6 +263,66 @@ def test_failed_moves_are_counted_once(
     assert history.turns == 1
 
 
+@pytest.mark.parametrize("released", [True, False])
+def test_a_failed_move_does_not_finish_a_job(
+    tmp_path: Path, profile: Profile, hub: GitHub, monkeypatch: pytest.MonkeyPatch, released: bool
+) -> None:
+    """GitHub lehnt das Löschen ab: Der einzige Auftrag eines stummen Repositories wartet weiter."""
+    machine = Machine(tmp_path, profile, hub, monkeypatch)
+    machine.silent = frozenset({BIG})
+    simulation = Simulation(hub, [machine])
+    simulation.add(BIG, 60)
+    machine.scan()
+    hub.now += 10
+    for _ in range(3):
+        assert machine.ask("cpu-1", simulation.created, current=SMALL) == BIG
+        if released:
+            machine.busy("cpu-1")
+        hub.now += 40
+    # Ein anderer Platz übernimmt; nach dessen Auftrag ist die Schlange bis zum Abgleich leer.
+    assert machine.ask("cpu-2", simulation.created) == BIG
+    machine.busy("cpu-2")
+    hub.now += 10
+    assert machine.ask("cpu-3", simulation.created, current=SMALL) == SMALL
+
+
+def test_a_repeated_move_that_succeeds_counts(
+    tmp_path: Path, profile: Profile, hub: GitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    machine = Machine(tmp_path, profile, hub, monkeypatch)
+    machine.silent = frozenset({BIG})
+    simulation = Simulation(hub, [machine])
+    simulation.add(BIG, 60)
+    machine.scan()
+    hub.now += 10
+    assert machine.ask("cpu-1", simulation.created, current=SMALL) == BIG
+    machine.busy("cpu-1")
+    hub.now += 20
+    assert machine.ask("cpu-1", simulation.created, current=SMALL) == BIG
+    assert machine.ask("cpu-1", simulation.created) == BIG
+    machine.busy("cpu-1")
+    hub.now += 10
+    assert machine.ask("cpu-2", simulation.created, current=SMALL) == SMALL
+
+
+@pytest.mark.parametrize(("jump", "wait"), [(-7200, 20), (0, 1800)])
+def test_idle_note_ends_after_a_clock_jump_or_without_scans(
+    tmp_path: Path, profile: Profile, hub: GitHub, monkeypatch: pytest.MonkeyPatch, jump: int, wait: int
+) -> None:
+    """Springt die Uhr zurück oder steht der Abgleich, bleibt ein Repository nicht stundenlang ausgeblendet."""
+    machine = Machine(tmp_path, profile, hub, monkeypatch)
+    simulation = Simulation(hub, [machine])
+    simulation.add(SINGLE, 200)
+    machine.reconciled = hub.now - 10000
+    assert machine.ask("cpu-1", simulation.created) == SINGLE
+    for _ in range(10):
+        hub.now += 20
+        machine.ask("cpu-1", simulation.created, current=SINGLE)
+    assert machine.ask("cpu-2", simulation.created, current=SMALL) == SMALL
+    hub.now += jump + wait
+    assert machine.ask("cpu-2", simulation.created, current=SMALL) == SINGLE
+
+
 @pytest.mark.parametrize("content", ["", "[]", "{", '{"cpu": 1}', '{"cpu": {"zuteilungen": 1}}'])
 def test_damaged_history_starts_over(
     tmp_path: Path, profile: Profile, hub: GitHub, monkeypatch: pytest.MonkeyPatch, content: str
