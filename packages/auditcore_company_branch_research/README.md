@@ -17,7 +17,7 @@ Aus dem Repository, Python ab 3.11:
 python -m pip install ./packages/auditcore_company_branch_research
 ```
 
-Paketname und Import: `auditcore_company_branch_research`, Version `0.1.5`. Das Wheel
+Paketname und Import: `auditcore_company_branch_research`, Version `0.2.0`. Das Wheel
 läuft offline. Für den optionalen Förderimport das Extra `[funding]` mit den
 zugehörigen auditcore-Wheels installieren. `[dev]` enthält Prüfwerkzeuge.
 
@@ -30,13 +30,13 @@ Nach Veröffentlichung stehen die üblichen Installationswege zur Verfügung;
 die folgenden Release- und Hashangaben sind ausdrücklich Platzhalter:
 
 ```bash
-python -m pip install 'auditcore_company_branch_research==0.1.5' \
+python -m pip install 'auditcore_company_branch_research==0.2.0' \
   --index-url https://janpow77.github.io/auditcore/simple/
 sudo apt-get install python3-auditcore-company-branch-research
 ```
 
 ```text
-auditcore_company_branch_research @ https://github.com/janpow77/auditcore/releases/download/<release>/auditcore_company_branch_research-0.1.5-py3-none-any.whl#sha256=<sha256>
+auditcore_company_branch_research @ https://github.com/janpow77/auditcore/releases/download/<release>/auditcore_company_branch_research-0.2.0-py3-none-any.whl#sha256=<sha256>
 ```
 
 Den tatsächlichen Hash dem Paketindex entnehmen; die APT-Quelle ist in der
@@ -56,48 +56,96 @@ assert review.matches and review.warnings
 ## API-Überblick
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Öffentliche Namen aus `auditcore_company_branch_research.__all__` (25):
+Öffentliche Namen aus `auditcore_company_branch_research.__all__` (57):
 
 | Name | Art | Kurzbeschreibung (erste Docstring-Zeile) | Modul |
 |---|---|---|---|
 | `Agreement` | Datenklasse | Übereinstimmung automatischer Einstufung mit manueller Prüfung in der Stichprobe. | `coverage` |
 | `Assessment` | Datenklasse | Ein Prüfergebnis pro Eingabe, auch ohne Treffer. | `core` |
 | `Branch` | Datenklasse | Suchprofil mit optionalen WZ-Codes aus einer einzelnen Fassung. | `core` |
+| `BranchRules` | Datenklasse | Zusätzliche Regeln eines Profils. Leere Felder ergeben keine zusätzlichen Treffer. | `rules` |
+| `Candidate` | Datenklasse | Vorschlag zur Sichtung. ``points`` sortiert nur und schließt nichts aus. | `candidates` |
 | `Change` | Datenklasse | Unterschied je Profil; ``kind`` ist neu, entfallen oder geändert. | `changes` |
 | `CoverageRow` | Datenklasse | Gefundene gegen amtliche Anzahl je Gebiet und Code; kein Vollständigkeitsnachweis. | `coverage` |
+| `Event` | Datenklasse | Belegtes Ereignis einer Einrichtung mit Datum und Nachweis. | `periods` |
 | `Evidence` | Datenklasse | Ein Text mit Quelle und Verfahrensangabe, etwa HTML oder Browser. | `core` |
+| `History` | Datenklasse | Belegte Zeitangaben einer Einrichtung. Fehlende Angaben bleiben None. | `periods` |
+| `Hit` | Datenklasse | Ein Treffergrund mit auslösendem Begriff und Stärke stark, mittel oder schwach. | `rules` |
 | `Identity` | Datenklasse | Nur Vergleich des Namens und Orts, keine rechtliche Identitätsfeststellung. | `core` |
+| `Measure` | Datenklasse | Ein Messwert mit Methode und Belegen. ``wert`` None bedeutet nicht belegt, nie 0. | `methods` |
+| `Method` | Datenklasse | Beschreibung einer Kennzahl in verständlicher Sprache, mit Fassung und Grenzen. | `methods` |
 | `NetworkCandidate` | Datenklasse | Ein Hinweis auf Zusammenarbeit, kein Branchennachweis. | `network` |
 | `Organisation` | Datenklasse | Vorgeschlagene Einrichtungsart mit angewandter Regel. | `organisations` |
+| `Paragraph` | Datenklasse | Ein gelesener Absatz einer Webseite mit seiner HTTPS-Adresse. | `activity` |
+| `Population` | Datenklasse | Amtliche Einwohnerzahl eines Kreises. Ohne Stand und Quelle unzulässig. | `regions` |
+| `Profile` | Datenklasse | Steckbrief mit Feldern, Kennzahlen, Verflechtungen und Belegen. | `sheet` |
+| `Proof` | Datenklasse | Datum mit Nachweis. | `periods` |
+| `Reference` | Datenklasse | Fundstelle eines Messwerts mit kurzem Auszug oder Kennung. | `methods` |
 | `ReviewSample` | Datenklasse | Zufallsauswahl mit Seed; wiederholbar bei gleicher Grundgesamtheit. | `coverage` |
+| `Snapshot` | Datenklasse | Bestand an einem Stichtag. Je Einrichtung ein Eintrag mit allen Candidate.keys. | `periods` |
+| `StepCheck` | Datenklasse | Eine von Hand geprüfte Entscheidung eines Verarbeitungsschritts. | `quality` |
+| `Unit` | Datenklasse | Eine Einrichtung mit stabilem Schlüssel und allem, was die Auswertung braucht. | `summary` |
+| `activity_intensity` | Funktion | Anteil der gelesenen Absätze, die eine eigene Tätigkeit im Fachgebiet beschreiben. | `activity` |
 | `agreement` | Funktion | Anteil gleicher Einstufungen mit Wilson-Intervall; nur für ungewichtete Zufallsauswahl. | `coverage` |
 | `assess` | Funktion | Sichtet auch ausgeschlossene Profile. Der Katalog enthält kompakte Codes einer Fassung. | `core` |
+| `company_key` | Funktion | Schlüssel ohne Rechtsform und Abteilungszusatz; ü, ue und u sind gleich. | `names` |
 | `compare` | Funktion | Vergleicht zwei Stände über eine stabile ID. | `changes` |
 | `coverage` | Funktion | Vergleicht Zählungen; ``below`` ist None, wenn die amtliche Zahl fehlt oder gesperrt ist. | `coverage` |
+| `evidence_strength` | Funktion | Punkte eines Kandidaten mit den Einzelbeiträgen je Belegart. | `indicators` |
+| `group_candidates` | Funktion | Fasst Registerzeilen je Einrichtung zusammen und ordnet den Stand zu. | `candidates` |
 | `harvest_funding` | Funktion | Importiert offene Hinweise aus öffentlichen CSV- oder XLSX-Begünstigtenlisten. | `funding` |
 | `identity` | Funktion | Lokaler Wortfolgenvergleich auf bereits extrahiertem Impressumstext. | `core` |
+| `innovation_signals` | Funktion | Drei einzelne Hinweise, bewusst ohne Gesamtwert und ohne Wahrscheinlichkeit. | `indicators` |
+| `load_rules` | Funktion | Liest die optionalen Trefferregeln eines Profils. Fehlende Felder bleiben leer. | `rules` |
+| `match_row` | Funktion | Alle Treffergründe einer Registerzeile, starke zuerst. Ohne Treffer ein leeres Tupel. | `rules` |
 | `matches_term` | Funktion | Prüft eine vollständige Wortfolge mit denselben Grenzen wie assess. | `core` |
+| `method` | Funktion | Methode zu einer Kennzahl. Ohne Eintrag gibt es keine Kennzahl. | `methods` |
+| `methods` | Funktion | Alle Methoden in der Reihenfolge des Verzeichnisses. | `methods` |
 | `missing` | Funktion | Kontrollliste: erwartete Einrichtungen, die in keiner Zeile vorkommen. | `organisations` |
 | `name_key` | Funktion | Vergleichsschlüssel ohne Rechtsform; ersetzt keine Identitätsprüfung. | `network` |
 | `network` | Funktion | Teilnehmer gemeinsamer Verbünde mit bestätigten Profilen in der Region. | `network` |
+| `network_summary` | Funktion | Verbindungen je Paar. Gemeinsame Vorhaben und Webverweise bleiben getrennt. | `summary` |
 | `organisation` | Funktion | Ordnet eine Zeile genau einer Art zu; die ausführende Stelle geht dem Empfänger vor. | `organisations` |
+| `period_compare` | Funktion | Bestandsrechnung zwischen zwei Stichtagen. Jede Zeile nennt die Schlüssel als Beleg. | `periods` |
+| `profile` | Funktion | Stellt Registerangaben und belegte Einzelangaben zu einem Steckbrief zusammen. | `sheet` |
 | `recheck` | Funktion | Profile, die erneut fachlich zu prüfen sind: neu oder Änderung in einem Auslösefeld. | `changes` |
 | `review_sample` | Funktion | Einfache oder geschichtete Zufallsstichprobe ohne Zurücklegen. | `coverage` |
+| `run_funnel` | Funktion | Trichter eines Laufs. ``excluded`` nennt je Grund die ausgeschlossenen Vorschläge. | `quality` |
+| `sample_result` | Funktion | Obergrenze der Fehler in der Grundmenge einer mit review_sample gezogenen Stichprobe. | `quality` |
+| `sector_summary` | Funktion | Bestand, Kandidaten, Dichte, Felder, Rollen, Webseiten, Verteilungen, Quellenabdeckung. | `summary` |
+| `similar_names` | Funktion | Ähnliche Bestandsnamen als Hinweis zur Sichtung, nie als Zusammenführung. | `names` |
 | `state_aid_candidates` | Funktion | Verknüpft nach Namen. Keine automatische Freigabe oder Ableitung eines Sitzes. | `state_aid` |
+| `step_quality` | Funktion | Anteil richtiger Ergebnisse je Schritt mit Vertrauensbereich (Wilson, 95 %). | `quality` |
 | `structured_identity` | Funktion | Vergleicht nur Felder derselben JSON-LD-Entität. Fehlende Felder bleiben offen. | `core` |
 
 Öffentliche Module:
 
 | Modul | Kurzbeschreibung |
 |---|---|
+| `auditcore_company_branch_research.activity` | Eigene Tätigkeit auf Webseiten von Erwähnung, Vertrieb und Stellenanzeige trennen. |
+| `auditcore_company_branch_research.candidates` | Eine Zeile je Einrichtung mit Belegen, Gründen und Stand der Entscheidung. |
 | `auditcore_company_branch_research.changes` | Veränderungssuche zwischen zwei Ständen derselben Erhebung. |
+| `auditcore_company_branch_research.clauses` | Wer handelt im Satz? Feste Wortregeln für Deutsch und Englisch, ohne Sprachmodell. |
 | `auditcore_company_branch_research.core` | Regeln für die fachliche Sichtung. Ein Treffer ist keine Aufnahmeentscheidung. |
 | `auditcore_company_branch_research.coverage` | Abdeckung gegen amtliche Zählungen und zufällige Prüfstichproben. |
+| `auditcore_company_branch_research.decisions` | Frühere Entscheidungen wiederfinden und mit den heutigen Belegen vergleichen. |
 | `auditcore_company_branch_research.funding` | Begünstigtenlisten aus freigegebenen Downloads lokal mit Auditcore auswerten. |
+| `auditcore_company_branch_research.indicators` | Belegstärke und beobachtbare Innovationshinweise einer Einrichtung. |
+| `auditcore_company_branch_research.intervals` | Vertrauensbereiche ohne Zusatzpaket: Wilson, Poisson (exakt) und hypergeometrisch (exakt). |
+| `auditcore_company_branch_research.methods` | Methodenverzeichnis und Messwert. Eine Quelle für Baustein, Bericht und Export. |
+| `auditcore_company_branch_research.names` | Namensschlüssel und Ähnlichkeitshinweise. Beides ersetzt keine Identitätsprüfung. |
 | `auditcore_company_branch_research.network` | Netzwerksuche: Partner bestätigter Profile aus Förder-, Patent- oder Publikationslisten. |
 | `auditcore_company_branch_research.organisations` | Einrichtungsart je Treffer. Ein Vorschlag nach festen Regeln, keine Freigabe. |
+| `auditcore_company_branch_research.periods` | Zeitvergleich zweier Bestände: neu entstanden ist etwas anderes als neu entdeckt. |
+| `auditcore_company_branch_research.places` | Ortsangaben vergleichen: Grundname, Zusatz und Land sind getrennte Merkmale. |
 | `auditcore_company_branch_research.profiles` | Branchenprofile und Offline-Adapter für vorhandene Tabellen. |
+| `auditcore_company_branch_research.quality` | Prüfbare Güte: Stichproben mit Obergrenze, Güte je Schritt und Trichter je Lauf. |
+| `auditcore_company_branch_research.regions` | Kreiswerte je Einwohner: Rohwert mit Vertrauensbereich und geglättete zweite Ansicht. |
+| `auditcore_company_branch_research.rules` | Trefferregeln eines Branchenprofils. Jeder Treffer ist ein Hinweis, keine Aufnahme. |
+| `auditcore_company_branch_research.self_reference` | Eigenen Namen im Satz erkennen und durch eine feste Selbstbezeichnung ersetzen. |
+| `auditcore_company_branch_research.sheet` | Steckbrief einer Einrichtung. Jede Angabe ist belegt oder ausdrücklich nicht belegt. |
 | `auditcore_company_branch_research.state_aid` | Lokaler Abgleich öffentlicher eCohesion-Beihilfemeldungen, ohne Betragsaggregation. |
+| `auditcore_company_branch_research.summary` | Auswertungen für Branche und Region aus Einrichtungen, Quellen und Verbindungen. |
 <!-- api-overview:end -->
 
 ## Profile und Konfiguration
@@ -151,9 +199,9 @@ Die Beispiele biotech.json und medtech.json sind Suchhilfen. Eigene JSON-Dateien
 ohne Änderung der Bibliothek eingelesen werden. Pflichtangaben sind id, version und
 mindestens ein Begriff oder WZ-Code. Für Codes ist wz_version erforderlich.
 begriffe und synonyme werden gemeinsam durchsucht, wz_kern und wz_rand gemeinsam
-gefiltert. negativbegriffe liefern Warnungen. wz_ausschluss, regeln und patentklassen
-sind Prüfvorgaben für die Fachanwendung. Die Patentklassen sind Suchhinweise und
-allein für eine statistische Patentabgrenzung ungeeignet. Das Modul vergibt keine
+gefiltert. negativbegriffe liefern Warnungen. wz_ausschluss und regeln sind Prüfvorgaben
+für die Fachanwendung. patentklassen wertet `match_row` aus. Die Patentklassen sind
+Suchhinweise und allein für eine statistische Patentabgrenzung ungeeignet. Das Modul vergibt keine
 Zulassung, keine automatische Freigabe und keine amtliche Branchenzugehörigkeit.
 
 `verzeichnis` und `foerderung` lesen bereits vorliegende Tabellenzeilen. Name, Quelle
@@ -163,6 +211,190 @@ region hat Vorrang vor der Profilregion. Ohne Texttreffer bleiben Kandidaten sic
 Mehrere Profile werden getrennt ausgeführt. Gleiche Rechtseinheiten können mehreren
 Branchen angehören. Vor Aggregationen ist nach der gewählten Zähleinheit zu bereinigen.
 Das Paket ruft keine Daten über das Internet ab.
+
+### Trefferregeln je Registerzeile (ab 0.2.0)
+
+`load_rules(profil)` liest die optionalen Felder unten, `match_row(rules, branch, zeile)`
+nennt alle Treffergründe als `Hit(kind, term, strength)`. Fehlt ein Feld im Profil, entfällt
+nur dieser Treffergrund. `assess` bleibt davon unberührt.
+
+| Profilfeld | Inhalt | Vergleich |
+|---|---|---|
+| `lps_codes`, `lps_ausschluss` | Förderbereiche des Förderkatalogs, etwa `B` und `B005*` | Anfang der Kennung |
+| `patentklassen` | IPC- oder CPC-Klassen, etwa `C12N` | Anfang der Klasse |
+| `euroscivoc` | Pfade der CORDIS-Fachklassifikation | ganze Ebenen ab der Wurzel |
+| `wortstaemme` | Wortteile ab vier Zeichen, auch als `{"stamm": "genom", "ausnahmen": ["genommen"]}` | im Wort |
+| `namensbestandteile` | Wortteile ab vier Zeichen | im Wort, nur im Namen |
+
+| `kind` | Eingabefeld | `strength` |
+|---|---|---|
+| `fachwort_name` | Name, Ausführende_Stelle | stark |
+| `fachwort_titel` | Projekt, Suchtext | stark |
+| `foerderbereich` | LPS_Code, LPS_Text nur zur Anzeige | mittel |
+| `patentklasse` | Patentklassen | mittel |
+| `projektziel` | Projektziel | schwach |
+| `fachklassifikation` | Fachklassifikation | schwach |
+| `wortstamm` | Projekt, Suchtext | schwach |
+| `namensbestandteil` | Name, Ausführende_Stelle | schwach |
+| `verzeichniseintrag` | Verzeichnis (`eudamed_akteur` oder `ortsverzeichnis`) | schwach |
+
+Projektziel und Fachklassifikation beschreiben den Verbund und nicht das einzelne
+Unternehmen, deshalb sind sie schwach. Ein Wortstamm im Namen gilt als Namensbestandteil.
+Ein Verzeichniseintrag belegt keine Tätigkeit. Steht eine Einrichtung nur im Ortsverzeichnis,
+setzt `group_candidates` `clarify` und den Hinweis „Klären, nur im Ortsverzeichnis gefunden“.
+Fachklassifikation und Patentklassen dürfen Listen oder mit `|` getrennte Texte sein.
+
+### Eine Zeile je Einrichtung (ab 0.2.0)
+
+```python
+from auditcore_company_branch_research import Branch, group_candidates, load_rules, match_row
+
+branch = Branch(("Enzyme",), region="DE7")
+rules = load_rules({"lps_codes": ["B"]})
+rows = [
+    {
+        "Name": "Muster GmbH",
+        "Ort": "Kassel",
+        "Quellsystem": "bund",
+        "Fundstelle": "1",
+        "Suchtext": "Neue Enzyme",
+        "LPS_Code": "B00308",
+    },
+    {"Name": "Muster GmbH & Co. KG", "Ort": "Kassel", "Quellsystem": "tam", "Fundstelle": "2"},
+]
+hits = [{**row, "Treffer": match_row(rules, branch, row)} for row in rows]
+first = group_candidates(hits, inventory=[], decisions={}, previous=[])[0]
+assert first.status == "neu" and first.strength == "stark" and first.evidence_count == 2
+assert first.notes == ("Abweichende Rechtsform",)
+
+# Ablehnung speichern und beim nächsten Lauf mitgeben
+rejected = {
+    first.key: {
+        "status": "abgelehnt",
+        "decided_at": "2026-12-22T10:00:00+01:00",
+        "keys": first.keys,
+        "names": first.names,
+        "evidence": first.evidence,
+    }
+}
+assert group_candidates(hits, decisions=rejected)[0].status == "abgelehnt"
+```
+
+`group_candidates` fasst nach `Organisations_ID` des Quellsystems zusammen, sonst nach
+`company_key` und Ort. Der Schlüssel enthält keine Rechtsform, auch keine ausgeschriebene,
+und keinen Zusatz nach der Rechtsform. Alle Originalnamen stehen in `names`. Abweichende
+Rechtsformen und Schreibweisen (ü, ue und u) sowie weggelassene Zusätze stehen in `notes`.
+„AG“ am Anfang eines Namens oder in einem Institut gilt als Arbeitsgruppe. Gleiche Namen an
+verschiedenen Orten bleiben getrennt und verweisen aufeinander. Ortszusätze unterscheiden:
+Frankfurt am Main und Frankfurt (Oder) sind zwei Orte, ebenso Friedberg in Hessen und in Bayern.
+Verschiedene Länder werden nie vereint, ein fehlendes Land passt zu jedem. „Frankfurt am Main“
+und „Frankfurt, Hessen“ bleiben zwei Zeilen, weil das Paket keine Liste der Flüsse und Länder
+führt. Ein Ortsteil hinter dem Flussnamen gehört zum selben Ort; ohne Flussnamen gilt er als
+genauere Angabe, etwa Kassel (Nord). „Deutschland“ oder „Hessen“ allein gilt als
+offener Ort. Eine ungenaue
+Angabe wird nur zugeordnet, wenn genau ein Ort in Frage kommt, und gekennzeichnet; passt sie zu
+mehreren, bleibt sie eine eigene Zeile mit `clarify`. `similar_names`
+nennt ähnliche Bestandsnamen nur als Hinweis.
+
+`points` dient der Sortierung (stark 20, mittel 8, schwach 1 je Art des Treffers, höchstens
+3 für weitere Belege und Quellen) und schließt keinen Kandidaten aus.
+
+| `status` | Bedeutung |
+|---|---|
+| `im_bestand` | gleiche Kennung derselben Quelle oder gleicher `company_key` bei passendem oder unbekanntem Ort |
+| `neu` | in keinem früheren Lauf enthalten; steht der Name an einem anderen Ort im Bestand, ist `clarify` gesetzt und ein Hinweis beginnt mit „Klären“ |
+| `bekannt_offen` | in `previous` enthalten, noch nicht entschieden |
+| `abgelehnt`, `zurueckgestellt` | Entscheidung aus `decisions` |
+| `neuer_beleg` | abgelehnt, seither ein neuer oder stärkerer Beleg |
+
+Für die Wiedererkennung immer alle `Candidate.keys` speichern, nicht nur `key`. Eine
+Entscheidung braucht `status`, `decided_at` (ISO-Zeitpunkt, ohne Zone gilt UTC), `keys`,
+`names` und `evidence`, alles unverändert aus dem Kandidaten. Fehlt etwas, bricht der Aufruf
+mit ValueError ab. Treffen mehrere Entscheidungen zu, gilt die jüngste, und die Belege aller
+gelten als bekannt. Eine Entscheidung wirkt nicht auf denselben Namen an einem anderen Ort.
+Bestandszeilen dürfen `Quellsystem` und `Organisations_ID` tragen. `previous` ist eine Liste mit
+je einem Tupel `Candidate.keys`; derselbe Name und Ort mit anderer Kennung derselben Quelle gilt
+als neu. Passt ein Kandidat ohne Ort nur über den Namen zum Bestand, steht das als Hinweis da.
+Ist der gespeicherte Ort im Bestand, in einer Entscheidung oder in `previous` ungenauer als der
+heutige, nennt das ein Hinweis. Fehlt er ganz oder steht dort nur „Deutschland“ oder ein Land wie
+„Hessen“, ist auch `clarify` gesetzt. Bei gleicher Kennung entfällt der Hinweis. Ist der
+heutige Ort ungenauer, steht das ebenfalls als Hinweis da, ohne `clarify`. Steht derselbe Name mit
+anderer Ortsangabe in einer Entscheidung oder in `previous`, bleibt der Kandidat eigenständig,
+nennt den früheren Eintrag und trägt `clarify`. Reine Namen im
+Bestand sind deshalb zu klären, sobald der Kandidat einen Ort hat. Berlin, Hamburg, Bremen und
+Brandenburg gelten allein als Ort.
+Kommen mehrere gleichnamige Bestandseinträge in Frage, passt ein Eintrag zu mehreren
+Einrichtungen oder weicht ohne Ort die Rechtsform ab, ist `clarify` gesetzt.
+
+Ein Beleg wird über Quellsystem und Fundstelle erkannt, ohne Fundstelle über seinen Inhalt.
+Beide Angaben müssen deshalb zwischen den Läufen gleich bleiben. Eine Ablehnung wird wieder
+vorgelegt, wenn ein Beleg hinzukommt oder stärker wird und mindestens so stark ist wie der
+stärkste damals bekannte. Bewerten nur geänderte Regeln denselben Beleg stärker, steht der
+Hinweis „Neue Regelfassung“ dabei. Treffer im Namen zählen dafür nicht, denn der Name war bei
+der Entscheidung bekannt.
+
+### Kennzahlen, Auswertungen und Methoden (ab 0.2.0)
+
+```python
+from auditcore_company_branch_research import Branch, Paragraph, activity_intensity, method
+
+branch = Branch(("Enzyme",))
+pages = [
+    Paragraph("Wir entwickeln Enzyme für die Industrie.", "https://example.org/technologie"),
+    Paragraph("Wir vertreiben Enzyme namhafter Marken im Fachhandel.", "https://example.org/shop"),
+]
+found = activity_intensity(pages, branch)
+assert (found.wert, found.zaehler, found.nenner) == (0.5, 1, 2)
+assert found.hinweis == "kleine Fallzahl: 2"
+assert method(found.method_key).version == found.method_version
+```
+
+`methods()` liefert das Methodenverzeichnis aus `data/methods.json`: je Kennzahl was und wie
+gemessen wird, Formel, Eingaben, Wertebereich, Lesehilfe, Grenzen, vorgesehener Zweck,
+ungeeignete Verwendung, Prüfstand und Fassung.
+Baustein, Bericht und Export sollen diese Texte unverändert übernehmen. Jeder `Measure`
+nennt `method_key` und `method_version`. Ohne Eintrag im Verzeichnis entsteht kein Messwert.
+`wert` ist `None`, wenn nichts belegt ist, und wird als „nicht belegt“ angezeigt, nie als 0.
+
+| Funktion | Ergebnis | Methoden |
+|---|---|---|
+| `activity_intensity(absätze, branch, website=)` | Anteil der Absätze mit eigener Tätigkeit, daneben Vertrieb, Stellenanzeige, Erwähnung, ohne Bezug und gelesene Seiten | `taetigkeitsintensitaet` |
+| `evidence_strength(kandidat)` | Punkte mit Einzelbeiträgen | `belegstaerke` |
+| `innovation_signals(branch, projects=, patents=, paragraphs=, website=)` | drei einzelne Hinweise ohne Gesamtwert | `gefoerderte_vorhaben`, `patentfamilien`, `eigene_entwicklung` |
+| `profile(kandidat, angaben, measures=, links=)` | Steckbrief; jede Angabe mit Quelle | keine eigene Kennzahl |
+| `sector_summary(einrichtungen, population=, sources=)` | Bestand, Kandidaten, Dichte mit Vertrauensbereich und geglättet, Felder, Rollen, eigene Forschung, Webseiten, Verteilungen, Quellenabdeckung | `bestand_je_gebiet`, `kandidaten_je_gebiet`, `dichte`, `dichte_geglaettet`, `taetigkeitsfelder`, `rollen`, `eigene_forschung`, `sichtbarkeit_webseite`, `verteilung`, `quellenabdeckung` |
+| `network_summary(verbindungen)` | Paare mit gemeinsamen Vorhaben, Webverweise getrennt | `gemeinsame_vorhaben`, `webverweise` |
+| `period_compare(vorher, nachher, ereignisse)` | Bestandsrechnung mit einem Grund je Veränderung | `zeitvergleich` |
+| `run_funnel(read=, matched=, proposed=, accepted=, excluded=)` | Trichter eines Laufs mit Ausschlussgründen | `trichter` |
+| `sample_result(stichprobe, fehler, group=, base=)` | Obergrenze der Fehler in der Liste, aus der `review_sample` gezogen hat | `stichprobe` |
+| `step_quality(prüfungen)` | Anteil richtiger Ergebnisse je Verarbeitungsschritt mit Vertrauensbereich | `guete_je_schritt` |
+
+`own_names` nimmt bei `activity_intensity` und `innovation_signals` die Namen der Einrichtung
+auf, etwa `Candidate.names`. Nur dann zählt „Die Muster GmbH entwickelt Enzyme“ als eigene
+Tätigkeit. Namen aus einem Wort brauchen dafür die angegebene Rechtsform. Andere Rechtsformen,
+Namenszusätze und „Muster und Beispiel“ zählen nicht als der eigene Name. Die Regeln vergleichen
+nur den Wortlaut: Ein mehrteiliger Name aus allgemeinen Wörtern kann auch etwas anderes meinen.
+
+`website` ist `keine_webseite_bekannt`, `nicht_abrufbar` oder `gelesen`. Nur nach dem Lesen
+entsteht ein Wert. `Unit` nimmt dazu `role` (`kern`, `ausruester`, `kern_und_ausruester`,
+`teilbereich`, `anwender`, `finanzierung_beratung`, `unklar`) und `own_research` (`ja`, `nein`,
+`nicht_belegt`) auf. Rolle und Forschung legt die Durchsicht fest, das Paket berechnet sie nicht.
+Der Anteil der Webseitenabsätze ist nicht die OECD-Schwelle von 75 Prozent.
+
+Für den Zeitvergleich liefert `History(...).events()` die Ereignisse aus `gegruendet_am`,
+`erstmals_entdeckt_am`, `fachlich_seit` und `beendet_am`, jeweils als `Proof` mit Datum und
+Nachweis. Zuzug, Wegzug, Regeländerung und Fehlaufnahme kommen als `Event` hinzu. Ein Abgang
+ohne Nachweis heißt „nicht mehr gefunden“ und ist keine Schließung.
+
+`network` aus 0.1.3 bleibt unverändert und sucht Partner bestätigter Profile. Die Auswertung
+der Verbindungen heißt deshalb `network_summary`.
+
+Die Trennung von eigener Tätigkeit, Vertrieb, Stellenanzeige und Erwähnung folgt festen
+Wortregeln für Deutsch und Englisch. Ihre Güte ist noch nicht an geprüften Webseiten
+gemessen. `Snapshot.entries` enthält je Einrichtung alle `Candidate.keys`, damit ein neuer
+Hauptschlüssel nicht als Abgang und Zugang erscheint. Geänderte Berechnungen brauchen eine neue Fassung in `data/methods.json`;
+`tests/test_methods.py` vergleicht die Ergebnisse fester Fälle sowie alle Konstanten und
+Regelmuster mit `tests/methods_lock.json`.
 
 ## Lokale Prüfung
 
@@ -217,6 +449,7 @@ prüfen Konflikte, leere Werte, historische Codes und Strukturangaben.
 ## Bewusste Verhaltensabweichungen
 
 Kein Vorgänger. Bei widersprüchlichen Hinweisen bleiben beide Befunde sichtbar.
+`company_key` ist gröber als `name_key`; beide Schlüssel nicht mischen.
 
 ## Abhängigkeiten
 
@@ -246,18 +479,26 @@ Mit dem Extra `funding` verarbeitet `harvest_funding` bereits heruntergeladene �
 from pathlib import Path
 from auditcore_company_branch_research import harvest_funding
 
+
 def read_list(path: Path, url: str, mapping: dict[str, str]):
     return harvest_funding(
-        path.read_bytes(), source=url, file_name=path.name, source_key="HE-EFRE-2127",
-        fund="EFRE", period="2021-2027", region="DE7", header_row=6,
-        amount_kind="Förderfähige Gesamtkosten in Euro", field_mapping=mapping,
+        path.read_bytes(),
+        source=url,
+        file_name=path.name,
+        source_key="HE-EFRE-2127",
+        fund="EFRE",
+        period="2021-2027",
+        region="DE7",
+        header_row=6,
+        amount_kind="Förderfähige Gesamtkosten in Euro",
+        field_mapping=mapping,
     )
 ```
 
 Der Fondsfilter dokumentiert die angefragte Kategorie. Er belegt keine tatsächliche Fondszugehörigkeit einzelner Vorhaben. Die Zuordnung enthält für name, projekt, beschreibung, aktenzeichen und kosten die Originalspalten der Datei. Beträge bleiben in ihrer ursprünglichen Kategorie. Eine Projektzeile entspricht keiner Unternehmenszählung.
 Das optionale Profil biotech_plus 1.1.0 ergänzt unter anderem Sequenzierung, Zellkultur und Omics. Die bisherige Auswahl bleibt mit biotech 1.0.0 reproduzierbar. Worttreffer sind unbestätigte Hinweise.
 
-### Nachrecherche mit dem Profil biotech_recall (1.2.0)
+### Nachrecherche mit dem Profil biotech_recall (1.3.0)
 
 Für den Vergleich mit biotech_plus (1.1.0) dieselben Quellen, Felder und Stichtage
 verwenden. In FlowStat unter Unternehmensrecherche das Branchenprofil
@@ -268,6 +509,12 @@ als ganze Wörter gesucht. Ein Projekttreffer kann auch einen Dienstleister betr
 Warnbegriffe bleiben sichtbar. Treffer nach Quellsystem, Vorhaben und Teilnehmer
 prüfen, die Namen mit dem Bestand abgleichen und erst nach fachlicher Prüfung
 übernehmen. Ein gleicher Namensschlüssel beweist keine Identität. Keine Hochrechnung.
+
+Fassung 1.3.0 behält alle Begriffe und ergänzt die Trefferregeln für `match_row`: die
+LPS-Gruppe B ohne Innovationsräume (B00307), gesellschaftlichen Wandel (B005) und
+Welternährung (B01054), dazu Wortstämme, EuroSciVoc-Pfade und Namensbestandteile.
+Medizintechnik (AA0510) und das Förderprofil sind nicht enthalten. Aus der medizinischen
+Biotechnologie fehlen deshalb die Zweige Implantate und Nanomedizin.
 
 ### Beihilferegister
 

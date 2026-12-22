@@ -17,7 +17,8 @@ ihm jedes Paket, das ein angehobenes Paket exakt bindet. Unverändert bleiben
   zwischengespeichert (Zahlen, Beträge, Prozent, Datum unter Node 20 rund
   vier- bis elfmal schneller), Ausgaben unverändert. Wegen der exakten
   Bindung folgen `@auditcore/ui-react` 1.6.1,
-  `@auditcore/sampling-templates-core` 0.1.17 und
+  `@auditcore/sampling-templates-core` 0.1.17 (zusätzlich schnellere
+  Auswertung geschichteter Blätter, Rechenwege unverändert) und
   `@auditcore/sampling-templates-vue` 0.1.20 (Bereiche `ui` jetzt `<0.10.0`,
   `ui-core` `<0.9.0`), über `ui`/`ui-core` außerdem `@auditcore/layout`
   0.1.6, `@auditcore/bpmn-vue` 0.5.6 und `@auditcore/bpmn-react` 0.5.6.
@@ -33,26 +34,30 @@ ihm jedes Paket, das ein angehobenes Paket exakt bindet. Unverändert bleiben
   verwendet die amtlichen Begriffe der DelVO (EU) 2023/67 („extrapolierter
   Fehler“, „Genauigkeit der Stichprobe“, „obere Fehlergrenze“); Feldnamen und
   Zahlen unverändert.
-- Neu im Paketindex: `auditcore_company_branch_research` 0.1.5 (#401),
-  Branchensuche mit Einrichtungsart je Treffer (Unternehmen, Forschung,
-  Hochschule, Behörde, Verband, Klärung) und Kontrollliste fehlender
-  Einrichtungen; ohne Laufzeitabhängigkeiten, das Extra `funding` bindet
+- Neu im Paketindex: `auditcore_company_branch_research` 0.2.0 (#401, #430),
+  Branchensuche mit Einrichtungsart je Treffer und Kontrollliste fehlender
+  Einrichtungen, Trefferregeln je Registerzeile mit drei Stärken, einer Zeile
+  je Einrichtung mit Belegen und Stand, festen Entscheidungen, einem
+  Methodenverzeichnis mit Messwerten (Tätigkeit, Belegstärke,
+  Innovationssignale, Branchen-, Netzwerk- und Zeitvergleich), Kreiswerten
+  mit Vertrauensbereich und Stichproben mit Obergrenze. Ohne
+  Laufzeitabhängigkeiten; das Extra `funding` bindet
   `auditcore_funding_sources` 0.1.8 und `auditcore_harvest` 0.1.6.
-- `auditcore_runner` 0.1.28 (bisher veröffentlicht 0.1.18; 0.1.19 bis 0.1.27
-  sind nicht einzeln erschienen, 0.1.20 bis 0.1.28 kamen mit #428):
-  Platzvergabe zieht lange wartende Jobs vor (#380), Einzelabgleich nicht
-  mehr gemeldeter Jobs (#411), Runner-Image mit
+- `auditcore_runner` 0.1.30 (bisher veröffentlicht 0.1.18; 0.1.19 bis 0.1.29
+  sind nicht einzeln erschienen, 0.1.20 bis 0.1.28 kamen mit #428, 0.1.29 und
+  0.1.30 mit #433): Platzvergabe zieht lange wartende Jobs vor (#380),
+  Einzelabgleich nicht mehr gemeldeter Jobs (#411), Runner-Image mit
   GTK4-/libadwaita-Buildabhängigkeiten (#385), Zugang zum
   FlowAgent-Paketserver, xdist-Begrenzung auf die CPU-Quote, Profilangabe
   `netz.mtu`, robustere Zielwahl bei hängendem Abgleich, Belegt-Erkennung im
   Container statt GitHub-Abfrage, optionales Löschen verwaister
-  Registrierungen und das gebündelte `runner-elements.js` mit den Stilen aus
-  ui-core 0.8.0 (#399). Beim Umstieg von 0.1.18 laufende Plätze einmalig von
-  Hand neu starten und GPU-Aufträge vorher auslaufen lassen
-  (`docs/webhook.md`, „Neue Fassung auf laufende Plätze bringen“); im
-  Status-JSON können `registriert`, `belegt`, `unbekannte_runner` und ohne
-  `--schreiben` die Warteschlange `null` sein. Einzelheiten im
-  Paket-CHANGELOG.
+  Registrierungen, reihum verteilte freie Plätze bei überfälligen Aufträgen
+  und das gebündelte `runner-elements.js` mit den Stilen aus ui-core 0.8.0
+  (#399). Beim Umstieg von 0.1.18 laufende Plätze einmalig von Hand neu
+  starten und GPU-Aufträge vorher auslaufen lassen (`docs/webhook.md`, „Neue
+  Fassung auf laufende Plätze bringen“); im Status-JSON können `registriert`,
+  `belegt`, `unbekannte_runner` und ohne `--schreiben` die Warteschlange
+  `null` sein. Einzelheiten im Paket-CHANGELOG.
 - Alle übrigen Python-Bibliotheken als Patch-Version ohne Verhaltensänderung:
   README (#362) und angehobene exakte Bindungen, insbesondere
   `auditcore_common==0.2.2`; bei `auditcore_flow_agent`, `auditcore_pdf`,

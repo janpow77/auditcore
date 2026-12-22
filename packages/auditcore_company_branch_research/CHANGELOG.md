@@ -1,8 +1,19 @@
 # Änderungen
 
-## 0.1.5 – 2026-12-22 – Release v0.22.0
+## 0.2.0 – 2026-12-22 – Release v0.22.0
 Erste Veröffentlichung im Paketindex, als Wheel und als Debian-Paket. Das Extra `funding` bindet auditcore_funding_sources 0.1.8 und auditcore_harvest 0.1.6.
 
+Trefferregeln je Registerzeile (load_rules, match_row) mit den Stärken stark, mittel und schwach: Fachwort, Förderbereich, Patentklasse, Projektziel, Fachklassifikation, Wortstamm und Namensbestandteil.
+group_candidates bildet eine Zeile je Einrichtung mit Originalnamen, Belegen, Sortierpunkten und Stand (neu, bekannt, im Bestand, abgelehnt, zurückgestellt, neuer Beleg). company_key vergleicht Namen ohne Rechtsform und Abteilungszusatz, similar_names nennt ähnliche Bestandsnamen. name_key bleibt unverändert.
+Profil biotech_recall 1.3.0 mit den neuen Regelfeldern, Begriffe unverändert.
+Methodenverzeichnis (methods, method) und Messwerte mit Methode, Fassung und Belegen: activity_intensity, evidence_strength, innovation_signals, sector_summary, network_summary und period_compare, dazu der Steckbrief über profile. Fehlende Belege ergeben „nicht belegt“ und nie 0.
+Entscheidungen brauchen Zeitpunkt, Namen, Schlüssel und Belege; die jüngste gilt. Sie wirken nicht auf gleiche Namen an anderen Orten. Ein Bestandsname an anderem Ort wird zur Klärung vorgelegt.
+Kreiswerte mit Vertrauensbereich und geglätteter zweiter Ansicht, Rollen und eigene Forschung, drei Zustände der Webseite, Gründe je Veränderung im Zeitvergleich, Stichproben mit Obergrenze (sample_result), Güte je Schritt (step_quality) und Trichter je Lauf (run_funnel). Methoden nennen Zweck und ungeeignete Verwendung.
+activity_intensity und innovation_signals nehmen über own_names die Namen der Einrichtung auf. Frühere Kandidaten (previous) werden je Tupel Candidate.keys übergeben. Passt ein Kandidat ohne Ort nur über den Namen zum Bestand, steht das als Hinweis da.
+Verzeichniseinträge sind ein eigener, schwacher Treffergrund und kein Tätigkeitsbeleg.
+assess normalisiert Suchbegriffe nur noch einmal; die Ergebnisse sind unverändert.
+
+## 0.1.5 – nicht einzeln veröffentlicht
 Einrichtungsart je Treffer (Unternehmen, Forschung, Hochschule, Behörde, Verband, Klärung) über organisation. load_candidates übernimmt Typ, Ort und ausführende Stelle. missing meldet erwartete Einrichtungen, die im Ergebnis fehlen.
 
 ## 0.1.4

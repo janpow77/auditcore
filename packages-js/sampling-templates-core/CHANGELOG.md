@@ -2,8 +2,12 @@
 
 ## 0.1.17 – 2026-12-22 – Release v0.22.0
 
-Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+Rechenwege und Ergebnisse unverändert.
 
+- Auswertung geschichteter Blätter beschleunigt: Die Schichtspalte einer Eingabe
+  und die Liste der Pflichteingaben werden je Blatt einmal bestimmt statt je
+  Abweichung neu (`model/evaluate.ts`). Blatt 11 brauchte im Golden-Abgleich
+  davor rund die dreifache Rechenzeit.
 - Exakte Bindungen angehoben: `@auditcore/common@0.1.2`.
 
 ## 0.1.16 – 2026-12-09

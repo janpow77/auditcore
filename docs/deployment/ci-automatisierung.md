@@ -39,6 +39,21 @@ Neue PR-Prüfungen in den Abhängigkeitsgraphen (`needs`) aufnehmen; die Auswert
 verlangt jeden Job daraus, außer `changes` nennt ihn als pfadabhängig.
 Bei einem Fehler die fehlgeschlagenen Jobs im gemeinsamen Lauf erneut starten.
 
+### Umfang von `js-packages`
+
+- **PR:** Typprüfung und Tests laufen für die geänderten npm-Pakete und alle, die
+  mittelbar von ihnen abhängen (`scripts/js/affected-packages.mjs --base HEAD^1`).
+  Lockfile-Änderungen an Fremdpaketen, gemeinsame Konfiguration, `scripts/js/`,
+  der Workflow und jeder nicht zugeordnete Pfad wählen alle Pakete. Welche Pakete
+  geprüft wurden, steht in der Step-Summary. Bau, Lint, Paritäts-Gate, README-Prüfung
+  und Installationsbeispiele laufen immer für alle.
+- **main, nightly, Handstart:** alle Pakete.
+- **Node 20 und 22:** Tests, Bau, README-Schnellstarts und Beispiele laufen auf beiden
+  Versionen. Typprüfung, Lint, Lizenzen, Paritäts-Gate und API-Überblick hängen nicht
+  von der Node-Version ab und laufen nur mit Node 22.
+- Liest ein Paket neue Dateien außerhalb von `packages-js/`, gehören sie in
+  `EXTERNAL_INPUTS`; `scripts/js/test/affected-packages.test.mjs` schlägt sonst fehl.
+
 ## Auto-Merge
 
 Repo-Einstellungen: `allow_auto_merge=true`, `delete_branch_on_merge=true`.
