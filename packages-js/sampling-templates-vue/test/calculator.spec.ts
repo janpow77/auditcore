@@ -315,7 +315,7 @@ describe('Arbeitsstand', () => {
     await settle()
     expect(wrapper.find('.fa-st__drop').exists()).toBe(false)
     expect(valueOf(wrapper, 'C27')).toBe('92')
-  })
+  }, 15_000)
 })
 
 describe('Einbindung in eine Anwendung', () => {

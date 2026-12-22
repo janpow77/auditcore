@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from auditcore_runner import install, profile_io
+from auditcore_runner import anwenden, install, install_netz, profile_io
 from auditcore_runner.hardware import HostFacts
 from auditcore_runner.profile import Profile, TargetSource
 from auditcore_runner.validation import validate
@@ -167,6 +167,23 @@ def test_network_mtu_only_when_set(workstation: Profile) -> None:
 def test_network_mtu_limits(workstation: Profile, workstation_facts: HostFacts, mtu: int, valid: bool) -> None:
     changed = replace(workstation, network=replace(workstation.network, mtu=mtu))
     assert ("netz.mtu" in {p.field for p in validate(changed, workstation_facts)}) is not valid
+
+
+def test_existing_network_with_other_mtu_is_reported(
+    workstation: Profile, workstation_facts: HostFacts, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    tunnel = replace(workstation, network=replace(workstation.network, mtu=1280))
+    assert "MTU 1500" in install_netz.mtu_hints(tunnel, lambda name: 1500)[0]
+    assert install_netz.mtu_hints(tunnel, lambda name: 1280) == install_netz.mtu_hints(tunnel, lambda name: None) == []
+    assert install_netz.mtu_hints(workstation, lambda name: pytest.fail("ohne Angabe keine Abfrage")) == []
+    for code, text, expected in ((0, "\n", 1500), (0, "1280\n", 1280), (1, "", None)):
+        done = subprocess.CompletedProcess([], code, text, "")
+        monkeypatch.setattr(install_netz.subprocess, "run", lambda *a, _done=done, **k: _done)
+        assert install_netz.network_mtu("netz") == expected
+    monkeypatch.setattr(install_netz, "network_mtu", lambda name: 1500)
+    assert any("MTU 1500" in hint for hint in install.hints(tunnel, (tmp_path,), lambda name: None))
+    raw = json.loads(profile_io.dumps(tunnel))
+    assert "hinweise" in anwenden.evaluate(raw, tmp_path / "p.json", workstation_facts)[1]
 
 
 def test_write_changes_and_diff(workstation: Profile, tmp_path: Path) -> None:

@@ -6,6 +6,8 @@ import json
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from auditcore.tools.quality.codegate_cli import main
 from auditcore.tools.quality.codegate_coverage import compare_coverage
 
@@ -60,7 +62,9 @@ def test_improvement_requires_baseline_update(tmp_path: Path) -> None:
     assert baseline["packages"]["auditcore_demo"]["coverage_percent"] == 75.0
 
 
-def test_small_deviations_are_tolerated_but_full_coverage_stays_strict(tmp_path: Path) -> None:
+def test_small_deviations_are_tolerated_but_full_coverage_stays_strict(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     report = write_repository(tmp_path)
     baseline_path = tmp_path / "quality/baseline.json"
     baseline = json.loads(baseline_path.read_text())
@@ -68,6 +72,7 @@ def test_small_deviations_are_tolerated_but_full_coverage_stays_strict(tmp_path:
         baseline["packages"]["auditcore_demo"]["coverage_percent"] = recorded
         baseline_path.write_text(json.dumps(baseline))
         assert coverage_gate(tmp_path, report) == expected, recorded
+        assert ("- Hinweis auditcore_demo" in capsys.readouterr().out) is (expected == 0)
     full = {"packages": {"auditcore_demo": {"coverage_percent": 100.0}}}
     assert [v.status for v in compare_coverage({"auditcore_demo": 99.95}, full)] == ["FAIL"]
     assert [v.status for v in compare_coverage({"auditcore_demo": 100.0}, full)] == ["PASS"]
