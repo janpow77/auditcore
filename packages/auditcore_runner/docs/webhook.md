@@ -37,30 +37,67 @@ nur noch alle 15 Minuten.
    `auditcore-runner ziel`; wechselt das gewünschte Repository, wird die freie
    Registrierung umgehängt. Ohne Auslöser bleibt es beim Takt von 20 Sekunden.
    Belegte Runner fragen nicht nach dem Ziel.
+   Ob ein Runner belegt ist, liest der Supervisor am Container ab (`docker top`
+   zeigt während eines Auftrags `Runner.Worker`). GitHub fragt er vor jedem
+   Umzug und jeder Abmeldung, wenn Docker nicht antwortet, und bei freiem Runner
+   alle 15 Minuten, um eine verschwundene Registrierung zu bemerken. Bleibt GitHub
+   ohne Antwort, wächst der Abstand auf höchstens 5 Minuten.
 5. `ziel` und `runner status` lesen den Webhook-Zustand, solange in den
    letzten `frisch_s` Sekunden (Standard 30 Minuten) eine Zustellung ankam. Dann
    braucht `ziel` keinen GitHub-Aufruf und kein Token. Der Abfrage-Durchlauf
-   läuft nur, wenn sein Ergebnis älter als `abgleich_s` ist (Standard 900 s),
-   und korrigiert die Jobliste:
+   startet nur, wenn sein Ergebnis älter als `abgleich_s` ist (Standard 900 s).
+   Er läuft in einem eigenen Prozess, kein Platz wartet auf ihn, und korrigiert
+   die Jobliste:
    - Gefundene Jobs, die der Zustand nicht kennt, kommen hinzu. Wurden sie mehr
      als 120 Sekunden vor dem Durchlauf erstellt, hätte der Webhook sie melden
-     müssen (`verpasst_letzter_abgleich`). Dann gilt bis zum nächsten Abgleich
-     ohne Lücke wieder der kurze Abfragetakt.
+     müssen (`verpasst_letzter_abgleich`); bereits gemeldete Jobs zählen nicht
+     dazu. Bis zum nächsten Abgleich ohne Lücke wird dann öfter abgeglichen
+     (10 s je Repository, mindestens 15 s, höchstens `abgleich_s`). Der
+     Webhook-Zustand gilt weiter.
    - Ein per Webhook gemeldeter Job, den der Durchlauf nicht sieht, bleibt,
      wenn er ab 120 Sekunden vor dem Durchlauf eingegangen ist (die REST-API
      zeigt neue Jobs verzögert, Uhren weichen ab). Ältere fallen erst nach zwei
      Durchläufen ohne Treffer weg und erhalten eine Erledigt-Marke.
    - Was während des Durchlaufs erledigt wurde, bleibt erledigt.
+   - Antwortet GitHub für ein Repository auch beim zweiten Versuch nicht oder
+     reicht die Zeit nicht (540 s je Durchlauf), gilt es als nicht gelesen:
+     Seine Jobs bleiben unverändert, die übrigen Ergebnisse zählen. Nach acht
+     Fehlern in Folge oder einer Ablehnung (HTTP 401, 403, 429) endet der
+     Durchlauf. Der nächste fragt nur die fehlenden Repositories ab.
+   - Ein Repository, das GitHub nicht zeigt (HTTP 404), gilt als erledigt und
+     steht im Status unter `abgleich.repos_ohne_zugriff`.
 
    Die Zahl der Korrekturen steht in `korrekturen_letzter_abgleich`. Scheitert
-   der Abgleich, gilt der Webhook-Zustand weiter; der nächste Versuch folgt
-   nach 5 Minuten.
+   der Abgleich oder bleibt er unvollständig, gilt der Webhook-Zustand weiter;
+   der nächste Versuch folgt nach 2 Minuten, wenn er vorankam, sonst nach 5
+   bis 60 Minuten (jeweils verdoppelt; `Retry-After` geht vor). Den Grund nennt
+   der Status unter `abgleich.grund`. Sind alle Plätze belegt, gleicht der
+   Status-Dienst ab, nachdem er seine Datei geschrieben hat. Wurde noch nie vollständig
+   abgeglichen und ist kein Job gemeldet, gilt die Schlange als unbekannt.
 6. Kommen keine Zustellungen mehr (Empfänger oder Tunnel aus), gilt nach
-   `frisch_s` wieder das bisherige Verhalten mit kurzem Abfragetakt.
+   `frisch_s` wieder das bisherige Verhalten mit kurzem Abfragetakt. Bleibt ein
+   Durchlauf dabei unvollständig, zählen die Jobs, die er gefunden hat; der
+   nächste Versuch folgt nach höchstens 5 Minuten.
+
+Während ein Prozess GitHub abfragt, warten andere Slots nicht auf die
+Abfragesperre. Sie nutzen frische Webhook-Daten oder den letzten vollständigen
+Zwischenstand desselben Profils bis höchstens fünf Minuten nach dessen
+regulärem Ablauf. Fehlt beides, bleibt die Nachfrage unbekannt und die
+Zielauswahl wird erneut versucht. Pools ab acht Repositories fragen höchstens
+vier Repositories gleichzeitig ab. Erst der vollständige Durchlauf ersetzt
+den bisherigen Zwischenstand.
+
+Der Routing-Schlüssel umfasst Rechner, Ziel, Authentifizierung, Backend,
+Scale-Set-Einstellungen und Klassen mit Typ, Aktivierung und Labels. Änderungen
+der CPU-Quote oder der GPU-Diensteliste lösen keinen Kaltstart aus. Beim
+Upgrade kann nur der zum vollständigen bisherigen Konfigurationshash passende
+Zwischenstand mit ursprünglicher Frist und Ankunftszeiten übernommen werden.
+Ohne gültigen Zwischenstand während des Abgleichs meldet `ziel` den
+Rückgabewert 75 und der Supervisor versucht es nach fünf Sekunden erneut.
 
 Die Verteilung auf die Instanzen einer Klasse gilt mit und ohne Webhook. Jede
 freie Registrierung meldet bei `ziel` ihren Platz (Dateien unter
-`~/.local/state/auditcore-runner/routing/<profil-hash>.plaetze/<klasse>/`,
+`~/.local/state/auditcore-runner/routing/<routing-schlüssel>.plaetze/<klasse>/`,
 gültig 25 Sekunden). Sobald der Supervisor seinen Runner als belegt erkennt
 oder ein Wechsel scheitert, meldet er den Platz sofort ab
 (`ziel <klasse> <slot> --belegt`). Wartet dort, wo sie sitzt, ein Job und sitzen dort nicht
@@ -80,6 +117,37 @@ Zustellungs-IDs eine Stunde später. Zustellungen ohne Wirkung (fremde
 Repositories, gehostete Runner, andere Ereignisse) merkt er sich nur eine
 Stunde, höchstens 20 000 Einträge insgesamt. Ältere `queued`-Meldungen
 werden ignoriert, damit auch eine wiederholte alte Zustellung nichts zählt.
+
+
+### Neue Fassung auf laufende Plätze bringen
+
+`auditcore-runner ziel`, `status` und die übrigen Befehle gelten sofort nach der
+Installation. Die Schleife eines Platzes (`supervisor.sh`) vergleicht ab 0.1.28 vor
+jeder neuen Anmeldung die Prüfsumme ihrer Datei mit der beim Start. Weicht sie ab,
+endet die Schleife, und systemd startet nach 15 Sekunden die neue Fassung. Ein
+laufender Auftrag ist davon nie betroffen; ein freier Runner nimmt vorher noch einen
+Auftrag an. Fehlt die Datei während der Installation, ändert sich nichts. Liegt sie
+danach dauerhaft unter einem anderen Pfad (etwa nach einem Wechsel der
+Python-Version), ist ein Neustart von Hand nötig.
+
+Schleifen bis 0.1.27 vergleichen nicht und müssen einmalig neu gestartet werden. Ein
+Neustart beendet den laufenden Container. Deshalb das Ende des Containers abwarten und
+den Platz direkt danach neu starten, bevor er sich wieder anmeldet:
+
+```bash
+klasse=cpu nummer=1
+container="$(docker ps -q --filter "label=auditcore-runner.platz=$klasse-$nummer")"
+if [ -z "$container" ] || docker wait "$container"; then
+  systemctl --user restart "auditcore-runner-$klasse@$nummer.service"
+fi
+```
+
+Findet sich kein Container, meldet sich der Platz womöglich gerade an: nach einigen
+Sekunden noch einmal suchen. Vor dem Wechsel GPU-Aufträge auslaufen lassen, denn
+Schleifen bis 0.1.27 werten ein kurz fehlendes Programm als Räumung der Karte.
+
+Jeder Platz braucht seinen eigenen Aufruf; ein freier Runner wartet dabei bis zu
+seinem nächsten Auftrag oder Umzug.
 
 ## Dateien
 

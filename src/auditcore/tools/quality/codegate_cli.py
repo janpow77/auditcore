@@ -252,6 +252,11 @@ def run_coverage(args: argparse.Namespace) -> int:
         for v in verdicts
         if v.status != "PASS"
     ] or ["Alle Pakete halten ihre Coverage-Baseline ein."]
+    lines += [
+        f"- Hinweis {v.package}: {v.baseline:.2f}% → {v.current:.2f}% ({v.message})"
+        for v in verdicts
+        if v.status == "PASS" and v.current != v.baseline
+    ]
     markdown = "\n".join(lines) + "\n"
     if args.summary:
         with args.summary.open("a", encoding="utf-8") as handle:

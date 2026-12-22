@@ -38,12 +38,15 @@ ihm jedes Paket, das ein angehobenes Paket exakt bindet. Unverändert bleiben
   Hochschule, Behörde, Verband, Klärung) und Kontrollliste fehlender
   Einrichtungen; ohne Laufzeitabhängigkeiten, das Extra `funding` bindet
   `auditcore_funding_sources` 0.1.8 und `auditcore_harvest` 0.1.6.
-- `auditcore_runner` 0.1.20: Platzvergabe zieht lange wartende Jobs vor (0.1.19,
-  #380), der Abgleich der Warteschlange fragt nicht mehr gemeldete Jobs
-  einzeln bei GitHub nach und trägt begonnene oder fertige sofort aus (#411),
-  das Runner-Image enthält die Buildabhängigkeiten für GTK4-/libadwaita-Apps
-  (#385), und das gebündelte `runner-elements.js` trägt die Stile aus
-  ui-core 0.8.0 (#399).
+- `auditcore_runner` 0.1.28 (bisher veröffentlicht 0.1.18; 0.1.19 bis 0.1.27
+  sind nicht einzeln erschienen): Platzvergabe zieht lange wartende Jobs vor
+  (#380), Einzelabgleich nicht mehr gemeldeter Jobs (#411), Runner-Image mit
+  GTK4-/libadwaita-Buildabhängigkeiten (#385), Zugang zum
+  FlowAgent-Paketserver, xdist-Begrenzung auf die CPU-Quote, Profilangabe
+  `netz.mtu`, robustere Zielwahl bei hängendem Abgleich, Belegt-Erkennung im
+  Container statt GitHub-Abfrage, optionales Löschen verwaister
+  Registrierungen (#428) und das gebündelte `runner-elements.js` mit den
+  Stilen aus ui-core 0.8.0 (#399). Einzelheiten im Paket-CHANGELOG.
 - Alle übrigen Python-Bibliotheken als Patch-Version ohne Verhaltensänderung:
   README (#362) und angehobene exakte Bindungen, insbesondere
   `auditcore_common==0.2.2`; bei `auditcore_flow_agent`, `auditcore_pdf`,

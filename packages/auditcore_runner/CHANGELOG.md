@@ -1,10 +1,61 @@
 # Changelog – auditcore_runner
 
-## 0.1.20 – 2026-12-22 – Release v0.22.0
+## 0.1.28 – 2026-12-22 – Release v0.22.0
 
+Veröffentlicht werden mit dieser Version auch die Änderungen aus 0.1.19 bis 0.1.27, die nicht einzeln erschienen sind.
+
+- Die gebündelte Oberfläche (`data/web/runner-elements.js`) enthält die Stile von `@auditcore/ui-core` 0.8.0 (Standardbewegungen, #399).
+- Jeder laufende Platz fragte bisher alle 20 Sekunden GitHub, ob sein Runner belegt ist (bis 180 Anfragen je Stunde). Das zeigt jetzt der Container selbst: Während eines Auftrags läuft dort `Runner.Worker`. Ein belegter Platz stellt keine Anfrage mehr, ein freier vier je Stunde, um eine verschwundene Registrierung zu bemerken.
+- Vor jedem Umzug und jeder Abmeldung wird GitHub weiterhin gefragt, weil zwischen Zuteilung und Start von `Runner.Worker` Zeit vergeht. Gestoppt wird erst, wenn die Registrierung gelöscht ist und im Container auch 5 Sekunden später kein Auftrag läuft. Antwortet `docker top` nicht (Frist 10 Sekunden), entscheidet GitHub über „belegt“, und der Container bleibt stehen. Zeigt Docker nach dem Löschen fünf Minuten lang weder Listener noch Worker, wird der Container beendet.
+- Antwortet GitHub nicht oder scheitert das Löschen, fragt der Platz in wachsendem Abstand (20 Sekunden bis 5 Minuten).
+- Der Nutzer-Vorrang räumt eine GPU weiterhin auch mitten im Auftrag, aber nur noch beim Exit-Code 10 von `gpu pruefen` (bisher 1). Jeder andere Fehler, etwa ein während der Installation fehlendes Programm, wird protokolliert und lässt den Auftrag weiterlaufen.
+- Ist die Registrierung eines freien Runners bei GitHub verschwunden (zwei Antworten im Abstand von mindestens 20 Sekunden), wird sein Container beendet und der Platz meldet sich neu an. Ein HTTP 404 zählt nur, wenn die Runner-Liste des Repositorys lesbar ist.
+- Runner-Container tragen das Label `auditcore-runner.name`. Verwaiste Registrierungen werden am Namen erkannt; bei Containern ohne Label gilt weiter der Vergleich von Platz und ID.
+- Neue Profileinstellung `verwaiste_loeschen` (Standard aus): `runner status --schreiben` löscht eigene Registrierungen, die seit mindestens einer Stunde verwaist sind, höchstens fünf je Lauf und erst nach erneuter Prüfung bei Docker und GitHub. Fremde oder nicht eindeutig zuzuordnende Runner werden weiterhin nur gemeldet. Neues Statusfeld `verwaiste_geloescht`; Bedingungen in `docs/sicherheit.md`.
+- Ein Supervisor bemerkt eine neu installierte Fassung und beendet sich zwischen zwei Aufträgen; systemd startet ihn neu. Supervisoren bis 0.1.27 können das noch nicht und brauchen einmalig einen Neustart ihrer Unit, siehe `docs/webhook.md`.
+
+## 0.1.27 – 2026-12-22
+
+- `runner status` fragt nicht mehr bei jedem Lauf die Runner-Liste jedes Repositories ab. `registriert` und `belegt` zählen die Runner-Container dieses Rechners (belegt: im Container läuft `Runner.Worker`) und brauchen keine GitHub-Anfrage; antwortet Docker nicht, sind sie `null`. Fremde und verwaiste Registrierungen sucht der Status reihum, jedes Repository einmal je Stunde. Bei 80 Repositories und einem Lauf alle fünf Minuten sinkt der Bedarf von 960 auf 80 Anfragen je Stunde.
+- `unbekannte_runner` ist erst nach einem vollständigen Umlauf eine leere Liste, vorher `null`. Eine neue fremde Registrierung fällt in der Regel binnen gut einer Stunde auf statt beim nächsten Lauf; besteht sie kürzer, kann sie unbemerkt bleiben. Repositories mit Befund werden bei jedem Lauf erneut gelesen (höchstens fünf).
+- Neues Statusfeld `verwaiste_runner` und Metrik `auditcore_runner_orphaned_registered`: eigene Registrierungen, die offline sind und zu keinem Container mehr gehören.
+
+## 0.1.26 – 2026-12-22
+
+- Freie Plätze stehen nicht mehr still, wenn der Abgleich der Warteschlange hängt oder scheitert. Solange Webhook-Zustellungen ankommen, wählt jeder Platz sein Ziel sofort aus dem Webhook-Zustand; der Abgleich läuft in einem eigenen, kurzlebigen Prozess (höchstens 9 Minuten Lesezeit, nach 10,5 Minuten beendet ihn das Betriebssystem und gibt die Abfragesperre frei). Bisher schaltete schon ein verpasster Job den Webhook-Zustand ab: Ein Platz fragte minutenlang alle Repositories ab, die anderen warteten auf ihn. Verpasste Jobs verkürzen jetzt nur den Abstand zum nächsten Abgleich.
+- Ein Fehler bei einem Repository beendet den Durchlauf nicht mehr. Es wird einmal wiederholt und gilt danach als nicht gelesen, nie als leer: Seine Jobs bleiben im Webhook-Zustand unverändert, die übrigen Ergebnisse werden übernommen. Der nächste Durchlauf fragt nur noch die fehlenden Repositories ab, nach 2 Minuten oder, wenn er nicht vorankam, nach 5 bis 60 Minuten (jeweils verdoppelt; `Retry-After` geht vor). War GitHub nicht erreichbar, bleibt es bei 5 Minuten. Nach acht Fehlern in Folge oder einer Ablehnung (HTTP 401, 403, 429) endet der Durchlauf.
+- Ohne aktuelle Webhook-Zustellungen bekommt ein Platz auch aus einem unvollständigen Durchlauf ein Ziel, wenn darin Jobs seiner Klasse warten. Die Wartezeit nach einem Fehlversuch gilt auch hier, höchstens 5 Minuten, sofern GitHub keine längere verlangt.
+- Repositories, die GitHub nicht zeigt (HTTP 404), machen den Durchlauf nicht unvollständig. Der Status nennt sie und den Grund des letzten unvollständigen Durchlaufs im neuen Feld `abgleich`.
+- `runner status --schreiben` schreibt zuerst die Status-Datei und gleicht danach ab, wenn es fällig ist (30 s Lesezeit je Lauf, spätestens nach 2 Minuten beendet). `runner status` ohne `--schreiben` fragt die Warteschlange nicht mehr selbst ab; ohne Zwischenstand ist sie `null`.
+- Jobs, die der Webhook gemeldet hatte und die inzwischen erledigt oder verworfen sind, zählen nicht mehr als verpasst, wenn GitHub sie noch kurz als wartend zeigt.
+- Wurde noch nie vollständig abgeglichen und ist kein Job gemeldet, gilt die Warteschlange als unbekannt statt als leer.
+
+## 0.1.25 – 2026-12-22
+
+- Neue Profilangabe `netz.mtu` für die Paketgröße im Runner-Netz (Standard 0 = Docker-Standard). Anlass: Auf einem Rechner mit VPN-Tunnel (MTU 1320) schickten die Runner-Container Pakete für 1500 Byte; `git fetch` und das Laden von Actions brachen mit „Connection reset by peer“ ab. Im Vergleich gelangen dort mit 1500 Byte 0 von 8 Downloads, mit 1280 Byte 10 von 10. Die Angabe wirkt beim Anlegen des Netzes; weicht ein vorhandenes ab, weisen `runner install` und „Anwenden“ (`hinweise`) darauf hin. Profile ohne sie behalten Inhalt und Hash.
 - Der Abgleich der Warteschlange fragt Jobs, die der Durchlauf nicht mehr als wartend sieht, einzeln bei GitHub nach (höchstens 50 und rund 20 Sekunden je Abgleich, die ältesten zuerst; Ende beim ersten Netz- oder Ratenfehler) und entfernt begonnene oder fertige sofort. Als wartend bestätigte bleiben erhalten. Bisher blieben sie nach einer verlorenen Zustellung bis zum zweiten Durchlauf ohne Treffer stehen und zogen als älteste Jobs freie Runner an, während in anderen Repositories Jobs warteten. Ohne klare Antwort gilt weiter die Zählung der Durchläufe.
-- Das gebündelte `runner-elements.js` enthält die Stile aus `@auditcore/ui-core` 0.8.0 (Standardbewegungen, #399).
 - Das Runner-Image enthält die Buildabhängigkeiten für GTK4-/libadwaita-Desktop-Apps: `libgtk-4-dev`, `libadwaita-1-dev`, `libasound2-dev` und `cmake` (`pkg-config` war schon enthalten). Die Pakete stehen in der vorhandenen APT-Systemschicht, es kommt keine Schicht hinzu. Anlass: Der CI-Job `linux-app` in janpow77/bildklang brach mit „fehlend: gtk4 libadwaita-1 alsa cmake“ ab; im Runner gibt es kein `sudo`. Die Systemschicht wächst um rund 160 MB (1,17 auf 1,33 GB, unkomprimiert).
+
+## 0.1.24 – 2026-12-20
+
+- Für die Zielauswahl bleibt die Warteschlange bei Ressourcenänderungen gültig. Ein laufender Erstabgleich führt nach fünf Sekunden zur erneuten Zielauswahl.
+
+## 0.1.23 – 2026-12-20
+
+- Für gemeinsame GPU-Dienste akzeptiert das Profil exakte Docker-Containernamen.
+- Der Supervisor prüft vor der Registrierung nur das gewählte Ziel. Der Statusdienst erfasst weiter alle Ziele, bei großen Pools in Vierergruppen.
+
+## 0.1.22 – 2026-12-20
+
+- Der Supervisor begrenzt die automatische Workerzahl von pytest-xdist auf die CPU-Quote des Runner-Containers.
+
+## 0.1.21 – 2026-12-20
+
+- Während einer laufenden GitHub-Abfrage verwenden freie Slots aktuelle Webhooks oder einen zeitlich begrenzten vollständigen Zwischenstand. Große Pools prüfen höchstens vier Repositories gleichzeitig.
+
+## 0.1.20 – 2026-12-20
+
+- Optionaler Zugang zum FlowAgent-Paketserver über Unix-Socket für JIT-Repo-Ziele je Runnerklasse.
 
 ## 0.1.19 – 2026-12-20
 

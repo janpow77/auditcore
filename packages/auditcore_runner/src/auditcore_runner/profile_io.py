@@ -50,6 +50,7 @@ def _class(reader: Reader) -> RunnerClass:
         nice=reader.integer("nice", 10),
         io_weight=reader.integer("io_gewicht", 100),
         uv_cache_volume=reader.text("uv_cache_volume", ""),
+        pip_lan_cache=reader.flag("pip_lan_cache", False),
         quiet_max=reader.integer("leise_max", -1),
         min_instances=reader.integer("min_instanzen", 0),
         vram_mb=reader.integer("vram_mb", 0),
@@ -149,6 +150,7 @@ def _network(reader: Reader) -> Network:
         name=reader.text("name", "auditcore-ci"),
         subnet=reader.text("subnetz", "172.30.250.0/24"),
         bridge=reader.text("bruecke", "br-auditcore-ci"),
+        mtu=reader.integer("mtu", 0),
         enabled=reader.flag("aktiv", True),
         firewall_required=reader.flag("sperre_pflicht", True),
         egress=reader.text("egress", "aus"),
@@ -229,6 +231,7 @@ def _parse_current(reader: Reader) -> Profile:
         version=reader.integer("version", 0),
         change=_change(reader.sub("aenderung")),
         sync=reader.text("sync", "aus"),
+        delete_orphans=reader.flag("verwaiste_loeschen", False),
     )
 
 
@@ -252,6 +255,7 @@ def _class_json(runner_class: RunnerClass) -> JsonObject:
         "nice": runner_class.nice,
         "io_gewicht": runner_class.io_weight,
         "uv_cache_volume": runner_class.uv_cache_volume,
+        **({"pip_lan_cache": True} if runner_class.pip_lan_cache else {}),
     }
 
 
@@ -292,13 +296,30 @@ def _scaling_json(scaling: Scaling) -> JsonObject:
     }
 
 
+def _network_json(network: Network) -> JsonObject:
+    return {
+        "name": network.name,
+        "subnetz": network.subnet,
+        "bruecke": network.bridge,
+        # Nur abweichend vom Standard schreiben: Inhalt und Hash bisheriger Profile bleiben gleich.
+        **({"mtu": network.mtu} if network.mtu else {}),
+        "aktiv": network.enabled,
+        "sperre_pflicht": network.firewall_required,
+        "egress": network.egress,
+        "egress_hosts": list(network.egress_hosts),
+        "egress_github_meta": list(network.egress_github_meta),
+        "egress_ports": list(network.egress_ports),
+    }
+
+
 def to_json(profile: Profile) -> JsonObject:
-    target, auth, network = profile.target, profile.auth, profile.network
+    target, auth = profile.target, profile.auth
     return {
         "schema": CURRENT_SCHEMA,
         "version": profile.version,
         "aenderung": {"zeit": profile.change.time, "quelle": profile.change.source, "wer": profile.change.who},
         "sync": profile.sync,
+        **({"verwaiste_loeschen": True} if profile.delete_orphans else {}),
         "rechner": profile.host,
         "ziel": {
             "art": target.scope,
@@ -319,17 +340,7 @@ def to_json(profile: Profile) -> JsonObject:
         "scale_set": {"name_praefix": profile.scale_set.name_prefix, "runner_gruppe": profile.scale_set.runner_group},
         "gpu_zugriff": profile.gpu_access,
         "reserve": {"cpus": profile.reserve_cpus, "speicher_gb": profile.reserve_memory_gb},
-        "netz": {
-            "name": network.name,
-            "subnetz": network.subnet,
-            "bruecke": network.bridge,
-            "aktiv": network.enabled,
-            "sperre_pflicht": network.firewall_required,
-            "egress": network.egress,
-            "egress_hosts": list(network.egress_hosts),
-            "egress_github_meta": list(network.egress_github_meta),
-            "egress_ports": list(network.egress_ports),
-        },
+        "netz": _network_json(profile.network),
         # Nur abweichend vom Standard schreiben: Profile ohne BuildKit behalten Inhalt und Hash.
         **({"buildkit": _buildkit_json(profile.buildkit)} if profile.buildkit != BuildKit() else {}),
         "soll_quelle": {"art": profile.source.kind, "datei": profile.source.file},

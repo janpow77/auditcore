@@ -17,6 +17,12 @@ aus, dass jeder Job feindlich sein kann, und begrenzt, was er erreicht.
 - Die JIT-Konfiguration liegt als Datei auf tmpfs (`$XDG_RUNTIME_DIR`, Verzeichnis
   0700) und wird eingebunden – sie steht nicht in `docker inspect`.
 
+**Ausnahme `pip_lan_cache` (Standard aus):** Eingeschaltet bindet die Option das
+Socket-Verzeichnis des Paketservers und die Relay-Datei schreibgeschützt ein. Jeder
+Auftrag, auch fremder PR-Code, erreicht den Paketserver dann direkt und an Netzsperre
+und Egress-Allowlist vorbei. Der Dienst dahinter darf deshalb nur lesen lassen: Nähme
+er Uploads an, könnte ein Auftrag Pakete für spätere Aufträge austauschen.
+
 ## Netz
 
 Das eigene Docker-Netz (`netz.name`, eigenes Subnetz und eigene Brücke) wird per
@@ -60,6 +66,30 @@ mehrere Runner teilen eine Karte nach VRAM. Nutzt ein Mensch die Karte oder
 setzt ein Regler `nutzer_vorrang`/`karten_gesperrt`, wird der Container sofort
 gestoppt (einzige Ausnahme von „laufende Jobs bleiben“).
 
+## Verwaiste Registrierungen löschen (`verwaiste_loeschen`)
+
+Mit `"verwaiste_loeschen": true` auf oberster Ebene des Profils löscht
+`runner status --schreiben` eigene Runner-Registrierungen, zu denen kein
+Container mehr gehört. Standard ist aus; dann werden sie nur gemeldet
+(`verwaiste_runner`). Gelöscht wird nur, wenn alles zutrifft:
+
+- Der Name entspricht genau `<rechner>-<hostname>-<klasse>-<nummer>-<zeit>` mit
+  Profilname, Hostname und einer Klasse dieses Rechners. Alles andere wird nur
+  gemeldet. Zwei Rechner mit gleichem `rechner` und gleichem Hostnamen
+  sind nicht unterscheidbar; dort darf die Einstellung nicht aktiv sein.
+- Die Registrierung war mindestens eine Stunde und in mindestens drei Läufen
+  verwaist. Ein passender Container, ein nicht antwortendes Docker oder ein
+  Neustart des Rechners setzen die Frist zurück; Sprünge der Uhr verkürzen sie nicht.
+- Unmittelbar vorher meldet GitHub genau diesen Runner als `offline` und nicht
+  belegt, und eine frische Containerliste enthält ihn nicht.
+
+Verweigert GitHub den Zugriff auf ein Repository (HTTP 403), wird es übersprungen, und seine
+Frist beginnt neu. Je Lauf sind es höchstens fünf Versuche, bei gleichzeitigen Läufen arbeitet nur einer.
+Jede Löschung steht im Journal von `auditcore-runner-status.service` und ab dem
+nächsten Lauf im Status (`verwaiste_geloescht`). Das Recht
+„Administration: write“, das die Registrierung ohnehin braucht, genügt.
+Nur das Backend `jit` wird bereinigt.
+
 ## Zugangsdaten
 
 Das Profil enthält nur Pfade (`auth.token_datei`, `auth.app_schluessel_datei`).
@@ -99,14 +129,16 @@ begrenzt `LimitNOFILE`, `MemoryMax` und `TasksMax`.
 
 ## Überwachung
 
-`runner status` listet alle registrierten Runner (alle Seiten der API), deren
-Name keinem eigenen Rechner gehört (`unbekannte_runner`, Details mit Labels und
+`runner status` liest reihum jedes Repository einmal je Stunde (alle Seiten der
+API) und nennt die registrierten Runner, deren Name keinem eigenen Rechner
+gehört (`unbekannte_runner`, Details mit Labels und
 passender Klasse in `unbekannte_runner_details`, Metriken
 `auditcore_runner_unknown_registered` und `…_unknown_matching_class`) – ein
 bekanntes Angriffsmuster ist das Registrieren fremder Runner mit gestohlenen
 Tokens, die dann eigene Jobs abgreifen. Jede neu auftauchende Registrierung
 meldet der Status-Zeitgeber einmal als `WARNUNG` im Journal;
-`runner status --streng` endet dann mit Exit 4 (für Überwachung). Die Runner-Version im Image prüft `image pruefen` (Mindestversion,
+`runner status --streng` endet dann mit Exit 4 (für Überwachung). Ein fremder
+Runner, der weniger als etwa eine Stunde besteht, kann ganz unbemerkt bleiben. Die Runner-Version im Image prüft `image pruefen` (Mindestversion,
 30-Tage-Frist nach einem neuen Release).
 
 ## Workflows

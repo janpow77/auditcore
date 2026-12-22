@@ -163,6 +163,8 @@ def _network(found: Findings, profile: Profile) -> None:
         found.add("netz.name", "ungültiger Netzname")
     if not BRIDGE.fullmatch(network.bridge):
         found.add("netz.bruecke", "höchstens 15 Zeichen, a–z, 0–9, Bindestrich")
+    if network.mtu and not 1280 <= network.mtu <= 9000:
+        found.add("netz.mtu", "0 (Docker-Standard) oder 1280 bis 9000")
     try:
         subnet = ipaddress.ip_network(network.subnet)
     except ValueError:
@@ -280,6 +282,9 @@ def validate_buildkit(profile: Profile) -> list[Problem]:
 
 
 def _scaling(found: Findings, scaling: Scaling) -> None:
+    for service in scaling.gpu_shared_services:
+        if service.startswith("docker:") and not DOCKER_NAME.fullmatch(service.removeprefix("docker:")):
+            found.add("skalierung.gpu_dienste_teilen", "Nach docker: wird ein exakter Containername erwartet")
     found.within("skalierung.leerlauf_minuten", scaling.idle_minutes, 1, 240)
     found.within("skalierung.interaktive_karten_leerlauf_minuten", scaling.interactive_card_idle_minutes, 1, 240)
     found.within("skalierung.anteil_bei_nutzung", scaling.share_while_active, 0.0, 1.0)
@@ -324,6 +329,9 @@ def _scale_set(found: Findings, profile: Profile) -> None:
 
 
 def _repo_pool(found: Findings, profile: Profile) -> None:
+    for name, runner_class in profile.classes.items():
+        if runner_class.pip_lan_cache and (profile.backend != "jit" or profile.target.scope != "repo"):
+            found.add(f"klassen.{name}.pip_lan_cache", "LAN-Paketserver nur für JIT-Repo-Ziele verfügbar")
     if profile.backend == "scaleset" and profile.target.scope == "repo" and profile.target.watched_repos:
         found.add("ziel.repos_beobachten", "Repo-Pools mit mehreren Zielen benötigen das JIT-Backend")
 

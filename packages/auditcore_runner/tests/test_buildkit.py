@@ -739,3 +739,29 @@ def test_host_id_conflicts(tmp_path: Path) -> None:
     assert any("janpow" in c for c in install_buildkit.host_id_conflicts(61000, 150000, (subuid,)))
     assert any("janpow" in c for c in install_buildkit.host_id_conflicts(120000, 400000, (subuid,)))
     assert any("UID 0 gehört" in c for c in install_buildkit.host_id_conflicts(0, 400000, (subuid,)))
+
+
+@pytest.mark.skipif(not shutil.which("bash") or not shutil.which("jq"), reason="Bash oder jq fehlt")
+@pytest.mark.parametrize(("quota", "workers"), [("0.5", 1), ("1", 1), ("2", 2), ("3.9", 3), ("8", 8)])
+def test_container_args_use_cpu_quota_for_xdist(tmp_path: Path, quota: str, workers: int) -> None:
+    harness = (
+        _supervisor_function("container_args")
+        + """
+CLASS=cpu INSTANCE=1 GPU="" SLOT=cpu-1 container=test jit_file=test
+export PYTEST_XDIST_AUTO_NUM_WORKERS=91
+cfg() { jq -r --arg c "$CLASS" "$1" profile.json; }
+pip_cache_args() { :; }
+buildkit_args() { :; }
+container_args
+[[ "$PYTEST_XDIST_AUTO_NUM_WORKERS" == 91 ]]
+printf '%s\\n' "${args[@]}"
+"""
+    )
+    profile = {"klassen": {"cpu": {"cpus": json.loads(quota), "speicher_gb": 4, "cpu_shares": 512}}}
+    (tmp_path / "profile.json").write_text(json.dumps(profile))
+    result = subprocess.run(
+        ["bash", "-euc", harness], cwd=tmp_path, timeout=5, capture_output=True, text=True, check=True
+    )
+    args = result.stdout.splitlines()
+    assert args[args.index("--cpus") + 1] == quota
+    assert args[args.index("--env") + 1] == f"PYTEST_XDIST_AUTO_NUM_WORKERS={workers}"
