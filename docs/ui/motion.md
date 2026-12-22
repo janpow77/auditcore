@@ -9,7 +9,7 @@ Helfer: `animateMove`, `bindGlide`, `holdToConfirm`, `shake`, `spotlight`, `moti
 | 1 | Schalter gibt nach | Einstellungen an/aus | `.fa-switch` mit `role="switch"` und `aria-checked` |
 | 2 | Knopf wird zum Fortschritt | Hochladen, Ausführen, Export | `.fa-progress-button`, `data-state`, `--fa-progress`; ohne echten Prozentwert `data-indeterminate` |
 | 3 | Gleitende Markierung | Tabs, Umschalter | `.fa-glide` und `bindGlide` |
-| 4 | Haken zeichnet sich | Gespeichert | `.fa-check[data-on]` |
+| 4 | Haken zeichnet sich | Gespeichert | `.fa-draw-check[data-on]` |
 | 5 | Klappt weg | Zelle ausblenden, Eintrag löschen | `.fa-fold[data-open]` |
 | 6 | Suche klappt auf | Kopfzeile auf Handy und Tablet | `.fa-search-expand[data-open]` |
 | 7 | Abschnitt klappt auf | Gliederung, Akkordeon | `.fa-chevron` und `.fa-fold` |
@@ -26,6 +26,17 @@ Helfer: `animateMove`, `bindGlide`, `holdToConfirm`, `shake`, `spotlight`, `moti
 | 18 | Karte hebt sich | Ziehen und Ablegen | `.fa-lift[data-dragging]`, `.fa-drop-line[data-on]` |
 | 19 | Prüfpunkt abhaken | Checklisten | `<input type="checkbox" class="fa-tick">` |
 | 20 | Fortschrittsring | Stand einer Checkliste | `.fa-ring`, `.fa-ring__value`, `--fa-progress` |
+
+## Aufbau
+
+- Schalter: `.fa-switch > .fa-switch__track > .fa-switch__thumb`, daneben der Text.
+- Fortschritt und Halten: `.fa-progress-button__bar` oder `.fa-hold__bar` als erstes Kind; beim Fortschritt der Text in `.fa-progress-button__label` und während der Arbeit `aria-busy="true"`.
+- Gleitende Markierung: `.fa-glide__pill` als direktes Kind; Einträge dürfen verschachtelt sein. Nach dem Hinzufügen von Einträgen `bindGlide` neu aufrufen.
+- Klappen: genau ein Kind ohne eigenen Innenabstand, Abstände gehören eine Ebene tiefer.
+- Haken und Ring: `pathLength="1"` am `path` oder `circle`, Ring mit Textwert daneben.
+- Symbolwechsel: beide Symbole mit `aria-hidden="true"`, den Zustand als Text angeben.
+- Fundstelle: `spotlight` zeigt bei reduzierter Bewegung nichts. Die Fundstelle braucht zusätzlich Fokus oder eine bleibende Markierung.
+- Halten: gesperrte (`disabled`, `aria-disabled`) und entfernte Knöpfe lösen nichts aus.
 
 ## Regeln
 

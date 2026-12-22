@@ -15,8 +15,9 @@
 /* 1 Schalter: <button class="fa-switch" role="switch" aria-checked> */
 .fa-switch { display: inline-flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .fa-switch__track { flex: none; box-sizing: border-box; width: 52px; height: 30px; padding: 3px; border-radius: 99px; background: var(--fa-color-text-muted, #64748b); transition: background var(--fa-motion-base); }
-.fa-switch__thumb { display: block; width: 24px; height: 24px; border-radius: 99px; background: #fff; transition: transform var(--fa-motion-slow) var(--fa-ease-spring), width var(--fa-motion-fast); }
+.fa-switch__thumb { display: block; width: 24px; height: 24px; border-radius: 99px; background: var(--fa-color-accent-contrast, #fff); transition: transform var(--fa-motion-slow) var(--fa-ease-spring), width var(--fa-motion-fast); }
 .fa-switch:active .fa-switch__thumb { width: 31px; }
+.fa-switch[aria-checked='false'] .fa-switch__thumb { background: var(--fa-color-surface, #fff); }
 .fa-switch[aria-checked='true'] .fa-switch__track { background: var(--fa-color-accent, #4f46e5); }
 .fa-switch[aria-checked='true'] .fa-switch__thumb { transform: translateX(22px); }
 .fa-switch[aria-checked='true']:active .fa-switch__thumb { transform: translateX(15px); }
@@ -26,7 +27,7 @@
 .fa-progress-button__bar { position: absolute; inset: 0; background: currentColor; opacity: 0; transform: scaleX(var(--fa-progress, 0)); transform-origin: left; transition: transform var(--fa-motion-base) linear, opacity var(--fa-motion-fast); }
 .fa-progress-button__label { position: relative; }
 .fa-progress-button[data-state='busy'] .fa-progress-button__bar { opacity: 0.25; }
-.fa-progress-button[data-state='busy'][data-indeterminate] .fa-progress-button__bar { transform: none; width: 40%; animation: fa-motion-slide 1.2s linear infinite; }
+.fa-progress-button[data-state='busy'][data-indeterminate] .fa-progress-button__bar { transform: none; width: 40%; animation: fa-motion-slide calc(1.2s * var(--fa-motion-speed)) linear infinite; }
 @keyframes fa-motion-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
 /* 3 Gleitende Markierung: Lage setzt bindGlide() */
@@ -36,20 +37,20 @@
 .fa-glide[data-ready] .fa-glide__pill { transition: transform var(--fa-motion-slow) var(--fa-ease-out), width var(--fa-motion-slow) var(--fa-ease-out), height var(--fa-motion-slow) var(--fa-ease-out); }
 
 /* 4 Haken zeichnet sich: <path pathLength="1"> */
-.fa-check path { stroke-dasharray: 1; stroke-dashoffset: 1; }
-.fa-check[data-on] path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--fa-motion-slow) var(--fa-ease-out); }
+.fa-draw-check path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.fa-draw-check[data-on] path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--fa-motion-slow) var(--fa-ease-out); }
 
-/* 5 Auf- und Zuklappen: ein Kind, data-open. Geschlossenes ist nicht fokussierbar. */
+/* 5 Auf- und Zuklappen: genau ein Kind ohne eigenen Innenabstand, data-open. Geschlossenes ist nicht fokussierbar. */
 .fa-fold { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows var(--fa-motion-base) var(--fa-ease-out), opacity var(--fa-motion-base), visibility 0s var(--fa-motion-base); }
 .fa-fold > * { min-height: 0; overflow: hidden; }
-.fa-fold[data-open] { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
+.fa-fold[data-open] { grid-template-rows: 1fr; opacity: 1; visibility: inherit; transition-delay: 0s; }
 
 /* 6 Suche klappt auf */
 .fa-search-expand { display: inline-flex; align-items: center; box-sizing: border-box; width: 46px; max-width: 100%; overflow: hidden; transition: width var(--fa-motion-slow) var(--fa-ease-out); }
 .fa-search-expand[data-open] { width: var(--fa-search-width, 18rem); }
 .fa-search-expand > button { flex: none; width: 44px; height: 44px; padding: 0; }
 .fa-search-expand > input { flex: 1; min-width: 0; opacity: 0; visibility: hidden; transition: opacity var(--fa-motion-base); }
-.fa-search-expand[data-open] > input { opacity: 1; visibility: visible; }
+.fa-search-expand[data-open] > input { opacity: 1; visibility: inherit; }
 
 /* 7 Pfeil dreht sich mit dem Abschnitt */
 .fa-chevron { display: inline-block; transition: transform var(--fa-motion-base) var(--fa-ease-out); }
@@ -57,17 +58,17 @@
 
 /* 8 Dialog und 13 Menü: öffnen ruhig, schließen schneller */
 .fa-pop { opacity: 0; visibility: hidden; transform: scale(0.95) translateY(var(--fa-pop-shift, 8px)); transform-origin: var(--fa-pop-origin, center); transition: opacity var(--fa-motion-fast), transform var(--fa-motion-fast), visibility 0s var(--fa-motion-fast); }
-.fa-pop[data-open] { opacity: 1; visibility: visible; transform: none; transition: opacity var(--fa-motion-base), transform var(--fa-motion-base) var(--fa-ease-out), visibility 0s; }
+.fa-pop[data-open] { opacity: 1; visibility: inherit; transform: none; transition: opacity var(--fa-motion-base), transform var(--fa-motion-base) var(--fa-ease-out), visibility 0s; }
 .fa-pop--menu { --fa-pop-origin: top left; --fa-pop-shift: -4px; }
 
 /* 11 Hinweis mit Rückgängig und 16 Blatt von unten */
 .fa-toast, .fa-sheet { visibility: hidden; transition: transform var(--fa-motion-base) var(--fa-ease-out), opacity var(--fa-motion-fast), visibility 0s var(--fa-motion-base); }
 .fa-toast { opacity: 0; transform: translateY(16px); }
 .fa-sheet { transform: translateY(100%); }
-.fa-toast[data-open], .fa-sheet[data-open] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.fa-toast[data-open], .fa-sheet[data-open] { opacity: 1; visibility: inherit; transform: none; transition-delay: 0s; }
 
 /* 12 Platzhalter beim Laden */
-.fa-skeleton { border-radius: 6px; background: var(--fa-color-border, #cbd5e1); animation: fa-motion-breathe 1.6s ease-in-out infinite; }
+.fa-skeleton { border-radius: 6px; background: var(--fa-color-border, #cbd5e1); animation: fa-motion-breathe calc(1.6s * var(--fa-motion-speed)) ease-in-out infinite; }
 @keyframes fa-motion-breathe { 50% { opacity: 0.45; } }
 
 /* 14 Symbol wechselt: zwei Kinder, data-swapped */
@@ -91,11 +92,14 @@
 .fa-tick::before { content: ''; width: 6px; height: 11px; margin-top: -3px; border: solid var(--fa-color-accent-contrast, #fff); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0); transition: transform var(--fa-motion-base) var(--fa-ease-spring); }
 .fa-tick:checked { border-color: var(--fa-color-accent, #4f46e5); background: var(--fa-color-accent, #4f46e5); }
 .fa-tick:checked::before { transform: rotate(45deg) scale(1); }
+.fa-tick:indeterminate { border-color: var(--fa-color-accent, #4f46e5); background: var(--fa-color-accent, #4f46e5); }
+.fa-tick:indeterminate::before { width: 11px; height: 0; margin: 0; border-width: 0 0 2.5px; transform: none; }
 
-/* 20 Fortschrittsring: <circle pathLength="1">, --fa-progress 0..1 */
+/* 20 Fortschrittsring: <circle pathLength="1">, --fa-progress 0..1. Gerade Enden, sonst zeigt 0 einen Punkt. */
 .fa-ring { transform: rotate(-90deg); }
-.fa-ring__value { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--fa-progress, 0)); transition: stroke-dashoffset var(--fa-motion-slow) var(--fa-ease-out); }
+.fa-ring__value { stroke-linecap: butt; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--fa-progress, 0)); transition: stroke-dashoffset var(--fa-motion-slow) var(--fa-ease-out); }
 
+:is(.fa-switch, .fa-tick, .fa-hold):is(:disabled, [aria-disabled='true']) { opacity: 0.5; cursor: not-allowed; }
 :is(.fa-switch, .fa-tick, .fa-hold):focus-visible { outline: 2px solid var(--fa-color-accent, #4f46e5); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -104,8 +108,17 @@
   .fa-lift[data-dragging] { transform: none; }
 }
 @media (forced-colors: active) {
-  .fa-switch__track, .fa-tick { border: 2px solid ButtonText; }
-  .fa-switch__thumb { background: ButtonText; forced-color-adjust: none; }
-  .fa-switch__track { padding: 1px; }
-  .fa-tick:checked { background: Highlight; forced-color-adjust: none; }
+  .fa-switch__track { padding: 1px; border: 2px solid ButtonText; }
+  .fa-switch__thumb, .fa-skeleton { background: ButtonText !important; forced-color-adjust: none; }
+  .fa-progress-button__bar, .fa-hold__bar { background: Highlight; opacity: 0; forced-color-adjust: none; }
+  .fa-progress-button[data-state='busy'] .fa-progress-button__bar, .fa-hold[data-holding] .fa-hold__bar { top: auto; height: 5px; opacity: 1; }
+  .fa-drop-line { background: Highlight; forced-color-adjust: none; }
+  .fa-glide__pill { box-sizing: border-box; border: 2px solid Highlight; }
+  .fa-tick { border-color: ButtonText; }
+  .fa-tick:is(:checked, :indeterminate) { border-color: Highlight; background: Highlight; forced-color-adjust: none; }
+  .fa-tick::before { border-color: HighlightText; }
+}
+/* Zustände müssen auch ohne gedruckte Hintergründe lesbar sein. */
+@media print {
+  .fa-tick, .fa-switch__track, .fa-switch__thumb { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

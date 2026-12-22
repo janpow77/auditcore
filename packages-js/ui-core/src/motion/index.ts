@@ -53,15 +53,19 @@ export function bindGlide(container: HTMLElement, activeSelector = '[aria-presse
     if (!pill) return
     pill.hidden = !active
     if (!active) return
-    pill.style.width = `${active.offsetWidth}px`
-    pill.style.height = `${active.offsetHeight}px`
-    pill.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`
+    // Relativ zum Container messen: Einträge dürfen verschachtelt sein (ul > li > button).
+    const box = container.getBoundingClientRect()
+    const target = active.getBoundingClientRect()
+    pill.style.width = `${target.width}px`
+    pill.style.height = `${target.height}px`
+    pill.style.transform = `translate(${target.left - box.left - container.clientLeft + container.scrollLeft}px, ${target.top - box.top - container.clientTop + container.scrollTop}px)`
   }
   update()
   // Erst nach der ersten Lage animieren, sonst gleitet die Markierung beim Laden herein.
   const frame = requestAnimationFrame(() => container.setAttribute('data-ready', ''))
   const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update)
   observer?.observe(container)
+  for (const child of container.children) if (child !== pill) observer?.observe(child)
   return {
     update,
     destroy: () => {
@@ -78,6 +82,17 @@ export interface HoldOptions {
   milliseconds?: number
 }
 
+function listen(target: HTMLElement, listeners: [string, EventListener][]): () => void {
+  for (const [name, listener] of listeners) target.addEventListener(name, listener)
+  return () => {
+    for (const [name, listener] of listeners) target.removeEventListener(name, listener)
+  }
+}
+
+/** Gesperrte und entfernte Knöpfe dürfen nie auslösen; `disabled` unterdrückt nur `click`, nicht `pointerdown`. */
+const isLocked = (button: HTMLElement): boolean => !button.isConnected || button.matches(':disabled, [aria-disabled="true"]')
+const isKey = (event: KeyboardEvent): boolean => event.key === ' ' || event.key === 'Enter'
+
 /** Bestätigt erst nach Halten (Zeiger, Leertaste oder Eingabetaste). Gibt die Abmeldung zurück. */
 export function holdToConfirm(button: HTMLElement, options: HoldOptions): () => void {
   const milliseconds = options.milliseconds ?? 900
@@ -89,12 +104,13 @@ export function holdToConfirm(button: HTMLElement, options: HoldOptions): () => 
     button.removeAttribute('data-holding')
   }
   const start = (): void => {
-    if (timer !== undefined) return
+    if (timer !== undefined || isLocked(button)) return
     confirmed = false
     button.style.setProperty('--fa-hold-duration', `${milliseconds}ms`)
     button.setAttribute('data-holding', '')
     timer = setTimeout(() => {
       stop()
+      if (isLocked(button)) return
       confirmed = true
       options.onConfirm()
     }, milliseconds)
@@ -102,7 +118,6 @@ export function holdToConfirm(button: HTMLElement, options: HoldOptions): () => 
   const pointerDown = (event: PointerEvent): void => {
     if (event.button === 0) start()
   }
-  const isKey = (event: KeyboardEvent): boolean => event.key === ' ' || event.key === 'Enter'
   const keyDown = (event: KeyboardEvent): void => {
     if (!isKey(event)) return
     event.preventDefault()
@@ -113,13 +128,15 @@ export function holdToConfirm(button: HTMLElement, options: HoldOptions): () => 
     event.preventDefault()
     const short = timer !== undefined
     stop()
-    if (short) options.onClick()
+    if (short && !isLocked(button)) options.onClick()
   }
-  const click = (): void => {
-    if (!confirmed) options.onClick()
+  // Nach dem Halten folgt ein Zeigerklick (detail > 0), er zählt nicht noch einmal.
+  // Vorleseprogramme klicken ohne Zeiger (detail 0) und bekommen immer die Rückfrage.
+  const click = (event: MouseEvent): void => {
+    if (!(confirmed && event.detail > 0) && !isLocked(button)) options.onClick()
     confirmed = false
   }
-  const listeners: [string, EventListener][] = [
+  const unlisten = listen(button, [
     ['pointerdown', pointerDown as EventListener],
     ['pointerup', stop],
     ['pointerleave', stop],
@@ -127,11 +144,10 @@ export function holdToConfirm(button: HTMLElement, options: HoldOptions): () => 
     ['blur', stop],
     ['keydown', keyDown as EventListener],
     ['keyup', keyUp as EventListener],
-    ['click', click],
-  ]
-  for (const [name, listener] of listeners) button.addEventListener(name, listener)
+    ['click', click as EventListener],
+  ])
   return () => {
     stop()
-    for (const [name, listener] of listeners) button.removeEventListener(name, listener)
+    unlisten()
   }
 }
