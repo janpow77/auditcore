@@ -38,6 +38,7 @@ Webhook-Empfänger. Seine Einstellungen stehen außerhalb des Profils in
 | `scale_set` | `name_praefix`, `runner_gruppe` | nur Backend `scaleset`: Scale-Set je Klasse `<praefix>-<klasse>` (leer = Rechnername); Runner-Gruppe (Repositories: `default`) | `""`, `default` |
 | `reserve` | `cpus`, `speicher_gb` | für den Rechner freigehalten; Summe aller Klassen × max muss darunter bleiben | 4, 12 |
 | `netz` | `name`, `subnetz`, `bruecke`, `aktiv`, `sperre_pflicht` | eigenes Docker-Netz; Supervisor wartet auf die Netzsperre, wenn Pflicht | `auditcore-ci`, `172.30.250.0/24` |
+| | `mtu` | Paketgröße im Runner-Netz: 0 = Docker-Standard (1500), sonst 1280 bis 9000. Läuft der Rechner über ein VPN, höchstens die MTU des Tunnels eintragen (`ip link`), sonst brechen Downloads in den Runnern ab. Wirkt nur beim Anlegen des Netzes; weicht ein vorhandenes ab, melden das `runner install` und „Anwenden“. Umstellung wie unter „Feste Adresse“ in [buildkit.md](buildkit.md): Runner-Units und BuildKit-Dienst stoppen, Netz entfernen, erneut installieren | 0 |
 | | `egress` | `aus` (Internet offen, nur private Netze gesperrt) oder `allowlist` (nur die Ziele unten) | `aus` |
 | | `egress_hosts`, `egress_github_meta`, `egress_ports` | Hostnamen (GitHub, PyPI, npm, Container-Registrys), Bereiche aus `api.github.com/meta` (`api`, `web`, `git`, `packages`, `actions` …), erlaubte TCP-Ports | siehe `profil schema`, 80/443 |
 | `buildkit` | siehe unten | gemeinsamer BuildKit-Dienst für Docker-Builds ([buildkit.md](buildkit.md)) | aus |

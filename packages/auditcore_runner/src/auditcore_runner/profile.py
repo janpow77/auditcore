@@ -178,6 +178,7 @@ class Network:
     name: str = "auditcore-ci"
     subnet: str = "172.30.250.0/24"
     bridge: str = "br-auditcore-ci"
+    mtu: int = 0  # 0: Docker-Standard (1500)
     enabled: bool = True
     firewall_required: bool = True
     egress: str = "aus"

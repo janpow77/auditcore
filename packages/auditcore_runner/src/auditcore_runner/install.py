@@ -20,6 +20,7 @@ from pathlib import Path
 from string import Template
 
 from .install_buildkit import buildkit_firewall, buildkit_hints, buildkit_start, buildkit_units, network_ip_range
+from .install_netz import mtu_hints
 from .profile import Profile, config_dir, default_profile_path, state_dir
 from .webhook import configured as webhook_configured
 
@@ -191,6 +192,7 @@ def hints(
             "GPU per CDI: einmalig `sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml` "
             "(Docker ab 28 nutzt CDI ohne weitere Einstellung)"
         )
+    found.extend(mtu_hints(profile))
     found.extend(buildkit_hints(profile, ip_range or network_ip_range, firewall_command()))
     if profile.backend == "scaleset":
         found.append(
@@ -287,6 +289,8 @@ def docker_steps(
         if profile.dynamic_range():
             # Mit BuildKit-Dienst vergibt Docker nur die untere Hälfte (feste Adresse liegt oben).
             command += ["--ip-range", profile.dynamic_range()]
+        if network.mtu:
+            command += ["--opt", f"com.docker.network.driver.mtu={network.mtu}"]
         command += ["--opt", f"com.docker.network.bridge.name={network.bridge}", network.name]
         steps.append(Step(tuple(command), "Runner-Netz anlegen"))
     return steps

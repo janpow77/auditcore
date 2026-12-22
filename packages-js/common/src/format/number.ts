@@ -1,4 +1,5 @@
 import { EMPTY_VALUE, localeTag, toFiniteNumber, type DisplayOptions } from './locale'
+import { numberFormat } from './cache'
 
 /** Eingaben der Zahlformatierer: Zahl oder Dezimal-String aus dem Backend. */
 export type NumberInput = number | string | null | undefined
@@ -26,7 +27,7 @@ export function formatNumber(value: NumberInput, options: NumberFormatOptions = 
   const number = toFiniteNumber(value)
   if (number === null) return options.empty ?? EMPTY_VALUE
   const { min, max } = fractionDigits(options)
-  return new Intl.NumberFormat(localeTag(options.locale ?? 'de'), {
+  return numberFormat(localeTag(options.locale ?? 'de'), {
     minimumFractionDigits: min,
     maximumFractionDigits: max,
     useGrouping: options.grouping ?? true,
@@ -52,7 +53,7 @@ export function formatPercent(value: NumberInput, options: PercentFormatOptions 
   if (number === null) return options.empty ?? EMPTY_VALUE
   const ratio = options.scale === 'percent' ? number / 100 : number
   const digits = options.digits
-  return new Intl.NumberFormat(localeTag(options.locale ?? 'de'), {
+  return numberFormat(localeTag(options.locale ?? 'de'), {
     style: 'percent',
     minimumFractionDigits: digits ?? 0,
     maximumFractionDigits: digits ?? 1,
