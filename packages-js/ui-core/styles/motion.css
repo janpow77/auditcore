@@ -105,6 +105,8 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --fa-motion-speed: 0 !important; }
   .fa-skeleton, .fa-progress-button[data-state='busy'][data-indeterminate] .fa-progress-button__bar { animation: none; }
+  /* Ein stehender Teilbalken sähe wie echter Fortschritt aus. */
+  .fa-progress-button[data-state='busy'][data-indeterminate] .fa-progress-button__bar { width: 100%; }
   .fa-lift[data-dragging] { transform: none; }
 }
 @media (forced-colors: active) {
