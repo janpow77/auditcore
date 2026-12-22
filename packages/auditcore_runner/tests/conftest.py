@@ -4,7 +4,9 @@ from pathlib import Path
 
 import pytest
 
+from auditcore_runner import _queue_refresh
 from auditcore_runner.hardware import Gpu, HostFacts
+from auditcore_runner.profile import Profile
 
 WORKSTATION_GPUS = (
     Gpu(0, "GPU-00000000-0000-0000-0000-000000000000", "Karte 0 (Beispiel)", 16384),
@@ -35,3 +37,11 @@ def isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("XDG_CACHE_HOME", str(home / ".cache"))
     monkeypatch.delenv("AUDITCORE_RUNNER_PROFILE", raising=False)
     return home
+
+
+@pytest.fixture(autouse=True)
+def refreshes(monkeypatch: pytest.MonkeyPatch) -> list[Profile]:
+    """Started background scans; tests never start the process, they run ``routing.refresh_queue``."""
+    started: list[Profile] = []
+    monkeypatch.setattr(_queue_refresh, "start", started.append)
+    return started

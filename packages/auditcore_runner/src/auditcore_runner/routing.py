@@ -10,17 +10,21 @@ from __future__ import annotations
 
 import json
 import math
-import os
 import re
 import sys
 import time
+from collections.abc import Collection
 from contextlib import suppress
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING
 
-from ._routing_cache import queue_key, refresh_lock
+from . import _queue_refresh
+from ._routing_cache import mark, older_than, queue_key, read_queue_cache, refresh_lock
 from .github import FULL_SCAN_SECONDS, Client, GitHubError, QueuedJob, _count, queued_by_repo, queued_jobs
 from .profile import Profile, Target, state_dir
+
+if TYPE_CHECKING:
+    from .webhook import Settings, State
 
 MAX_WAIT_SECONDS = 900
 Arrival = tuple[float, str, str]  # creation, repository, class
@@ -132,34 +136,56 @@ def cached_queued_by_repo(
     """One queue snapshot for registration and capacity reporting.
 
     While ``workflow_job`` webhooks arrive (:mod:`webhook`), their state is the
-    answer and the polling scan only runs every ``abgleich_s`` to correct it.
-    Without recent deliveries the scan result is used as before.
+    answer; the polling scan only corrects it and runs in its own process, so
+    no slot waits for it. Without recent deliveries the scan result is used.
     """
     from . import webhook
 
-    settings = webhook.load_settings()
-    hooked = webhook.active(webhook.load_state(), settings)
-    ttl = settings.scan_seconds if hooked else max(15, 10 * len(profile.target.queue_repos))
-    if not hooked:
+    settings, state, target = webhook.load_settings(), webhook.load_state(), profile.target
+    ttl = _scan_interval(profile, state, settings)
+    if state is None or not webhook.active(state, settings):
         return _cached_scan(client, profile, ttl, arrivals)
-    # Der Abgleich ist nur Korrektur: Scheitert er, gilt der Webhook-Zustand weiter,
-    # und der nächste Versuch folgt frühestens nach RECONCILE_BACKOFF Sekunden.
-    failed = _cache_path(profile).with_suffix(".fehler")
-    if _older_than(failed, RECONCILE_BACKOFF):
-        try:
-            _cached_scan(client, profile, ttl)
-        except _ScanBusy:
-            pass  # Fremder Abgleich läuft, kein Fehler und keine neue Sperrfrist.
-        except GitHubError:
-            with suppress(OSError):
-                failed.touch(mode=0o600)
-    state = webhook.load_state()
-    if arrivals is not None and state is not None:
+    path = _cache_path(profile)
+    attempted = path.with_suffix(".fehler")
+    if _snapshot(path, target, ttl) is None and older_than(attempted, RECONCILE_BACKOFF):
+        # Gilt schon ab dem Start als Fehlversuch; nur ein vollständiger Abgleich löscht die Marke.
+        mark(attempted)
+        _queue_refresh.start(profile)
+    if not state.jobs and not state.reconciled:
+        # Noch nie abgeglichen und nichts gemeldet: Die Schlange ist unbekannt, nicht leer.
+        return _during_scan(path, target, ttl, arrivals)
+    if arrivals is not None:
         arrivals.extend((job.since, job.repo, job.runner_class) for job in state.jobs.values())
-    return webhook.counts(state, profile) if state is not None else {repo: {} for repo in profile.target.queue_repos}
+    return webhook.counts(state, profile)
 
 
-def _reconcile_webhook(client: Client, jobs: list[QueuedJob], started: float) -> None:
+def _scan_interval(profile: Profile, state: State | None, settings: Settings) -> int:
+    """Seconds a scan result lasts; jobs the webhook missed are a reason to look more often."""
+    from . import webhook
+
+    short = max(15, 10 * len(profile.target.queue_repos))
+    if state is None or not webhook.active(state, settings):
+        return short
+    return min(short, settings.scan_seconds) if state.missed else settings.scan_seconds
+
+
+def refresh_queue(client: Client, profile: Profile) -> None:
+    """One reconciliation; failures leave the mark that delays the next attempt."""
+    from . import webhook
+
+    attempted = _cache_path(profile).with_suffix(".fehler")
+    try:
+        _cached_scan(client, profile, _scan_interval(profile, webhook.load_state(), webhook.load_settings()))
+    except _ScanBusy:
+        return  # Fremder Abgleich läuft, kein Fehler und keine neue Sperrfrist.
+    except GitHubError:
+        mark(attempted)
+        raise
+    with suppress(OSError):
+        attempted.unlink(missing_ok=True)
+
+
+def _reconcile_webhook(client: Client, jobs: list[QueuedJob], started: float, unread: Collection[str] = ()) -> None:
     """Correct the webhook state with a fresh scan (only if a receiver ever wrote one)."""
     from . import webhook
     from .job_checks import check_jobs
@@ -171,9 +197,9 @@ def _reconcile_webhook(client: Client, jobs: list[QueuedJob], started: float) ->
         for job in jobs
         if job.job_id
     }
-    gone, waiting = check_jobs(client, set(scanned), started)
+    gone, waiting = check_jobs(client, set(scanned), started, unread)
     with webhook.locked_state() as state:
-        webhook.reconcile(state, scanned, started, gone=gone, waiting=waiting)
+        webhook.reconcile(state, scanned, started, gone=gone, waiting=waiting, unread=unread)
 
 
 RECONCILE_BACKOFF = 300
@@ -203,7 +229,7 @@ class _ScanBusy(GitHubError):
 
 
 def _snapshot(path: Path, target: Target, ttl: int) -> dict[str, dict[str, int]] | None:
-    counts = _read_queue_cache(path, ttl)
+    counts = read_queue_cache(path, ttl)
     if counts is None or set(counts) != set(target.queue_repos):
         return None
     if any(type(n) is not int or n < 0 for classes in counts.values() for n in classes.values()):
@@ -222,6 +248,35 @@ def _during_scan(path: Path, target: Target, ttl: int, arrivals: list[Arrival] |
     return counts
 
 
+def _scan(client: Client, profile: Profile, cache_path: Path) -> dict[str, dict[str, int]]:
+    """Scan under the refresh lock; only a complete scan becomes the snapshot."""
+    from .profile_io import write_atomic
+
+    full_marker = cache_path.with_suffix(".voll")
+    full = older_than(full_marker, FULL_SCAN_SECONDS)
+    started = time.time()
+    unread: dict[str, GitHubError] = {}
+    jobs = queued_jobs(client, profile, full=full, unread=unread)
+    counts = _count(jobs, profile)
+    # Ein Fehler beim Abgleich darf weder das Scan-Ergebnis verwerfen noch
+    # (über das äußere except) einen zweiten, ungecachten Scan auslösen.
+    try:
+        if len(unread) < len(counts):
+            _reconcile_webhook(client, jobs, started, unread)
+    except (OSError, ValueError) as error:
+        print(f"Webhook-Abgleich fehlgeschlagen: {type(error).__name__}", file=sys.stderr)
+    if unread:
+        reason = next(iter(unread.values()))
+        raise GitHubError(f"Warteschlange unvollständig, {len(unread)} von {len(counts)} Repos nicht gelesen: {reason}")
+    if full:
+        full_marker.touch(mode=0o600)
+    write_atomic(cache_path, json.dumps(counts, sort_keys=True), mode=0o600)
+    with suppress(OSError):
+        metadata = (cache_path.stat().st_mtime_ns, _arrivals(jobs))
+        write_atomic(cache_path.with_suffix(".zeiten"), json.dumps(metadata), mode=0o600)
+    return counts
+
+
 def _cached_scan(
     client: Client, profile: Profile, ttl_seconds: int, arrivals: list[Arrival] | None = None
 ) -> dict[str, dict[str, int]]:
@@ -235,52 +290,12 @@ def _cached_scan(
                 return _during_scan(busy, target, ttl_seconds, arrivals)
             counts = _snapshot(cache_path, target, ttl_seconds)
             if counts is None:
-                full_marker = cache_path.with_suffix(".voll")
-                full = _older_than(full_marker, FULL_SCAN_SECONDS)
-                started = time.time()
-                jobs = queued_jobs(client, profile, full=full)
-                counts = _count(jobs, profile)
-                # Ein Fehler beim Abgleich darf weder das Scan-Ergebnis verwerfen noch
-                # (über das äußere except) einen zweiten, ungecachten Scan auslösen.
-                try:
-                    _reconcile_webhook(client, jobs, started)
-                except (OSError, ValueError) as error:
-                    print(f"Webhook-Abgleich fehlgeschlagen: {type(error).__name__}", file=sys.stderr)
-                if full:
-                    full_marker.touch(mode=0o600)
-                temporary = cache_path.with_suffix(f".{os.getpid()}.tmp")
-                temporary.write_text(json.dumps(counts, sort_keys=True), encoding="utf-8")
-                temporary.chmod(0o600)
-                temporary.replace(cache_path)
-                from .profile_io import write_atomic
-
-                with suppress(OSError):
-                    metadata = (cache_path.stat().st_mtime_ns, _arrivals(jobs))
-                    write_atomic(cache_path.with_suffix(".zeiten"), json.dumps(metadata), mode=0o600)
+                counts = _scan(client, profile, cache_path)
             if arrivals is not None:
                 arrivals.extend(_cached_arrivals(cache_path))
     except (ImportError, OSError):
         counts = queued_by_repo(client, profile)
     return counts
-
-
-def _older_than(path: Path, seconds: int) -> bool:
-    try:
-        return time.time() - path.stat().st_mtime > seconds
-    except OSError:
-        return True
-
-
-def _read_queue_cache(path: Path, ttl_seconds: int) -> dict[str, dict[str, int]] | None:
-    try:
-        if not 0 <= time.time() - path.stat().st_mtime <= ttl_seconds:
-            return None
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError, TypeError):
-        return None
-    if not isinstance(raw, dict) or any(not isinstance(value, dict) for value in raw.values()):
-        return None
-    return cast(dict[str, dict[str, int]], raw)
 
 
 def _slot_number(slot: str, runner_class: str) -> int | None:

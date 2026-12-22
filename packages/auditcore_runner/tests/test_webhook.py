@@ -291,13 +291,18 @@ def _scan_fetch(calls: list[str]) -> github.Fetch:
     return fetch
 
 
-def test_stale_scan_in_webhook_mode_runs_and_corrects_the_state(profile: Profile) -> None:
+def test_stale_scan_in_webhook_mode_runs_and_corrects_the_state(profile: Profile, refreshes: list[Profile]) -> None:
     _write_routing_cache(profile, QUIET, age=1000)  # älter als abgleich_s
     # 11 fehlte schon im letzten Abgleich und kam vor langer Zeit: jetzt Phantom.
     _write_state(profile, {11: "owner/audit_designer"}, last_event=time.time() - 60, age=3600, misses=1)
     calls: list[str] = []
     client = github.Client("", _scan_fetch(calls), token_source=lambda: "t")
 
+    # Der Platz bekommt sein Ziel sofort, der Abgleich läuft getrennt davon.
+    assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/audit_designer"
+    assert not calls and refreshes == [profile]
+    routing.refresh_queue(client, profile)
+    assert not routing._cache_path(profile).with_suffix(".fehler").exists()
     selected = routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1")
 
     assert calls, "Abgleich hätte GitHub abfragen müssen"
@@ -307,7 +312,7 @@ def test_stale_scan_in_webhook_mode_runs_and_corrects_the_state(profile: Profile
     assert selected == "repos/owner/office"
 
 
-def test_failing_reconciliation_keeps_using_the_webhook_state(profile: Profile) -> None:
+def test_failing_reconciliation_keeps_using_the_webhook_state(profile: Profile, refreshes: list[Profile]) -> None:
     _write_routing_cache(profile, QUIET, age=1000)
     _write_state(profile, {11: "owner/audit_designer"}, last_event=time.time() - 60)
     calls: list[str] = []
@@ -321,10 +326,12 @@ def test_failing_reconciliation_keeps_using_the_webhook_state(profile: Profile) 
     client = github.Client("t", failing)
 
     assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/audit_designer"
-    assert len(calls) == 1
+    with pytest.raises(github.GitHubError, match="3 von 3 Repos nicht gelesen"):
+        routing.refresh_queue(client, profile)
+    assert len(calls) == 3
     # Kein erneuter Scan-Versuch bei jedem Aufruf, solange die Sperrfrist läuft.
     assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-2") == "repos/owner/audit_designer"
-    assert len(calls) == 1
+    assert len(calls) == 3 and len(refreshes) == 1
 
 
 def test_without_receiver_the_scan_never_writes_a_webhook_state(profile: Profile) -> None:
@@ -662,17 +669,19 @@ def test_m2_server_limits_body_connections_and_total_time(
     assert all(limit in unit for limit in ("LimitNOFILE=", "MemoryMax=", "TasksMax="))
 
 
-def test_m3_short_freshness_and_missed_jobs_switch_back_to_polling(profile: Profile) -> None:
+def test_m3_short_freshness_and_missed_jobs_shorten_the_interval(profile: Profile) -> None:
     settings = webhook.Settings()
     assert settings.fresh_seconds == 1800
     state = webhook.State(last_event=1000.0)
     assert webhook.active(state, settings, 1000.0 + 1700) and not webhook.active(state, settings, 1000.0 + 1900)
     # Der Abgleich findet einen Job, den der Webhook längst hätte melden müssen.
     webhook.reconcile(state, {9: webhook.Job("owner/office", "cpu-gross", 100.0, 1000.0)}, 1000.0, now=1001.0)
-    assert state.missed == 1 and not webhook.active(state, settings, 1002.0)
-    # Nächster Abgleich ohne Lücke: Webhook gilt wieder.
+    assert state.missed == 1 and webhook.active(state, settings, 1002.0)
+    state.last_event = time.time()
+    assert routing._scan_interval(profile, state, settings) == 30
+    # Nächster Abgleich ohne Lücke: wieder der lange Abstand.
     webhook.reconcile(state, {9: webhook.Job("owner/office", "cpu-gross", 100.0, 1100.0)}, 1100.0, now=1101.0)
-    assert state.missed == 0 and webhook.active(state, settings, 1102.0)
+    assert state.missed == 0 and routing._scan_interval(profile, state, settings) == settings.scan_seconds
 
 
 def test_m4_free_slots_with_demand_do_not_swap_repositories(profile: Profile) -> None:
@@ -767,7 +776,7 @@ def test_n5_failed_reconciliation_does_not_scan_twice(profile: Profile, monkeypa
     _write_state(profile, {}, last_event=0.0)
     calls: list[str] = []
 
-    def boom(client: github.Client, jobs: list[github.QueuedJob], started: float) -> None:
+    def boom(*args: object) -> None:
         raise OSError("voll")
 
     monkeypatch.setattr(routing, "_reconcile_webhook", boom)
@@ -945,7 +954,6 @@ def test_other_scan_never_blocks_current_webhook(profile: Profile) -> None:
         fcntl.flock(lock, fcntl.LOCK_EX)
         client = github.Client("", _no_github, token_source=_no_github)
         assert routing.cached_registration_base(client, profile, "cpu-gross", "slot") == "repos/owner/office"
-    assert not cache.with_suffix(".fehler").exists()
 
 
 def test_other_scan_uses_only_complete_recent_cache(profile: Profile) -> None:

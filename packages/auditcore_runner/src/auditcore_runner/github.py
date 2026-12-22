@@ -10,10 +10,11 @@ from __future__ import annotations
 
 import http.client
 import json
+import random
 import subprocess
 import time
 from collections.abc import Callable, Iterator
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import TypeVar, cast
@@ -166,6 +167,56 @@ def _collect_targets(
     return found
 
 
+# Lesezeit eines Durchlaufs; was bis dahin fehlt, gilt als nicht gelesen.
+SCAN_SECONDS = 540
+# So viele Fehler in Folge (oder eine Ablehnung) heißen: GitHub ist gerade nicht nutzbar.
+MAX_FAILURES_IN_A_ROW = 8
+REFUSED = ("HTTP 401", "HTTP 403", "HTTP 429")
+
+
+def _collect_available(
+    client: Client, repos: tuple[str, ...], read: Callable[[Client, str], list[_Item]], unread: dict[str, GitHubError]
+) -> list[_Item]:
+    """Read what answers in time; repositories without an answer end up in ``unread``, never as empty."""
+    if not client.token and client.token_source is not None:
+        client.token = client.token_source()
+    deadline = time.monotonic() + SCAN_SECONDS
+    found: dict[str, list[_Item]] = {}
+    failures: list[GitHubError] = []  # in Folge
+
+    def attempt(repo: str) -> None:
+        if time.monotonic() >= deadline or len(failures) >= MAX_FAILURES_IN_A_ROW:
+            return
+        worker = Client(client.token, client.fetch, client.etags)
+        try:
+            found[repo] = read(worker, repo)
+            failures.clear()
+        except (GitHubError, OSError, ValueError) as error:
+            reason = error if isinstance(error, GitHubError) else GitHubError(f"GitHub: {type(error).__name__}")
+            unread[repo] = reason
+            failures.extend([reason] * (MAX_FAILURES_IN_A_ROW if str(reason).endswith(REFUSED) else 1))
+        if worker.remaining is not None:
+            client.remaining = min(worker.remaining, client.remaining or worker.remaining)
+
+    pool = ThreadPoolExecutor(max_workers=4)
+    try:
+        for _ in range(2):  # einzelne Aussetzer einmal wiederholen
+            # Wechselnde Reihenfolge: Auch wenn die Zeit nie für alle reicht, kommt jedes Repository dran.
+            pending = random.sample(repos, len(repos)) if not found else [repo for repo in repos if repo not in found]
+            wait([pool.submit(attempt, repo) for repo in pending], timeout=max(0.0, deadline - time.monotonic()))
+            if not found:
+                break
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    answered = dict(found)
+    reasons = dict(unread)
+    unread.clear()
+    stopped = failures[:1] if len(failures) >= MAX_FAILURES_IN_A_ROW else []
+    late = stopped[0] if stopped else GitHubError("Zeitgrenze der Abfrage erreicht")
+    unread.update({repo: reasons.get(repo, late) for repo in repos if repo not in answered})
+    return [item for repo in repos for item in answered.get(repo, [])]
+
+
 def list_runners(client: Client, target: Target, max_pages: int = 20) -> list[RunnerInfo]:
     """Every registered runner of the target (all pages)."""
     return _collect_targets(client, target.registration_bases, lambda worker, base: _runners(worker, base, max_pages))
@@ -250,16 +301,25 @@ class QueuedJob:
     created: float | None = None
 
 
-def queued_jobs(client: Client, profile: Profile, *, full: bool = True) -> list[QueuedJob]:
+def queued_jobs(
+    client: Client, profile: Profile, *, full: bool = True, unread: dict[str, GitHubError] | None = None
+) -> list[QueuedJob]:
     """Every waiting job a profile class could take (polling scan over all queue repos).
 
     With ``full=False`` quiet repositories cost two requests instead of three: the
     unfiltered run list and ``status=queued``; ``status=in_progress`` is skipped
     when the unfiltered list already covers the horizon.
+
+    With ``unread`` a failing repository does not end the scan: it is named
+    there and says nothing about its queue.
     """
     now = datetime.now(UTC)
     repos = profile.target.queue_repos
-    return _collect_targets(client, repos, lambda worker, repo: _repo_jobs(worker, profile, repo, full, now))
+
+    def read(worker: Client, repo: str) -> list[QueuedJob]:
+        return _repo_jobs(worker, profile, repo, full, now)
+
+    return _collect_targets(client, repos, read) if unread is None else _collect_available(client, repos, read, unread)
 
 
 def _repo_jobs(client: Client, profile: Profile, repo: str, full: bool, now: datetime) -> list[QueuedJob]:

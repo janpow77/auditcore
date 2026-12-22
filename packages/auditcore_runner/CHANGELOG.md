@@ -1,5 +1,12 @@
 # Changelog – auditcore_runner
 
+## 0.1.26 – 2026-12-22
+
+- Freie Plätze stehen nicht mehr still, wenn der Abgleich der Warteschlange hängt oder scheitert. Solange Webhook-Zustellungen ankommen, wählt jeder Platz sein Ziel sofort aus dem Webhook-Zustand; der Abgleich läuft in einem eigenen, kurzlebigen Prozess (höchstens 9 Minuten Lesezeit, nach 11 Minuten beendet ihn das Betriebssystem und gibt die Abfragesperre frei). Bisher schaltete schon ein verpasster Job den Webhook-Zustand ab: Ein Platz fragte minutenlang alle Repositories ab, die anderen warteten auf ihn. Verpasste Jobs verkürzen jetzt nur den Abstand zum nächsten Abgleich.
+- Ein Fehler bei einem Repository beendet den Durchlauf nicht mehr. Es wird einmal wiederholt und gilt danach als nicht gelesen, nie als leer: Seine Jobs bleiben im Webhook-Zustand unverändert, die übrigen Ergebnisse werden übernommen. Ohne Webhook zählt weiter nur ein vollständiger Durchlauf. Nach acht Fehlern in Folge oder einer Ablehnung (HTTP 401, 403, 429) endet der Durchlauf.
+- Jobs, die der Webhook gemeldet hatte und die inzwischen erledigt oder verworfen sind, zählen nicht mehr als verpasst, wenn GitHub sie noch kurz als wartend zeigt.
+- Wurde noch nie vollständig abgeglichen und ist kein Job gemeldet, gilt die Warteschlange als unbekannt statt als leer.
+
 ## 0.1.25 – 2026-12-22
 
 - Der Abgleich der Warteschlange fragt Jobs, die der Durchlauf nicht mehr als wartend sieht, einzeln bei GitHub nach (höchstens 50 und rund 20 Sekunden je Abgleich, die ältesten zuerst; Ende beim ersten Netz- oder Ratenfehler) und entfernt begonnene oder fertige sofort. Als wartend bestätigte bleiben erhalten. Bisher blieben sie nach einer verlorenen Zustellung bis zum zweiten Durchlauf ohne Treffer stehen und zogen als älteste Jobs freie Runner an, während in anderen Repositories Jobs warteten. Ohne klare Antwort gilt weiter die Zählung der Durchläufe.

@@ -5,9 +5,11 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from pathlib import Path
+from typing import cast
 
 from .profile import Profile
 from .profile_io import content_hash, to_json
@@ -57,3 +59,28 @@ def refresh_lock(profile: Profile, path: Path) -> Iterator[Path | None]:
                         with suppress(OSError):
                             os.link(source, path.with_suffix(suffix))
             yield None
+
+
+def mark(path: Path) -> None:
+    with suppress(OSError):
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path.touch(mode=0o600)
+
+
+def older_than(path: Path, seconds: int) -> bool:
+    try:
+        return time.time() - path.stat().st_mtime > seconds
+    except OSError:
+        return True
+
+
+def read_queue_cache(path: Path, ttl_seconds: int) -> dict[str, dict[str, int]] | None:
+    try:
+        if not 0 <= time.time() - path.stat().st_mtime <= ttl_seconds:
+            return None
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return None
+    if not isinstance(raw, dict) or any(not isinstance(value, dict) for value in raw.values()):
+        return None
+    return cast(dict[str, dict[str, int]], raw)

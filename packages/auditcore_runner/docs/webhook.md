@@ -40,21 +40,30 @@ nur noch alle 15 Minuten.
 5. `ziel` und `runner status` lesen den Webhook-Zustand, solange in den
    letzten `frisch_s` Sekunden (Standard 30 Minuten) eine Zustellung ankam. Dann
    braucht `ziel` keinen GitHub-Aufruf und kein Token. Der Abfrage-Durchlauf
-   läuft nur, wenn sein Ergebnis älter als `abgleich_s` ist (Standard 900 s),
-   und korrigiert die Jobliste:
+   startet nur, wenn sein Ergebnis älter als `abgleich_s` ist (Standard 900 s).
+   Er läuft in einem eigenen Prozess, kein Platz wartet auf ihn, und korrigiert
+   die Jobliste:
    - Gefundene Jobs, die der Zustand nicht kennt, kommen hinzu. Wurden sie mehr
      als 120 Sekunden vor dem Durchlauf erstellt, hätte der Webhook sie melden
-     müssen (`verpasst_letzter_abgleich`). Dann gilt bis zum nächsten Abgleich
-     ohne Lücke wieder der kurze Abfragetakt.
+     müssen (`verpasst_letzter_abgleich`); bereits gemeldete Jobs zählen nicht
+     dazu. Bis zum nächsten Abgleich ohne Lücke wird dann öfter abgeglichen
+     (10 s je Repository, mindestens 15 s, höchstens `abgleich_s`). Der
+     Webhook-Zustand gilt weiter.
    - Ein per Webhook gemeldeter Job, den der Durchlauf nicht sieht, bleibt,
      wenn er ab 120 Sekunden vor dem Durchlauf eingegangen ist (die REST-API
      zeigt neue Jobs verzögert, Uhren weichen ab). Ältere fallen erst nach zwei
      Durchläufen ohne Treffer weg und erhalten eine Erledigt-Marke.
    - Was während des Durchlaufs erledigt wurde, bleibt erledigt.
+   - Antwortet GitHub für ein Repository auch beim zweiten Versuch nicht oder
+     reicht die Zeit nicht (540 s je Durchlauf), gilt es als nicht gelesen:
+     Seine Jobs bleiben unverändert, die übrigen Ergebnisse zählen. Nach acht
+     Fehlern in Folge oder einer Ablehnung (HTTP 401, 403, 429) endet der
+     Durchlauf.
 
    Die Zahl der Korrekturen steht in `korrekturen_letzter_abgleich`. Scheitert
-   der Abgleich, gilt der Webhook-Zustand weiter; der nächste Versuch folgt
-   nach 5 Minuten.
+   der Abgleich oder bleibt er unvollständig, gilt der Webhook-Zustand weiter;
+   der nächste Versuch folgt nach 5 Minuten. Wurde noch nie vollständig
+   abgeglichen und ist kein Job gemeldet, gilt die Schlange als unbekannt.
 6. Kommen keine Zustellungen mehr (Empfänger oder Tunnel aus), gilt nach
    `frisch_s` wieder das bisherige Verhalten mit kurzem Abfragetakt.
 
