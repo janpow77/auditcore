@@ -97,5 +97,9 @@
     "starlette<2,>=0.26.1; extra == \"web\"": "python3-starlette (>= 0.26.1)",
     "fastapi>=0.92; extra == \"fastapi\"": "python3-fastapi (>= 0.92)",
     "starlette<2,>=0.26.1; extra == \"fastapi\"": "python3-starlette (>= 0.26.1)"
+  },
+  "auditcore_company_branch_research": {
+    "auditcore_funding_sources[xlsx]==0.1.8; extra == \"funding\"": "python3-auditcore-funding-sources (>= 0.1.8)",
+    "auditcore_harvest==0.1.6; extra == \"funding\"": "python3-auditcore-harvest (>= 0.1.6)"
   }
 }
