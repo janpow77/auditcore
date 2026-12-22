@@ -322,6 +322,7 @@ class Profile:
     version: int = 0
     change: Change = field(default_factory=Change)
     sync: str = "aus"
+    delete_orphans: bool = False
 
     def gpu_classes(self) -> list[str]:
         return sorted(name for name, settings in self.classes.items() if settings.is_gpu)

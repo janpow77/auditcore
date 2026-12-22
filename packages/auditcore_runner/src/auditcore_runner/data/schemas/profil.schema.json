@@ -40,6 +40,11 @@
       ],
       "description": "nur Anzeige: wird das Profil zentral mitgepflegt?"
     },
+    "verwaiste_loeschen": {
+      "type": "boolean",
+      "default": false,
+      "description": "eigene, seit mindestens einer Stunde verwaiste Runner-Registrierungen bei GitHub löschen"
+    },
     "rechner": {
       "type": "string",
       "description": "Name, Präfix der Runner-Namen"

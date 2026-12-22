@@ -109,14 +109,21 @@ class Client:
     token_source: Callable[[], str] | None = None
     scan_seconds: float = SCAN_SECONDS
 
-    def get(self, path: str) -> object:
+    def _headers(self) -> dict[str, str]:
         if not self.token and self.token_source is not None:
             self.token = self.token_source()
-        headers = {
+        return {
             "Authorization": f"Bearer {self.token}",
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
         }
+
+    def delete(self, path: str) -> int:
+        """HTTP status of a DELETE; the caller decides what a refusal means."""
+        return self.fetch("DELETE", f"/{path}", self._headers(), None)[0]
+
+    def get(self, path: str) -> object:
+        headers = self._headers()
         cached = self.etags.get(path)
         if cached:
             headers["If-None-Match"] = cached[0]

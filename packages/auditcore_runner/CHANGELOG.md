@@ -6,6 +6,7 @@
 - Vor jedem Umzug und jeder Abmeldung wird GitHub weiterhin gefragt, weil zwischen Zuteilung und Start von `Runner.Worker` Zeit vergeht. Gestoppt wird erst, wenn die Registrierung gelöscht ist und im Container sicher kein Auftrag läuft. Antwortet `docker top` nicht (Frist 10 Sekunden), entscheidet GitHub über „belegt“, und der Container bleibt stehen. Unverändert räumt der Nutzer-Vorrang eine GPU auch mitten im Auftrag.
 - Ist die Registrierung eines freien Runners bei GitHub verschwunden, wird sein Container beendet und der Platz meldet sich neu an. Ein HTTP 404 zählt nur, wenn die Runner-Liste des Repositorys lesbar ist.
 - Runner-Container tragen das Label `auditcore-runner.name`. Verwaiste Registrierungen werden am Namen erkannt; bei Containern ohne Label gilt weiter der Vergleich von Platz und ID.
+- Neue Profileinstellung `verwaiste_loeschen` (Standard aus): `runner status --schreiben` löscht eigene Registrierungen, die seit mindestens einer Stunde verwaist sind, höchstens fünf je Lauf und erst nach erneuter Prüfung bei Docker und GitHub. Fremde oder nicht eindeutig zuzuordnende Runner werden weiterhin nur gemeldet. Neues Statusfeld `verwaiste_geloescht`; Bedingungen in `docs/sicherheit.md`.
 - Laufende Supervisoren behalten die alte Fassung bis zum Neustart ihrer Unit, siehe `docs/webhook.md`.
 
 ## 0.1.27 – 2026-12-22

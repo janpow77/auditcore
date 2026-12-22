@@ -12,7 +12,18 @@ from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 
-from . import _queue_refresh, _queue_scan, _runner_registry, github, install, nachfrage, pool, routing, webhook
+from . import (
+    _orphan_cleanup,
+    _queue_refresh,
+    _queue_scan,
+    _runner_registry,
+    github,
+    install,
+    nachfrage,
+    pool,
+    routing,
+    webhook,
+)
 from .hardware import HostFacts
 from .profile import Profile, state_dir
 from .profile_io import CURRENT_SCHEMA, content_hash, write_atomic
@@ -106,6 +117,13 @@ REFRESH_SECONDS = 30
 
 def _asks_github(profile: Profile) -> bool:
     return profile.backend == "jit" and profile.source.kind == "datei" and bool(profile.target.queue_repos)
+
+
+def follow_up(profile: Profile, client: github.Client | None) -> None:
+    """After the status file is written: queue scan, then deletion of own orphaned registrations."""
+    refresh_demand(profile)
+    if client is not None:
+        _orphan_cleanup.run(client, profile)
 
 
 def refresh_demand(profile: Profile) -> None:
@@ -206,6 +224,7 @@ def collect(profile: Profile, facts: HostFacts, client: github.Client | None) ->
         "netz_vorhanden": install.network_present(profile.network.name) if profile.network.enabled else None,
         "netzsperre_aktiv": install.FIREWALL_MARKER.exists() if profile.network.enabled else None,
         **registered,
+        "verwaiste_geloescht": _orphan_cleanup.summary(),
         "github_rest_kontingent": _remaining(client),
         "abgleich": scan_summary(profile),
         "webhook": webhook.summary() if webhook.configured() else None,

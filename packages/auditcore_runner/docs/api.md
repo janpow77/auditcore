@@ -34,7 +34,8 @@ wird nichts geschrieben; die Antwort nennt Version, letzte Quelle und den Diff.
 (mit Scale-Sets zusätzlich `nachfrage_soll`, `scale_set`, `scale_set_statistik`),
 `image_vorhanden`, `netz_vorhanden`, `netzsperre_aktiv`, `unbekannte_runner`,
 `verwaiste_runner`, `unbekannte_runner_details[]` (`name`, `id`, `online`, `belegt`, `labels`,
-`passt_zu_klasse`), `github_rest_kontingent`, `abgleich` (`null`, wenn der
+`passt_zu_klasse`), `verwaiste_geloescht` (`null`, solange nichts gelöscht wurde, sonst
+`gesamt`, `je_ziel`, `zuletzt[]` mit `name`, `ziel`, `zeit`), `github_rest_kontingent`, `abgleich` (`null`, wenn der
 letzte Durchlauf der Warteschlange vollständig war, sonst `grund`, `vor_s`,
 `versuche_ohne_fortschritt`, `repos_ohne_zugriff`), `webhook` (`null` ohne
 Empfänger, sonst `eingerichtet`, `aktiv`, `letztes_ereignis_vor_s`,

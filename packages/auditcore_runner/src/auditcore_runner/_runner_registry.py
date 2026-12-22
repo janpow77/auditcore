@@ -226,3 +226,18 @@ def search(client: Client, profile: Profile, local: list[LocalRunner] | None) ->
     runners = [runner for base in bases if base in results for runner in results[base].runners]
     complete = all(base in results and 0 <= now - results[base].read <= 3 * MAX_ROUND_SECONDS for base in bases)
     return runners, complete
+
+
+def last_seen(profile: Profile) -> dict[str, tuple[RunnerInfo, ...]]:
+    """Runners per base of this profile as :func:`search` last read them."""
+    results = _load()
+    return {base: results[base].runners for base in profile.target.registration_bases if base in results}
+
+
+def forget(base: str, runner_id: int) -> None:
+    """Drop a deleted registration so the next status does not report it again."""
+    results = _load()
+    if base in results:
+        left = tuple(runner for runner in results[base].runners if runner.runner_id != runner_id)
+        results[base] = replace(results[base], runners=left)
+        _save(results)

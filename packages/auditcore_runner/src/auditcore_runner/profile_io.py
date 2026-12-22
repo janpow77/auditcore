@@ -230,6 +230,7 @@ def _parse_current(reader: Reader) -> Profile:
         version=reader.integer("version", 0),
         change=_change(reader.sub("aenderung")),
         sync=reader.text("sync", "aus"),
+        delete_orphans=reader.flag("verwaiste_loeschen", False),
     )
 
 
@@ -301,6 +302,7 @@ def to_json(profile: Profile) -> JsonObject:
         "version": profile.version,
         "aenderung": {"zeit": profile.change.time, "quelle": profile.change.source, "wer": profile.change.who},
         "sync": profile.sync,
+        **({"verwaiste_loeschen": True} if profile.delete_orphans else {}),
         "rechner": profile.host,
         "ziel": {
             "art": target.scope,

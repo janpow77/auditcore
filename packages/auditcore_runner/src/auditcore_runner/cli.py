@@ -178,13 +178,13 @@ def _client(args: argparse.Namespace) -> github.Client | None:
 
 def cmd_status(args: argparse.Namespace) -> int:
     profile = profile_io.load(_profile_path(args))
-    current = status.collect(profile, detect(), _client(args))
+    client = _client(args)
+    current = status.collect(profile, detect(), client)
     if args.schreiben:
         status.write(current)
     code = _report_status(args, current)
     if args.schreiben and not args.ohne_github:
-        # Erst die Datei, dann der Abgleich: Er verzögert höchstens den nächsten Status.
-        status.refresh_demand(profile)
+        status.follow_up(profile, client)  # nach der Datei: verzögert höchstens den nächsten Status
     return code
 
 

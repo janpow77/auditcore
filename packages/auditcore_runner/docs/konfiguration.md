@@ -27,6 +27,7 @@ Webhook-Empfänger. Seine Einstellungen stehen außerhalb des Profils in
 |---|---|---|---|
 | Kopf | `version`, `aenderung.{zeit,quelle,wer}` | fortlaufende Version, letzte Änderung (`lokal` oder `flow-agent`) | 0 |
 | | `sync` | nur Anzeige: `aus` oder `flow-agent` (zentral mitgepflegt) | `aus` |
+| | `verwaiste_loeschen` | eigene, seit einer Stunde verwaiste Runner-Registrierungen löschen (`sicherheit.md`) | aus |
 | | `rechner` | Name; Präfix der Runner-Namen | Hostname |
 | `ziel` | `art`, `name` | `repo` (`<owner>/<repo>`) oder `org` | – |
 | | `runner_gruppe`, `repos_beobachten`, `bekannte_runner` | Runner-Gruppe; bei `org` Repos für die Warteschlange, bei `repo` zusätzliche Registrierungsziele im selben Pool; Namenspräfixe anderer eigener Rechner | 1, [], [] |

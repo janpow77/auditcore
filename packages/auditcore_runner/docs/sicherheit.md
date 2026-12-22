@@ -60,6 +60,29 @@ mehrere Runner teilen eine Karte nach VRAM. Nutzt ein Mensch die Karte oder
 setzt ein Regler `nutzer_vorrang`/`karten_gesperrt`, wird der Container sofort
 gestoppt (einzige Ausnahme von „laufende Jobs bleiben“).
 
+## Verwaiste Registrierungen löschen (`verwaiste_loeschen`)
+
+Mit `"verwaiste_loeschen": true` auf oberster Ebene des Profils löscht
+`runner status --schreiben` eigene Runner-Registrierungen, zu denen kein
+Container mehr gehört. Standard ist aus; dann werden sie nur gemeldet
+(`verwaiste_runner`). Gelöscht wird nur, wenn alles zutrifft:
+
+- Der Name entspricht genau `<rechner>-<hostname>-<klasse>-<nummer>-<zeit>` mit
+  Profilname, Hostname und einer Klasse dieses Rechners. Alles andere wird nur
+  gemeldet. Zwei Rechner mit gleichem `rechner` und gleichem Hostnamen
+  sind nicht unterscheidbar; dort darf die Einstellung nicht aktiv sein.
+- Die Registrierung war mindestens eine Stunde und in mindestens drei Läufen
+  verwaist. Ein passender Container, ein nicht antwortendes Docker oder ein
+  Neustart des Rechners setzen die Frist zurück; Sprünge der Uhr verkürzen sie nicht.
+- Unmittelbar vorher meldet GitHub genau diesen Runner als `offline` und nicht
+  belegt, und eine frische Containerliste enthält ihn nicht.
+
+Je Lauf sind es höchstens fünf, bei gleichzeitigen Läufen arbeitet nur einer.
+Jede Löschung steht im Journal von `auditcore-runner-status.service` und ab dem
+nächsten Lauf im Status (`verwaiste_geloescht`). Das Recht
+„Administration: write“, das die Registrierung ohnehin braucht, genügt.
+Nur das Backend `jit` wird bereinigt.
+
 ## Zugangsdaten
 
 Das Profil enthält nur Pfade (`auth.token_datei`, `auth.app_schluessel_datei`).
