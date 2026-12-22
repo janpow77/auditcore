@@ -97,25 +97,56 @@ function merge(assumed: ZeroAssumption[], input: CellAddress, cell: CellAddress)
   else assumed.push({ input, cells: [cell], kind: 'requiredInput' })
 }
 
+/** Schichtspalten eines Blatts und die Spalte jeder schon gefragten Zelle; hängt nur an der unveränderlichen Definition. */
+interface StrataIndex {
+  columns: readonly string[]
+  columnOf: (reference: string) => string | undefined
+}
+
+const strataIndexes = new WeakMap<AvailableSheet, StrataIndex>()
+
+function strataIndex(sheet: AvailableSheet): StrataIndex {
+  let index = strataIndexes.get(sheet)
+  if (!index) {
+    const columns = strataColumnsOf(sheet.definition)
+    const known = new Set(columns)
+    const found = new Map<string, string | undefined>()
+    const columnOf = (reference: string): string | undefined => {
+      if (known.size === 0 || reference.includes('!')) return undefined
+      if (!found.has(reference)) {
+        const column = reference.replace(/\d+$/, '')
+        found.set(reference, known.has(column) ? column : undefined)
+      }
+      return found.get(reference)
+    }
+    index = { columns, columnOf }
+    strataIndexes.set(sheet, index)
+  }
+  return index
+}
+
 /**
  * Fehlende Eingaben für die Anzeige: Bei Schichtzeilen nennt `whenEmpty` die
  * Zellen aller Schichtspalten. Genannt werden nur die belegter Schichten
  * (Spalten, in denen irgendeine Eingabe steht); ist keine Schicht belegt, die
- * der ersten. Die Rechnung mit 0 verwendet weiterhin alle.
+ * der ersten. Die Rechnung mit 0 verwendet weiterhin alle. Die belegten
+ * Schichten werden je Auswertung (`base`) höchstens einmal bestimmt.
  */
-function namedInputs(sheet: AvailableSheet, base: CellMap, inputs: readonly string[]): string[] {
-  const columns = strataColumnsOf(sheet.definition)
-  if (columns.length === 0) return [...inputs]
-  const column = (reference: string): string | undefined => (reference.includes('!') ? undefined : columns.find((entry) => entry === reference.replace(/\d+$/, '')))
-  if (!inputs.some((reference) => column(reference))) return [...inputs]
-  const rows = strataInputRows(sheet)
-  const used = new Set(columns.filter((entry) => rows.some((row) => !isBlank(base[`${entry}${row}`]))))
-  // Ist keine Schicht belegt, nennt die Anzeige die erste; für die Frage „fehlt eine Pflichteingabe?“ zählt sie ebenso.
-  const shown = used.size > 0 ? used : new Set(columns.slice(0, 1))
-  return inputs.filter((reference) => {
-    const own = column(reference)
-    return own === undefined || shown.has(own)
-  })
+function isNamedInput(sheet: AvailableSheet, base: CellMap): (reference: string) => boolean {
+  const { columns, columnOf } = strataIndex(sheet)
+  let shown: ReadonlySet<string> | undefined
+  const shownStrata = (): ReadonlySet<string> => {
+    const rows = strataInputRows(sheet)
+    const used = new Set(columns.filter((entry) => rows.some((row) => !isBlank(base[`${entry}${row}`]))))
+    // Ist keine Schicht belegt, nennt die Anzeige die erste; für die Frage „fehlt eine Pflichteingabe?“ zählt sie ebenso.
+    return used.size > 0 ? used : new Set(columns.slice(0, 1))
+  }
+  return (reference) => {
+    const own = columnOf(reference)
+    if (own === undefined) return true
+    shown ??= shownStrata()
+    return shown.has(own)
+  }
 }
 
 /** Zeilen der Schichteingaben eines Blatts. */
@@ -165,6 +196,19 @@ export function evaluateSheet(sheet: AvailableSheet, inputs: CellMap, context: S
 
 const lastEvaluation = new WeakMap<AvailableSheet, { inputs: CellMap; context: SheetContext; notes: boolean; evaluation: SheetEvaluation }>()
 
+/** Pflichteingaben eines Blatts: Auslöser aller Abweichungen (Fallart `requiredInput`), jede Zelle einmal. */
+const requiredInputs = new WeakMap<AvailableSheet, readonly string[]>()
+
+function requiredInputsOf(sheet: AvailableSheet): readonly string[] {
+  let references = requiredInputs.get(sheet)
+  if (!references) {
+    const entries = [...requiredEntries(sheet).values()].flat().filter((entry) => !entry.local)
+    references = [...new Set(entries.flatMap((entry) => entry.whenEmpty))]
+    requiredInputs.set(sheet, references)
+  }
+  return references
+}
+
 /**
  * Sind alle Pflichteingaben vorhanden? Pflichteingaben sind die Eingaben, die
  * die Abweichungen des Blatts als Auslöser nennen (Fallart `requiredInput`);
@@ -172,13 +216,8 @@ const lastEvaluation = new WeakMap<AvailableSheet, { inputs: CellMap; context: S
  */
 function isComplete(sheet: AvailableSheet, base: CellMap, context: SheetContext): boolean {
   if (context.sourceIncomplete) return false
-  for (const entries of requiredEntries(sheet).values()) {
-    for (const entry of entries.filter((candidate) => !candidate.local)) {
-      const empty = entry.whenEmpty.filter((reference) => isEmptyReference(reference, base, context.sheets))
-      if (empty.length && namedInputs(sheet, base, empty).length) return false
-    }
-  }
-  return true
+  const named = isNamedInput(sheet, base)
+  return !requiredInputsOf(sheet).some((reference) => isEmptyReference(reference, base, context.sheets) && named(reference))
 }
 
 /**
@@ -230,8 +269,9 @@ function evaluate(sheet: AvailableSheet, inputs: CellMap, context: SheetContext,
   const assumed = applyReported(sheet, base, cells, policy, lacking)
   const zero = policy.requiredInput === 'zero'
   // Gegenrechnung im selben Kontext wie die gezeigten Werte (`used`): Bei vollständigen Pflichteingaben zählen Werte ohne Grundlage wie in der Vorlage.
+  const named = isNamedInput(sheet, base)
   for (const entry of notes || zero ? openCells(sheet, inputs, base, used) : []) {
-    if (!zero) note(lacking, entry.cell, namedInputs(sheet, base, entry.inputs))
+    if (!zero) note(lacking, entry.cell, entry.inputs.filter(named))
     else {
       cells[entry.cell] = entry.shown
       for (const input of entry.inputs) merge(assumed, input, entry.cell)
