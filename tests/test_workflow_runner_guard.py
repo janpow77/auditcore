@@ -82,3 +82,27 @@ def test_pr_checks_are_linked_to_ci_ok() -> None:
         section = paths.split(f"affected {name} ", 1)[1].split("\naffected ", 1)[0]
         for pattern in target["push"]["paths"]:
             assert f"':(top,glob){pattern}'" in section
+
+
+def test_ci_ok_is_named_only_in_pull_requests() -> None:
+    """A dispatch or push run must not post a skipped (= passing) ``ci-ok``."""
+    job = DOCUMENTS["code-quality-gate.yml"]["jobs"]["ci-ok"]
+    assert job["name"] == (
+        "${{ github.event_name == 'pull_request' && 'ci-ok' || 'ci-ok (kein PR)' }}"
+    )
+    assert job["if"] == "always() && github.event_name != 'push'"
+    script = job["steps"][0]["run"]
+    assert 'os.environ["EVENT"] != "pull_request"' in script
+
+
+def test_aggregate_jobs_do_not_queue_for_own_runners() -> None:
+    """Neither runs PR code; they must not wait for the scarce own runners."""
+    jobs = DOCUMENTS["code-quality-gate.yml"]["jobs"]
+    for name in ("changes", "ci-ok"):
+        assert jobs[name]["runs-on"] == "ubuntu-latest", name
+    assert "actions/checkout" not in str(jobs["ci-ok"].get("steps"))
+
+
+def test_ci_ok_evaluates_every_needed_job() -> None:
+    script = DOCUMENTS["code-quality-gate.yml"]["jobs"]["ci-ok"]["steps"][0]["run"]
+    assert "for name in sorted(jobs):" in script
