@@ -26,7 +26,7 @@ _UNIT = re.compile(
 )
 # Allgemeine Wörter, die zwei Unternehmen nicht unterscheiden.
 _GENERIC = re.compile(
-    r"gesellschaft|fur|und|der|die|das|the|of|institut|medizinische[s]?|diagnosti(?:k|cs)|"
+    r"gesellschaft|deutsche[rs]?|hessische[rs]?|fur|und|der|die|das|the|of|institut|medizinische[s]?|diagnosti(?:k|cs)|"
     r"deutschland|germany|hessen|frankfurt|marburg|kassel|darmstadt|giessen|wiesbaden|biotech|"
     r"bio|pharma|products|services?|therapeutics|medical|labor|international|europe"
 )

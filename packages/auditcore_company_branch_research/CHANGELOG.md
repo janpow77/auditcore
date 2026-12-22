@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.2.0
+Trefferregeln je Registerzeile (load_rules, match_row) mit den Stärken stark, mittel und schwach: Fachwort, Förderbereich, Patentklasse, Projektziel, Fachklassifikation, Wortstamm und Namensbestandteil.
+group_candidates bildet eine Zeile je Einrichtung mit Originalnamen, Belegen, Sortierpunkten und Stand (neu, bekannt, im Bestand, abgelehnt, zurückgestellt, neuer Beleg). company_key vergleicht Namen ohne Rechtsform und Abteilungszusatz, similar_names nennt ähnliche Bestandsnamen. name_key bleibt unverändert.
+Profil biotech_recall 1.3.0 mit den neuen Regelfeldern, Begriffe unverändert.
+assess normalisiert Suchbegriffe nur noch einmal; die Ergebnisse sind unverändert.
+
 ## 0.1.5
 Einrichtungsart je Treffer (Unternehmen, Forschung, Hochschule, Behörde, Verband, Klärung) über organisation. load_candidates übernimmt Typ, Ort und ausführende Stelle. missing meldet erwartete Einrichtungen, die im Ergebnis fehlen.
 

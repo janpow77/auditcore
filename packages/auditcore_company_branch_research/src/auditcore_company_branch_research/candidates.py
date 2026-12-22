@@ -30,7 +30,7 @@ class Candidate:
     """Vorschlag zur Sichtung. ``points`` sortiert nur und schließt nichts aus."""
 
     key: str
-    # Alle Schlüssel der Einrichtung; Entscheidungen und frühere Läufe gelten für jeden davon.
+    # Hauptschlüssel und weitere; Entscheidungen und frühere Läufe gelten für jeden davon.
     keys: tuple[str, ...]
     name: str
     names: tuple[str, ...]
@@ -81,7 +81,7 @@ def _hits(value: object) -> tuple[Hit, ...]:
 
 def _year(row: _Row) -> int | None:
     for field in _YEAR_FIELDS:
-        match = _YEAR.search(str(row.get(field) or ""))
+        match = _YEAR.search(str(row.get(field)))
         if match:
             return int(match.group())
     return None
@@ -186,11 +186,11 @@ def _groups(items: list[_Item]) -> tuple[list[list[_Item]], list[tuple[str, ...]
         groups[_find(parents, item.organisation_id or _node(item, places))].append(item)
     aliases: dict[str, set[str]] = {root: {root} for root in groups}
     for key in list(parents):
-        aliases.setdefault(_find(parents, key), set()).add(key)
+        aliases[_find(parents, key)].add(key)
     # Ist nur ein Ort bekannt, gilt eine frühere Entscheidung ohne Ortsangabe weiter.
     for keys in aliases.values():
         keys |= {f"name|{n}|" for _, n, _ in _name_keys(keys) if len(places[n]) == 1}
-    return list(groups.values()), [tuple(sorted(aliases[root])) for root in groups]
+    return list(groups.values()), [(root, *sorted(aliases[root] - {root})) for root in groups]
 
 
 def _strength(hits: Iterable[Hit]) -> str:
