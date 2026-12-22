@@ -5,7 +5,7 @@
 #
 # Sicherheitsupdates laufen unabhängig vom Wochentermin. Ohne eigene Gruppe mit
 # `applies-to: security-updates` öffnet Dependabot je Abhängigkeit einen PR;
-# die Gruppen „*-sicherheit“ fassen sie je Ökosystem und Verzeichnis zusammen.
+# die Gruppen „*-sicherheit“ fassen sie je Eintrag dieser Datei zusammen.
 # Sie stehen bewusst nicht in der Auto-Merge-Liste. Major-Sprünge gehören zu
 # keiner Gruppe und kommen einzeln. Bei mehreren passenden Gruppen gilt die erste.
 version: 2
@@ -169,6 +169,24 @@ updates:
         applies-to: security-updates
         patterns: ['*']
         exclude-patterns: [torch]
+        update-types: [minor, patch]
+
+  # TypeScript-Hilfswerkzeug mit eigenem Lockfile: nur Sicherheitsupdates.
+  - package-ecosystem: npm
+    directory: /src/auditcore/tools/helpers/node
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 0
+    labels: [dependencies, javascript]
+    commit-message:
+      prefix: 'chore(deps)'
+    groups:
+      node-helfer-sicherheit:
+        applies-to: security-updates
+        patterns: ['*']
         update-types: [minor, patch]
 
   # Werkzeug-Pins des auditcore_runner-Images (Python-Werkzeuge, Node-Werkzeuge).

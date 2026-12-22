@@ -133,10 +133,10 @@ Wöchentlich (montags 05:00 Europe/Berlin), gruppiert:
 - **Werkzeuge des Runner-Images**: `runner-python-werkzeuge` und
   `runner-node-werkzeuge`.
 
-Sicherheitsupdates kommen unabhängig vom Wochentermin und sind je Ökosystem und
-Verzeichnis eigens gebündelt: `python-sicherheit`, `npm-buendel-sicherheit`,
+Sicherheitsupdates kommen unabhängig vom Wochentermin und sind je
+Eintrag in `dependabot.yml` gebündelt: `python-sicherheit`, `npm-buendel-sicherheit`,
 `npm-sicherheit`, `github-actions-sicherheit`, `donut-train-sicherheit` (ohne
-torch), `runner-python-sicherheit` und `runner-node-sicherheit`. Diese
+torch), `node-helfer-sicherheit`, `runner-python-sicherheit` und `runner-node-sicherheit`. Diese
 Gruppen werden nicht automatisch gemergt.
 
 Gruppen enthalten nur Patch- und Minor-Updates. Major-Updates kommen als
