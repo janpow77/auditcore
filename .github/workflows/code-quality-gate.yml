@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       runner_fallback:
@@ -28,6 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
@@ -84,7 +86,9 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           node-version: '22'
-          cache: npm
+          # Lokale Runner haben ein eigenes npm-Volume; das Archiv von GitHub dauerte dort Minuten.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          package-manager-cache: false
       - name: npm-Abhängigkeiten (TypeScript-Compiler für die statische Analyse)
         if: ${{ !cancelled() }}
         run: npm ci --ignore-scripts
@@ -123,3 +127,130 @@ jobs:
             zizmor.sarif
             ui-parity-gate.json
             institution-names.json
+
+  changes:
+    if: github.event_name == 'pull_request'
+    # Führt keinen PR-Code aus (nur git diff). Auf den gehosteten Runnern des
+    # öffentlichen Repos kostenlos, damit der Pfadentscheid nicht in der
+    # Warteschlange der eigenen Runner steht und alle Fachprüfungen aufhält.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      domain-packages: ${{ steps.paths.outputs.domain-packages }}
+      js-packages: ${{ steps.paths.outputs.js-packages }}
+      donut-train-image: ${{ steps.paths.outputs.donut-train-image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: paths
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          affected() {
+            local name="$1" rc
+            shift
+            if git diff --quiet --no-renames "$BASE...$HEAD" -- "$@"; then
+              echo "$name=false" >> "$GITHUB_OUTPUT"
+            else
+              rc=$?
+              [[ "$rc" == 1 ]] || exit "$rc"
+              echo "$name=true" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          affected domain-packages \
+            ':(top,glob)packages/**' \
+            ':(top,glob)packaging/**' \
+            ':(top,glob)src/auditcore/tools/deployer/**' \
+            ':(top,glob)scripts/verify_domain_packages.py' \
+            ':(top,glob)scripts/verify_optional_renderers.py' \
+            ':(top,glob)scripts/prepare_library_release.py' \
+            ':(top,glob)scripts/verify_code_quality.py' \
+            ':(top,glob)scripts/ci_affected_packages.py' \
+            ':(top,glob)requirements/ci.lock' \
+            ':(top,glob)quality/baseline.json' \
+            ':(top,glob)src/auditcore/tools/quality/codegate*.py' \
+            ':(top,glob).github/workflows/domain-packages.yml'
+          affected js-packages \
+            ':(top,glob)packages-js/**' \
+            ':(top,glob)packages/auditcore_runner/src/auditcore_runner/data/web/**' \
+            ':(top,glob)package.json' \
+            ':(top,glob)package-lock.json' \
+            ':(top,glob)tsconfig.base.json' \
+            ':(top,glob)eslint.config.mjs' \
+            ':(top,glob)scripts/js/**' \
+            ':(top,glob)scripts/docs/**' \
+            ':(top,glob)docs/bibliotheken/readme-offen.json' \
+            ':(top,glob)examples/**' \
+            ':(top,glob)quality/ui-parity-exceptions.json' \
+            ':(top,glob)docs/ui/**' \
+            ':(top,glob).github/workflows/js-packages.yml'
+          affected donut-train-image \
+            ':(top,glob)packages/auditcore_invoicesynth/**' \
+            ':(top,glob)docs/provenance/donut.json' \
+            ':(top,glob).github/workflows/donut-train-image.yml'
+
+  quality:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/quality.yml
+
+  domain-packages:
+    needs: changes
+    if: needs.changes.outputs.domain-packages == 'true'
+    uses: ./.github/workflows/domain-packages.yml
+
+  js-packages:
+    needs: changes
+    if: needs.changes.outputs.js-packages == 'true'
+    uses: ./.github/workflows/js-packages.yml
+
+  donut-train-image:
+    needs: changes
+    if: needs.changes.outputs.donut-train-image == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/donut-train-image.yml
+
+  ci-ok:
+    # Der Pflichtcheck heißt nur in PR-Läufen „ci-ok“. Ein Notfall- oder Push-Lauf
+    # auf demselben Commit darf keinen übersprungenen (= bestandenen) Check
+    # dieses Namens erzeugen.
+    name: ${{ github.event_name == 'pull_request' && 'ci-ok' || 'ci-ok (kein PR)' }}
+    needs: [code-quality-gate, changes, quality, domain-packages, js-packages, donut-train-image]
+    # Notfalllauf (workflow_dispatch): nicht überspringen, sondern rot enden, falls
+    # GitHub den Namen übersprungener Jobs nicht auswertet. Push auf main: übersprungen.
+    if: always() && github.event_name != 'push'
+    permissions: {}
+    # Wertet nur needs aus, ohne Checkout: gehosteter Runner, damit der Sammelcheck
+    # nicht noch einmal auf einen eigenen Runner wartet.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Pflichtprüfungen auswerten
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          python3 - <<'PYTHON'
+          import json, os
+          if os.environ["EVENT"] != "pull_request":
+              raise SystemExit("ci-ok gilt nur für PR-Läufe; dieser Lauf ersetzt ihn nicht.")
+          jobs = json.loads(os.environ["RESULTS"])
+          paths = jobs["changes"]["outputs"]
+          failed = []
+          # Jeder Job in needs ist erforderlich, außer der Pfadentscheid nennt ihn
+          # ausdrücklich; ein neuer Prüfjob kann so nicht unbemerkt herausfallen.
+          for name in sorted(jobs):
+              required = paths.get(name) if name in paths else "true"
+              expected = {"true": "success", "false": "skipped"}.get(required)
+              result = jobs[name]["result"]
+              print(f"{name}: {result} (erwartet {expected})")
+              if expected is None or result != expected:
+                  failed.append(name)
+          if failed:
+              raise SystemExit("Fehlgeschlagene oder fehlende Prüfungen: " + ", ".join(failed))
+          PYTHON

@@ -13,7 +13,7 @@ import fcntl
 import json
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -280,14 +280,23 @@ def active(state: State | None, settings: Settings, now: float | None = None) ->
     return (time.time() if now is None else now) - state.last_event <= settings.fresh_seconds
 
 
-def reconcile(state: State, scanned: dict[int, Job], scan_started: float, now: float | None = None) -> int:
+def reconcile(
+    state: State,
+    scanned: dict[int, Job],
+    scan_started: float,
+    now: float | None = None,
+    gone: Collection[int] = (),
+    waiting: Collection[int] = (),
+) -> int:
     """Correct the jobs with a polling scan; returns the number of corrections.
 
     Scanned jobs the state lacks are added (``missed`` counts those the webhook
     should have reported: created before the scan minus the grace period). A
     webhook job the scan does not show stays while it arrived after
     ``scan_started - GRACE_SECONDS`` (the API lags) and is dropped as a phantom
-    only after :data:`MISSES_TO_DROP` scans without it.
+    only after :data:`MISSES_TO_DROP` scans without it, or at once if GitHub
+    confirmed that it no longer waits (``gone``). Jobs GitHub confirmed as
+    ``waiting`` stay although the run lists omit them.
     """
     current = time.time() if now is None else now
     prune(state, current)
@@ -312,7 +321,9 @@ def reconcile(state: State, scanned: dict[int, Job], scan_started: float, now: f
             continue
         if job.received >= cutoff:
             jobs[job_id] = job
-        elif job.misses + 1 < MISSES_TO_DROP:
+        elif job_id in waiting:
+            jobs[job_id] = replace(job, misses=0)
+        elif job_id not in gone and job.misses + 1 < MISSES_TO_DROP:
             jobs[job_id] = replace(job, misses=job.misses + 1)
         else:
             state.done[job_id] = current

@@ -16,21 +16,7 @@ on:
       - 'quality/ui-parity-exceptions.json'
       - 'docs/ui/**'
       - '.github/workflows/js-packages.yml'
-  pull_request:
-    paths:
-      - 'packages-js/**'
-      - 'packages/auditcore_runner/src/auditcore_runner/data/web/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tsconfig.base.json'
-      - 'eslint.config.mjs'
-      - 'scripts/js/**'
-      - 'scripts/docs/**'
-      - 'docs/bibliotheken/readme-offen.json'
-      - 'examples/**'
-      - 'quality/ui-parity-exceptions.json'
-      - 'docs/ui/**'
-      - '.github/workflows/js-packages.yml'
+  workflow_call:
   workflow_dispatch:
     inputs:
       runner_fallback:
@@ -41,7 +27,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: js-packages-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
@@ -54,10 +40,14 @@ jobs:
         node: ['20', '22']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: '${{ matrix.node }}'
-          cache: npm
+          # Lokale Runner haben ein eigenes npm-Volume; das Archiv von GitHub dauerte dort Minuten.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          package-manager-cache: false
       - run: npm ci
       - name: Vitest-Worker an die CPU-Quote des Runners anpassen (Node 20 ignoriert die cgroup-Quote)
         run: bash scripts/js/vitest-workers.sh

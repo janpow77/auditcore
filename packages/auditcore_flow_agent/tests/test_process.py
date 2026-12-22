@@ -49,6 +49,14 @@ def test_revoked_lease_prevents_process_start(tmp_path: Path):
     assert not path.exists()
 
 
+def _lebt(pid: int) -> bool:
+    """Ein Zugriff statt exists() und read_text(): Dazwischen kann der Prozess enden."""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().split()[2] != "Z"
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+
+
 def test_stubborn_child_process_is_killed_with_parent(tmp_path: Path):
     path = tmp_path / "child.pid"
     child = "import signal,time; signal.signal(signal.SIGTERM,signal.SIG_IGN); time.sleep(60)"
@@ -61,19 +69,10 @@ def test_stubborn_child_process_is_killed_with_parent(tmp_path: Path):
         Command((sys.executable, "-c", parent)), timeout_s=0.5, poll_s=0.01, stop_grace_s=0.1
     )
     pid = int(path.read_text())
-    status = Path(f"/proc/{pid}/stat")
     deadline = time.monotonic() + 2
-    while _process_state(status) not in (None, "Z"):
+    while _lebt(pid):
         assert time.monotonic() < deadline, "Unterprozess blieb aktiv"
         time.sleep(0.01)
-
-
-def _process_state(status: Path) -> str | None:
-    """Zustand aus /proc; None, sobald der Prozess fort ist (auch zwischen Prüfen und Lesen)."""
-    try:
-        return status.read_text().split()[2]
-    except (FileNotFoundError, ProcessLookupError):
-        return None
 
 
 def test_tick_failure_still_terminates_process(tmp_path: Path):
