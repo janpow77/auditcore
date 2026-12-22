@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from auditcore_runner import anwenden, install, install_netz, profile_io
+from auditcore_runner import anwenden, cli, install, install_netz, profile_io
 from auditcore_runner.hardware import HostFacts
 from auditcore_runner.profile import Profile, TargetSource
 from auditcore_runner.validation import validate
@@ -184,6 +184,37 @@ def test_existing_network_with_other_mtu_is_reported(
     assert any("MTU 1500" in hint for hint in install.hints(tunnel, (tmp_path,), lambda name: None))
     raw = json.loads(profile_io.dumps(tunnel))
     assert "hinweise" in anwenden.evaluate(raw, tmp_path / "p.json", workstation_facts)[1]
+
+
+def test_docker_without_answer_gives_no_mtu(monkeypatch: pytest.MonkeyPatch) -> None:
+    for error in (FileNotFoundError("docker"), subprocess.TimeoutExpired("docker", 30)):
+
+        def fail(*args: object, _error: Exception = error, **options: object) -> None:
+            raise _error
+
+        monkeypatch.setattr(install_netz.subprocess, "run", fail)
+        assert install_netz.network_mtu("netz") is None
+
+
+def test_invalid_subnet_gives_no_addresses(workstation: Profile) -> None:
+    broken = replace(
+        workstation,
+        network=replace(workstation.network, subnet="kein-netz"),
+        buildkit=replace(workstation.buildkit, enabled=True, address=""),
+    )
+    assert broken.buildkit_address() == "" and broken.dynamic_range() == ""
+    single = replace(broken, network=replace(broken.network, subnet="10.0.0.1/32"))
+    assert single.dynamic_range() == ""
+
+
+def test_uninstall_dry_run_runs_nothing(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setattr(install, "run_steps", lambda steps: pytest.fail("Trockenlauf darf nichts ausführen"))
+    monkeypatch.setattr(install, "remove_paths", lambda paths: pytest.fail("Trockenlauf darf nichts löschen"))
+    monkeypatch.setattr(install, "uninstall_steps", lambda: [install.Step(("systemctl", "--user", "x"), "Test")])
+    monkeypatch.setattr(install, "uninstall_files", lambda everything: [Path("/nicht/vorhanden")])
+    assert cli.main(["runner", "uninstall", "--trockenlauf"]) == 0
+    printed = capsys.readouterr().out
+    assert "$ systemctl --user x" in printed and "entfernen: /nicht/vorhanden" in printed
 
 
 def test_write_changes_and_diff(workstation: Profile, tmp_path: Path) -> None:
