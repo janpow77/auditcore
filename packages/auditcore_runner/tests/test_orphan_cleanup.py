@@ -58,7 +58,8 @@ class GitHub:
 class World:
     def __init__(self, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
         self.profile, self.github = profile, GitHub()
-        self.clock, self.jump = time.monotonic(), 0.0
+        # Ganze Sekunden: Mit Bruchteilen ergaben zwölf Schritte manchmal 3599,999… statt 3600.
+        self.clock, self.jump = 10_000.0, 0.0
         wall = time.time() - self.clock
         monkeypatch.setattr(cleanup.time, "monotonic", lambda: self.clock)
         monkeypatch.setattr(registry.time, "time", lambda: wall + self.clock + self.jump)
