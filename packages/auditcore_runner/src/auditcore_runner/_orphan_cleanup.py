@@ -118,7 +118,7 @@ def _still_orphaned(client: Client, profile: Profile, base: str, runner: RunnerI
 
 
 def _delete(client: Client, profile: Profile, base: str, runner: RunnerInfo) -> bool:
-    """True if this run deleted it. False: keep watching from the start. GitHubError: no further attempt now."""
+    """True if this run deleted it. False: keep watching from the start."""
     path = f"{base}/actions/runners/{runner.runner_id}"
     try:
         if not _still_orphaned(client, profile, base, runner):
@@ -160,9 +160,24 @@ def _clean(client: Client, profile: Profile) -> None:
     # Vor dem Löschen: Ist der Zustand nicht schreibbar, wird nichts gelöscht.
     _save(state)
     due = [key for key, f in state.findings.items() if now - f.first >= ORPHANED_SECONDS and f.runs >= MIN_RUNS]
-    for key in sorted(due, key=lambda key: state.findings[key].first)[:MAX_DELETIONS]:
+    attempts = 0
+    for key in sorted(due, key=lambda key: state.findings[key].first):
         base, runner = candidates[key]
-        deleted = _delete(client, profile, base, runner)
+        if key not in state.findings:
+            continue
+        if attempts == MAX_DELETIONS:
+            break
+        attempts += 1
+        try:
+            deleted = _delete(client, profile, base, runner)
+        except GitHubError as error:
+            if not str(error).endswith("HTTP 403") or error.retry_after:
+                raise
+            # Fehlt das Recht nur hier, sollen die übrigen Repositories nicht warten.
+            print(f"WARNUNG: verwaiste Runner in {base} übersprungen: {error}", file=sys.stderr)
+            state.findings = {other: f for other, f in state.findings.items() if candidates[other][0] != base}
+            _save(state)
+            continue
         del state.findings[key]
         if deleted:
             _record(state, base, runner.name)

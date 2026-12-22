@@ -3,11 +3,13 @@
 ## 0.1.28 – 2026-12-22
 
 - Jeder laufende Platz fragte bisher alle 20 Sekunden GitHub, ob sein Runner belegt ist (bis 180 Anfragen je Stunde). Das zeigt jetzt der Container selbst: Während eines Auftrags läuft dort `Runner.Worker`. Ein belegter Platz stellt keine Anfrage mehr, ein freier vier je Stunde, um eine verschwundene Registrierung zu bemerken.
-- Vor jedem Umzug und jeder Abmeldung wird GitHub weiterhin gefragt, weil zwischen Zuteilung und Start von `Runner.Worker` Zeit vergeht. Gestoppt wird erst, wenn die Registrierung gelöscht ist und im Container sicher kein Auftrag läuft. Antwortet `docker top` nicht (Frist 10 Sekunden), entscheidet GitHub über „belegt“, und der Container bleibt stehen. Unverändert räumt der Nutzer-Vorrang eine GPU auch mitten im Auftrag.
-- Ist die Registrierung eines freien Runners bei GitHub verschwunden, wird sein Container beendet und der Platz meldet sich neu an. Ein HTTP 404 zählt nur, wenn die Runner-Liste des Repositorys lesbar ist.
+- Vor jedem Umzug und jeder Abmeldung wird GitHub weiterhin gefragt, weil zwischen Zuteilung und Start von `Runner.Worker` Zeit vergeht. Gestoppt wird erst, wenn die Registrierung gelöscht ist und im Container auch 5 Sekunden später kein Auftrag läuft. Antwortet `docker top` nicht (Frist 10 Sekunden), entscheidet GitHub über „belegt“, und der Container bleibt stehen. Zeigt Docker nach dem Löschen fünf Minuten lang weder Listener noch Worker, wird der Container beendet.
+- Antwortet GitHub nicht oder scheitert das Löschen, fragt der Platz in wachsendem Abstand (20 Sekunden bis 5 Minuten).
+- Der Nutzer-Vorrang räumt eine GPU weiterhin auch mitten im Auftrag, aber nur noch beim Exit-Code 10 von `gpu pruefen` (bisher 1). Jeder andere Fehler, etwa ein während der Installation fehlendes Programm, wird protokolliert und lässt den Auftrag weiterlaufen.
+- Ist die Registrierung eines freien Runners bei GitHub verschwunden (zwei Antworten im Abstand von mindestens 20 Sekunden), wird sein Container beendet und der Platz meldet sich neu an. Ein HTTP 404 zählt nur, wenn die Runner-Liste des Repositorys lesbar ist.
 - Runner-Container tragen das Label `auditcore-runner.name`. Verwaiste Registrierungen werden am Namen erkannt; bei Containern ohne Label gilt weiter der Vergleich von Platz und ID.
 - Neue Profileinstellung `verwaiste_loeschen` (Standard aus): `runner status --schreiben` löscht eigene Registrierungen, die seit mindestens einer Stunde verwaist sind, höchstens fünf je Lauf und erst nach erneuter Prüfung bei Docker und GitHub. Fremde oder nicht eindeutig zuzuordnende Runner werden weiterhin nur gemeldet. Neues Statusfeld `verwaiste_geloescht`; Bedingungen in `docs/sicherheit.md`.
-- Laufende Supervisoren behalten die alte Fassung bis zum Neustart ihrer Unit, siehe `docs/webhook.md`.
+- Ein Supervisor bemerkt eine neu installierte Fassung und beendet sich zwischen zwei Aufträgen; systemd startet ihn neu. Supervisoren bis 0.1.27 können das noch nicht und brauchen einmalig einen Neustart ihrer Unit, siehe `docs/webhook.md`.
 
 ## 0.1.27 – 2026-12-22
 

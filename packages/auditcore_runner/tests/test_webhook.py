@@ -540,7 +540,7 @@ def test_supervisor_watcher_wakes_up_on_trigger(tmp_path: Path, watcher: str) ->
 GPU=""
 TRIGGER_FILE=ausloeser
 echo alt > ausloeser
-sleep() { echo s >> schlaf; echo neu > ausloeser; }
+sleep() { echo "$1" >> schlaf; echo neu > ausloeser; CLOCK=$((CLOCK + $1)); }
 docker() { case "$1" in top) echo Runner.Listener ;; stop) touch stopped ;; esac; }
 gh() { echo false; }
 cfg() { echo repo; }
@@ -553,7 +553,8 @@ watch_allowed 42 runner repos/example/old "$$"
     )
     subprocess.run(["bash", "-ec", harness], cwd=tmp_path, timeout=5, check=True)
     assert (tmp_path / "stopped").exists()
-    assert (tmp_path / "schlaf").read_text().count("s") == 1
+    # Eine Runde statt zehn, dann die Pause vor dem Stopp.
+    assert (tmp_path / "schlaf").read_text().split() == ["2", "5"]
 
 
 # --- Befunde der Gegenprüfung -------------------------------------------------------
@@ -826,7 +827,6 @@ SLOT=cpu-1
 """
     # Belegt: genau einmal abmelden, auch über mehrere Runden.
     busy = r"""
-sleep() { :; }
 docker() { :; }
 gh() { echo r >> runden; [[ "$(wc -l < runden)" -lt 4 ]] || touch fertig; echo true; }
 kill() { [[ ! -e fertig ]]; }
@@ -840,7 +840,6 @@ watch_allowed 42 runner repos/example/old 1
     (tmp_path / "fertig").unlink()
     # Frei, Wechsel gewünscht, Abmeldung scheitert (inzwischen belegt): Platz abmelden.
     failed = r"""
-sleep() { :; }
 docker() { :; }
 gh() { touch fertig; echo false; }
 kill() { [[ ! -e fertig ]]; }

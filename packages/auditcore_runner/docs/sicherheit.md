@@ -77,7 +77,8 @@ Container mehr gehört. Standard ist aus; dann werden sie nur gemeldet
 - Unmittelbar vorher meldet GitHub genau diesen Runner als `offline` und nicht
   belegt, und eine frische Containerliste enthält ihn nicht.
 
-Je Lauf sind es höchstens fünf, bei gleichzeitigen Läufen arbeitet nur einer.
+Verweigert GitHub den Zugriff auf ein Repository (HTTP 403), wird es übersprungen, und seine
+Frist beginnt neu. Je Lauf sind es höchstens fünf Versuche, bei gleichzeitigen Läufen arbeitet nur einer.
 Jede Löschung steht im Journal von `auditcore-runner-status.service` und ab dem
 nächsten Lauf im Status (`verwaiste_geloescht`). Das Recht
 „Administration: write“, das die Registrierung ohnehin braucht, genügt.

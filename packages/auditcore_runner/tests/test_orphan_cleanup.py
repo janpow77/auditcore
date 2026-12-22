@@ -257,7 +257,7 @@ def test_vanished_before_the_question(world: World) -> None:
     assert world.github.asked == [1] and not world.github.deleted
 
 
-@pytest.mark.parametrize(("get", "delete"), [(500, 204), (200, 403)])
+@pytest.mark.parametrize(("get", "delete"), [(500, 204), (200, 500)])
 def test_errors_stop_the_run_but_not_the_status(
     world: World, capsys: pytest.CaptureFixture[str], get: int, delete: int
 ) -> None:
@@ -268,6 +268,35 @@ def test_errors_stop_the_run_but_not_the_status(
     assert world.github.asked == [1]
     assert "nicht bereinigt" in capsys.readouterr().err
     assert cleanup.summary() is None
+
+
+@pytest.mark.parametrize("refused", ["GET", "DELETE"])
+def test_a_repo_without_permission_does_not_block_the_others(
+    profile: Profile, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], refused: str
+) -> None:
+    several = replace(profile, target=replace(profile.target, watched_repos=("owner/two",)))
+    world = World(several, monkeypatch)
+    for number in range(1, 8):
+        world.github.add(_name(f"cpu-{number}"), number)
+    deleted: list[str] = []
+
+    def fetch(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
+        if url.split("?")[0].endswith("/runners"):
+            return world.github(method, url, headers, body)
+        if REPO in url and method == refused:
+            return 403, {}, b"{}"
+        if method == "DELETE":
+            deleted.append(url)
+        return world.github(method, url, headers, body)
+
+    client = github.Client("t", fetch)
+    for _ in range(16):
+        world.clock += 300
+        registry.search(client, several, [])
+        cleanup.run(client, several)
+    assert len({url for url in deleted if "owner/two" in url}) == 7
+    assert not [url for url in deleted if REPO in url]
+    assert f"repos/{REPO} übersprungen" in capsys.readouterr().err
 
 
 def test_nothing_is_deleted_without_a_writable_state(world: World, monkeypatch: pytest.MonkeyPatch) -> None:

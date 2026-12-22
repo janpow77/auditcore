@@ -75,6 +75,28 @@ def containers(monkeypatch: pytest.MonkeyPatch) -> dict[str, str | None]:
 def watcher() -> str:
     """``watch_allowed`` and its helpers from ``supervisor.sh``; ``docker`` may be a shell function."""
     script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
-    names = ("local_busy", "github_busy", "ask_github", "watch_allowed")
+    names = (
+        "local_busy",
+        "github_busy",
+        "postpone",
+        "ask_github",
+        "confirm_gone",
+        "may_stop",
+        "gpu_needed",
+        "remove_free_registration",
+        "watch_allowed",
+    )
     functions = [f"{name}() {{" + script.split(f"\n{name}() {{", 1)[1].split("\n}", 1)[0] + "\n}" for name in names]
-    return "\n".join(["REGISTRATION_CHECK=900", 'docker_quick() { docker "$@"; }', *functions]) + "\n"
+    return (
+        "\n".join(
+            [
+                # Die Uhr läuft nur über sleep.
+                "REGISTRATION_CHECK=900 ASK_DELAY_MAX=300 SILENT_MAX=300 CLOCK=$(date +%s)",
+                'date() { echo "$CLOCK"; }',
+                "sleep() { CLOCK=$((CLOCK + $1)); }",
+                'docker_quick() { docker "$@"; }',
+                *functions,
+            ]
+        )
+        + "\n"
+    )

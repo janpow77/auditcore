@@ -45,6 +45,10 @@ HOST="$(hostname -s)"
 # Ob ein Auftrag läuft, zeigt der Container selbst. GitHub wird bei freiem Runner nur
 # so oft gefragt, um eine verschwundene Registrierung zu bemerken.
 REGISTRATION_CHECK=900
+# Größter Abstand der Abfragen, wenn GitHub nicht antwortet oder das Löschen scheitert.
+ASK_DELAY_MAX=300
+# So lange darf ein Container ohne Registrierung weder Listener noch Worker zeigen.
+SILENT_MAX=300
 
 runner_id=""
 runner_name=""
@@ -56,6 +60,20 @@ log() { printf '%s [%s %s] %s\n' "$(date -Is)" "$CLASS" "$INSTANCE" "$*"; }
 if [[ -n "$TOKEN_MAX_AGE_INVALID" ]]; then
   log "AUDITCORE_RUNNER_TOKEN_MAX_AGE=$TOKEN_MAX_AGE_INVALID ungültig (60 bis 3599 s), es gilt 1800"
 fi
+
+# Eine laufende Schleife behält ihren alten Text. Nach einem Update endet sie zwischen
+# zwei Aufträgen; systemd (Restart=always) startet die neue Fassung. Fehlt die Datei oder
+# das Programm während der Installation, läuft sie weiter und prüft beim nächsten Mal.
+script_sum() { { cksum <"${BASH_SOURCE[0]:-}"; } 2>/dev/null || true; }
+SCRIPT_SUM="$(script_sum)"
+renew_if_updated() {
+  local current
+  current="$(script_sum)"
+  if [[ -n "$current" && -n "$SCRIPT_SUM" && "$current" != "$SCRIPT_SUM" ]] && command -v "$PROGRAM" >/dev/null 2>&1; then
+    log "neue Fassung installiert, Neustart"
+    exit 0
+  fi
+}
 
 cfg() { jq -r --arg c "$CLASS" --arg g "$GPU" "$1" "$PROFILE"; }
 
@@ -152,6 +170,7 @@ wait_until_allowed() {
   local said=0
   install -d -m 0700 "$SECRET_DIR"
   until allowed && choose_gpu; do
+    renew_if_updated
     if (( ! said )); then log "Instanz ruht (Klasse aus, über Maximum oder Soll)"; said=1; fi
     # Scale-Set: Nachfrage ändert sich je Job – kürzer warten, damit neue Jobs schnell einen Runner finden.
     if [[ "$BACKEND" == "scaleset" ]]; then sleep 5; else sleep 30; fi
@@ -202,13 +221,14 @@ request_jit_config() {
 # Ein hängender Docker-Dienst darf die Überwachung nicht festhalten.
 docker_quick() { timeout -k 2 10 docker "$@"; }
 
-# Läuft im Container ein Auftrag? „unknown“, wenn Docker nicht antwortet oder der Runner noch startet.
+# Läuft im Container ein Auftrag? „none“: Docker antwortet, zeigt aber weder Listener
+# noch Worker (Start oder abgestürzter Listener). „unknown“: Docker antwortet nicht.
 local_busy() {
   local processes
-  processes="$(docker_quick top "$1" -eo pid,comm 2>/dev/null)" || processes=""
-  if [[ "$processes" == *Runner.Worker* ]]; then echo true
+  if ! processes="$(docker_quick top "$1" -eo pid,comm 2>/dev/null)"; then echo unknown
+  elif [[ "$processes" == *Runner.Worker* ]]; then echo true
   elif [[ "$processes" == *Runner.Listener* ]]; then echo false
-  else echo unknown; fi
+  else echo none; fi
 }
 
 # Dasselbe aus Sicht von GitHub; „gone“, wenn die Registrierung fehlt. Ein 404 zählt
@@ -224,7 +244,16 @@ github_busy() {
   fi
 }
 
-# Setzt busy, failures und checked von watch_allowed; scheitert ohne Antwort.
+# Die folgenden Funktionen arbeiten auf den lokalen Variablen von watch_allowed.
+
+# Abfragen ohne Fortschritt strecken: 20 s, 40 s, … bis ASK_DELAY_MAX.
+postpone() {
+  delay=$(( delay ? delay * 2 : 20 ))
+  if (( delay > ASK_DELAY_MAX )); then delay="$ASK_DELAY_MAX"; fi
+  next_ask=$(( $(date +%s) + delay ))
+}
+
+# Setzt busy; scheitert ohne Antwort.
 ask_github() {
   busy="$(github_busy "$base" "$id")"
   if [[ "$busy" != unknown ]]; then
@@ -232,6 +261,7 @@ ask_github() {
     checked="$(date +%s)"
     return 0
   fi
+  postpone
   # Drei gescheiterte Abfragen in Folge: Token sofort erneuern (z. B. vorzeitig
   # widerrufen). Ohne gültiges Token blieben Wechsel und Abmeldung aus.
   failures=$((failures + 1))
@@ -239,8 +269,75 @@ ask_github() {
     log "Runner-Status dreimal nicht abrufbar, Anmeldung wird neu geladen"
     refresh_token jetzt
     failures=0
-    checked="$(date +%s)"
   fi
+  return 1
+}
+
+# Die Registrierung fehlt bei GitHub. Eine einzelne Antwort kann falsch sein; gestoppt
+# wird erst nach der zweiten, mindestens 20 s später und unmittelbar vor dem Stopp.
+# Erfolg: jetzt stoppen.
+confirm_gone() {
+  if (( ! gone )); then
+    gone=1
+    next_ask=$(( $(date +%s) + 21 ))
+    log "Registrierung $id bei GitHub nicht gefunden, zweite Abfrage folgt"
+    release_placement
+    released=1
+    return 1
+  fi
+  if (( silent && $(date +%s) - silent < SILENT_MAX )); then
+    next_ask=$((silent + SILENT_MAX))
+    return 1
+  fi
+  if ! may_stop; then postpone; return 1; fi
+  log "Registrierung $id besteht bei GitHub nicht mehr"
+}
+
+# Ohne Registrierung darf der Container enden, wenn der Listener ohne Auftrag wartet
+# oder Docker seit SILENT_MAX weder Listener noch Worker zeigt.
+may_stop() {
+  case "$(local_busy "$name")" in
+    false) return 0 ;;
+    none)
+      (( silent && $(date +%s) - silent >= SILENT_MAX )) || return 1
+      log "seit $((SILENT_MAX / 60)) Minuten weder Runner.Listener noch Runner.Worker in $name, Container wird beendet"
+      ;;
+    *) return 1 ;;
+  esac
+}
+
+# Meldet, ob der Nutzer die Karte braucht. Nur der eigene Exit-Code 10 räumt: Während
+# einer Installation fehlt das Programm kurz, das darf keinen Auftrag abbrechen.
+gpu_needed() {
+  local code=0
+  "$PROGRAM" gpu pruefen "$GPU" >/dev/null 2>&1 || code=$?
+  if (( code != 0 && code != 10 )); then
+    if (( ! gpu_failed )); then log "GPU-Prüfung gescheitert (Exit $code), Container läuft weiter"; fi
+    gpu_failed=1
+  else
+    gpu_failed=0
+  fi
+  (( code == 10 ))
+}
+
+# Umzug oder Abmeldung eines freien Runners. Erfolg: jetzt stoppen.
+remove_free_registration() {
+  if ask_github; then
+    if [[ "$busy" == gone ]]; then confirm_gone; return; fi
+    if [[ "$busy" == false ]] && remove_registration "$id" "$base"; then
+      log "$reason"
+      removed=1
+      # Nur nach geglücktem Wechsel stimmt der eben gemeldete Platz.
+      if (( ! switching )); then release_placement; fi
+      # Ein eben noch zugeteilter Auftrag zeigt sich erst mit dem Start von Runner.Worker.
+      sleep 5
+      may_stop
+      return
+    fi
+    postpone
+  fi
+  release_placement
+  released=1
   return 1
 }
 
@@ -250,8 +347,8 @@ ask_github() {
 # Start von Runner.Worker sieht der Container frei aus: Vor dem Löschen wird deshalb
 # GitHub gefragt, und gestoppt wird nur, wenn danach sicher kein Auftrag läuft.
 watch_allowed() {
-  local id="$1" name="$2" base="$3" docker_pid="$4" desired busy failures=0 waited seen stamp released=0
-  local removed=0 switching reason checked
+  local id="$1" name="$2" base="$3" docker_pid="$4" desired busy state waited seen stamp now checked reason
+  local failures=0 released=0 removed=0 switching=0 gone=0 silent=0 delay=0 next_ask=0 gpu_failed=0
   checked="$(date +%s)"
   seen="$(cat "${TRIGGER_FILE:-}" 2>/dev/null || true)"
   while kill -0 "$docker_pid" 2>/dev/null; do
@@ -266,55 +363,53 @@ watch_allowed() {
     refresh_token
     docker_quick inspect "$name" >/dev/null 2>&1 || continue
     # Nutzer-Vorrang: Karte sofort räumen, auch mitten im Job (der Workflow stößt ihn neu an).
-    if [[ -n "$GPU" ]] && ! "$PROGRAM" gpu pruefen "$GPU" >/dev/null 2>&1; then
+    if [[ -n "$GPU" ]] && gpu_needed; then
       log "Nutzer braucht $GPU – Container wird geräumt"
       docker stop --time 20 "$name" >/dev/null 2>&1 || true
       return
     fi
-    busy="$(local_busy "$name")"
-    if (( ! removed )) \
-      && { [[ "$busy" == unknown ]] || { [[ "$busy" == false ]] && (( $(date +%s) - checked >= REGISTRATION_CHECK )); }; }; then
+    state="$(local_busy "$name")"
+    now="$(date +%s)"
+    if [[ "$state" != none ]]; then silent=0; elif (( ! silent )); then silent="$now"; fi
+    if (( removed )); then
+      if may_stop; then break; fi
+      continue
+    fi
+    if [[ "$state" == true ]]; then
+      if (( ! released )); then release_placement; released=1; fi
+      gone=0 delay=0 next_ask=0
+      continue
+    fi
+    (( now >= next_ask )) || continue
+    if [[ "$state" != false ]] || (( gone || now - checked >= REGISTRATION_CHECK )); then
       ask_github || continue
+      if [[ "$busy" == gone ]]; then
+        if confirm_gone; then break; fi
+        continue
+      fi
+      gone=0
+      if [[ "$state" == false && "$busy" == false ]]; then delay=0; else postpone; fi
+      if [[ "$busy" == true ]]; then
+        if (( ! released )); then release_placement; released=1; fi
+        continue
+      fi
     fi
-    if [[ "$busy" == "true" ]] && (( ! released )); then
-      release_placement
-      released=1
-    fi
-    reason=""
-    switching=0
     # Nur freie Registrierungen fragen nach dem Ziel (sie melden dabei ihren Platz).
-    if [[ "$busy" == "false" ]] && (( ! removed )); then
-      if [[ "$(cfg '.ziel.art')" == "repo" ]]; then
-        released=0
-        desired="$(registration_base "$base" 2>/dev/null || true)"
-        if [[ -n "$desired" && "$desired" != "$base" ]]; then
-          reason="freie Registrierung $id wechselt zum nachgefragten Repository"
-          switching=1
-        fi
-      fi
-      if [[ -z "$reason" ]] && ! allowed; then reason="unbenutzte Registrierung $id entfernt"; fi
-      [[ -n "$reason" ]] || continue
-      if ask_github && [[ "$busy" == "false" ]] && remove_registration "$id" "$base"; then
-        log "$reason"
-        removed=1
-      fi
-      # Nur nach geglücktem Wechsel stimmt der eben gemeldete Platz.
-      if (( ! removed || ! switching )); then
-        release_placement
-        released=1
+    reason="" switching=0
+    if [[ "$(cfg '.ziel.art')" == "repo" ]]; then
+      released=0
+      desired="$(registration_base "$base" 2>/dev/null || true)"
+      if [[ -n "$desired" && "$desired" != "$base" ]]; then
+        reason="freie Registrierung $id wechselt zum nachgefragten Repository"
+        switching=1
       fi
     fi
-    if [[ "$busy" == gone ]]; then
-      log "Registrierung $id besteht bei GitHub nicht mehr"
-      removed=1
-      release_placement
-      released=1
-    fi
-    if (( removed )) && [[ "$(local_busy "$name")" == "false" ]]; then
-      docker stop --time 5 "$name" >/dev/null 2>&1 || true
-      return
-    fi
+    if [[ -z "$reason" ]] && ! allowed; then reason="unbenutzte Registrierung $id entfernt"; fi
+    [[ -n "$reason" ]] || continue
+    if remove_free_registration; then break; fi
   done
+  kill -0 "$docker_pid" 2>/dev/null || return 0
+  docker stop --time 5 "$name" >/dev/null 2>&1 || true
 }
 
 pip_cache_args() {
@@ -431,6 +526,7 @@ run_one_job() {
 }
 
 while true; do
+  renew_if_updated
   wait_for_prerequisites
   wait_until_allowed
   if run_one_job; then

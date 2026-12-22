@@ -40,7 +40,8 @@ nur noch alle 15 Minuten.
    Ob ein Runner belegt ist, liest der Supervisor am Container ab (`docker top`
    zeigt während eines Auftrags `Runner.Worker`). GitHub fragt er vor jedem
    Umzug und jeder Abmeldung, wenn Docker nicht antwortet, und bei freiem Runner
-   alle 15 Minuten, um eine verschwundene Registrierung zu bemerken.
+   alle 15 Minuten, um eine verschwundene Registrierung zu bemerken. Bleibt GitHub
+   ohne Antwort, wächst der Abstand auf höchstens 5 Minuten.
 5. `ziel` und `runner status` lesen den Webhook-Zustand, solange in den
    letzten `frisch_s` Sekunden (Standard 30 Minuten) eine Zustellung ankam. Dann
    braucht `ziel` keinen GitHub-Aufruf und kein Token. Der Abfrage-Durchlauf
@@ -121,11 +122,17 @@ werden ignoriert, damit auch eine wiederholte alte Zustellung nichts zählt.
 ### Neue Fassung auf laufende Plätze bringen
 
 `auditcore-runner ziel`, `status` und die übrigen Befehle gelten sofort nach der
-Installation. Die Schleife eines Platzes (`supervisor.sh`) bleibt dagegen in der
-alten Fassung, bis seine systemd-Unit neu startet; das Ende eines Auftrags
-genügt nicht. Ein Neustart beendet den laufenden Container. Deshalb das Ende des
-Containers abwarten und den Platz direkt danach neu starten, bevor er sich
-wieder anmeldet:
+Installation. Die Schleife eines Platzes (`supervisor.sh`) vergleicht ab 0.1.28 vor
+jeder neuen Anmeldung die Prüfsumme ihrer Datei mit der beim Start. Weicht sie ab,
+endet die Schleife, und systemd startet nach 15 Sekunden die neue Fassung. Ein
+laufender Auftrag ist davon nie betroffen; ein freier Runner nimmt vorher noch einen
+Auftrag an. Fehlt die Datei während der Installation, ändert sich nichts. Liegt sie
+danach dauerhaft unter einem anderen Pfad (etwa nach einem Wechsel der
+Python-Version), ist ein Neustart von Hand nötig.
+
+Schleifen bis 0.1.27 vergleichen nicht und müssen einmalig neu gestartet werden. Ein
+Neustart beendet den laufenden Container. Deshalb das Ende des Containers abwarten und
+den Platz direkt danach neu starten, bevor er sich wieder anmeldet:
 
 ```bash
 klasse=cpu nummer=1

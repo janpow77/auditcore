@@ -271,11 +271,11 @@ def cmd_gpu_release(args: argparse.Namespace) -> int:
 
 
 def cmd_gpu_check(args: argparse.Namespace) -> int:
-    """Exit 1 when the user needs the card now (the running job is evicted)."""
+    """Exit 10 when the user needs the card now (the running job is evicted); any other code is a failure."""
     from . import gpu
 
     profile = profile_io.load(_profile_path(args))
-    return 1 if gpu.must_evict(args.uuid, gpu.observe(profile)) else 0
+    return 10 if gpu.must_evict(args.uuid, gpu.observe(profile)) else 0
 
 
 def cmd_regulator(args: argparse.Namespace) -> int:  # pragma: no cover - endless loop
@@ -370,7 +370,7 @@ def _add_runner_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser
     release = gpu_group.add_parser("freigeben", help="Reservierung einer Instanz aufheben")
     release.add_argument("platz")
     release.set_defaults(func=cmd_gpu_release)
-    check_gpu = gpu_group.add_parser("pruefen", help="Exit 1, wenn die Karte geräumt werden muss")
+    check_gpu = gpu_group.add_parser("pruefen", help="Exit 10, wenn die Karte geräumt werden muss")
     check_gpu.add_argument("uuid")
     check_gpu.set_defaults(func=cmd_gpu_check)
     regulator = sub.add_parser("regler", help="lokaler Autoskalierer (Soll-Quelle „lokal“)")

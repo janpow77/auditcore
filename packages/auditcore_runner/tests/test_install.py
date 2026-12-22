@@ -175,7 +175,6 @@ def test_supervisor_observes_container_after_delayed_creation(tmp_path: Path, wa
         watcher
         + r"""
 GPU=""
-sleep() { :; }
 docker() {
   if [[ "$1" == inspect && ! -f created ]]; then touch created; return 1; fi
   if [[ "$1" == top ]]; then echo Runner.Listener; fi
@@ -217,7 +216,6 @@ PROGRAM=fake_program
 TOKEN_MAX_AGE=1800
 TOKEN_AT=$(( $(date +%s) - 3700 ))
 GH_TOKEN=abgelaufen
-sleep() { :; }
 fake_program() { echo frisch; }
 docker() { case "$1" in top) echo Runner.Listener ;; stop) touch stopped ;; esac; }
 gh() { if [[ "$GH_TOKEN" == frisch ]]; then echo false; else return 1; fi; }
@@ -245,7 +243,6 @@ PROGRAM=fake_program
 TOKEN_MAX_AGE=1800
 TOKEN_AT=$(date +%s)
 GH_TOKEN=widerrufen
-sleep() { :; }
 fake_program() { echo frisch; }
 docker() { case "$1" in top) echo Runner.Listener ;; stop) touch stopped ;; esac; }
 release_placement() { :; }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from importlib.resources import files
@@ -88,7 +89,7 @@ def test_running_job_releases_the_placement_once(tmp_path: Path) -> None:
 def test_free_runner_is_asked_deleted_then_stopped(tmp_path: Path, reason: str) -> None:
     seen = _watch(tmp_path, setup=f"touch {reason}")
     assert seen["anfragen"] == ["status", "delete"]
-    assert seen["gestoppt"] == ["20"]
+    assert seen["gestoppt"] == ["25"]
     # Beim Wechsel gilt der Platz schon für das neue Ziel und bleibt gemeldet.
     assert len(seen["abgemeldet"]) == (reason == "gesenkt")
 
@@ -133,22 +134,68 @@ def test_unanswered_docker_top_never_stops_a_container(tmp_path: Path, failure: 
 
 def test_deleted_runner_is_stopped_once_docker_answers_again(tmp_path: Path) -> None:
     seen = _watch(tmp_path, "if (( t < 70 )); then exit 1; else frei; fi", "touch wechsel")
-    assert seen["gestoppt"] == ["80"]
+    assert len(seen["gestoppt"]) == 1 and int(seen["gestoppt"][0]) >= 70
     assert seen["anfragen"].count("delete") == 1
 
 
-def test_dead_registration_frees_the_slot(tmp_path: Path) -> None:
-    seen = _watch(tmp_path, setup="github() { gone; }", seconds=1000)
-    assert seen["gestoppt"] == ["900"]
-    assert seen["anfragen"] == ["status", "liste"]
-    assert "besteht bei GitHub nicht mehr" in seen["protokoll"][0]
+def test_worker_starting_seconds_after_the_deletion_is_not_stopped(tmp_path: Path) -> None:
+    """Zwischen Löschen und letzter lokaler Prüfung liegen 5 s."""
+    top = "if (( t < 23 )); then frei; else belegt; fi"
+    seen = _watch(tmp_path, top, "touch wechsel")
+    assert seen["anfragen"] == ["status", "delete"]
+    assert not seen["gestoppt"]
+
+
+def test_dead_registration_frees_the_slot_after_the_second_answer(tmp_path: Path) -> None:
+    seen = _watch(tmp_path, setup="github() { now >> zeiten; gone; }", seconds=1100)
+    first, second = (int(moment) for moment in (tmp_path / "zeiten").read_text().split())
+    assert first == 900 and second - first >= 20
+    assert seen["gestoppt"] == [str(second)]
+    assert "besteht bei GitHub nicht mehr" in seen["protokoll"][-1]
+
+
+@pytest.mark.parametrize("reason", [":", "touch wechsel", "touch gesenkt"])
+def test_a_single_404_does_not_stop_a_living_runner(tmp_path: Path, reason: str) -> None:
+    """Danach kennt GitHub den Runner wieder; er hat gerade einen Auftrag bekommen."""
+    setup = f"{reason}\ngithub() {{ if [[ -e gefragt ]]; then echo true; else touch gefragt; gone; fi; }}"
+    assert not _watch(tmp_path, setup=setup, seconds=1100)["gestoppt"]
 
 
 def test_missing_registration_never_stops_a_running_job(tmp_path: Path) -> None:
     top = "if [[ -e gefragt ]]; then belegt; else frei; fi"
-    seen = _watch(tmp_path, top, "github() { touch gefragt; gone; }", seconds=1000)
+    seen = _watch(tmp_path, top, "github() { touch gefragt; gone; }", seconds=1100)
     assert seen["anfragen"] == ["status", "liste"]
     assert not seen["gestoppt"]
+
+
+@pytest.mark.parametrize("setup", ["touch wechsel", "touch wechsel\ngithub() { gone; }"])
+def test_container_without_listener_is_stopped_after_five_minutes(tmp_path: Path, setup: str) -> None:
+    """Registrierung weg, Docker antwortet, aber der Listener ist abgestürzt."""
+    seen = _watch(tmp_path, "if (( t < 25 )); then frei; else :; fi", setup, seconds=1000)
+    assert len(seen["gestoppt"]) == 1 and 325 <= int(seen["gestoppt"][0]) <= 400
+    assert any("weder Runner.Listener noch Runner.Worker" in line for line in seen["protokoll"])
+
+
+def test_silence_counts_only_while_docker_answers(tmp_path: Path) -> None:
+    top = "if (( t < 25 )); then frei; elif (( t < 700 )); then exit 1; else :; fi"
+    seen = _watch(tmp_path, top, "touch wechsel", seconds=1200)
+    assert int(seen["gestoppt"][0]) >= 1000
+
+
+GPU_CHECK = "GPU=karte\nprogramm() {{ if (( $(now) < 100 )); then {early}; fi; {late}; }}\nPROGRAM=programm"
+
+
+@pytest.mark.parametrize("early", ["return 127", "return 1", "return 2", "return 124"])
+def test_failed_gpu_check_never_evicts(tmp_path: Path, early: str) -> None:
+    """Während einer Installation fehlt das Programm kurz (127)."""
+    seen = _watch(tmp_path, "belegt", GPU_CHECK.format(early=early, late="return 0"))
+    assert not seen["gestoppt"]
+    assert len([line for line in seen["protokoll"] if "GPU-Prüfung gescheitert" in line]) == 1
+
+
+def test_user_priority_evicts_a_running_job(tmp_path: Path) -> None:
+    seen = _watch(tmp_path, "belegt", GPU_CHECK.format(early="return 0", late="return 10"))
+    assert seen["gestoppt"] == ["100"]
 
 
 def test_404_without_permission_is_no_dead_registration(tmp_path: Path) -> None:
@@ -156,13 +203,71 @@ def test_404_without_permission_is_no_dead_registration(tmp_path: Path) -> None:
     seen = _watch(tmp_path, setup="github() { gone; }\nliste() { return 1; }", seconds=1000)
     assert not seen["gestoppt"]
     assert seen["token"] == ["x"]
-    assert len(seen["anfragen"]) == 6
 
 
-def test_unreachable_github_is_asked_three_times_per_check(tmp_path: Path) -> None:
-    seen = _watch(tmp_path, setup="github() { return 1; }", seconds=1900)
+@pytest.mark.parametrize("failure", ["github() { return 1; }", "loeschen() { return 1; }"])
+def test_requests_are_stretched_while_github_fails(tmp_path: Path, failure: str) -> None:
+    """Ohne Streckung wären es 180 Runden mit ein bis zwei Anfragen."""
+    seen = _watch(tmp_path, setup=f"touch wechsel\n{failure}", seconds=3600)
     assert not seen["gestoppt"]
-    assert len(seen["anfragen"]) == 6
+    assert 10 <= seen["anfragen"].count("status") <= 16
+    assert seen["anfragen"].count("delete") <= 16
+
+
+def test_switch_follows_soon_after_github_recovers(tmp_path: Path) -> None:
+    setup = "touch wechsel\ngithub() { if (( $(now) < 500 )); then return 1; else echo false; fi; }"
+    seen = _watch(tmp_path, setup=setup, seconds=1000)
+    assert 500 <= int(seen["gestoppt"][0]) <= 830
+
+
+def _main_loop(tmp_path: Path, update: str) -> str:
+    """Runs the real script; ``update`` happens during the first of three jobs."""
+    script = tmp_path / "supervisor.sh"
+    text = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
+    functions, loop = text.rsplit("\nwhile true; do", 1)
+    stubs = f"""
+wait_for_prerequisites() {{ :; }}
+allowed() {{ return 0; }}
+sleep() {{ :; }}
+run_one_job() {{
+  echo auftrag >> ablauf
+  if [[ "$(wc -l < ablauf)" == 1 ]]; then {update}; fi
+  if [[ "$(wc -l < ablauf)" == 3 ]]; then echo ende >> ablauf; exit 7; fi
+}}
+"""
+    script.write_text(functions + stubs + "\nwhile true; do" + loop, encoding="utf-8")
+    program = tmp_path / "programm"
+    program.write_text("#!/bin/sh\n", encoding="utf-8")
+    program.chmod(0o755)
+    environment = {
+        "PATH": os.environ["PATH"],
+        "HOME": str(tmp_path),
+        "XDG_RUNTIME_DIR": str(tmp_path),
+        "AUDITCORE_RUNNER_PROFILE": "profil",
+        "AUDITCORE_RUNNER_PROGRAM": str(program),
+    }
+    result = subprocess.run(
+        ["bash", str(script), "cpu", "1"], cwd=tmp_path, env=environment, timeout=30, check=False, capture_output=True
+    )
+    return f"{result.returncode} {(tmp_path / 'ablauf').read_text().split()}"
+
+
+@pytest.mark.parametrize(
+    ("update", "expected"),
+    [
+        ("cp supervisor.sh neu; echo '# neu' >> neu; mv neu supervisor.sh", "0 ['auftrag']"),
+        # Gleicher Inhalt, neue Datei: nichts zu tun.
+        ("cp supervisor.sh neu; mv neu supervisor.sh", "7 ['auftrag', 'auftrag', 'auftrag', 'ende']"),
+        # Mitten in der Installation fehlt die Datei oder das Programm.
+        ("mv supervisor.sh weg", "7 ['auftrag', 'auftrag', 'auftrag', 'ende']"),
+        (
+            "cp supervisor.sh neu; echo '# neu' >> neu; mv neu supervisor.sh; rm programm",
+            "7 ['auftrag', 'auftrag', 'auftrag', 'ende']",
+        ),
+    ],
+)
+def test_new_version_takes_over_between_two_jobs(tmp_path: Path, update: str, expected: str) -> None:
+    assert _main_loop(tmp_path, update) == expected
 
 
 def test_container_carries_the_runner_name() -> None:
