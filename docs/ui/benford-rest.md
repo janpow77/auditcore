@@ -1,6 +1,6 @@
 # REST-Vertrag Benford (`auditcore_statistics.web`)
 
-Stand: auditcore_statistics 0.5.0 (Kennzahlen `metrics` seit 0.3.4). Oberfläche: `<flowaudit-benford>` aus `@auditcore/ui`.
+Stand: auditcore_statistics 0.5.1 (Kennzahlen `metrics` seit 0.3.4). Oberfläche: `<flowaudit-benford>` aus `@auditcore/ui`.
 
 `analyse` und `catalogue` sind framework-frei. `create_app`/`routes` benötigen das Extra
 `web` (Starlette, Debian `python3-starlette`), `create_router` zusätzlich FastAPI.
@@ -28,7 +28,7 @@ fastapi_app.include_router(create_router("/api/benford"))
 ## `GET /profiles`
 
 ```json
-{"library": "auditcore_statistics 0.5.0", "method": "auditcore_statistics.benford/2",
+{"library": "auditcore_statistics 0.5.1", "method": "auditcore_statistics.benford/2",
  "tests": [{"id": "first", "label": "Erste Ziffer (1–9)", "digits": 1},
            {"id": "first_two", "label": "Erste zwei Ziffern (10–99)", "digits": 2},
            {"id": "second", "label": "Zweite Ziffer (0–9)", "digits": 2}],

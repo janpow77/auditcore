@@ -1,5 +1,13 @@
 # Changelog auditcore_statistics
 
+## 0.5.1 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung außer der Versionskennung (die Benford-Versionskennung
+`_VERSION`); neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_common==0.2.2`.
+
 ## 0.5.0 – 2026-11-23 – Runde Beträge im Test der ersten zwei Ziffern
 
 Fehlerbehebung mit geänderter Voreinstellung.

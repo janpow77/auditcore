@@ -23,8 +23,8 @@ python -m pip install auditcore_runner \
 uv tool install auditcore_runner --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (0.1.0 ist noch nicht veröffentlicht;
-Direkt-URL und `sha256` stehen nach dem Release im Index unter
+Hashgebunden in einer `requirements.txt` (Direkt-URL und `sha256` stehen im
+Index unter
 `https://janpow77.github.io/auditcore/simple/auditcore-runner/`):
 
 ```text

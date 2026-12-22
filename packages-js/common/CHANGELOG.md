@@ -1,9 +1,8 @@
 # Changelog @auditcore/common
 
-## Unveröffentlicht
+## 0.1.2 – 2026-12-22 – Release v0.22.0
 
-Vor dem nächsten Release als 0.1.2 veröffentlichen (siehe Root-`CHANGELOG.md`,
-„Unreleased“). Ausgaben aller Formatierer unverändert.
+Ausgaben aller Formatierer unverändert.
 
 - `parseTable` liest große Dateien: Die Spaltenbreite wird in einer Schleife
   bestimmt statt mit `Math.max(0, ...zeilen)`. Bisher brach das Einlesen ab
@@ -24,9 +23,9 @@ Vor dem nächsten Release als 0.1.2 veröffentlichen (siehe Root-`CHANGELOG.md`,
   höchstens 256 Einträge je Art). Gespeichert werden nur schlichte
   Optionsobjekte (ohne Prototyp-Werte, Getter oder nicht aufzählbare
   Eigenschaften); `NaN`/`Infinity` fallen im Schlüssel nicht mit `null`
-  zusammen. Gemessen unter Node 20: `formatNumber`
-  21,2 → 1,9 µs, `formatEur` 27,8 → 4,6 µs, `formatPercent` 21,7 → 1,6 µs,
-  `formatDate` 58,0 → 3,2 µs je Aufruf. `intlFormatDate` ohne Zeitzone bleibt
+  zusammen. Gemessen unter Node 20 (Rechner unter Last):
+  `formatNumber` 21,2 → 5,0 µs, `formatEur` 27,8 → 5,2 µs, `formatPercent`
+  21,7 → 3,0 µs, `formatDate` 58,0 → 5,3 µs je Aufruf. `intlFormatDate` ohne Zeitzone bleibt
   ungespeichert, weil es der Rechnerzeit folgt.
 
 ## 0.1.1 – 2026-09-26 – Release v0.4.2

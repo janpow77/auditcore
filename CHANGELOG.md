@@ -2,18 +2,68 @@
 
 ## Unreleased
 
-- Vor dem nächsten Release, der aus `main` gebaut wird, Versionen anheben:
-  `auditcore_extrapolation` auf 0.3.2 (#374) und jedes Paket, dessen README
-  seit v0.20.0 geändert wurde (#362: fast alle Python-Bibliotheken sowie
-  `@auditcore/bpmn-editor`, `bpmn-flowaudit`, `bpmn-react`, `bpmn-vue`,
-  `ui-core`, `ui`, `ui-react`). Sonst entstehen andere Dateien unter alten
-  Versionsnummern, und `npm-publish` färbt sich rot.
-- `@auditcore/common` auf 0.1.2 anheben (`parseTable` ohne `RangeError` bei
-  großen Dateien, Option `maxRows`, zwischengespeicherte `Intl`-Formatierer;
-  Paket-CHANGELOG „Unveröffentlicht“). Wegen der exakten Bindung
-  `"@auditcore/common": "0.1.1"` zugleich `ui-core`, `ui`, `ui-react`,
-  `sampling-templates-core` und `sampling-templates-vue` auf die neue Fassung
-  binden und anheben.
+## v0.22.0 – 2026-12-22
+
+Erster Release seit v0.20.0, der wieder vollständig aus `main` gebaut wird.
+Die README-Installationszeilen (#362) stecken in Wheels und npm-Tarballs;
+deshalb erhält jedes Paket mit geänderter README eine neue Version, und mit
+ihm jedes Paket, das ein angehobenes Paket exakt bindet. Unverändert bleiben
+`auditcore_compute` 0.1.0, `auditcore_officebank` 0.1.0 und
+`@auditcore/kanban-core` 0.2.1.
+
+- `@auditcore/common` 0.1.2 (#398): `parseTable` liest große Dateien ohne
+  `RangeError` (bisher Abbruch ab etwa 130 000 Zeilen, in Safari ab 65 536);
+  neue Option `maxRows` mit `totalRows`/`truncated`; `Intl`-Formatierer werden
+  zwischengespeichert (Zahlen, Beträge, Prozent, Datum unter Node 20 rund
+  vier- bis elfmal schneller), Ausgaben unverändert. Wegen der exakten
+  Bindung folgen `@auditcore/ui-react` 1.6.1,
+  `@auditcore/sampling-templates-core` 0.1.17 (zusätzlich schnellere
+  Auswertung geschichteter Blätter, Rechenwege unverändert) und
+  `@auditcore/sampling-templates-vue` 0.1.20 (Bereiche `ui` jetzt `<0.10.0`,
+  `ui-core` `<0.9.0`), über `ui`/`ui-core` außerdem `@auditcore/layout`
+  0.1.6, `@auditcore/bpmn-vue` 0.5.6 und `@auditcore/bpmn-react` 0.5.6.
+- `@auditcore/ui-core` 0.8.0: Standardbewegungen `styles/motion.css` mit den
+  Helfern `animateMove`, `bindGlide`, `holdToConfirm`, `shake`, `spotlight`
+  und `motionSpeed` (#399); dazu die Bindung an `@auditcore/common` 0.1.2.
+- `@auditcore/ui` 0.9.0: `style.css` bündelt die ui-core-Stile und enthält
+  damit die Standardbewegungen (neue globale Klassen wie `.fa-switch`,
+  `.fa-progress-button`); Komponenten unverändert.
+- `@auditcore/bpmn-editor` 0.1.3 und `@auditcore/bpmn-flowaudit` 0.5.1: nur
+  README (#362).
+- `auditcore_extrapolation` 0.3.2 (#374): Die Erläuterung der Auswertung
+  verwendet die amtlichen Begriffe der DelVO (EU) 2023/67 („extrapolierter
+  Fehler“, „Genauigkeit der Stichprobe“, „obere Fehlergrenze“); Feldnamen und
+  Zahlen unverändert.
+- Neu im Paketindex: `auditcore_company_branch_research` 0.2.0 (#401, #430),
+  Branchensuche mit Einrichtungsart je Treffer und Kontrollliste fehlender
+  Einrichtungen, Trefferregeln je Registerzeile mit drei Stärken, einer Zeile
+  je Einrichtung mit Belegen und Stand, festen Entscheidungen, einem
+  Methodenverzeichnis mit Messwerten (Tätigkeit, Belegstärke,
+  Innovationssignale, Branchen-, Netzwerk- und Zeitvergleich), Kreiswerten
+  mit Vertrauensbereich und Stichproben mit Obergrenze. Ohne
+  Laufzeitabhängigkeiten; das Extra `funding` bindet
+  `auditcore_funding_sources` 0.1.8 und `auditcore_harvest` 0.1.6.
+- `auditcore_runner` 0.1.30 (bisher veröffentlicht 0.1.18; 0.1.19 bis 0.1.29
+  sind nicht einzeln erschienen, 0.1.20 bis 0.1.28 kamen mit #428, 0.1.29 und
+  0.1.30 mit #433): Platzvergabe zieht lange wartende Jobs vor (#380),
+  Einzelabgleich nicht mehr gemeldeter Jobs (#411), Runner-Image mit
+  GTK4-/libadwaita-Buildabhängigkeiten (#385), Zugang zum
+  FlowAgent-Paketserver, xdist-Begrenzung auf die CPU-Quote, Profilangabe
+  `netz.mtu`, robustere Zielwahl bei hängendem Abgleich, Belegt-Erkennung im
+  Container statt GitHub-Abfrage, optionales Löschen verwaister
+  Registrierungen, reihum verteilte freie Plätze bei überfälligen Aufträgen
+  und das gebündelte `runner-elements.js` mit den Stilen aus ui-core 0.8.0
+  (#399). Beim Umstieg von 0.1.18 laufende Plätze einmalig von Hand neu
+  starten und GPU-Aufträge vorher auslaufen lassen (`docs/webhook.md`, „Neue
+  Fassung auf laufende Plätze bringen“); im Status-JSON können `registriert`,
+  `belegt`, `unbekannte_runner` und ohne `--schreiben` die Warteschlange
+  `null` sein. Einzelheiten im Paket-CHANGELOG.
+- Alle übrigen Python-Bibliotheken als Patch-Version ohne Verhaltensänderung:
+  README (#362) und angehobene exakte Bindungen, insbesondere
+  `auditcore_common==0.2.2`; bei `auditcore_flow_agent`, `auditcore_pdf`,
+  `auditcore_reportgates` und `auditcore_tyfindings` nur die Bindungen.
+  Ausgegebene Versionskennungen (etwa `library`/`LIBRARY` in Ergebnissen)
+  folgen der neuen Version.
 
 ## v0.21.0 – 2026-12-10
 

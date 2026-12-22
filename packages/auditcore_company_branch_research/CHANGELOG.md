@@ -1,6 +1,8 @@
 # Änderungen
 
-## 0.2.0
+## 0.2.0 – 2026-12-22 – Release v0.22.0
+Erste Veröffentlichung im Paketindex, als Wheel und als Debian-Paket. Das Extra `funding` bindet auditcore_funding_sources 0.1.8 und auditcore_harvest 0.1.6.
+
 Trefferregeln je Registerzeile (load_rules, match_row) mit den Stärken stark, mittel und schwach: Fachwort, Förderbereich, Patentklasse, Projektziel, Fachklassifikation, Wortstamm und Namensbestandteil.
 group_candidates bildet eine Zeile je Einrichtung mit Originalnamen, Belegen, Sortierpunkten und Stand (neu, bekannt, im Bestand, abgelehnt, zurückgestellt, neuer Beleg). company_key vergleicht Namen ohne Rechtsform und Abteilungszusatz, similar_names nennt ähnliche Bestandsnamen. name_key bleibt unverändert.
 Profil biotech_recall 1.3.0 mit den neuen Regelfeldern, Begriffe unverändert.
@@ -11,7 +13,7 @@ activity_intensity und innovation_signals nehmen über own_names die Namen der E
 Verzeichniseinträge sind ein eigener, schwacher Treffergrund und kein Tätigkeitsbeleg.
 assess normalisiert Suchbegriffe nur noch einmal; die Ergebnisse sind unverändert.
 
-## 0.1.5
+## 0.1.5 – nicht einzeln veröffentlicht
 Einrichtungsart je Treffer (Unternehmen, Forschung, Hochschule, Behörde, Verband, Klärung) über organisation. load_candidates übernimmt Typ, Ort und ausführende Stelle. missing meldet erwartete Einrichtungen, die im Ergebnis fehlen.
 
 ## 0.1.4

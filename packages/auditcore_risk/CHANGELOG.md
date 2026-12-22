@@ -1,5 +1,14 @@
 # Changelog – auditcore_risk
 
+## 0.4.4 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung außer der Versionskennung (`LIBRARY` in den
+Ergebnissen); neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_common==0.2.2`,
+  `auditcore_entity_matching==0.2.6`, `auditcore_procurement==0.4.1`.
+
 ## 0.4.3 – 2026-11-24
 
 Keine Verhaltensänderung. Das Extra `procurement` (und `dev`) bindet

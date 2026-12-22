@@ -1,6 +1,6 @@
 # Changelog auditcore_extrapolation
 
-## Unveröffentlicht
+## 0.3.2 – 2026-12-22 – Release v0.22.0
 
 - **Erläuterung der Auswertung in amtlichen Begriffen:** Die Zeilen von
   `explanation` sprechen von „extrapoliertem Fehler“, „Genauigkeit der
@@ -8,6 +8,8 @@
   anomalen Fehlern (Art. 2 und 8 DelVO (EU) 2023/67). Das Konfidenzniveau
   steht in deutscher Schreibweise mit Leerzeichen („80 %“ statt „80%“).
   Feldnamen und Zahlen bleiben unverändert.
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_common==0.2.2`.
 
 ## 0.3.1 – 2026-11-25
 

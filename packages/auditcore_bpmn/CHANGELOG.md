@@ -1,5 +1,12 @@
 # Changelog – auditcore_bpmn
 
+## 0.1.5 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_legal_sources==0.1.8`.
+
 ## 0.1.4 – unveröffentlicht
 
 Keine Verhaltensänderung. Neuer exakter Pin `auditcore_legal_sources==0.1.7` (additiv: gemeinsame Abruf-Taktung `SharedRateLimit`/`RateLimitStore`, `parse_retry_after`, `RetryPolicy.should_retry`/`backoff`).

@@ -11,20 +11,36 @@ bekannten Unternehmen und Fördermitteln gibt es separat auditcore_company_resea
 
 ## Installation
 
-Lokaler Entwicklungsstand 0.2.0. Das Wheel läuft offline mit Python ab 3.11.
-Für den optionalen Förderimport das Extra `[funding]` mit den zugehörigen Auditcore-Wheels installieren.
+Aus dem Repository, Python ab 3.11:
 
 ```bash
-python -m pip install --no-index auditcore_company_branch_research-0.2.0-py3-none-any.whl
+python -m pip install ./packages/auditcore_company_branch_research
 ```
+
+Paketname und Import: `auditcore_company_branch_research`, Version `0.2.0`. Das Wheel
+läuft offline. Für den optionalen Förderimport das Extra `[funding]` mit den
+zugehörigen auditcore-Wheels installieren. `[dev]` enthält Prüfwerkzeuge.
 
 Für die Entwicklung im Paketverzeichnis `python -m pip install -e '.[dev]'`
 mit Paketindex oder lokalem Wheel-Vorrat ausführen. Für eine bearbeitbare Installation
 ohne Netz müssen setuptools ab 83 und wheel bereits installiert sein.
 Dann funktioniert `python -m pip install --no-index --no-build-isolation -e .`.
 
-Aktuell nicht veröffentlicht sind der Paketindex (`--index-url https://janpow77.github.io/auditcore/simple/`),
-eine Direkt-URL mit `#sha256=` und das APT-Paket `python3-auditcore-company-branch-research`.
+Nach Veröffentlichung stehen die üblichen Installationswege zur Verfügung;
+die folgenden Release- und Hashangaben sind ausdrücklich Platzhalter:
+
+```bash
+python -m pip install 'auditcore_company_branch_research==0.2.0' \
+  --index-url https://janpow77.github.io/auditcore/simple/
+sudo apt-get install python3-auditcore-company-branch-research
+```
+
+```text
+auditcore_company_branch_research @ https://github.com/janpow77/auditcore/releases/download/<release>/auditcore_company_branch_research-0.2.0-py3-none-any.whl#sha256=<sha256>
+```
+
+Den tatsächlichen Hash dem Paketindex entnehmen; die APT-Quelle ist in der
+[Paketbereitstellung](../../docs/deployment/package-feed.md) beschrieben.
 
 ## Schnellstart
 
@@ -437,8 +453,10 @@ Kein Vorgänger. Bei widersprüchlichen Hinweisen bleiben beide Befunde sichtbar
 
 ## Abhängigkeiten
 
-Python ab 3.11 und Standardbibliothek. Das Extra `[dev]` enthält pytest,
-pytest-xdist, Ruff, mypy und build.
+Python ab 3.11 und Standardbibliothek. Das Extra `[funding]` bindet
+`auditcore_funding_sources[xlsx]==0.1.8` und `auditcore_harvest==0.1.6`;
+im Debian-Paket stehen beide unter `Suggests`. Das Extra `[dev]` enthält
+pytest, pytest-xdist, Ruff, mypy und build.
 
 ## Sicherheit und Datenschutz
 
@@ -455,7 +473,7 @@ Anwender müssen Auszüge vor der Weitergabe auf personenbezogene Daten prüfen.
 
 ### Förderlisten
 
-Mit dem Extra `funding` verarbeitet `harvest_funding` bereits heruntergeladene öffentliche CSV- und XLSX-Dateien. Die Funktion verwendet den Begünstigtenadapter aus auditcore_funding_sources und die HarvestEngine mit lokalem ReplayTransport. Die Quellenadresse löst keinen weiteren Abruf aus. Im Portal wird die kompatible Kombination funding_sources 0.1.6 und harvest 0.1.4 separat gebunden. Der Dateihash identifiziert den Eingangsstand. Bei Einlesestatus partial ist zuerst die Ursache zu prüfen. NUTS bezeichnet das Fördergebiet der Quelle. Gemeinsame Förderung oder Forschungskooperation darf nur aus tatsächlichen Teilnehmerlisten erschlossen werden.
+Mit dem Extra `funding` verarbeitet `harvest_funding` bereits heruntergeladene öffentliche CSV- und XLSX-Dateien. Die Funktion verwendet den Begünstigtenadapter aus auditcore_funding_sources und die HarvestEngine mit lokalem ReplayTransport. Die Quellenadresse löst keinen weiteren Abruf aus. Der Dateihash identifiziert den Eingangsstand. Bei Einlesestatus partial ist zuerst die Ursache zu prüfen. NUTS bezeichnet das Fördergebiet der Quelle. Gemeinsame Förderung oder Forschungskooperation darf nur aus tatsächlichen Teilnehmerlisten erschlossen werden.
 
 ```python
 from pathlib import Path
