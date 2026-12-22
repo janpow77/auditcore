@@ -9,6 +9,20 @@ export interface ParsedTable {
   delimiter: Delimiter
   header: readonly string[]
   rows: readonly (readonly string[])[]
+  /** Datenzeilen der Datei ohne Kopf- und Leerzeilen, auch wenn `rows` gekürzt ist (`parseTable` setzt den Wert immer). */
+  totalRows?: number
+  /** `true`, wenn `rows` wegen `maxRows` weniger Zeilen enthält als die Datei (`parseTable` setzt den Wert immer). */
+  truncated?: boolean
+}
+
+/** Optionen für `parseTable`. */
+export interface ParseTableOptions {
+  /**
+   * Höchstzahl der zerlegten Datenzeilen (ohne Kopfzeile). Weitere Zeilen werden
+   * nur gezählt (`totalRows`), nicht zerlegt; `truncated` meldet die Kürzung.
+   * Ohne Angabe werden alle Zeilen zerlegt.
+   */
+  maxRows?: number
 }
 
 const CANDIDATES: readonly Delimiter[] = [';', '\t', ',']
@@ -50,18 +64,42 @@ export function splitLine(line: string, delimiter: Delimiter): string[] {
   return cells
 }
 
+/** Zeilenlimit aus den Optionen; ungültige oder fehlende Werte bedeuten „alle Zeilen“. */
+function rowLimit(maxRows: number | undefined, total: number): number {
+  if (maxRows === undefined || Number.isNaN(maxRows)) return total
+  return Math.min(total, Math.max(0, Math.floor(maxRows)))
+}
+
 /**
  * Text → Tabelle. `hasHeader` legt fest, ob die erste Zeile Spaltennamen
  * enthält; sonst heißen die Spalten „Spalte 1“, „Spalte 2“ …
+ *
+ * Mit `options.maxRows` werden nur so viele Datenzeilen zerlegt; die Breite
+ * ergibt sich aus Kopfzeile und übernommenen Zeilen. Die Breite wird in einer
+ * Schleife bestimmt (kein `Math.max(...zeilen)`), damit auch Dateien mit
+ * Hunderttausenden Zeilen keinen `RangeError` auslösen.
  */
-export function parseTable(text: string, hasHeader: boolean, columnLabel = 'Spalte'): ParsedTable {
+export function parseTable(
+  text: string,
+  hasHeader: boolean,
+  columnLabel = 'Spalte',
+  options: ParseTableOptions = {},
+): ParsedTable {
   const lines = text.replace(/^\ufeff/, '').split(/\r?\n/).filter((line) => line.trim() !== '')
   const delimiter = detectDelimiter(lines[0] ?? '')
-  const cells = lines.map((line) => splitLine(line, delimiter))
-  const width = Math.max(0, ...cells.map((row) => row.length))
-  const first = hasHeader ? (cells.shift() ?? []) : []
+  const offset = hasHeader && lines.length > 0 ? 1 : 0
+  const totalRows = lines.length - offset
+  const kept = rowLimit(options.maxRows, totalRows)
+  const first = offset === 1 ? splitLine(lines[0] ?? '', delimiter) : []
+  const rows: string[][] = new Array<string[]>(kept)
+  let width = first.length
+  for (let index = 0; index < kept; index += 1) {
+    const row = splitLine(lines[offset + index] ?? '', delimiter)
+    if (row.length > width) width = row.length
+    rows[index] = row
+  }
   const header = Array.from({ length: width }, (_, index) => first[index] || `${columnLabel} ${index + 1}`)
-  return { delimiter, header, rows: cells }
+  return { delimiter, header, rows, totalRows, truncated: kept < totalRows }
 }
 
 export type DecimalSeparator = ',' | '.'
