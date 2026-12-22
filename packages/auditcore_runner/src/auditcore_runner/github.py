@@ -36,7 +36,7 @@ def _https(method: str, path: str, headers: dict[str, str], body: bytes | None) 
         connection.request(method, path, body=body, headers={"User-Agent": "auditcore-runner", **headers})
         response = connection.getresponse()
         return response.status, dict(response.getheaders()), response.read()
-    except OSError as error:
+    except (OSError, http.client.HTTPException) as error:
         raise GitHubError(f"GitHub nicht erreichbar: {type(error).__name__}") from error
     finally:
         connection.close()

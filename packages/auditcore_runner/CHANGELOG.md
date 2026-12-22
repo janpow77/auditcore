@@ -1,5 +1,10 @@
 # Changelog – auditcore_runner
 
+## 0.1.25 – 2026-12-22
+
+- Der Abgleich der Warteschlange fragt Jobs, die der Durchlauf nicht mehr als wartend sieht, einzeln bei GitHub nach (höchstens 50 und rund 20 Sekunden je Abgleich, die ältesten zuerst; Ende beim ersten Netz- oder Ratenfehler) und entfernt begonnene oder fertige sofort. Als wartend bestätigte bleiben erhalten. Bisher blieben sie nach einer verlorenen Zustellung bis zum zweiten Durchlauf ohne Treffer stehen und zogen als älteste Jobs freie Runner an, während in anderen Repositories Jobs warteten. Ohne klare Antwort gilt weiter die Zählung der Durchläufe.
+- Das Runner-Image enthält die Buildabhängigkeiten für GTK4-/libadwaita-Desktop-Apps: `libgtk-4-dev`, `libadwaita-1-dev`, `libasound2-dev` und `cmake` (`pkg-config` war schon enthalten). Die Pakete stehen in der vorhandenen APT-Systemschicht, es kommt keine Schicht hinzu. Anlass: Der CI-Job `linux-app` in janpow77/bildklang brach mit „fehlend: gtk4 libadwaita-1 alsa cmake“ ab; im Runner gibt es kein `sudo`. Die Systemschicht wächst um rund 160 MB (1,17 auf 1,33 GB, unkomprimiert).
+
 ## 0.1.24 – 2026-12-20
 
 - Für die Zielauswahl bleibt die Warteschlange bei Ressourcenänderungen gültig. Ein laufender Erstabgleich führt nach fünf Sekunden zur erneuten Zielauswahl.

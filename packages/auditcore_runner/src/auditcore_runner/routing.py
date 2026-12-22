@@ -159,9 +159,10 @@ def cached_queued_by_repo(
     return webhook.counts(state, profile) if state is not None else {repo: {} for repo in profile.target.queue_repos}
 
 
-def _reconcile_webhook(jobs: list[QueuedJob], started: float) -> None:
+def _reconcile_webhook(client: Client, jobs: list[QueuedJob], started: float) -> None:
     """Correct the webhook state with a fresh scan (only if a receiver ever wrote one)."""
     from . import webhook
+    from .job_checks import check_jobs
 
     if webhook.load_state() is None:
         return
@@ -170,8 +171,9 @@ def _reconcile_webhook(jobs: list[QueuedJob], started: float) -> None:
         for job in jobs
         if job.job_id
     }
+    gone, waiting = check_jobs(client, set(scanned), started)
     with webhook.locked_state() as state:
-        webhook.reconcile(state, scanned, started)
+        webhook.reconcile(state, scanned, started, gone=gone, waiting=waiting)
 
 
 RECONCILE_BACKOFF = 300
@@ -241,7 +243,7 @@ def _cached_scan(
                 # Ein Fehler beim Abgleich darf weder das Scan-Ergebnis verwerfen noch
                 # (über das äußere except) einen zweiten, ungecachten Scan auslösen.
                 try:
-                    _reconcile_webhook(jobs, started)
+                    _reconcile_webhook(client, jobs, started)
                 except (OSError, ValueError) as error:
                     print(f"Webhook-Abgleich fehlgeschlagen: {type(error).__name__}", file=sys.stderr)
                 if full:
