@@ -178,6 +178,10 @@ jobs:
           affected js-packages \
             ':(top,glob)packages-js/**' \
             ':(top,glob)packages/auditcore_runner/src/auditcore_runner/data/web/**' \
+            ':(top,glob)contracts/common-cases/**' \
+            ':(top,glob)packages/auditcore_bpmn/**' \
+            ':(top,glob)packages/auditcore_kanban/**' \
+            ':(top,glob)packages/auditcore_documents/**' \
             ':(top,glob)package.json' \
             ':(top,glob)package-lock.json' \
             ':(top,glob)tsconfig.base.json' \
@@ -188,6 +192,7 @@ jobs:
             ':(top,glob)examples/**' \
             ':(top,glob)quality/ui-parity-exceptions.json' \
             ':(top,glob)docs/ui/**' \
+            ':(top,glob).github/workflows/code-quality-gate.yml' \
             ':(top,glob).github/workflows/js-packages.yml'
           affected donut-train-image \
             ':(top,glob)packages/auditcore_invoicesynth/**' \
