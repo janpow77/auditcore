@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "package": "auditcore_flowstat_catalog",
+  "version": "0.1.0",
+  "contract": "auditcore_flowstat_catalog/1",
+  "classification": "DATA_CATALOG_FROM_CHARACTERIZED_SOURCES",
+  "sources": [
+    {
+      "repository": "janpow77/audit_designer",
+      "commit": "1c315f28ad971c120ea6a617b8ab3820e13876a9",
+      "files": [
+        {
+          "path": "backend/app/modules/flowstat/services/node_handlers/"
+        }
+      ],
+      "note": "Arten, Varianten, Reihenfolge der Auswahlparameter sowie Feldnamen und Feldbeschriftungen aus dem Parameterschema der Knoten."
+    },
+    {
+      "repository": "janpow77/audit-portal",
+      "commit": "3b8a4bc6fa57c498802036c2dbb7faa4a160a2a1",
+      "files": [
+        {
+          "path": "backend/app/modules/flowstat/services/node_handlers/"
+        }
+      ],
+      "note": "Arten, Varianten, Reihenfolge der Auswahlparameter und gemeinsame Felder."
+    }
+  ],
+  "methodology": [],
+  "builds_on": [],
+  "characterization": {
+    "kind": "service_kind_inventory",
+    "legacy_parity": "NOT_APPLICABLE_DATA_ONLY",
+    "tests": "packages/auditcore_flowstat_catalog/tests"
+  },
+  "origin": "Gemeinsame Beschreibung der FlowStat-Bausteine, damit Oberflächen und Dienste beider Anwendungen dieselben Kennungen, Namen, Symbole und Hilfen verwenden. Fehlende Angaben stehen je Baustein unter open.",
+  "rights": {
+    "license_status": "MIT",
+    "public_release_status": "USER_AUTHORIZED_MIT",
+    "authorization": {
+      "status": "USER_AUTHORIZED_MIT",
+      "date": "2026-09-22",
+      "confirmation": "die Bibliotheken sollen MIT sein, die anderen Repos nicht; die Bibliotheken kommen nach auditcore",
+      "limitation": "Gilt für den Bibliothekscode in auditcore; audit_designer und audit-portal werden nicht umlizenziert."
+    }
+  },
+  "method_validation": "NOT_PERFORMED"
+}

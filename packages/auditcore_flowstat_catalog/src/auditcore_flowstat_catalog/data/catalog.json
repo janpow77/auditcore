@@ -1,0 +1,3130 @@
+{
+  "schema": "auditcore_flowstat_catalog/1",
+  "version": "0.1.0",
+  "families": [
+    {"id": "input", "name": "Eingabe", "color": "#475569"},
+    {"id": "research", "name": "Recherche", "color": "#8A4B1F"},
+    {"id": "preparation", "name": "Aufbereitung", "color": "#0E7490"},
+    {"id": "analysis", "name": "Analyse und Stichprobe", "color": "#0F766E"},
+    {"id": "model", "name": "Modelle", "color": "#6D28D9"},
+    {"id": "language", "name": "Sprachmodell", "color": "#A21CAF"},
+    {"id": "output", "name": "Ausgabe und Ablauf", "color": "#4D7C0F"}
+  ],
+  "groups": [
+    {"id": "load", "name": "Daten holen"},
+    {"id": "research", "name": "Recherche"},
+    {"id": "tables", "name": "Tabellen"},
+    {"id": "evaluate", "name": "Auswerten"},
+    {"id": "anomalies", "name": "Auffälligkeiten"},
+    {"id": "sampling", "name": "Stichprobe"},
+    {"id": "statistics", "name": "Statistik"},
+    {"id": "models", "name": "Modelle"},
+    {"id": "language_model", "name": "Sprachmodell"},
+    {"id": "output", "name": "Ausgeben"},
+    {"id": "flow", "name": "Ablauf"}
+  ],
+  "shapes": [
+    "amt",
+    "blatt",
+    "datenbank",
+    "dubletten",
+    "fabrik",
+    "gebaeude",
+    "glocke",
+    "kalender",
+    "karte",
+    "kolben",
+    "lupe",
+    "modell",
+    "muenzen",
+    "netz",
+    "paket",
+    "saeulen",
+    "sanduhr",
+    "schichten",
+    "schild",
+    "schloss",
+    "sprache",
+    "stecker",
+    "stempel",
+    "streuung",
+    "tafel",
+    "torte",
+    "trend",
+    "trichter",
+    "uhr",
+    "verbund",
+    "waage",
+    "wald",
+    "weiche",
+    "wuerfel",
+    "wuerfelspiel",
+    "ziel"
+  ],
+  "selectors": {
+    "aggregate": ["sub_kind", "method"],
+    "analysis": ["analysisType", "analysis_type", "sub_kind"],
+    "audit_tests": ["test_type", "sub_kind"],
+    "automl": ["sub_kind"],
+    "chart": ["chart_type", "type", "sub_kind"],
+    "data_manipulation": ["operation"],
+    "enrich": ["sub_kind", "sub_type", "operation"],
+    "geo": ["sub_kind", "subKind", "method", "type"],
+    "llm_analysis": ["method", "operation"],
+    "ml": ["algorithm", "method"],
+    "period_metrics": ["sub_kind", "subKind", "method", "type", "periodizitaet"],
+    "sampling": ["sub_kind", "sampling_method", "method", "samplingType", "sampling_type"],
+    "statistics_inference": ["method", "test_type"],
+    "stratification": ["method"],
+    "table_profile": ["sub_kind", "subKind", "method", "type"]
+  },
+  "listSelectors": {"audit_tests": "tests"},
+  "blocks": [
+    {
+      "id": "upload",
+      "name": "Datei laden",
+      "family": "input",
+      "group": "load",
+      "symbol": "file-up",
+      "shape": "blatt",
+      "description": "Übernimmt eine hochgeladene Datei als Ausgangstabelle.",
+      "help": {"whenToUse": "Als erster Baustein eines Ablaufs.", "whenNotToUse": "Wenn die Daten erst während des Laufs entstehen."},
+      "kinds": [{"kind": "upload"}],
+      "fields": [{"name": "input_dataframe_id", "label": "DataFrame-Storage-ID", "type": "string", "kinds": ["upload"], "required": true}],
+      "open": []
+    },
+    {
+      "id": "dataframe",
+      "name": "Gespeicherte Tabelle",
+      "family": "input",
+      "group": "load",
+      "symbol": "table-2",
+      "shape": "tafel",
+      "description": "Verweist auf eine bereits gespeicherte Tabelle und reicht sie unverändert weiter.",
+      "help": {
+        "whenToUse": "Wenn die Tabelle schon gespeichert ist.",
+        "whenNotToUse": "Wenn die Daten neu hochgeladen werden; dafür „Datei laden“ verwenden."
+      },
+      "kinds": [{"kind": "dataframe"}],
+      "fields": [{"name": "dataframeStorageId", "label": "DataFrame-Storage-ID", "type": "string", "kinds": ["dataframe"], "required": true}],
+      "open": []
+    },
+    {
+      "id": "api_pull",
+      "name": "Schnittstelle abrufen",
+      "family": "input",
+      "group": "load",
+      "symbol": "plug",
+      "shape": "stecker",
+      "description": "Ruft Daten über eine gespeicherte Verbindung zu einer Schnittstelle ab und legt sie als Datenquelle ab.",
+      "help": {
+        "whenToUse": "Für amtliche Tabellen und Vergleichswerte, die sich regelmäßig ändern.",
+        "whenNotToUse": "Wenn die Tabelle nur einmal als Datei vorliegt."
+      },
+      "kinds": [{"kind": "api_pull"}],
+      "fields": [
+        {"name": "connection_id", "label": "API-Verbindung (ID)", "type": "number", "kinds": ["api_pull"], "required": true},
+        {"name": "response_format", "label": "Antwort-Format", "type": "enum", "kinds": ["api_pull"], "open": ["options"]},
+        {"name": "name", "label": "Name der Datenquelle", "type": "string", "kinds": ["api_pull"]},
+        {"name": "limit", "label": "Zeilenlimit", "type": "number", "kinds": ["api_pull"]},
+        {"name": "require_datenstand", "label": "Datenstand verpflichtend", "type": "boolean", "kinds": ["api_pull"]}
+      ],
+      "open": ["fields"]
+    },
+    {
+      "id": "db_pull",
+      "name": "Datenbank lesen",
+      "family": "input",
+      "group": "load",
+      "symbol": "database",
+      "shape": "datenbank",
+      "description": "Liest eine Tabelle aus einer angebundenen Datenbank, ohne dort etwas zu ändern.",
+      "help": {
+        "whenToUse": "Wenn Daten aus einem Fachverfahren wiederkehrend gebraucht werden.",
+        "whenNotToUse": "Für einmalige Dateilieferungen; dafür „Datei laden“ verwenden."
+      },
+      "kinds": [{"kind": "db_pull"}],
+      "fields": [],
+      "open": ["fields"]
+    },
+    {
+      "id": "vorhaben",
+      "name": "Prüfakte einbinden",
+      "family": "input",
+      "group": "load",
+      "symbol": "folder-open",
+      "shape": "paket",
+      "description": "Gleicht die Auswertung eines Vorhabens mit den zugehörigen Beleglisten ab.",
+      "kinds": [{"kind": "vorhaben_context_link"}],
+      "fields": [],
+      "open": ["fields", "help"]
+    },
+    {
+      "id": "testdaten",
+      "name": "Testdaten",
+      "family": "input",
+      "group": "load",
+      "symbol": "flask-conical",
+      "shape": "kolben",
+      "description": "Erzeugt synthetische Daten für Übung, Entwicklung und Vergleichsläufe.",
+      "help": {"whenToUse": "Für Vorführungen, Übungen und Vergleichsläufe.", "whenNotToUse": "Für echte Prüfungen oder veröffentlichte Auswertungen."},
+      "kinds": [{"kind": "testdata_faker"}, {"kind": "faker_reference"}],
+      "fields": [
+        {"name": "config_id", "label": "Testdaten-Konfiguration (ID)", "type": "number", "kinds": ["testdata_faker"], "required": true},
+        {"name": "sheet", "label": "Blatt", "type": "string", "kinds": ["testdata_faker"]},
+        {"name": "seed", "label": "Seed (aus der Konfiguration)", "type": "number", "kinds": ["testdata_faker"]},
+        {"name": "project_id", "label": "Projekt (ID)", "type": "number", "kinds": ["testdata_faker"]},
+        {"name": "storage_name", "label": "Name der Datenquelle", "type": "string", "kinds": ["testdata_faker"]},
+        {"name": "seed", "label": "Faker-Seed", "type": "number", "kinds": ["faker_reference"], "required": true}
+      ],
+      "open": ["fields"]
+    },
+    {
+      "id": "company_check",
+      "name": "Unternehmensrecherche",
+      "family": "research",
+      "group": "research",
+      "symbol": "building-2",
+      "shape": "gebaeude",
+      "description": "Stellt zu einem bekannten Unternehmen öffentliche Angaben zusammen oder verwendet eine gespeicherte Recherche.",
+      "help": {
+        "whenToUse": "Wenn das Unternehmen feststeht und Fundstellen gebraucht werden.",
+        "whenNotToUse": "Als Befund: Gleicher Name heißt nicht gleiches Unternehmen, ein Treffer ist ein Hinweis."
+      },
+      "kinds": [{"kind": "company_research"}],
+      "fields": [],
+      "open": ["fields"]
+    },
+    {
+      "id": "sector_search",
+      "name": "Branchenrecherche",
+      "family": "research",
+      "group": "research",
+      "symbol": "factory",
+      "shape": "fabrik",
+      "description": "Findet Unternehmen einer Branche in öffentlichen Quellen.",
+      "help": {
+        "whenToUse": "Wenn zu Branche und Gebiet Unternehmen gesucht werden.",
+        "whenNotToUse": "Als Nachweis der Vollständigkeit; Beträge verschiedener Quellen nicht addieren."
+      },
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields"]
+    },
+    {
+      "id": "company_filter",
+      "name": "Firmenbestand eingrenzen",
+      "family": "research",
+      "group": "research",
+      "symbol": "list-filter",
+      "shape": "trichter",
+      "description": "Grenzt eine angeschlossene Firmentabelle ein.",
+      "help": {
+        "whenToUse": "Wenn eine Firmentabelle vorliegt und eingegrenzt werden soll.",
+        "whenNotToUse": "Wenn neue Unternehmen gesucht werden; dafür „Branchenrecherche“ verwenden."
+      },
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields"]
+    },
+    {
+      "id": "sector_monitor",
+      "name": "Branche beobachten",
+      "family": "research",
+      "group": "research",
+      "symbol": "radar",
+      "shape": "ziel",
+      "description": "Verfolgt die Unternehmen einer Branche über mehrere Stände.",
+      "help": {"whenToUse": "Wenn eine Branche über mehrere Stände verfolgt wird.", "whenNotToUse": "Ohne angeschlossene Tabelle."},
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields"]
+    },
+    {
+      "id": "identifiers",
+      "name": "Kennungen prüfen",
+      "family": "research",
+      "group": "research",
+      "symbol": "badge-check",
+      "shape": "schild",
+      "description": "Prüft IBAN, BIC, USt-IdNr., Steuer-ID, LEI und Registernummer auf Aufbau und Prüfziffer.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "sanctions",
+      "name": "Sanktionen und Ausschlüsse",
+      "family": "research",
+      "group": "research",
+      "symbol": "shield-alert",
+      "shape": "schild",
+      "description": "Vergleicht Namen mit Sanktions- und Ausschlusslisten. Treffer sind Hinweise.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "ownership",
+      "name": "Verflechtungen",
+      "family": "research",
+      "group": "research",
+      "symbol": "waypoints",
+      "shape": "netz",
+      "description": "Zeigt Beteiligungen, gemeinsame Vertretung und gemeinsame Anschrift als Netz.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "official_stats",
+      "name": "Amtliche Statistik",
+      "family": "research",
+      "group": "research",
+      "symbol": "landmark",
+      "shape": "amt",
+      "description": "Bereitet Abrufe der amtlichen Statistik zu festgelegten Tabellen auf. Fehlende Werte werden nicht ergänzt.",
+      "help": {"whenToUse": "Nach dem Abruf amtlicher Daten.", "whenNotToUse": "Als Ersatz für fehlende Beobachtungen."},
+      "kinds": [{"kind": "eurostat"}, {"kind": "official_sources"}, {"kind": "his_eurostat"}, {"kind": "his_official_sources"}],
+      "fields": [],
+      "open": ["fields"]
+    },
+    {
+      "id": "filter",
+      "name": "Zeilen filtern",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "funnel",
+      "shape": "trichter",
+      "description": "Behält die Zeilen, die eine oder mehrere Bedingungen erfüllen.",
+      "help": {
+        "whenToUse": "Vor der Auswertung oder Ziehung, um auf die relevanten Zeilen einzugrenzen.",
+        "whenNotToUse": "Wenn alle Zeilen gebraucht werden."
+      },
+      "kinds": [{"kind": "filter"}],
+      "fields": [
+        {"name": "conditions", "label": "Bedingungen", "type": "condition", "kinds": ["filter"], "required": true},
+        {
+          "name": "logic",
+          "label": "Verknüpfung",
+          "type": "enum",
+          "kinds": ["filter"],
+          "options": [{"value": "and", "label": "UND (alle erfüllt)"}, {"value": "or", "label": "ODER (mindestens eine)"}]
+        },
+        {"name": "strict", "label": "Bei ungültigen Regeln abbrechen", "type": "boolean", "kinds": ["filter"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "join",
+      "name": "Tabellen verbinden",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "merge",
+      "shape": "verbund",
+      "description": "Verbindet zwei Tabellen über Schlüsselspalten.",
+      "help": {
+        "whenToUse": "Um eine Belegliste mit Stammdaten zu ergänzen.",
+        "whenNotToUse": "Wenn Zeilen nur untereinander gehören; dafür „Tabellen anhängen“ verwenden."
+      },
+      "kinds": [{"kind": "join"}, {"kind": "data_manipulation", "variants": ["merge", "append_merge"]}],
+      "fields": [
+        {
+          "name": "join_type",
+          "label": "Join-Typ",
+          "type": "enum",
+          "kinds": ["join"],
+          "required": true,
+          "options": [
+            {"value": "inner", "label": "Inner (nur Treffer)"},
+            {"value": "left", "label": "Left (alle links)"},
+            {"value": "right", "label": "Right (alle rechts)"},
+            {"value": "outer", "label": "Outer (alle)"}
+          ]
+        },
+        {"name": "join_keys", "label": "Join-Schlüssel", "type": "json", "kinds": ["join"], "required": true},
+        {
+          "name": "operation",
+          "label": "Operation",
+          "type": "enum",
+          "kinds": ["data_manipulation"],
+          "required": true,
+          "options": [{"value": "merge", "label": "Zusammenführen"}, {"value": "append_merge", "label": "Anhängen + Zusammenführen"}]
+        },
+        {
+          "name": "how",
+          "label": "Merge-Typ",
+          "type": "enum",
+          "kinds": ["data_manipulation"],
+          "options": [
+            {"value": "inner", "label": "Inner (nur Treffer)"},
+            {"value": "left", "label": "Left (alle links)"},
+            {"value": "right", "label": "Right (alle rechts)"},
+            {"value": "outer", "label": "Outer (alle)"}
+          ]
+        },
+        {"name": "on", "label": "Schlüsselspalten", "type": "column_multi", "kinds": ["data_manipulation"], "required": true},
+        {"name": "name", "label": "Name des Outputs", "type": "string", "kinds": ["data_manipulation"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "append",
+      "name": "Tabellen anhängen",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "list-plus",
+      "shape": "schichten",
+      "description": "Hängt mehrere Tabellen untereinander.",
+      "help": {"whenToUse": "Um gleich aufgebaute Tabellen aus mehreren Zeiträumen zusammenzuführen.", "whenNotToUse": "Bei verschiedenen Spalten."},
+      "kinds": [{"kind": "data_manipulation", "variants": ["append"]}],
+      "fields": [
+        {
+          "name": "operation",
+          "label": "Operation",
+          "type": "enum",
+          "kinds": ["data_manipulation"],
+          "required": true,
+          "options": [{"value": "append", "label": "Anhängen"}]
+        },
+        {"name": "ignore_index", "label": "Index zurücksetzen", "type": "boolean", "kinds": ["data_manipulation"]},
+        {"name": "name", "label": "Name des Outputs", "type": "string", "kinds": ["data_manipulation"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "mapping",
+      "name": "Spalten zuordnen",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "arrow-left-right",
+      "shape": "weiche",
+      "description": "Benennt Spalten um und wandelt ihren Datentyp.",
+      "help": {"whenToUse": "Um Belege aus verschiedenen Quellen zu vereinheitlichen.", "whenNotToUse": "Bei bereits einheitlich aufgebauten Quellen."},
+      "kinds": [{"kind": "mapping"}, {"kind": "column_mapping"}],
+      "fields": [
+        {"name": "mappings", "label": "Mapping-Liste", "type": "json", "kinds": ["mapping"]},
+        {"name": "enable_feature_engineering", "label": "Automatische Merkmalserzeugung erlauben", "type": "boolean", "kinds": ["mapping"]},
+        {"name": "mappings", "label": "Mapping-Liste", "type": "json", "kinds": ["column_mapping"], "required": true},
+        {"name": "enable_feature_engineering", "label": "Automatische Merkmalserzeugung erlauben", "type": "boolean", "kinds": ["column_mapping"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "formula",
+      "name": "Spalte berechnen",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "square-function",
+      "shape": "tafel",
+      "description": "Erzeugt neue Spalten aus Formeln oder festgelegten Rechenschritten.",
+      "help": {"whenToUse": "Für abgeleitete Werte wie Quartal oder Differenz.", "whenNotToUse": "Wenn die Spalte schon vorhanden ist."},
+      "kinds": [{"kind": "feature_engineering"}, {"kind": "data_manipulation", "variants": ["calculated_field", "calculated"]}],
+      "fields": [
+        {"name": "operations", "label": "Operationen", "type": "json", "kinds": ["feature_engineering"], "required": true},
+        {"name": "strict", "label": "Bei ungültigen Operationen abbrechen", "type": "boolean", "kinds": ["feature_engineering"]},
+        {
+          "name": "operation",
+          "label": "Operation",
+          "type": "enum",
+          "kinds": ["data_manipulation"],
+          "required": true,
+          "options": [{"value": "calculated_field", "label": "Berechnetes Feld"}]
+        },
+        {"name": "column_name", "label": "Neuer Spaltenname", "type": "string", "kinds": ["data_manipulation"], "required": true},
+        {"name": "formula", "label": "Formel", "type": "formula", "kinds": ["data_manipulation"], "required": true},
+        {
+          "name": "target_dtype",
+          "label": "Ziel-Datentyp",
+          "type": "enum",
+          "kinds": ["data_manipulation"],
+          "options": [
+            {"value": "int64", "label": "Ganzzahl"},
+            {"value": "float64", "label": "Dezimalzahl"},
+            {"value": "object", "label": "String"},
+            {"value": "bool", "label": "Bool"}
+          ]
+        }
+      ],
+      "open": []
+    },
+    {
+      "id": "aggregate",
+      "name": "Gruppieren und summieren",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "group",
+      "shape": "wuerfel",
+      "description": "Fasst Zeilen nach Merkmalen zusammen und berechnet Kennzahlen je Gruppe.",
+      "help": {
+        "whenToUse": "Für Verteilungen nach Programm, Kostenart oder Jahr.",
+        "whenNotToUse": "Wenn sich Merkmale überschneiden und Zeilen mehrfach zählen würden."
+      },
+      "kinds": [{"kind": "aggregate"}, {"kind": "analysis", "variants": ["core_grouping"]}],
+      "fields": [
+        {"name": "group_by_columns", "label": "Group-By-Spalten", "type": "column_multi", "kinds": ["aggregate"], "required": true},
+        {
+          "name": "measure_columns",
+          "label": "Messgrößen (Wertspalten)",
+          "type": "column_multi",
+          "kinds": ["aggregate"],
+          "variants": ["group_by_sum", "group_by_mean", "group_by_median", "group_by_min_max"],
+          "required": true
+        },
+        {"name": "measure_columns", "label": "Zähl-Spalte (optional)", "type": "column_multi", "kinds": ["aggregate"], "variants": ["group_by_count"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "pivot",
+      "name": "Tabelle umformen",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "table-properties",
+      "shape": "tafel",
+      "description": "Formt eine Tabelle zwischen langer und breiter Darstellung um.",
+      "help": {
+        "whenToUse": "Wenn Werte in Spaltenköpfen stehen oder eine Übersicht nach zwei Merkmalen gebraucht wird.",
+        "whenNotToUse": "Wenn die Tabelle schon die benötigte Form hat."
+      },
+      "kinds": [
+        {"kind": "data_manipulation", "variants": ["pivot", "unpivot"]},
+        {"kind": "aggregate", "variants": ["pivot_table"], "whenParam": "pivot_columns"},
+        {"kind": "series_shape"}
+      ],
+      "fields": [
+        {"name": "operation", "label": "Operation", "type": "enum", "kinds": ["data_manipulation"], "required": true, "open": ["options"]},
+        {"name": "index", "label": "Zeilen-Spalten", "type": "column_multi", "kinds": ["data_manipulation"], "variants": ["pivot"], "required": true},
+        {"name": "columns", "label": "Spalten-Spalten", "type": "column_multi", "kinds": ["data_manipulation"], "variants": ["pivot"]},
+        {"name": "values", "label": "Werte-Spalten", "type": "column_multi", "kinds": ["data_manipulation"], "variants": ["pivot"], "required": true},
+        {
+          "name": "aggfunc",
+          "label": "Aggregat-Funktion",
+          "type": "enum",
+          "kinds": ["data_manipulation"],
+          "variants": ["pivot"],
+          "options": [
+            {"value": "sum", "label": "Summe"},
+            {"value": "mean", "label": "Mittelwert"},
+            {"value": "count", "label": "Anzahl"},
+            {"value": "min", "label": "Min"},
+            {"value": "max", "label": "Max"}
+          ]
+        },
+        {"name": "fill_value", "label": "Füllwert (NaN-Ersatz)", "type": "number", "kinds": ["data_manipulation"], "variants": ["pivot"]},
+        {"name": "group_by_columns", "label": "Zeilen (Index)", "type": "column_multi", "kinds": ["aggregate"], "required": true},
+        {"name": "measure_columns", "label": "Wertspalten", "type": "column_multi", "kinds": ["aggregate"], "required": true},
+        {"name": "pivot_columns", "label": "Spalten (Pivot)", "type": "column_multi", "kinds": ["aggregate"]},
+        {
+          "name": "aggregation_function",
+          "label": "Aggregat-Funktion",
+          "type": "enum",
+          "kinds": ["aggregate"],
+          "required": true,
+          "options": [
+            {"value": "sum", "label": "Summe"},
+            {"value": "mean", "label": "Mittelwert"},
+            {"value": "median", "label": "Median"},
+            {"value": "count", "label": "Anzahl"},
+            {"value": "min", "label": "Minimum"},
+            {"value": "max", "label": "Maximum"}
+          ]
+        },
+        {"name": "spalten", "label": "Zielspalten", "type": "json", "kinds": ["series_shape"], "required": true},
+        {"name": "wertefilter", "label": "Wertefilter je Zielspalte", "type": "json", "kinds": ["series_shape"]},
+        {"name": "bereich", "label": "Bereichsfilter", "type": "json", "kinds": ["series_shape"]},
+        {"name": "sortierung", "label": "Sortierung", "type": "json", "kinds": ["series_shape"]}
+      ],
+      "open": ["fields"]
+    },
+    {
+      "id": "crosstab",
+      "name": "Kreuztabelle",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "grid-3x3",
+      "shape": "wuerfel",
+      "description": "Markiert je Zeile, welche der festgelegten Kategorien zutreffen.",
+      "help": {
+        "whenToUse": "Für Zuordnungstabellen mit festem Spaltenbestand.",
+        "whenNotToUse": "Wenn Werte zusammengerechnet werden sollen; dafür „Tabelle umformen“ verwenden."
+      },
+      "kinds": [{"kind": "crosstab_flags"}],
+      "fields": [
+        {"name": "zeilen_spalte", "label": "Zeilen-Spalte", "type": "column", "kinds": ["crosstab_flags"], "required": true},
+        {"name": "kategorie_spalte", "label": "Kategorie-Spalte", "type": "column", "kinds": ["crosstab_flags"], "required": true},
+        {"name": "kategorien", "label": "Kategorien (Berichtsreihenfolge)", "type": "json", "kinds": ["crosstab_flags"], "required": true},
+        {"name": "kategorie_labels", "label": "Anzeigenamen je Kategorie", "type": "json", "kinds": ["crosstab_flags"]},
+        {"name": "mark_value", "label": "Markierungszeichen", "type": "string", "kinds": ["crosstab_flags"]},
+        {
+          "name": "leer_wert",
+          "label": "Darstellung 'trifft nicht zu'",
+          "type": "enum",
+          "kinds": ["crosstab_flags"],
+          "options": [{"value": "null", "label": "Leer (null)"}, {"value": "leer", "label": "Leerstring"}]
+        },
+        {"name": "nullkategorie", "label": "Kategorie für leere Merkmale", "type": "string", "kinds": ["crosstab_flags"]},
+        {"name": "zeilen_sortierung", "label": "Zeilensortierung", "type": "enum", "kinds": ["crosstab_flags"], "open": ["options"]},
+        {
+          "name": "unbekannte_kategorien",
+          "label": "Unbekannte Ausprägungen",
+          "type": "enum",
+          "kinds": ["crosstab_flags"],
+          "options": [
+            {"value": "fehler", "label": "Fehler (fail-closed)"},
+            {"value": "ignorieren", "label": "Ignorieren (bewusst)"},
+            {"value": "nullkategorie", "label": "Der Nullkategorie zuordnen"}
+          ]
+        },
+        {
+          "name": "normalisierung",
+          "label": "Abgleich-Normalisierung",
+          "type": "enum",
+          "kinds": ["crosstab_flags"],
+          "options": [{"value": "keine", "label": "Keine (exakt)"}, {"value": "unicode", "label": "Unicode (NFKC, Striche, Leerzeichen)"}]
+        }
+      ],
+      "open": ["fields"]
+    },
+    {
+      "id": "enrich",
+      "name": "Region ergänzen",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "map-pin-plus",
+      "shape": "karte",
+      "description": "Ergänzt zu Postleitzahlen Gebietsschlüssel oder andere Angaben zur Region.",
+      "help": {"whenToUse": "Vor Karten und regionalen Auswertungen.", "whenNotToUse": "Bei Daten außerhalb Deutschlands."},
+      "kinds": [
+        {"kind": "enrich"},
+        {
+          "kind": "data_manipulation",
+          "variants": ["extract_postal_code", "extract_plz", "enrich_plz", "plz_enrich", "map_plz_to_nuts3", "plz_to_nuts3"]
+        }
+      ],
+      "fields": [
+        {
+          "name": "source_column",
+          "label": "Quellspalte (PLZ)",
+          "type": "column",
+          "kinds": ["enrich"],
+          "variants": ["nuts_lookup_from_plz", "plz_to_centroid"],
+          "required": true
+        },
+        {
+          "name": "source_column",
+          "label": "Quellspalte (NUTS-3)",
+          "type": "column",
+          "kinds": ["enrich"],
+          "variants": ["nuts3_to_nuts2_rollup"],
+          "required": true
+        },
+        {
+          "name": "source_column",
+          "label": "Quellspalte (Lookup-Schlüssel)",
+          "type": "column",
+          "kinds": ["enrich"],
+          "variants": ["external_lookup"],
+          "required": true
+        },
+        {
+          "name": "operation",
+          "label": "Operation",
+          "type": "enum",
+          "kinds": ["data_manipulation"],
+          "required": true,
+          "options": [{"value": "extract_postal_code", "label": "PLZ extrahieren"}, {"value": "map_plz_to_nuts3", "label": "PLZ zu NUTS-3"}]
+        },
+        {
+          "name": "source_column",
+          "label": "Quell-Spalte",
+          "type": "column",
+          "kinds": ["data_manipulation"],
+          "variants": ["extract_postal_code"],
+          "required": true
+        },
+        {
+          "name": "source_column",
+          "label": "PLZ-Spalte",
+          "type": "column",
+          "kinds": ["data_manipulation"],
+          "variants": ["map_plz_to_nuts3"],
+          "required": true
+        },
+        {"name": "target_column", "label": "Ziel-Spalte", "type": "string", "kinds": ["data_manipulation"], "variants": ["extract_postal_code"]},
+        {"name": "target_column", "label": "Ziel-Spalte (NUTS3)", "type": "string", "kinds": ["data_manipulation"], "variants": ["map_plz_to_nuts3"]}
+      ],
+      "open": ["fields"]
+    },
+    {
+      "id": "harmonise",
+      "name": "Rückläufe vereinheitlichen",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "combine",
+      "shape": "verbund",
+      "description": "Führt Rückläufe einer festgelegten Abfrage in eine einheitliche Tabelle zusammen.",
+      "help": {"whenToUse": "Wenn mehrere Rückläufe derselben Abfrage vorliegen.", "whenNotToUse": "Für amtliche Statistik; sie hat einen anderen Aufbau."},
+      "kinds": [{"kind": "harmonisation"}, {"kind": "his_harmonisierung"}],
+      "fields": [],
+      "open": ["fields"]
+    },
+    {
+      "id": "quality",
+      "name": "Daten prüfen",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "clipboard-check",
+      "shape": "lupe",
+      "description": "Prüft Regeln je Spalte: Pflichtangabe, Wertebereich, Format und Eindeutigkeit.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "pseudonymise",
+      "name": "Pseudonymisieren",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "venetian-mask",
+      "shape": "schloss",
+      "description": "Ersetzt personenbezogene Werte wiederholbar durch erfundene.",
+      "help": {
+        "whenToUse": "Vor Auswertungen mit Namen, Anschriften oder Kontaktdaten.",
+        "whenNotToUse": "Als Nachweis der Anonymität; die Daten bleiben schutzbedürftig."
+      },
+      "kinds": [{"kind": "faker_clone"}],
+      "fields": [{"name": "seed", "label": "Faker-Seed", "type": "number", "kinds": ["faker_clone"], "required": true}],
+      "open": ["fields"]
+    },
+    {
+      "id": "script",
+      "name": "Eigenes Skript",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "square-terminal",
+      "shape": "tafel",
+      "description": "Führt ein eigenes Skript in abgeschotteter Umgebung aus.",
+      "help": {"whenToUse": "Für Rechenschritte, die kein anderer Baustein abdeckt.", "whenNotToUse": "Wenn ein vorhandener Baustein genügt."},
+      "kinds": [{"kind": "script"}],
+      "fields": [
+        {
+          "name": "language",
+          "label": "Sprache",
+          "type": "enum",
+          "kinds": ["script"],
+          "required": true,
+          "options": [{"value": "python", "label": "Python"}, {"value": "r", "label": "R"}]
+        },
+        {"name": "code", "label": "Code", "type": "string", "kinds": ["script"], "required": true},
+        {"name": "timeout", "label": "Timeout (Sekunden)", "type": "number", "kinds": ["script"], "unit": "s"},
+        {"name": "mem_limit_mb", "label": "Memory-Limit (MB)", "type": "number", "kinds": ["script"], "unit": "MB"}
+      ],
+      "open": []
+    },
+    {
+      "id": "custom",
+      "name": "Eigener Baustein",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "puzzle",
+      "shape": "paket",
+      "description": "Führt einen selbst angelegten Baustein aus.",
+      "help": {"whenToUse": "Für eigene, geprüfte Auswertungen, die mehrfach gebraucht werden.", "whenNotToUse": "Wenn ein vorhandener Baustein genügt."},
+      "kinds": [{"kind": "plugin"}, {"kind": "custom:*"}],
+      "fields": [],
+      "open": ["fields"]
+    },
+    {
+      "id": "kpi",
+      "name": "Kennzahlen",
+      "family": "analysis",
+      "group": "evaluate",
+      "symbol": "gauge",
+      "shape": "saeulen",
+      "description": "Berechnet benannte Kennzahlen und daraus abgeleitete Formeln.",
+      "help": {"whenToUse": "Für Übersichtstabellen im Bericht.", "whenNotToUse": "Für Veränderungen über viele Jahre; dafür „Zeitreihe“ verwenden."},
+      "kinds": [{"kind": "kpi"}, {"kind": "indicator_board"}],
+      "fields": [
+        {"name": "kennzahlen", "label": "Kennzahlen", "type": "json", "kinds": ["kpi"], "required": true},
+        {"name": "formeln", "label": "Formeln", "type": "json", "kinds": ["kpi"]},
+        {"name": "name_spalte", "label": "Spaltentitel Kennzahl", "type": "string", "kinds": ["kpi"]},
+        {"name": "wert_spalte_name", "label": "Spaltentitel Wert", "type": "string", "kinds": ["kpi"]},
+        {"name": "indikatoren", "label": "Indikatoren", "type": "json", "kinds": ["indicator_board"], "required": true},
+        {"name": "spalten", "label": "Spaltentitel", "type": "json", "kinds": ["indicator_board"], "required": true},
+        {"name": "ausgabe", "label": "Ausgabenkennung", "type": "string", "kinds": ["indicator_board"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "table_profile",
+      "name": "Tabellenprofil",
+      "family": "analysis",
+      "group": "evaluate",
+      "symbol": "scan-text",
+      "shape": "lupe",
+      "description": "Beschreibt je Spalte Umfang, Verteilung und Auffälligkeiten einer Tabelle.",
+      "help": {"whenToUse": "Um eine Tabelle vor der Auswertung kennenzulernen.", "whenNotToUse": "Als Ersatz für eine fachliche Prüfung der Daten."},
+      "kinds": [{"kind": "table_profile"}],
+      "fields": [
+        {"name": "titel", "label": "Tabellentitel", "type": "string", "kinds": ["table_profile"]},
+        {"name": "quelle", "label": "Quellenangabe", "type": "string", "kinds": ["table_profile"]},
+        {"name": "datenstand", "label": "Datenstand", "type": "string", "kinds": ["table_profile"]},
+        {"name": "zahlen_parsen", "label": "Deutsche Zahlen lesen", "type": "boolean", "kinds": ["table_profile"], "required": true},
+        {"name": "spalten", "label": "Zu profilierende Spalten", "type": "column_multi", "kinds": ["table_profile"]},
+        {"name": "kennzahl_spalten", "label": "Kennzahl-Spalten", "type": "column_multi", "kinds": ["table_profile"]},
+        {"name": "einheiten", "label": "Einheiten je Spalte", "type": "json", "kinds": ["table_profile"]},
+        {"name": "einheit_spalte", "label": "Einheitenspalte (zeilenweise)", "type": "column", "kinds": ["table_profile"]},
+        {"name": "auffaelligkeiten", "label": "Auffälligkeiten-Katalog", "type": "json", "kinds": ["table_profile"]},
+        {"name": "max_auffaelligkeiten", "label": "Maximale Befunde", "type": "number", "kinds": ["table_profile"]},
+        {"name": "nachkommastellen", "label": "Nachkommastellen je Spalte", "type": "json", "kinds": ["table_profile"]},
+        {"name": "strikt", "label": "Strikt (fail-closed)", "type": "boolean", "kinds": ["table_profile"], "required": true},
+        {"name": "zeit_spalte", "label": "Perioden-Spalte", "type": "column", "kinds": ["table_profile"], "variants": ["reihe"], "required": true},
+        {
+          "name": "zeit_format",
+          "label": "Periodenformat",
+          "type": "enum",
+          "kinds": ["table_profile"],
+          "variants": ["reihe"],
+          "required": true,
+          "options": [
+            {"value": "jahr_zahl", "label": "Jahr (Ganzzahl)"},
+            {"value": "iso_monat", "label": "ISO-Monat (2025-01)"},
+            {"value": "iso_quartal", "label": "ISO-Quartal (2026-Q2)"},
+            {"value": "de_monat_label", "label": "Deutsches Monatslabel (Juni 2026)"},
+            {"value": "ordinal_label", "label": "Label aus 'ordnung'"}
+          ]
+        },
+        {"name": "ordnung", "label": "Reihenfolge (nur ordinal)", "type": "json", "kinds": ["table_profile"], "variants": ["reihe"]},
+        {"name": "gruppen_spalten", "label": "Gruppen-Spalten (Reihe)", "type": "column_multi", "kinds": ["table_profile"], "variants": ["reihe"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "stratification",
+      "name": "Schichtung",
+      "family": "analysis",
+      "group": "evaluate",
+      "symbol": "layers",
+      "shape": "schichten",
+      "description": "Teilt eine Spalte in Schichten: gleiche Breite, gleiche Anzahl, Gruppen, eigene Grenzen oder Kategorien.",
+      "help": {
+        "whenToUse": "Bei Gruppen mit deutlich verschiedener Streuung oder verschiedenem Risiko.",
+        "whenNotToUse": "Bei sehr kleinen Schichten; dort vollständig prüfen."
+      },
+      "kinds": [{"kind": "stratification"}, {"kind": "analysis", "variants": ["core_stratification"]}],
+      "fields": [
+        {
+          "name": "method",
+          "label": "Methode",
+          "type": "enum",
+          "kinds": ["stratification"],
+          "required": true,
+          "options": [
+            {"value": "equal_width", "label": "Gleichmäßige Breite"},
+            {"value": "equal_frequency", "label": "Gleiche Anzahl (Quantile)"},
+            {"value": "kmeans", "label": "K-Means"},
+            {"value": "manual", "label": "Manuelle Bins"},
+            {"value": "categorical", "label": "Kategorial"}
+          ]
+        },
+        {
+          "name": "column",
+          "label": "Spalte",
+          "type": "column",
+          "kinds": ["stratification"],
+          "variants": ["equal_width", "equal_frequency", "kmeans", "manual"],
+          "required": true
+        },
+        {
+          "name": "column",
+          "label": "Kategorische Spalte",
+          "type": "column",
+          "kinds": ["stratification"],
+          "variants": ["categorical"],
+          "required": true
+        },
+        {
+          "name": "n_strata",
+          "label": "Anzahl Schichten",
+          "type": "number",
+          "kinds": ["stratification"],
+          "variants": ["equal_width", "equal_frequency"]
+        },
+        {"name": "n_strata", "label": "Anzahl Cluster", "type": "number", "kinds": ["stratification"], "variants": ["kmeans"]},
+        {
+          "name": "manual_bins",
+          "label": "Manuelle Bin-Grenzen",
+          "type": "json",
+          "kinds": ["stratification"],
+          "variants": ["manual"],
+          "required": true
+        },
+        {"name": "top_n", "label": "Top N Kategorien", "type": "number", "kinds": ["stratification"], "variants": ["categorical"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "compare",
+      "name": "Zwei Stände vergleichen",
+      "family": "analysis",
+      "group": "evaluate",
+      "symbol": "git-compare",
+      "shape": "waage",
+      "description": "Vergleicht zwei Stände je Schlüssel und weist die Veränderung absolut und in Prozent aus.",
+      "help": {
+        "whenToUse": "Für den Vergleich zweier Monate, Quartale oder Jahre.",
+        "whenNotToUse": "Für Verläufe über viele Jahre; dafür „Zeitreihe“ verwenden."
+      },
+      "kinds": [{"kind": "compare_periods"}],
+      "fields": [
+        {"name": "schluessel_spalten", "label": "Schlüssel-Spalten", "type": "column_multi", "kinds": ["compare_periods"], "required": true},
+        {"name": "wert_spalten", "label": "Wert-Spalten", "type": "column_multi", "kinds": ["compare_periods"], "required": true},
+        {
+          "name": "how",
+          "label": "Join-Typ",
+          "type": "enum",
+          "kinds": ["compare_periods"],
+          "options": [
+            {"value": "outer", "label": "outer (alle Schlüssel)"},
+            {"value": "inner", "label": "inner (nur gemeinsame)"},
+            {"value": "left", "label": "left (Vorperiode führend)"},
+            {"value": "right", "label": "right (aktuell führend)"}
+          ]
+        },
+        {"name": "decimals", "label": "Dezimalstellen", "type": "number", "kinds": ["compare_periods"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "period_metrics",
+      "name": "Periodenkennzahlen",
+      "family": "analysis",
+      "group": "evaluate",
+      "symbol": "calendar-range",
+      "shape": "kalender",
+      "description": "Berechnet Veränderungen zur Vorperiode und zum Vorjahr, gleitende Durchschnitte und aufgelaufene Werte.",
+      "help": {
+        "whenToUse": "Für Monats-, Quartals- und andere geordnete Reihen.",
+        "whenNotToUse": "Für Kennzahlen zu einem Basisjahr; dafür „Zeitreihe“ verwenden."
+      },
+      "kinds": [{"kind": "period_metrics"}],
+      "fields": [
+        {"name": "zeit_spalte", "label": "Perioden-Spalte", "type": "column", "kinds": ["period_metrics"], "required": true},
+        {
+          "name": "zeit_format",
+          "label": "Periodenformat",
+          "type": "enum",
+          "kinds": ["period_metrics"],
+          "variants": ["monatlich"],
+          "required": true,
+          "options": [
+            {"value": "iso_monat", "label": "ISO-Monat (2025-01)"},
+            {"value": "de_monat_label", "label": "Deutsches Monatslabel (Juni 2026)"},
+            {"value": "jahr_monat_spalten", "label": "Getrennte Jahr-/Monat-Spalten"}
+          ]
+        },
+        {
+          "name": "zeit_format",
+          "label": "Periodenformat",
+          "type": "enum",
+          "kinds": ["period_metrics"],
+          "variants": ["quartalsweise"],
+          "required": true,
+          "options": [{"value": "iso_quartal", "label": "ISO-Quartal (2026-Q2)"}, {"value": "jahr_quartal_spalten", "label": "Getrennte Jahr-/Quartal-Spalten"}]
+        },
+        {
+          "name": "zeit_format",
+          "label": "Periodenformat",
+          "type": "enum",
+          "kinds": ["period_metrics"],
+          "variants": ["jaehrlich"],
+          "required": true,
+          "options": [{"value": "jahr_zahl", "label": "Jahr (Ganzzahl)"}]
+        },
+        {
+          "name": "zeit_format",
+          "label": "Periodenformat",
+          "type": "enum",
+          "kinds": ["period_metrics"],
+          "variants": ["ordinal"],
+          "required": true,
+          "options": [{"value": "ordinal_label", "label": "Label aus 'ordnung'"}]
+        },
+        {"name": "wert_spalte", "label": "Wert-Spalte", "type": "column", "kinds": ["period_metrics"], "required": true},
+        {"name": "gruppen_spalten", "label": "Gruppen-Spalten (Reihe)", "type": "column_multi", "kinds": ["period_metrics"]},
+        {
+          "name": "kennzahlen",
+          "label": "Kennzahlen",
+          "type": "json",
+          "kinds": ["period_metrics"],
+          "variants": ["monatlich", "quartalsweise", "jaehrlich"],
+          "required": true,
+          "options": [
+            {"value": "delta_vorperiode", "label": "Δ Vorperiode"},
+            {"value": "delta_vorperiode_pct", "label": "Δ Vorperiode %"},
+            {"value": "delta_vorjahresperiode", "label": "Δ Vorjahresperiode"},
+            {"value": "delta_vorjahresperiode_pct", "label": "Δ Vorjahresperiode %"},
+            {"value": "gleitender_durchschnitt", "label": "Gleitender Durchschnitt"},
+            {"value": "kumuliert_lfd_jahr", "label": "Kumuliert lfd. Jahr"},
+            {"value": "anteil_referenz_pct", "label": "Anteil an Referenzreihe %"}
+          ]
+        },
+        {
+          "name": "kennzahlen",
+          "label": "Kennzahlen",
+          "type": "json",
+          "kinds": ["period_metrics"],
+          "variants": ["ordinal"],
+          "required": true,
+          "options": [
+            {"value": "delta_vorperiode", "label": "Δ Vorperiode"},
+            {"value": "delta_vorperiode_pct", "label": "Δ Vorperiode %"},
+            {"value": "gleitender_durchschnitt", "label": "Gleitender Durchschnitt"},
+            {"value": "anteil_referenz_pct", "label": "Anteil an Referenzreihe %"}
+          ]
+        },
+        {"name": "fenster", "label": "Fenster (gleitender Durchschnitt)", "type": "number", "kinds": ["period_metrics"]},
+        {"name": "referenz_gruppe", "label": "Referenzreihe", "type": "json", "kinds": ["period_metrics"]},
+        {
+          "name": "luecken",
+          "label": "Umgang mit Periodenlücken",
+          "type": "enum",
+          "kinds": ["period_metrics"],
+          "required": true,
+          "options": [
+            {"value": "error", "label": "Fehler (fail-closed)"},
+            {"value": "markieren", "label": "Markieren (Protokoll)"},
+            {"value": "zeilen_ergaenzen", "label": "Zeilen ergänzen (leer)"},
+            {"value": "zulassen", "label": "Zulassen (Stichtagsreihen)"}
+          ]
+        },
+        {
+          "name": "duplikatstrategie",
+          "label": "Duplikatstrategie",
+          "type": "enum",
+          "kinds": ["period_metrics"],
+          "required": true,
+          "options": [{"value": "error", "label": "Fehler"}, {"value": "sum", "label": "Summe"}, {"value": "mean", "label": "Mittelwert"}]
+        },
+        {"name": "decimals", "label": "Nachkommastellen", "type": "number", "kinds": ["period_metrics"]},
+        {"name": "monat_spalte", "label": "Monat-Spalte", "type": "column", "kinds": ["period_metrics"], "variants": ["monatlich"]},
+        {"name": "monat_spalte", "label": "Quartal-Spalte", "type": "column", "kinds": ["period_metrics"], "variants": ["quartalsweise"]},
+        {
+          "name": "ordnung",
+          "label": "Reihenfolge der Perioden",
+          "type": "json",
+          "kinds": ["period_metrics"],
+          "variants": ["ordinal"],
+          "required": true
+        }
+      ],
+      "open": []
+    },
+    {
+      "id": "timeseries",
+      "name": "Zeitreihe",
+      "family": "analysis",
+      "group": "evaluate",
+      "symbol": "chart-line",
+      "shape": "trend",
+      "description": "Berechnet je Reihe die Veränderung zum Basisjahr und zum Vorjahr sowie das durchschnittliche Wachstum.",
+      "help": {"whenToUse": "Für Tabellen mit Jahreswerten.", "whenNotToUse": "Für Daten ohne Zeitbezug."},
+      "kinds": [{"kind": "timeseries_metrics"}],
+      "fields": [
+        {"name": "zeit_spalte", "label": "Jahr-Spalte", "type": "column", "kinds": ["timeseries_metrics"], "required": true},
+        {"name": "wert_spalte", "label": "Wert-Spalte", "type": "column", "kinds": ["timeseries_metrics"], "required": true},
+        {"name": "gruppen_spalten", "label": "Gruppen-Spalten (Reihe)", "type": "column_multi", "kinds": ["timeseries_metrics"]},
+        {"name": "basisjahr", "label": "Basisjahr", "type": "number", "kinds": ["timeseries_metrics"]},
+        {"name": "referenz_gruppe", "label": "Referenzreihe (Anteil)", "type": "json", "kinds": ["timeseries_metrics"]},
+        {
+          "name": "duplikatstrategie",
+          "label": "Mehrfachwerte je Reihe/Jahr",
+          "type": "enum",
+          "kinds": ["timeseries_metrics"],
+          "required": true,
+          "options": [
+            {"value": "error", "label": "Als Datenfehler abbrechen"},
+            {"value": "sum", "label": "Werte summieren"},
+            {"value": "mean", "label": "Mittelwert bilden"}
+          ]
+        },
+        {"name": "decimals", "label": "Nachkommastellen", "type": "number", "kinds": ["timeseries_metrics"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "forecast",
+      "name": "Vorhersage",
+      "family": "analysis",
+      "group": "evaluate",
+      "symbol": "chart-spline",
+      "shape": "trend",
+      "description": "Schätzt künftige Werte einer Zeitreihe aus ihrem bisherigen Verlauf.",
+      "kinds": [{"kind": "forecast"}],
+      "fields": [],
+      "open": ["fields", "help"]
+    },
+    {
+      "id": "concentration",
+      "name": "Konzentration",
+      "family": "analysis",
+      "group": "evaluate",
+      "symbol": "chart-pie",
+      "shape": "torte",
+      "description": "Misst, wie stark sich Werte auf wenige verteilen: Gini-Koeffizient und Anteil der Größten.",
+      "help": {
+        "whenToUse": "Um Klumpen bei wenigen Begünstigten oder Regionen zu erkennen.",
+        "whenNotToUse": "Für einzelne auffällige Werte; dafür „Ausreißer“ verwenden."
+      },
+      "kinds": [{"kind": "konzentration"}],
+      "fields": [
+        {"name": "wert_spalte", "label": "Wert-Spalte", "type": "column", "kinds": ["konzentration"], "required": true},
+        {"name": "gruppen_spalte", "label": "Gruppen-Spalte", "type": "column", "kinds": ["konzentration"]},
+        {"name": "top_n", "label": "Top-n-Anteile", "type": "json", "kinds": ["konzentration"]},
+        {"name": "decimals", "label": "Dezimalstellen", "type": "number", "kinds": ["konzentration"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "aging",
+      "name": "Altersstruktur",
+      "family": "analysis",
+      "group": "evaluate",
+      "symbol": "hourglass",
+      "shape": "sanduhr",
+      "description": "Ordnet Zeilen nach ihrem Alter zum Stichtag in Klassen.",
+      "help": {"whenToUse": "Für offene Forderungen und Auflagen.", "whenNotToUse": "Wenn alle Zeilen denselben Abstand zum Stichtag haben."},
+      "kinds": [{"kind": "aging"}],
+      "fields": [
+        {"name": "date_column", "label": "Datums-Spalte", "type": "column", "kinds": ["aging"], "required": true},
+        {"name": "value_column", "label": "Wert-Spalte (optional)", "type": "column", "kinds": ["aging"]},
+        {"name": "buckets_days", "label": "Bucket-Schwellen (Tage)", "type": "json", "kinds": ["aging"]},
+        {"name": "reference_date", "label": "Stichtag (ISO-Datum)", "type": "string", "kinds": ["aging"]},
+        {"name": "name", "label": "Name des Outputs", "type": "string", "kinds": ["aging"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "belegliste",
+      "name": "Belegliste auswerten",
+      "family": "analysis",
+      "group": "evaluate",
+      "symbol": "receipt-text",
+      "shape": "blatt",
+      "description": "Wertet eine Belegliste aus: Summen, Kostenarten, Rechnungssteller, Dubletten, Lücken, Kürzungen und Datumsangaben.",
+      "help": {"whenToUse": "Für Listen mit einzelnen Belegen.", "whenNotToUse": "Für Listen ohne einzelne Belegpositionen."},
+      "kinds": [{"kind": "belegliste_analysis"}],
+      "fields": [
+        {
+          "name": "method",
+          "label": "Methode",
+          "type": "enum",
+          "kinds": ["belegliste_analysis"],
+          "options": [{"value": "standard", "label": "Standard"}]
+        }
+      ],
+      "open": []
+    },
+    {
+      "id": "vp_year",
+      "name": "Vorhaben je Geschäftsjahr",
+      "family": "analysis",
+      "group": "evaluate",
+      "symbol": "book-marked",
+      "shape": "kalender",
+      "description": "Liest Angaben aus Projektdatenblättern und stellt sie als Tabelle bereit.",
+      "kinds": [{"kind": "vp_gj_vorhabendatenanalyse"}],
+      "fields": [],
+      "open": ["fields", "help"]
+    },
+    {
+      "id": "benford",
+      "name": "Benford",
+      "family": "analysis",
+      "group": "anomalies",
+      "symbol": "hash",
+      "shape": "saeulen",
+      "description": "Vergleicht die Häufigkeit führender Ziffern mit der erwarteten Verteilung.",
+      "help": {
+        "whenToUse": "Bei gewachsenen Beträgen, etwa Rechnungssummen.",
+        "whenNotToUse": "Bei Pauschalen, festen Preisen, vergebenen Nummern oder wenigen Werten."
+      },
+      "kinds": [{"kind": "audit_tests", "variants": ["benford", "benford_test"]}, {"kind": "analysis", "variants": ["core_benford"]}],
+      "fields": [
+        {
+          "name": "test_type",
+          "label": "Test",
+          "type": "enum",
+          "kinds": ["audit_tests"],
+          "required": true,
+          "options": [{"value": "benford", "label": "Benford-Analyse"}]
+        },
+        {"name": "amount_column", "label": "Geldbetrag-Spalte", "type": "column", "kinds": ["audit_tests"], "required": true},
+        {
+          "name": "digit_position",
+          "label": "Ziffern-Position",
+          "type": "enum",
+          "kinds": ["audit_tests"],
+          "options": [{"value": 1, "label": "Erste Ziffer"}, {"value": 2, "label": "Zweite Ziffer"}, {"value": 12, "label": "Erste zwei Ziffern"}]
+        }
+      ],
+      "open": []
+    },
+    {
+      "id": "duplicates",
+      "name": "Dubletten",
+      "family": "analysis",
+      "group": "anomalies",
+      "symbol": "copy",
+      "shape": "dubletten",
+      "description": "Findet Zeilen mit gleichen Angaben und Zeilen mit gleichem Schlüssel, aber abweichendem Wert.",
+      "help": {"whenToUse": "Um doppelt erfasste Belege zu erkennen.", "whenNotToUse": "Bei abweichenden Schreibweisen; dafür „Ähnliche Einträge“ verwenden."},
+      "kinds": [
+        {
+          "kind": "audit_tests",
+          "variants": [
+            "duplicates_exact",
+            "duplicate_exact",
+            "duplicate",
+            "duplicates",
+            "fuzzy_duplicates",
+            "ssd",
+            "same_same_different",
+            "sss",
+            "same_same_same"
+          ]
+        },
+        {"kind": "analysis", "variants": ["core_duplicates"]}
+      ],
+      "fields": [
+        {
+          "name": "test_type",
+          "label": "Test",
+          "type": "enum",
+          "kinds": ["audit_tests"],
+          "required": true,
+          "options": [
+            {"value": "duplicates_exact", "label": "Duplikate (exakt)"},
+            {"value": "ssd", "label": "Same-Same-Different"},
+            {"value": "sss", "label": "Same-Same-Same"}
+          ]
+        },
+        {
+          "name": "key_columns",
+          "label": "Schlüsselspalten",
+          "type": "column_multi",
+          "kinds": ["audit_tests"],
+          "variants": ["duplicates_exact"],
+          "required": true
+        },
+        {
+          "name": "same_columns",
+          "label": "Identische Spalten",
+          "type": "column_multi",
+          "kinds": ["audit_tests"],
+          "variants": ["ssd"],
+          "required": true
+        },
+        {
+          "name": "different_columns",
+          "label": "Abweichende Spalten",
+          "type": "column_multi",
+          "kinds": ["audit_tests"],
+          "variants": ["ssd"],
+          "required": true
+        },
+        {"name": "columns", "label": "Cluster-Spalten", "type": "column_multi", "kinds": ["audit_tests"], "variants": ["sss"], "required": true},
+        {"name": "min_cluster_size", "label": "Min Cluster-Größe", "type": "number", "kinds": ["audit_tests"], "variants": ["sss"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "fuzzy",
+      "name": "Ähnliche Einträge",
+      "family": "analysis",
+      "group": "anomalies",
+      "symbol": "scan-search",
+      "shape": "dubletten",
+      "description": "Findet ähnliche Einträge trotz Tippfehlern und abweichender Schreibweise.",
+      "help": {"whenToUse": "Bei Namen in verschiedenen Schreibweisen.", "whenNotToUse": "Bei eindeutigen Schlüsseln; dafür „Dubletten“ verwenden."},
+      "kinds": [{"kind": "fuzzy_duplicates"}, {"kind": "analysis", "variants": ["fuzzy_duplicates"]}],
+      "fields": [
+        {"name": "columns", "label": "Vergleichsspalten", "type": "column_multi", "kinds": ["fuzzy_duplicates"], "required": true},
+        {
+          "name": "algorithm",
+          "label": "Algorithmus",
+          "type": "enum",
+          "kinds": ["fuzzy_duplicates"],
+          "options": [
+            {"value": "token_set", "label": "Token-Set (robust)"},
+            {"value": "jaro_winkler", "label": "Jaro-Winkler"},
+            {"value": "levenshtein", "label": "Levenshtein"},
+            {"value": "kölner_phonetik", "label": "Kölner Phonetik"},
+            {"value": "soundex", "label": "Soundex"},
+            {"value": "exact", "label": "Exakt"}
+          ]
+        },
+        {"name": "composite_threshold", "label": "Composite-Schwellwert", "type": "number", "kinds": ["fuzzy_duplicates"]},
+        {"name": "blocking_column", "label": "Blocking-Spalte (optional)", "type": "column", "kinds": ["fuzzy_duplicates"]}
+      ],
+      "open": ["fields"]
+    },
+    {
+      "id": "gaps",
+      "name": "Lücken und Reihenfolge",
+      "family": "analysis",
+      "group": "anomalies",
+      "symbol": "list-ordered",
+      "shape": "schichten",
+      "description": "Findet fehlende Nummern und Brüche in fortlaufenden Reihen.",
+      "help": {"whenToUse": "Zur Prüfung von Belegnummern, auch je Lieferant.", "whenNotToUse": "Bei Nummern, die nicht fortlaufend vergeben werden."},
+      "kinds": [{"kind": "audit_tests", "variants": ["gap", "gaps", "gap_detection", "sequence", "sequence_test"]}],
+      "fields": [
+        {
+          "name": "test_type",
+          "label": "Test",
+          "type": "enum",
+          "kinds": ["audit_tests"],
+          "required": true,
+          "options": [{"value": "gaps", "label": "Lückenanalyse"}, {"value": "sequence", "label": "Sequence-Test"}]
+        },
+        {"name": "column", "label": "Sequenz-Spalte", "type": "column", "kinds": ["audit_tests"], "variants": ["gaps"], "required": true},
+        {
+          "name": "sequence_type",
+          "label": "Sequenz-Typ",
+          "type": "enum",
+          "kinds": ["audit_tests"],
+          "variants": ["gaps"],
+          "options": [{"value": "numeric", "label": "Numerisch"}, {"value": "date", "label": "Datum"}]
+        },
+        {"name": "group_columns", "label": "Gruppen-Spalten", "type": "column_multi", "kinds": ["audit_tests"], "variants": ["sequence"]},
+        {"name": "sequence_column", "label": "Sequenz-Spalte", "type": "column", "kinds": ["audit_tests"], "variants": ["sequence"], "required": true}
+      ],
+      "open": []
+    },
+    {
+      "id": "round_amounts",
+      "name": "Runde Beträge",
+      "family": "analysis",
+      "group": "anomalies",
+      "symbol": "circle-dot",
+      "shape": "muenzen",
+      "description": "Findet auffällig runde Beträge.",
+      "help": {
+        "whenToUse": "Bei Listen, in denen überwiegend ungerade Beträge zu erwarten sind.",
+        "whenNotToUse": "Bei Pauschalen oder bereits gerundeten Beträgen."
+      },
+      "kinds": [{"kind": "audit_tests", "variants": ["round_number", "round_number_test"]}],
+      "fields": [
+        {
+          "name": "test_type",
+          "label": "Test",
+          "type": "enum",
+          "kinds": ["audit_tests"],
+          "required": true,
+          "options": [{"value": "round_number", "label": "Round-Number-Test"}]
+        },
+        {"name": "amount_column", "label": "Geldbetrag-Spalte", "type": "column", "kinds": ["audit_tests"], "required": true},
+        {"name": "thresholds", "label": "Schwellen (Liste)", "type": "json", "kinds": ["audit_tests"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "cutoff",
+      "name": "Stichtagsabgrenzung",
+      "family": "analysis",
+      "group": "anomalies",
+      "symbol": "calendar-x-2",
+      "shape": "kalender",
+      "description": "Vergleicht Beleg- und Buchungsdatum.",
+      "help": {"whenToUse": "Zur Prüfung der Periodenabgrenzung.", "whenNotToUse": "Wenn die Datumsangaben fachlich nichts aussagen."},
+      "kinds": [{"kind": "audit_tests", "variants": ["cutoff", "cutoff_test"]}],
+      "fields": [
+        {
+          "name": "test_type",
+          "label": "Test",
+          "type": "enum",
+          "kinds": ["audit_tests"],
+          "required": true,
+          "options": [{"value": "cutoff", "label": "Cutoff-Test"}]
+        },
+        {"name": "document_date_column", "label": "Belegdatum-Spalte", "type": "column", "kinds": ["audit_tests"], "required": true},
+        {"name": "booking_date_column", "label": "Buchungsdatum-Spalte", "type": "column", "kinds": ["audit_tests"], "required": true},
+        {"name": "max_lag_days", "label": "Max Lag (Tage)", "type": "number", "kinds": ["audit_tests"], "unit": "Tage"}
+      ],
+      "open": []
+    },
+    {
+      "id": "outliers",
+      "name": "Ausreißer",
+      "family": "analysis",
+      "group": "anomalies",
+      "symbol": "orbit",
+      "shape": "streuung",
+      "description": "Markiert auffällig hohe oder niedrige Werte.",
+      "help": {
+        "whenToUse": "Zur Auswahl auffälliger Belege.",
+        "whenNotToUse": "Bei sehr wenigen Werten oder sehr schiefen Verteilungen ohne vorherige Schichtung."
+      },
+      "kinds": [{"kind": "audit_tests", "variants": ["outlier"]}, {"kind": "analysis", "variants": ["core_outlier"]}],
+      "fields": [
+        {"name": "column", "label": "Wert-Spalte", "type": "column", "kinds": ["audit_tests"], "required": true},
+        {
+          "name": "method",
+          "label": "Methode",
+          "type": "enum",
+          "kinds": ["audit_tests"],
+          "options": [{"value": "tukey", "label": "Tukey-IQR (empfohlen)"}, {"value": "zscore", "label": "Z-Score (veraltet)"}]
+        }
+      ],
+      "open": ["fields"]
+    },
+    {
+      "id": "match",
+      "name": "Soll und Ist abgleichen",
+      "family": "analysis",
+      "group": "anomalies",
+      "symbol": "scale",
+      "shape": "waage",
+      "description": "Vergleicht zwei Tabellen über Schlüsselspalten: gleich, abweichend, nur links, nur rechts.",
+      "help": {
+        "whenToUse": "Um Belege mit einer zweiten Quelle abzugleichen.",
+        "whenNotToUse": "Wenn nur Spalten ergänzt werden sollen; dafür „Tabellen verbinden“ verwenden."
+      },
+      "kinds": [{"kind": "match_compare"}],
+      "fields": [
+        {"name": "key_columns", "label": "Schlüsselspalten", "type": "column_multi", "kinds": ["match_compare"], "required": true},
+        {"name": "comparison_columns", "label": "Vergleichs-Spalten", "type": "column_multi", "kinds": ["match_compare"]},
+        {"name": "name", "label": "Name des Outputs", "type": "string", "kinds": ["match_compare"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "kpang",
+      "name": "KPAnG-Vorprüfung",
+      "family": "analysis",
+      "group": "anomalies",
+      "symbol": "fuel",
+      "shape": "uhr",
+      "description": "Prüft Preismeldungen nach festen Regeln auf mögliche Verstöße gegen das Kraftstoffpreisanpassungsgesetz. Ergebnis ist ein Hinweis.",
+      "help": {"whenToUse": "Zur Vorprüfung von Preiserhöhungen.", "whenNotToUse": "Als Beweismittel oder zur reinen Marktbeobachtung."},
+      "kinds": [{"kind": "kpang_regelwerk"}],
+      "fields": [],
+      "open": ["fields"]
+    },
+    {
+      "id": "procurement",
+      "name": "Vergabeschwellen und Lose",
+      "family": "analysis",
+      "group": "anomalies",
+      "symbol": "gavel",
+      "shape": "amt",
+      "description": "Prüft Schwellenwerte, aufgeteilte Lose und Direktaufträge knapp unter einer Grenze.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "deminimis",
+      "name": "De-minimis-Summe",
+      "family": "analysis",
+      "group": "anomalies",
+      "symbol": "hand-coins",
+      "shape": "muenzen",
+      "description": "Summiert De-minimis-Beihilfen je einziges Unternehmen im maßgeblichen Zeitraum.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "risk",
+      "name": "Risikobewertung",
+      "family": "analysis",
+      "group": "anomalies",
+      "symbol": "sliders-horizontal",
+      "shape": "ziel",
+      "description": "Bewertet Zeilen nach Regeln mit Gewicht und zeigt den Beitrag jeder Regel.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "sample_plan",
+      "name": "Stichprobe planen",
+      "family": "analysis",
+      "group": "sampling",
+      "symbol": "drafting-compass",
+      "shape": "ziel",
+      "description": "Bestimmt die Wesentlichkeit und unterteilt die Grundgesamtheit vor der Ziehung.",
+      "help": {"whenToUse": "Vor jeder Ziehung.", "whenNotToUse": "Wenn Wesentlichkeit und Aufteilung bereits im Prüfungsplan stehen."},
+      "kinds": [
+        {"kind": "materiality_assessment"},
+        {"kind": "population_segmentation"},
+        {"kind": "sampling", "variants": ["materiality_assessment", "population_segmentation"]}
+      ],
+      "fields": [
+        {
+          "name": "valueColumn",
+          "label": "Wertspalte",
+          "type": "column",
+          "kinds": ["sampling", "materiality_assessment", "population_segmentation"],
+          "required": true
+        },
+        {
+          "name": "totalValue",
+          "label": "Gesamtwert (optional)",
+          "type": "number",
+          "kinds": ["sampling", "materiality_assessment"],
+          "variants": ["materiality_assessment"],
+          "unit": "EUR"
+        },
+        {
+          "name": "materialityPercent",
+          "label": "Wesentlichkeit (% von Gesamtwert)",
+          "type": "number",
+          "kinds": ["sampling", "materiality_assessment"],
+          "variants": ["materiality_assessment"],
+          "unit": "%"
+        },
+        {
+          "name": "performanceMaterialityPercent",
+          "label": "Durchführungswesentlichkeit (% von Materiality)",
+          "type": "number",
+          "kinds": ["sampling", "materiality_assessment"],
+          "variants": ["materiality_assessment"],
+          "unit": "%"
+        }
+      ],
+      "open": ["fields"]
+    },
+    {
+      "id": "mus",
+      "name": "Geldeinheitenstichprobe (MUS)",
+      "family": "analysis",
+      "group": "sampling",
+      "symbol": "banknote",
+      "shape": "muenzen",
+      "description": "Zieht eine Stichprobe wertproportional: Größere Beträge werden wahrscheinlicher ausgewählt.",
+      "help": {
+        "whenToUse": "Bei ungleich großen Beträgen und Prüfung auf Überbewertung.",
+        "whenNotToUse": "Ohne Geldbeträge oder bei annähernd gleich großen Beträgen."
+      },
+      "kinds": [
+        {"kind": "mus_standard"},
+        {"kind": "mus_conservative"},
+        {"kind": "mus_stratified"},
+        {"kind": "mus_two_periods_combined"},
+        {"kind": "mus_two_periods_separate"},
+        {"kind": "mus_stratified_two_periods_separate"},
+        {
+          "kind": "sampling",
+          "variants": [
+            "mus_standard",
+            "mus_conservative",
+            "mus_stratified",
+            "mus_two_periods_combined",
+            "mus_two_periods_separate",
+            "mus_stratified_two_periods_separate",
+            "mus",
+            "stratified_mus",
+            "mus_einfach",
+            "mus_stratifiziert",
+            "mus_simple"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "valueColumn",
+          "label": "Wertspalte (Geldbeträge)",
+          "type": "column",
+          "kinds": [
+            "sampling",
+            "mus_standard",
+            "mus_conservative",
+            "mus_stratified",
+            "mus_two_periods_combined",
+            "mus_two_periods_separate",
+            "mus_stratified_two_periods_separate"
+          ],
+          "required": true
+        },
+        {
+          "name": "materiality",
+          "label": "Wesentlichkeitsgrenze (EUR)",
+          "type": "number",
+          "kinds": [
+            "sampling",
+            "mus_standard",
+            "mus_conservative",
+            "mus_stratified",
+            "mus_two_periods_combined",
+            "mus_two_periods_separate",
+            "mus_stratified_two_periods_separate"
+          ],
+          "required": true,
+          "unit": "EUR"
+        },
+        {
+          "name": "confidenceLevel",
+          "label": "Konfidenzniveau",
+          "type": "enum",
+          "kinds": [
+            "sampling",
+            "mus_standard",
+            "mus_conservative",
+            "mus_stratified",
+            "mus_two_periods_combined",
+            "mus_two_periods_separate",
+            "mus_stratified_two_periods_separate"
+          ],
+          "required": true,
+          "options": [{"value": 0.9, "label": "90 %"}, {"value": 0.95, "label": "95 %"}, {"value": 0.99, "label": "99 %"}]
+        },
+        {
+          "name": "expectedErrorRate",
+          "label": "Erwartete Fehlerrate",
+          "type": "number",
+          "kinds": [
+            "sampling",
+            "mus_standard",
+            "mus_conservative",
+            "mus_stratified",
+            "mus_two_periods_combined",
+            "mus_two_periods_separate",
+            "mus_stratified_two_periods_separate"
+          ]
+        },
+        {
+          "name": "seed",
+          "label": "Random-Seed",
+          "type": "number",
+          "kinds": [
+            "sampling",
+            "mus_standard",
+            "mus_conservative",
+            "mus_stratified",
+            "mus_two_periods_combined",
+            "mus_two_periods_separate",
+            "mus_stratified_two_periods_separate"
+          ],
+          "required": true
+        },
+        {
+          "name": "stratifyColumn",
+          "label": "Schichtungsspalte",
+          "type": "column",
+          "kinds": ["sampling", "mus_stratified", "mus_stratified_two_periods_separate"],
+          "variants": ["mus_stratified", "mus_stratified_two_periods_separate"],
+          "required": true
+        },
+        {
+          "name": "periodColumn",
+          "label": "Periodenspalte",
+          "type": "column",
+          "kinds": ["sampling", "mus_two_periods_combined", "mus_two_periods_separate", "mus_stratified_two_periods_separate"],
+          "variants": ["mus_two_periods_combined", "mus_two_periods_separate", "mus_stratified_two_periods_separate"],
+          "required": true
+        }
+      ],
+      "open": []
+    },
+    {
+      "id": "srs",
+      "name": "Zufallsstichprobe",
+      "family": "analysis",
+      "group": "sampling",
+      "symbol": "dices",
+      "shape": "wuerfelspiel",
+      "description": "Zieht eine Zufallsstichprobe, in der jede Einheit dieselbe Chance hat, auch je Schicht.",
+      "help": {"whenToUse": "Bei ähnlich großen Einheiten.", "whenNotToUse": "Wenn wenige große Beträge das Ergebnis bestimmen."},
+      "kinds": [
+        {"kind": "srs_standard"},
+        {"kind": "srs_stratified"},
+        {"kind": "srs_two_periods_combined"},
+        {"kind": "srs_two_periods_separate"},
+        {"kind": "srs_stratified_two_periods_separate"},
+        {
+          "kind": "sampling",
+          "variants": [
+            "srs_standard",
+            "srs_stratified",
+            "srs_two_periods_combined",
+            "srs_two_periods_separate",
+            "srs_stratified_two_periods_separate",
+            "srs",
+            "stratified_srs",
+            "srs_einfach",
+            "srs_stratifiziert",
+            "srs_simple"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "confidenceLevel",
+          "label": "Konfidenzniveau",
+          "type": "enum",
+          "kinds": [
+            "sampling",
+            "srs_standard",
+            "srs_stratified",
+            "srs_two_periods_combined",
+            "srs_two_periods_separate",
+            "srs_stratified_two_periods_separate"
+          ],
+          "required": true,
+          "options": [{"value": 0.9, "label": "90 %"}, {"value": 0.95, "label": "95 %"}, {"value": 0.99, "label": "99 %"}]
+        },
+        {
+          "name": "marginOfError",
+          "label": "Fehlertoleranz",
+          "type": "number",
+          "kinds": [
+            "sampling",
+            "srs_standard",
+            "srs_stratified",
+            "srs_two_periods_combined",
+            "srs_two_periods_separate",
+            "srs_stratified_two_periods_separate"
+          ]
+        },
+        {
+          "name": "expectedProportion",
+          "label": "Erwarteter Anteil",
+          "type": "number",
+          "kinds": [
+            "sampling",
+            "srs_standard",
+            "srs_stratified",
+            "srs_two_periods_combined",
+            "srs_two_periods_separate",
+            "srs_stratified_two_periods_separate"
+          ]
+        },
+        {
+          "name": "seed",
+          "label": "Random-Seed",
+          "type": "number",
+          "kinds": [
+            "sampling",
+            "srs_standard",
+            "srs_stratified",
+            "srs_two_periods_combined",
+            "srs_two_periods_separate",
+            "srs_stratified_two_periods_separate"
+          ],
+          "required": true
+        },
+        {
+          "name": "stratifyColumn",
+          "label": "Schichtungsspalte",
+          "type": "column",
+          "kinds": ["sampling", "srs_stratified", "srs_stratified_two_periods_separate"],
+          "variants": ["srs_stratified", "srs_stratified_two_periods_separate"],
+          "required": true
+        },
+        {
+          "name": "periodColumn",
+          "label": "Periodenspalte",
+          "type": "column",
+          "kinds": ["sampling", "srs_two_periods_combined", "srs_two_periods_separate", "srs_stratified_two_periods_separate"],
+          "variants": ["srs_two_periods_combined", "srs_two_periods_separate", "srs_stratified_two_periods_separate"],
+          "required": true
+        }
+      ],
+      "open": []
+    },
+    {
+      "id": "judgmental",
+      "name": "Nichtstatistische Auswahl",
+      "family": "analysis",
+      "group": "sampling",
+      "symbol": "list-checks",
+      "shape": "ziel",
+      "description": "Wählt Einheiten nach Größe, Schlüssel, Beurteilung oder ohne statistisches Verfahren aus.",
+      "help": {"whenToUse": "Wenn bestimmte Einheiten gezielt geprüft werden sollen.", "whenNotToUse": "Wenn eine statistische Hochrechnung gebraucht wird."},
+      "kinds": [
+        {"kind": "non_statistical_haphazard"},
+        {"kind": "non_statistical_judgmental"},
+        {"kind": "non_statistical_key_items"},
+        {"kind": "non_statistical_pps"},
+        {"kind": "non_statistical_stratified_equal_probability"},
+        {"kind": "non_statistical_stratified_pps"},
+        {"kind": "non_statistical_top_items"},
+        {
+          "kind": "sampling",
+          "variants": [
+            "non_statistical_haphazard",
+            "non_statistical_judgmental",
+            "non_statistical_key_items",
+            "non_statistical_pps",
+            "non_statistical_stratified_equal_probability",
+            "non_statistical_stratified_pps",
+            "non_statistical_top_items"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "valueColumn",
+          "label": "Wertspalte",
+          "type": "column",
+          "kinds": ["sampling", "non_statistical_top_items", "non_statistical_pps", "non_statistical_stratified_pps"],
+          "variants": ["non_statistical_top_items", "non_statistical_pps", "non_statistical_stratified_pps"],
+          "required": true
+        },
+        {
+          "name": "topN",
+          "label": "Anzahl Top-Positionen",
+          "type": "number",
+          "kinds": ["sampling", "non_statistical_top_items"],
+          "variants": ["non_statistical_top_items"]
+        },
+        {"name": "topN", "label": "Top N", "type": "number", "kinds": ["sampling", "non_statistical_pps"], "variants": ["non_statistical_pps"]},
+        {
+          "name": "thresholdValue",
+          "label": "Schwellenwert",
+          "type": "number",
+          "kinds": ["sampling", "non_statistical_top_items"],
+          "variants": ["non_statistical_top_items"],
+          "unit": "EUR"
+        },
+        {
+          "name": "keyColumn",
+          "label": "Schlüsselspalte",
+          "type": "column",
+          "kinds": ["sampling", "non_statistical_key_items"],
+          "variants": ["non_statistical_key_items"],
+          "required": true
+        },
+        {
+          "name": "keyValues",
+          "label": "Schlüsselwerte",
+          "type": "json",
+          "kinds": ["sampling", "non_statistical_key_items"],
+          "variants": ["non_statistical_key_items"],
+          "required": true
+        },
+        {
+          "name": "indices",
+          "label": "Zeilen-Indizes",
+          "type": "json",
+          "kinds": ["sampling", "non_statistical_judgmental"],
+          "variants": ["non_statistical_judgmental"],
+          "required": true
+        },
+        {
+          "name": "sampleSize",
+          "label": "Stichprobengröße",
+          "type": "number",
+          "kinds": ["sampling", "non_statistical_haphazard"],
+          "variants": ["non_statistical_haphazard"],
+          "required": true
+        },
+        {
+          "name": "seed",
+          "label": "Random-Seed",
+          "type": "number",
+          "kinds": [
+            "sampling",
+            "non_statistical_haphazard",
+            "non_statistical_stratified_equal_probability",
+            "non_statistical_pps",
+            "non_statistical_stratified_pps"
+          ],
+          "variants": ["non_statistical_haphazard", "non_statistical_stratified_equal_probability", "non_statistical_pps", "non_statistical_stratified_pps"]
+        },
+        {
+          "name": "stratifyColumn",
+          "label": "Schichtungsspalte",
+          "type": "column",
+          "kinds": ["sampling", "non_statistical_stratified_equal_probability", "non_statistical_stratified_pps"],
+          "variants": ["non_statistical_stratified_equal_probability", "non_statistical_stratified_pps"],
+          "required": true
+        },
+        {
+          "name": "sampleSizePerStratum",
+          "label": "Stichprobengröße pro Stratum",
+          "type": "number",
+          "kinds": ["sampling", "non_statistical_stratified_equal_probability"],
+          "variants": ["non_statistical_stratified_equal_probability"]
+        },
+        {
+          "name": "totalSampleSize",
+          "label": "Gesamt-Stichprobengröße",
+          "type": "number",
+          "kinds": ["sampling", "non_statistical_stratified_equal_probability"],
+          "variants": ["non_statistical_stratified_equal_probability"]
+        },
+        {
+          "name": "topNPerStratum",
+          "label": "Top N pro Stratum",
+          "type": "number",
+          "kinds": ["sampling", "non_statistical_stratified_pps"],
+          "variants": ["non_statistical_stratified_pps"]
+        }
+      ],
+      "open": ["fields"]
+    },
+    {
+      "id": "extrapolate",
+      "name": "Fehler hochrechnen",
+      "family": "analysis",
+      "group": "sampling",
+      "symbol": "chart-no-axes-combined",
+      "shape": "trend",
+      "description": "Rechnet die Fehler einer geprüften Stichprobe auf die Grundgesamtheit hoch und bestimmt die Präzision.",
+      "help": {"whenToUse": "Nach der Prüfung der Stichprobe.", "whenNotToUse": "Wenn keine Prüfwerte vorliegen."},
+      "kinds": [
+        {"kind": "error_projection"},
+        {"kind": "precision_calculation"},
+        {"kind": "difference_estimation_basic"},
+        {"kind": "difference_estimation_ratio"},
+        {"kind": "difference_estimation_regression"},
+        {"kind": "difference_estimation_stratified"},
+        {"kind": "difference_estimation_two_periods"},
+        {
+          "kind": "sampling",
+          "variants": [
+            "error_projection",
+            "precision_calculation",
+            "difference_estimation_basic",
+            "difference_estimation_ratio",
+            "difference_estimation_regression",
+            "difference_estimation_stratified",
+            "difference_estimation_two_periods",
+            "difference_estimation",
+            "difference_simple"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "bookValueColumn",
+          "label": "Buchwert-Spalte",
+          "type": "column",
+          "kinds": [
+            "sampling",
+            "difference_estimation_basic",
+            "difference_estimation_ratio",
+            "difference_estimation_regression",
+            "difference_estimation_stratified",
+            "difference_estimation_two_periods",
+            "error_projection"
+          ],
+          "variants": [
+            "difference_simple",
+            "difference_estimation_ratio",
+            "difference_estimation_regression",
+            "difference_estimation_stratified",
+            "difference_estimation_two_periods",
+            "error_projection"
+          ],
+          "required": true
+        },
+        {
+          "name": "auditValueColumn",
+          "label": "Prüfwert-Spalte",
+          "type": "column",
+          "kinds": [
+            "sampling",
+            "difference_estimation_basic",
+            "difference_estimation_ratio",
+            "difference_estimation_regression",
+            "difference_estimation_stratified",
+            "difference_estimation_two_periods"
+          ],
+          "variants": [
+            "difference_simple",
+            "difference_estimation_ratio",
+            "difference_estimation_regression",
+            "difference_estimation_stratified",
+            "difference_estimation_two_periods"
+          ],
+          "required": true
+        },
+        {
+          "name": "populationSize",
+          "label": "Population-Größe",
+          "type": "number",
+          "kinds": [
+            "sampling",
+            "difference_estimation_basic",
+            "difference_estimation_ratio",
+            "difference_estimation_regression",
+            "difference_estimation_stratified",
+            "difference_estimation_two_periods",
+            "error_projection"
+          ],
+          "variants": [
+            "difference_simple",
+            "difference_estimation_ratio",
+            "difference_estimation_regression",
+            "difference_estimation_stratified",
+            "difference_estimation_two_periods",
+            "error_projection"
+          ]
+        },
+        {
+          "name": "populationSize",
+          "label": "Population-Größe",
+          "type": "number",
+          "kinds": ["sampling", "precision_calculation"],
+          "variants": ["precision_calculation"],
+          "required": true
+        },
+        {
+          "name": "populationBookValue",
+          "label": "Population-Buchwert",
+          "type": "number",
+          "kinds": [
+            "sampling",
+            "difference_estimation_basic",
+            "difference_estimation_ratio",
+            "difference_estimation_regression",
+            "difference_estimation_stratified",
+            "difference_estimation_two_periods",
+            "error_projection"
+          ],
+          "variants": [
+            "difference_simple",
+            "difference_estimation_ratio",
+            "difference_estimation_regression",
+            "difference_estimation_stratified",
+            "difference_estimation_two_periods",
+            "error_projection"
+          ],
+          "required": true,
+          "unit": "EUR"
+        },
+        {
+          "name": "confidenceLevel",
+          "label": "Konfidenzniveau",
+          "type": "enum",
+          "kinds": [
+            "sampling",
+            "difference_estimation_basic",
+            "difference_estimation_ratio",
+            "difference_estimation_regression",
+            "difference_estimation_stratified",
+            "difference_estimation_two_periods",
+            "error_projection",
+            "precision_calculation"
+          ],
+          "required": true,
+          "options": [{"value": 0.9, "label": "90 %"}, {"value": 0.95, "label": "95 %"}, {"value": 0.99, "label": "99 %"}]
+        },
+        {
+          "name": "stratifyColumn",
+          "label": "Schichtungsspalte",
+          "type": "column",
+          "kinds": ["sampling", "difference_estimation_stratified"],
+          "variants": ["difference_estimation_stratified"],
+          "required": true
+        },
+        {
+          "name": "stratifyColumn",
+          "label": "Schichtungsspalte (optional)",
+          "type": "column",
+          "kinds": ["sampling", "error_projection"],
+          "variants": ["error_projection"]
+        },
+        {
+          "name": "periodColumn",
+          "label": "Periodenspalte",
+          "type": "column",
+          "kinds": ["sampling", "difference_estimation_two_periods"],
+          "variants": ["difference_estimation_two_periods"],
+          "required": true
+        },
+        {
+          "name": "errorColumn",
+          "label": "Fehlerspalte",
+          "type": "column",
+          "kinds": ["sampling", "error_projection"],
+          "variants": ["error_projection"],
+          "required": true
+        },
+        {
+          "name": "exhaustiveColumn",
+          "label": "Vollerhebung (optional)",
+          "type": "column",
+          "kinds": ["sampling", "error_projection"],
+          "variants": ["error_projection"]
+        },
+        {
+          "name": "samplingMethod",
+          "label": "Stichprobenmethode",
+          "type": "enum",
+          "kinds": ["sampling", "error_projection"],
+          "variants": ["error_projection"],
+          "required": true,
+          "options": [{"value": "MUS", "label": "MUS (Monetary Unit Sampling)"}, {"value": "SRS", "label": "SRS (einfache Zufallsstichprobe)"}]
+        },
+        {
+          "name": "extrapolationMethod",
+          "label": "Hochrechnungsmethode (optional)",
+          "type": "enum",
+          "kinds": ["sampling", "error_projection"],
+          "variants": ["error_projection"],
+          "options": [
+            {"value": "srs.mean_per_unit", "label": "Einfache Zufallsstichprobe – Mittelwertschätzung"},
+            {"value": "srs.ratio", "label": "Einfache Zufallsstichprobe – Verhältnisschätzung"},
+            {"value": "difference", "label": "Differenzenschätzung"},
+            {"value": "mus.standard", "label": "MUS – Standardansatz"},
+            {"value": "mus.ratio", "label": "MUS – Verhältnisschätzung bei systemischen Fehlern"},
+            {"value": "mus.conservative", "label": "MUS – konservativer Ansatz"},
+            {"value": "nonstatistical.mean_per_unit", "label": "Nicht-statistisch, gleiche Wahrscheinlichkeit – Mittelwertschätzung"},
+            {"value": "nonstatistical.ratio", "label": "Nicht-statistisch, gleiche Wahrscheinlichkeit – Verhältnisschätzung"},
+            {"value": "nonstatistical.pps", "label": "Nicht-statistisch, wertproportionale Auswahl"}
+          ]
+        },
+        {
+          "name": "sampleSize",
+          "label": "Geplanter Stichprobenumfang (nur konservativer MUS-Ansatz)",
+          "type": "number",
+          "kinds": ["sampling", "error_projection"],
+          "variants": ["error_projection"]
+        },
+        {
+          "name": "valueColumn",
+          "label": "Wertspalte",
+          "type": "column",
+          "kinds": ["sampling", "precision_calculation"],
+          "variants": ["precision_calculation"],
+          "required": true
+        }
+      ],
+      "open": []
+    },
+    {
+      "id": "attribute",
+      "name": "Attributs- und Entdeckungsstichprobe",
+      "family": "analysis",
+      "group": "sampling",
+      "symbol": "search-check",
+      "shape": "lupe",
+      "description": "Schätzt aus einer Stichprobe die Abweichungsquote mit Obergrenze.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "ter_rer",
+      "name": "Gesamt- und Restfehlerquote",
+      "family": "analysis",
+      "group": "sampling",
+      "symbol": "percent",
+      "shape": "torte",
+      "description": "Berechnet Gesamtfehlerquote und Restfehlerquote getrennt und weist Korrekturen einzeln aus.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "error_type",
+      "name": "Fehlerart zuordnen",
+      "family": "analysis",
+      "group": "sampling",
+      "symbol": "tags",
+      "shape": "stempel",
+      "description": "Schlägt zu Feststellungen eine Fehlerart aus dem Katalog vor.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "correlation",
+      "name": "Zusammenhang messen",
+      "family": "analysis",
+      "group": "statistics",
+      "symbol": "trending-up",
+      "shape": "streuung",
+      "description": "Misst den Zusammenhang zwischen Zahlenspalten.",
+      "help": {"whenToUse": "Zum Erkunden, etwa Kosten gegen Laufzeit.", "whenNotToUse": "Als Beleg für Ursache und Wirkung oder bei reinen Kategorien."},
+      "kinds": [
+        {"kind": "statistics_inference", "variants": ["correlation", "correlation_matrix"]},
+        {"kind": "analysis", "variants": ["correlation_analysis"]}
+      ],
+      "fields": [
+        {
+          "name": "method",
+          "label": "Methode",
+          "type": "enum",
+          "kinds": ["statistics_inference"],
+          "required": true,
+          "options": [{"value": "correlation", "label": "Korrelation"}, {"value": "correlation_matrix", "label": "Korrelationsmatrix"}]
+        },
+        {
+          "name": "column_x",
+          "label": "X-Spalte",
+          "type": "column",
+          "kinds": ["statistics_inference"],
+          "variants": ["correlation"],
+          "required": true,
+          "columnKinds": ["numeric"]
+        },
+        {
+          "name": "column_y",
+          "label": "Y-Spalte",
+          "type": "column",
+          "kinds": ["statistics_inference"],
+          "variants": ["correlation"],
+          "required": true,
+          "columnKinds": ["numeric"]
+        },
+        {
+          "name": "correlation_method",
+          "label": "Korrelationsmethode",
+          "type": "enum",
+          "kinds": ["statistics_inference"],
+          "options": [{"value": "pearson", "label": "Pearson"}, {"value": "spearman", "label": "Spearman"}, {"value": "kendall", "label": "Kendall"}]
+        },
+        {
+          "name": "columns",
+          "label": "Spalten",
+          "type": "column_multi",
+          "kinds": ["statistics_inference"],
+          "variants": ["correlation_matrix"],
+          "required": true,
+          "columnKinds": ["numeric"]
+        }
+      ],
+      "open": []
+    },
+    {
+      "id": "group_tests",
+      "name": "Gruppen vergleichen",
+      "family": "analysis",
+      "group": "statistics",
+      "symbol": "columns-3",
+      "shape": "saeulen",
+      "description": "Vergleicht zwei oder mehr Gruppen auf Unterschiede.",
+      "help": {
+        "whenToUse": "Um Unterschiede zwischen Gruppen oder zwischen vorher und nachher zu prüfen.",
+        "whenNotToUse": "Bei nur einer Gruppe oder ohne Zahlenwerte."
+      },
+      "kinds": [
+        {"kind": "statistics_inference", "variants": ["anova", "mann_whitney", "wilcoxon"]},
+        {"kind": "two_sample_t_test"},
+        {"kind": "stat_test_t_test"},
+        {"kind": "analysis", "variants": ["t_test"]},
+        {"kind": "sampling", "variants": ["two_sample_t_test"]}
+      ],
+      "fields": [
+        {
+          "name": "method",
+          "label": "Methode",
+          "type": "enum",
+          "kinds": ["statistics_inference"],
+          "required": true,
+          "options": [
+            {"value": "anova", "label": "ANOVA / Kruskal-Wallis"},
+            {"value": "mann_whitney", "label": "Mann-Whitney-U"},
+            {"value": "wilcoxon", "label": "Wilcoxon (gepaart)"}
+          ]
+        },
+        {
+          "name": "group_column",
+          "label": "Gruppenspalte",
+          "type": "column",
+          "kinds": ["statistics_inference"],
+          "variants": ["anova", "mann_whitney"],
+          "required": true
+        },
+        {
+          "name": "value_column",
+          "label": "Wertspalte",
+          "type": "column",
+          "kinds": ["statistics_inference"],
+          "variants": ["anova", "mann_whitney"],
+          "required": true,
+          "columnKinds": ["numeric"]
+        },
+        {
+          "name": "anova_method",
+          "label": "Verfahren",
+          "type": "enum",
+          "kinds": ["statistics_inference"],
+          "variants": ["anova"],
+          "options": [{"value": "anova", "label": "ANOVA"}, {"value": "kruskal", "label": "Kruskal-Wallis"}]
+        },
+        {
+          "name": "group_a_value",
+          "label": "Gruppe A",
+          "type": "string",
+          "kinds": ["statistics_inference"],
+          "variants": ["mann_whitney"],
+          "required": true
+        },
+        {
+          "name": "group_b_value",
+          "label": "Gruppe B",
+          "type": "string",
+          "kinds": ["statistics_inference"],
+          "variants": ["mann_whitney"],
+          "required": true
+        },
+        {
+          "name": "column_a",
+          "label": "Spalte A",
+          "type": "column",
+          "kinds": ["statistics_inference"],
+          "variants": ["wilcoxon"],
+          "required": true,
+          "columnKinds": ["numeric"]
+        },
+        {
+          "name": "column_b",
+          "label": "Spalte B",
+          "type": "column",
+          "kinds": ["statistics_inference"],
+          "variants": ["wilcoxon"],
+          "required": true,
+          "columnKinds": ["numeric"]
+        },
+        {
+          "name": "valueColumn",
+          "label": "Wertspalte",
+          "type": "column",
+          "kinds": ["sampling", "two_sample_t_test", "stat_test_t_test"],
+          "required": true
+        },
+        {
+          "name": "groupColumn",
+          "label": "Gruppenspalte",
+          "type": "column",
+          "kinds": ["sampling", "two_sample_t_test", "stat_test_t_test"],
+          "required": true
+        },
+        {
+          "name": "group1",
+          "label": "Wert Gruppe 1",
+          "type": "string",
+          "kinds": ["sampling", "two_sample_t_test", "stat_test_t_test"],
+          "required": true
+        },
+        {
+          "name": "group2",
+          "label": "Wert Gruppe 2",
+          "type": "string",
+          "kinds": ["sampling", "two_sample_t_test", "stat_test_t_test"],
+          "required": true
+        },
+        {
+          "name": "equalVariance",
+          "label": "Gleiche Varianzen annehmen",
+          "type": "boolean",
+          "kinds": ["sampling", "two_sample_t_test", "stat_test_t_test"]
+        },
+        {
+          "name": "significanceLevel",
+          "label": "Signifikanzniveau (alpha)",
+          "type": "number",
+          "kinds": ["sampling", "two_sample_t_test", "stat_test_t_test"]
+        }
+      ],
+      "open": []
+    },
+    {
+      "id": "chi_square",
+      "name": "Häufigkeiten testen",
+      "family": "analysis",
+      "group": "statistics",
+      "symbol": "sigma",
+      "shape": "wuerfel",
+      "description": "Vergleicht beobachtete mit erwarteten Häufigkeiten.",
+      "help": {"whenToUse": "Für Häufigkeiten in Kategorien.", "whenNotToUse": "Bei sehr kleinen erwarteten Häufigkeiten."},
+      "kinds": [
+        {"kind": "chi_square_goodness_of_fit"},
+        {"kind": "stat_test_chi_square"},
+        {"kind": "analysis", "variants": ["chi_square_test"]},
+        {"kind": "sampling", "variants": ["chi_square_goodness_of_fit"]}
+      ],
+      "fields": [
+        {
+          "name": "observedColumn",
+          "label": "Beobachtete Spalte",
+          "type": "column",
+          "kinds": ["sampling", "chi_square_goodness_of_fit", "stat_test_chi_square"],
+          "required": true
+        },
+        {
+          "name": "expectedColumn",
+          "label": "Erwartete Spalte (optional)",
+          "type": "column",
+          "kinds": ["sampling", "chi_square_goodness_of_fit", "stat_test_chi_square"]
+        },
+        {
+          "name": "expectedDistribution",
+          "label": "Erwartete Verteilung (Liste)",
+          "type": "json",
+          "kinds": ["sampling", "chi_square_goodness_of_fit", "stat_test_chi_square"]
+        },
+        {
+          "name": "significanceLevel",
+          "label": "Signifikanzniveau (alpha)",
+          "type": "number",
+          "kinds": ["sampling", "chi_square_goodness_of_fit", "stat_test_chi_square"]
+        }
+      ],
+      "open": []
+    },
+    {
+      "id": "normality",
+      "name": "Normalverteilung prüfen",
+      "family": "analysis",
+      "group": "statistics",
+      "symbol": "activity",
+      "shape": "glocke",
+      "description": "Prüft, ob Werte einer Normalverteilung folgen.",
+      "help": {
+        "whenToUse": "Vor Verfahren, die eine Normalverteilung voraussetzen.",
+        "whenNotToUse": "Bei sehr großen Stichproben; dort die Verteilung ansehen."
+      },
+      "kinds": [
+        {"kind": "normality_test"},
+        {"kind": "stat_test_normality"},
+        {"kind": "analysis", "variants": ["normality_test"]},
+        {"kind": "sampling", "variants": ["normality_test"]}
+      ],
+      "fields": [
+        {
+          "name": "valueColumn",
+          "label": "Wertspalte",
+          "type": "column",
+          "kinds": ["sampling", "normality_test", "stat_test_normality"],
+          "required": true
+        },
+        {
+          "name": "significanceLevel",
+          "label": "Signifikanzniveau (alpha)",
+          "type": "number",
+          "kinds": ["sampling", "normality_test", "stat_test_normality"]
+        }
+      ],
+      "open": []
+    },
+    {
+      "id": "regression",
+      "name": "Regression",
+      "family": "analysis",
+      "group": "statistics",
+      "symbol": "spline",
+      "shape": "streuung",
+      "description": "Erklärt eine Zielgröße aus anderen Spalten, linear oder logistisch.",
+      "help": {"whenToUse": "Zum Plausibilisieren von Kosten und zum Finden großer Abweichungen.", "whenNotToUse": "Zur Hochrechnung von Fehlern."},
+      "kinds": [{"kind": "statistics_inference", "variants": ["linear_regression", "logistic_regression"]}],
+      "fields": [
+        {
+          "name": "method",
+          "label": "Methode",
+          "type": "enum",
+          "kinds": ["statistics_inference"],
+          "required": true,
+          "options": [{"value": "linear_regression", "label": "Lineare Regression"}, {"value": "logistic_regression", "label": "Logistische Regression"}]
+        },
+        {
+          "name": "x_columns",
+          "label": "X-Spalten",
+          "type": "column_multi",
+          "kinds": ["statistics_inference"],
+          "required": true,
+          "columnKinds": ["numeric"]
+        },
+        {
+          "name": "y_column",
+          "label": "Y-Spalte",
+          "type": "column",
+          "kinds": ["statistics_inference"],
+          "variants": ["linear_regression"],
+          "required": true,
+          "columnKinds": ["numeric"]
+        },
+        {
+          "name": "y_column",
+          "label": "Binäres Ziel",
+          "type": "column",
+          "kinds": ["statistics_inference"],
+          "variants": ["logistic_regression"],
+          "required": true
+        }
+      ],
+      "open": []
+    },
+    {
+      "id": "power",
+      "name": "Unsicherheit und Umfang",
+      "family": "analysis",
+      "group": "statistics",
+      "symbol": "crosshair",
+      "shape": "glocke",
+      "description": "Bestimmt Konfidenzintervall, Teststärke, Stichprobenumfang und geschätzte Fehlerrate.",
+      "help": {
+        "whenToUse": "Um die Aussagekraft einer Stichprobe einzuschätzen.",
+        "whenNotToUse": "Wenn Effektgröße oder Fehlerdefinition fachlich nicht begründet sind."
+      },
+      "kinds": [{"kind": "statistics_inference", "variants": ["bootstrap_ci", "power", "sample_size", "bayesian_error_rate"]}],
+      "fields": [
+        {
+          "name": "method",
+          "label": "Methode",
+          "type": "enum",
+          "kinds": ["statistics_inference"],
+          "required": true,
+          "options": [
+            {"value": "bootstrap_ci", "label": "Bootstrap-Konfidenzintervall"},
+            {"value": "power", "label": "Power-Analyse"},
+            {"value": "sample_size", "label": "Stichprobenumfang"},
+            {"value": "bayesian_error_rate", "label": "Bayes-Fehlerrate"}
+          ]
+        },
+        {
+          "name": "column",
+          "label": "Spalte",
+          "type": "column",
+          "kinds": ["statistics_inference"],
+          "variants": ["bootstrap_ci"],
+          "required": true,
+          "columnKinds": ["numeric"]
+        },
+        {
+          "name": "statistic",
+          "label": "Statistik",
+          "type": "enum",
+          "kinds": ["statistics_inference"],
+          "variants": ["bootstrap_ci"],
+          "options": [{"value": "mean", "label": "Mittelwert"}, {"value": "median", "label": "Median"}]
+        },
+        {"name": "n_resamples", "label": "Resamples", "type": "number", "kinds": ["statistics_inference"], "variants": ["bootstrap_ci"]},
+        {"name": "confidence", "label": "Konfidenz", "type": "number", "kinds": ["statistics_inference"], "variants": ["bootstrap_ci"]},
+        {
+          "name": "confidence",
+          "label": "Glaubwürdigkeitsniveau",
+          "type": "number",
+          "kinds": ["statistics_inference"],
+          "variants": ["bayesian_error_rate"]
+        },
+        {"name": "seed", "label": "Seed", "type": "number", "kinds": ["statistics_inference"], "variants": ["bootstrap_ci"], "required": true},
+        {
+          "name": "effect_size",
+          "label": "Effektgröße",
+          "type": "number",
+          "kinds": ["statistics_inference"],
+          "variants": ["power", "sample_size"],
+          "required": true
+        },
+        {
+          "name": "sample_size",
+          "label": "Stichprobenumfang",
+          "type": "number",
+          "kinds": ["statistics_inference"],
+          "variants": ["power", "bayesian_error_rate"],
+          "required": true
+        },
+        {"name": "alpha", "label": "Alpha", "type": "number", "kinds": ["statistics_inference"], "variants": ["power", "sample_size"]},
+        {
+          "name": "power_test_type",
+          "label": "Testtyp",
+          "type": "enum",
+          "kinds": ["statistics_inference"],
+          "variants": ["power", "sample_size"],
+          "options": [{"value": "two-sample-t", "label": "Zwei-Stichproben-t-Test"}, {"value": "t-test", "label": "Ein-Stichproben/Paired t-Test"}]
+        },
+        {"name": "power", "label": "Power", "type": "number", "kinds": ["statistics_inference"], "variants": ["sample_size"]},
+        {
+          "name": "errors",
+          "label": "Fehler",
+          "type": "number",
+          "kinds": ["statistics_inference"],
+          "variants": ["bayesian_error_rate"],
+          "required": true
+        },
+        {"name": "prior_alpha", "label": "Prior Alpha", "type": "number", "kinds": ["statistics_inference"], "variants": ["bayesian_error_rate"]},
+        {"name": "prior_beta", "label": "Prior Beta", "type": "number", "kinds": ["statistics_inference"], "variants": ["bayesian_error_rate"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "forest",
+      "name": "Entscheidungsbaum und Random Forest",
+      "family": "model",
+      "group": "models",
+      "symbol": "trees",
+      "shape": "wald",
+      "description": "Trainiert einen Entscheidungsbaum oder einen Random Forest.",
+      "help": {
+        "whenToUse": "Bei vielen Merkmalen und ausreichend geprüften Altfällen.",
+        "whenNotToUse": "Bei wenigen Lernfällen oder wenn jede Einstufung einzeln begründet werden muss."
+      },
+      "kinds": [{"kind": "ml", "variants": ["decision_tree", "random_forest"]}],
+      "fields": [
+        {
+          "name": "algorithm",
+          "label": "Algorithmus",
+          "type": "enum",
+          "kinds": ["ml"],
+          "required": true,
+          "options": [{"value": "decision_tree", "label": "Entscheidungsbaum"}, {"value": "random_forest", "label": "Random Forest (Wald)"}]
+        },
+        {"name": "x_columns", "label": "Feature-Spalten", "type": "column_multi", "kinds": ["ml"]},
+        {"name": "y_column", "label": "Ziel-Spalte", "type": "column", "kinds": ["ml"], "required": true},
+        {"name": "max_depth", "label": "Max Tiefe", "type": "number", "kinds": ["ml"]},
+        {"name": "random_state", "label": "Random-State", "type": "number", "kinds": ["ml"]},
+        {"name": "n_estimators", "label": "Anzahl Bäume", "type": "number", "kinds": ["ml"], "variants": ["random_forest"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "boosting",
+      "name": "Boosting",
+      "family": "model",
+      "group": "models",
+      "symbol": "rocket",
+      "shape": "modell",
+      "description": "Trainiert ein Modell mit XGBoost oder LightGBM.",
+      "help": {"whenToUse": "Bei großen Tabellen.", "whenNotToUse": "Bei wenigen Daten."},
+      "kinds": [{"kind": "ml", "variants": ["xgboost", "lightgbm"]}],
+      "fields": [
+        {
+          "name": "algorithm",
+          "label": "Algorithmus",
+          "type": "enum",
+          "kinds": ["ml"],
+          "required": true,
+          "options": [{"value": "xgboost", "label": "XGBoost"}, {"value": "lightgbm", "label": "LightGBM"}]
+        },
+        {"name": "x_columns", "label": "Feature-Spalten", "type": "column_multi", "kinds": ["ml"]},
+        {"name": "y_column", "label": "Ziel-Spalte", "type": "column", "kinds": ["ml"], "required": true},
+        {"name": "n_estimators", "label": "Boosting-Runden", "type": "number", "kinds": ["ml"]},
+        {"name": "learning_rate", "label": "Lernrate", "type": "number", "kinds": ["ml"]},
+        {"name": "max_depth", "label": "Max Tiefe", "type": "number", "kinds": ["ml"], "variants": ["xgboost"]},
+        {"name": "num_leaves", "label": "Anzahl Blätter", "type": "number", "kinds": ["ml"], "variants": ["lightgbm"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "isolation",
+      "name": "Auffällige Datensätze",
+      "family": "model",
+      "group": "models",
+      "symbol": "telescope",
+      "shape": "streuung",
+      "description": "Markiert ungewöhnliche Zeilen ohne vorherige Beispiele.",
+      "help": {"whenToUse": "Um auffällige Belege ohne geprüfte Altfälle zu finden.", "whenNotToUse": "Wenn bekannte Klassen vorhergesagt werden sollen."},
+      "kinds": [{"kind": "ml", "variants": ["isolation_forest"]}],
+      "fields": [
+        {
+          "name": "algorithm",
+          "label": "Algorithmus",
+          "type": "enum",
+          "kinds": ["ml"],
+          "required": true,
+          "options": [{"value": "isolation_forest", "label": "Isolation Forest"}]
+        },
+        {"name": "x_columns", "label": "Feature-Spalten", "type": "column_multi", "kinds": ["ml"]},
+        {"name": "contamination", "label": "Anomalie-Anteil", "type": "number", "kinds": ["ml"]},
+        {"name": "n_estimators", "label": "Anzahl Bäume", "type": "number", "kinds": ["ml"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "cluster",
+      "name": "Gruppen bilden",
+      "family": "model",
+      "group": "models",
+      "symbol": "boxes",
+      "shape": "wuerfel",
+      "description": "Fasst ähnliche Zeilen zu Gruppen zusammen.",
+      "help": {"whenToUse": "Zum Erkunden, etwa für Risikogruppen.", "whenNotToUse": "Als alleinige Grundlage einer Entscheidung oder bei reinen Kategorien."},
+      "kinds": [{"kind": "ml", "variants": ["kmeans", "hdbscan"]}],
+      "fields": [
+        {
+          "name": "algorithm",
+          "label": "Algorithmus",
+          "type": "enum",
+          "kinds": ["ml"],
+          "required": true,
+          "options": [{"value": "kmeans", "label": "K-Means"}, {"value": "hdbscan", "label": "HDBSCAN"}]
+        },
+        {"name": "x_columns", "label": "Feature-Spalten", "type": "column_multi", "kinds": ["ml"]},
+        {"name": "n_clusters", "label": "Anzahl Cluster", "type": "number", "kinds": ["ml"], "variants": ["kmeans"]},
+        {"name": "random_state", "label": "Random-State", "type": "number", "kinds": ["ml"], "variants": ["kmeans"]},
+        {"name": "min_cluster_size", "label": "Min Cluster-Größe", "type": "number", "kinds": ["ml"], "variants": ["hdbscan"]},
+        {"name": "min_samples", "label": "Min Samples", "type": "number", "kinds": ["ml"], "variants": ["hdbscan"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "pca",
+      "name": "Merkmale verdichten",
+      "family": "model",
+      "group": "models",
+      "symbol": "axis-3d",
+      "shape": "modell",
+      "description": "Verdichtet viele Zahlenspalten zu wenigen Komponenten.",
+      "help": {"whenToUse": "Zum Überblick bei vielen verwandten Kennzahlen.", "whenNotToUse": "Wenn einzelne Spalten erklärt werden müssen."},
+      "kinds": [{"kind": "ml", "variants": ["pca"]}],
+      "fields": [
+        {
+          "name": "algorithm",
+          "label": "Algorithmus",
+          "type": "enum",
+          "kinds": ["ml"],
+          "required": true,
+          "options": [{"value": "pca", "label": "PCA (Hauptkomponentenanalyse)"}]
+        },
+        {"name": "x_columns", "label": "Feature-Spalten", "type": "column_multi", "kinds": ["ml"]},
+        {"name": "n_components", "label": "Anzahl Komponenten", "type": "number", "kinds": ["ml"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "automl",
+      "name": "Verfahren vergleichen (AutoML)",
+      "family": "model",
+      "group": "models",
+      "symbol": "wand-sparkles",
+      "shape": "modell",
+      "description": "Vergleicht mehrere Modelle und wählt das beste nach der Güte.",
+      "help": {"whenToUse": "Für einen ersten Vergleich von Verfahren.", "whenNotToUse": "Bei zu wenigen Daten."},
+      "kinds": [{"kind": "automl"}, {"kind": "ml", "variants": ["automl"]}],
+      "fields": [
+        {"name": "target_column", "label": "Zielspalte (Target)", "type": "column", "kinds": ["automl"], "required": true},
+        {
+          "name": "feature_columns",
+          "label": "Feature-Spalten (optional)",
+          "type": "column_multi",
+          "kinds": ["automl"],
+          "variants": ["classification", "regression"]
+        },
+        {
+          "name": "time_budget_seconds",
+          "label": "Zeitbudget (Sekunden)",
+          "type": "number",
+          "kinds": ["automl"],
+          "variants": ["classification", "regression"],
+          "unit": "s"
+        },
+        {
+          "name": "algorithm",
+          "label": "Algorithmus",
+          "type": "enum",
+          "kinds": ["ml"],
+          "required": true,
+          "options": [{"value": "automl", "label": "AutoML (Modellvergleich)"}]
+        },
+        {"name": "y_column", "label": "Ziel-Spalte", "type": "column", "kinds": ["ml"], "required": true},
+        {
+          "name": "problem_type",
+          "label": "Problem-Typ",
+          "type": "enum",
+          "kinds": ["ml"],
+          "required": true,
+          "options": [{"value": "classification", "label": "Klassifikation"}, {"value": "regression", "label": "Regression"}]
+        },
+        {"name": "feature_columns", "label": "Feature-Spalten", "type": "column_multi", "kinds": ["ml"]},
+        {"name": "time_budget_seconds", "label": "Zeitbudget (Sekunden)", "type": "number", "kinds": ["ml"], "unit": "s"},
+        {"name": "top_n", "label": "Top N Modelle", "type": "number", "kinds": ["ml"]},
+        {"name": "fold", "label": "Cross-Validation Folds", "type": "number", "kinds": ["ml"]},
+        {"name": "train_size", "label": "Train-Anteil", "type": "number", "kinds": ["ml"]}
+      ],
+      "open": ["fields"]
+    },
+    {
+      "id": "llm",
+      "name": "Texte einordnen (KI)",
+      "family": "language",
+      "group": "language_model",
+      "symbol": "bot-message-square",
+      "shape": "sprache",
+      "description": "Ordnet Texte mit einem Sprachmodell ein oder erläutert auffällige Werte.",
+      "help": {"whenToUse": "Für Freitext, den Regeln nicht erfassen.", "whenNotToUse": "Für Berechnungen, Summen oder rechtliche Bewertungen."},
+      "kinds": [{"kind": "llm_analysis"}],
+      "fields": [
+        {
+          "name": "method",
+          "label": "KI-Operation",
+          "type": "enum",
+          "kinds": ["llm_analysis"],
+          "required": true,
+          "options": [
+            {"value": "anomaly_explain", "label": "anomaly_explain"},
+            {"value": "classify", "label": "classify"},
+            {"value": "detect_unusual", "label": "detect_unusual"}
+          ]
+        },
+        {"name": "target_column", "label": "Zielspalte", "type": "column", "kinds": ["llm_analysis"], "required": true},
+        {"name": "n", "label": "Max. Zeilen", "type": "number", "kinds": ["llm_analysis"]},
+        {"name": "categories", "label": "Erlaubte Kategorien", "type": "json", "kinds": ["llm_analysis"], "variants": ["classify"], "required": true},
+        {"name": "threshold", "label": "Schwellwert", "type": "number", "kinds": ["llm_analysis"], "variants": ["detect_unusual"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "prompt",
+      "name": "Textvorlage",
+      "family": "language",
+      "group": "language_model",
+      "symbol": "message-square-code",
+      "shape": "sprache",
+      "description": "Stellt aus einer Tabelle den Auftrag für ein Sprachmodell zusammen, ohne es aufzurufen.",
+      "help": {"whenToUse": "Bevor ein Berichtstext zu einer Tabelle entworfen wird.", "whenNotToUse": "Für Texte ohne Bezug zu Daten."},
+      "kinds": [{"kind": "prompt_builder"}],
+      "fields": [],
+      "open": ["fields"]
+    },
+    {
+      "id": "narrative",
+      "name": "Berichtstext entwerfen",
+      "family": "language",
+      "group": "language_model",
+      "symbol": "pen-line",
+      "shape": "blatt",
+      "description": "Entwirft einen Berichtsabsatz aus vorhandenen Ergebnissen.",
+      "help": {"whenToUse": "Wenn ein Absatz eine Auswertung erläutern soll.", "whenNotToUse": "Für Rohdaten; erst auswerten, dann beschreiben."},
+      "kinds": [{"kind": "bericht_text"}],
+      "fields": [],
+      "open": ["fields"]
+    },
+    {
+      "id": "chart",
+      "name": "Diagramm",
+      "family": "output",
+      "group": "output",
+      "symbol": "chart-column",
+      "shape": "saeulen",
+      "description": "Stellt Werte als Diagramm dar.",
+      "help": {"whenToUse": "Um Verteilung, Verlauf oder Rangfolge sichtbar zu machen.", "whenNotToUse": "Wenn der Diagrammtyp nicht zum Datentyp passt."},
+      "kinds": [{"kind": "chart"}],
+      "fields": [
+        {
+          "name": "chart_type",
+          "label": "Chart-Typ",
+          "type": "enum",
+          "kinds": ["chart"],
+          "variants": ["histogram", "scatter", "correlation_heatmap", "pareto", "lorenz", "ecdf", "timeseries"],
+          "required": true,
+          "options": [
+            {"value": "histogram", "label": "Histogramm"},
+            {"value": "scatter", "label": "Streudiagramm (Scatter)"},
+            {"value": "correlation_heatmap", "label": "Korrelations-Heatmap"},
+            {"value": "pareto", "label": "Pareto-Diagramm"},
+            {"value": "lorenz", "label": "Lorenz-Kurve"},
+            {"value": "ecdf", "label": "ECDF"},
+            {"value": "timeseries", "label": "Zeitreihen-Zerlegung"}
+          ]
+        },
+        {"name": "column", "label": "Numerische Spalte", "type": "column", "kinds": ["chart"], "variants": ["histogram"], "required": true},
+        {"name": "bins", "label": "Bins", "type": "number", "kinds": ["chart"], "variants": ["histogram"]},
+        {"name": "normalize", "label": "Normalisieren", "type": "boolean", "kinds": ["chart"], "variants": ["histogram"]},
+        {"name": "x_column", "label": "X-Achse", "type": "column", "kinds": ["chart"], "variants": ["scatter"], "required": true},
+        {"name": "x_column", "label": "X-Achse (Jahr)", "type": "column", "kinds": ["chart"], "variants": ["line"], "required": true},
+        {"name": "y_column", "label": "Y-Achse", "type": "column", "kinds": ["chart"], "variants": ["scatter"], "required": true},
+        {"name": "y_column", "label": "Wert-Spalte(n)", "type": "column_multi", "kinds": ["chart"], "variants": ["line"], "required": true},
+        {"name": "sample_size", "label": "Sample-Größe", "type": "number", "kinds": ["chart"], "variants": ["scatter"]},
+        {"name": "include_regression", "label": "Regressionslinie", "type": "boolean", "kinds": ["chart"], "variants": ["scatter"]},
+        {"name": "columns", "label": "Numerische Spalten", "type": "column_multi", "kinds": ["chart"], "variants": ["correlation_heatmap"]},
+        {
+          "name": "method",
+          "label": "Methode",
+          "type": "enum",
+          "kinds": ["chart"],
+          "variants": ["correlation_heatmap"],
+          "options": [{"value": "pearson", "label": "Pearson"}, {"value": "spearman", "label": "Spearman"}, {"value": "kendall", "label": "Kendall"}]
+        },
+        {
+          "name": "category_column",
+          "label": "Kategorie-Spalte",
+          "type": "column",
+          "kinds": ["chart"],
+          "variants": ["pareto", "bar", "ranking"],
+          "required": true
+        },
+        {"name": "value_column", "label": "Wert-Spalte", "type": "column", "kinds": ["chart"], "variants": ["pareto", "bar"]},
+        {
+          "name": "value_column",
+          "label": "Wert-Spalte",
+          "type": "column",
+          "kinds": ["chart"],
+          "variants": ["lorenz", "ecdf", "timeseries", "ranking"],
+          "required": true
+        },
+        {"name": "top_n", "label": "Top N", "type": "number", "kinds": ["chart"], "variants": ["pareto"]},
+        {"name": "top_n", "label": "Top-N", "type": "number", "kinds": ["chart"], "variants": ["ranking"]},
+        {"name": "date_column", "label": "Datums-Spalte", "type": "column", "kinds": ["chart"], "variants": ["timeseries"], "required": true},
+        {"name": "freq", "label": "Frequenz", "type": "enum", "kinds": ["chart"], "variants": ["timeseries"], "open": ["options"]},
+        {
+          "name": "model",
+          "label": "Modell",
+          "type": "enum",
+          "kinds": ["chart"],
+          "variants": ["timeseries"],
+          "options": [{"value": "additive", "label": "Additiv"}, {"value": "multiplicative", "label": "Multiplikativ"}]
+        },
+        {
+          "name": "aggregation",
+          "label": "Aggregat",
+          "type": "enum",
+          "kinds": ["chart"],
+          "variants": ["bar"],
+          "options": [{"value": "sum", "label": "Summe"}, {"value": "mean", "label": "Mittelwert"}, {"value": "count", "label": "Anzahl"}]
+        },
+        {"name": "ascending", "label": "Aufsteigend", "type": "boolean", "kinds": ["chart"], "variants": ["ranking"]}
+      ],
+      "open": ["fields"]
+    },
+    {
+      "id": "geo",
+      "name": "Karte",
+      "family": "output",
+      "group": "output",
+      "symbol": "map",
+      "shape": "karte",
+      "description": "Stellt Werte auf einer Karte dar: Flächen, Punkte oder Dichte.",
+      "help": {"whenToUse": "Für regionale Verteilungen.", "whenNotToUse": "Bei Daten außerhalb Deutschlands oder wenigen Punkten je Gebiet."},
+      "kinds": [{"kind": "geo"}],
+      "fields": [
+        {"name": "nuts3_column", "label": "NUTS3-Code-Spalte", "type": "column", "kinds": ["geo"], "variants": ["choropleth_nuts3"], "required": true},
+        {
+          "name": "value_column",
+          "label": "Wert-Spalte",
+          "type": "column",
+          "kinds": ["geo"],
+          "variants": ["choropleth_nuts3", "choropleth_nuts2", "choropleth_nuts1", "choropleth_plz"],
+          "required": true
+        },
+        {
+          "name": "value_column",
+          "label": "Wert-Spalte (optional)",
+          "type": "column",
+          "kinds": ["geo"],
+          "variants": ["markers_lat_lon", "markers_plz"]
+        },
+        {
+          "name": "aggregation",
+          "label": "Aggregat-Funktion",
+          "type": "enum",
+          "kinds": ["geo"],
+          "variants": ["choropleth_nuts3", "choropleth_nuts2", "choropleth_nuts1", "choropleth_plz"],
+          "options": [{"value": "sum", "label": "Summe"}, {"value": "mean", "label": "Mittelwert"}, {"value": "count", "label": "Anzahl"}]
+        },
+        {
+          "name": "color_scale",
+          "label": "Farbskala",
+          "type": "enum",
+          "kinds": ["geo"],
+          "variants": ["choropleth_nuts3", "choropleth_nuts1"],
+          "open": ["options"]
+        },
+        {
+          "name": "color_scale",
+          "label": "Farbskala",
+          "type": "enum",
+          "kinds": ["geo"],
+          "variants": ["choropleth_nuts2", "choropleth_plz"],
+          "open": ["options"]
+        },
+        {"name": "nuts2_column", "label": "NUTS2-Code-Spalte", "type": "column", "kinds": ["geo"], "variants": ["choropleth_nuts2"], "required": true},
+        {"name": "nuts1_column", "label": "NUTS1-Code-Spalte", "type": "column", "kinds": ["geo"], "variants": ["choropleth_nuts1"], "required": true},
+        {
+          "name": "plz_column",
+          "label": "PLZ-Spalte",
+          "type": "column",
+          "kinds": ["geo"],
+          "variants": ["choropleth_plz", "markers_plz"],
+          "required": true
+        },
+        {
+          "name": "lat_column",
+          "label": "Latitude-Spalte",
+          "type": "column",
+          "kinds": ["geo"],
+          "variants": ["markers_lat_lon", "heatmap_lat_lon"],
+          "required": true
+        },
+        {
+          "name": "lon_column",
+          "label": "Longitude-Spalte",
+          "type": "column",
+          "kinds": ["geo"],
+          "variants": ["markers_lat_lon", "heatmap_lat_lon"],
+          "required": true
+        },
+        {"name": "label_column", "label": "Beschriftungs-Spalte", "type": "column", "kinds": ["geo"], "variants": ["markers_lat_lon", "markers_plz"]},
+        {
+          "name": "cluster",
+          "label": "Clustern bei vielen Markern",
+          "type": "boolean",
+          "kinds": ["geo"],
+          "variants": ["markers_lat_lon", "markers_plz"]
+        },
+        {"name": "weight_column", "label": "Gewicht-Spalte (optional)", "type": "column", "kinds": ["geo"], "variants": ["heatmap_lat_lon"]},
+        {"name": "radius", "label": "Radius (Pixel)", "type": "number", "kinds": ["geo"], "variants": ["heatmap_lat_lon"]}
+      ],
+      "open": ["fields"]
+    },
+    {
+      "id": "radius",
+      "name": "Umkreis und Flächen",
+      "family": "output",
+      "group": "output",
+      "symbol": "locate-fixed",
+      "shape": "karte",
+      "description": "Findet Punkte im Umkreis oder innerhalb einer Fläche.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "export",
+      "name": "Datei ausgeben",
+      "family": "output",
+      "group": "output",
+      "symbol": "file-down",
+      "shape": "blatt",
+      "description": "Gibt eine Tabelle als Datei aus.",
+      "help": {"whenToUse": "Für Anlagen zum Prüfbericht.", "whenNotToUse": "Für sehr große Tabellen in Excel."},
+      "kinds": [{"kind": "export"}],
+      "fields": [
+        {
+          "name": "format",
+          "label": "Format",
+          "type": "enum",
+          "kinds": ["export"],
+          "required": true,
+          "options": [{"value": "excel", "label": "Excel (.xlsx)"}, {"value": "pdf", "label": "PDF"}]
+        },
+        {"name": "columns", "label": "Spalten (optional)", "type": "column_multi", "kinds": ["export"]},
+        {"name": "filename", "label": "Dateiname (optional)", "type": "string", "kinds": ["export"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "report",
+      "name": "Bericht",
+      "family": "output",
+      "group": "output",
+      "symbol": "book-text",
+      "shape": "blatt",
+      "description": "Erzeugt aus einem Lauf einen Bericht als Datei.",
+      "help": {"whenToUse": "Wenn die Ergebnisse als Dokument gebraucht werden.", "whenNotToUse": "Für laufend aktualisierte Ansichten."},
+      "kinds": [{"kind": "auto_report"}],
+      "fields": [
+        {
+          "name": "format",
+          "label": "Format",
+          "type": "enum",
+          "kinds": ["auto_report"],
+          "required": true,
+          "options": [{"value": "docx", "label": "Word (.docx)"}, {"value": "pdf", "label": "PDF"}]
+        },
+        {"name": "title", "label": "Titel", "type": "string", "kinds": ["auto_report"]},
+        {"name": "author", "label": "Autor", "type": "string", "kinds": ["auto_report"]}
+      ],
+      "open": []
+    },
+    {
+      "id": "number_check",
+      "name": "Zahlenkontrolle",
+      "family": "output",
+      "group": "output",
+      "symbol": "file-search",
+      "shape": "waage",
+      "description": "Prüft Zahlen im Berichtstext gegen die Ergebnistabellen und nennt die Fundstelle.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "manifest",
+      "name": "Laufnachweis",
+      "family": "output",
+      "group": "output",
+      "symbol": "file-check",
+      "shape": "schild",
+      "description": "Listet die bisherigen Schritte eines Laufs mit Zeit und Prüfsummen.",
+      "help": {"whenToUse": "Als letzter Schritt vor dem Bericht.", "whenNotToUse": "Als fertiges Dokument; dafür „Bericht“ verwenden."},
+      "kinds": [{"kind": "run_manifest"}],
+      "fields": [],
+      "open": ["fields"]
+    },
+    {
+      "id": "schedule",
+      "name": "Zeitplan",
+      "family": "output",
+      "group": "flow",
+      "symbol": "clock",
+      "shape": "uhr",
+      "description": "Startet einen Ablauf wiederkehrend zu festen Zeiten.",
+      "help": {"whenToUse": "Für regelmäßige Berichte.", "whenNotToUse": "Für einmalige Läufe."},
+      "kinds": [{"kind": "schedule"}],
+      "fields": [
+        {
+          "name": "frequency",
+          "label": "Rhythmus",
+          "type": "enum",
+          "kinds": ["schedule"],
+          "required": true,
+          "options": [{"value": "monthly", "label": "monatlich"}, {"value": "weekly", "label": "wöchentlich"}, {"value": "daily", "label": "täglich"}]
+        },
+        {"name": "day", "label": "Tag", "type": "number", "kinds": ["schedule"]},
+        {"name": "hour", "label": "Stunde (UTC)", "type": "number", "kinds": ["schedule"]},
+        {"name": "minute", "label": "Minute", "type": "number", "kinds": ["schedule"]},
+        {"name": "enabled", "label": "Aktiv", "type": "boolean", "kinds": ["schedule"]},
+        {"name": "report_definition_id", "label": "Berichtsdefinition (ID)", "type": "number", "kinds": ["schedule"]}
+      ],
+      "open": ["fields"]
+    },
+    {
+      "id": "branch",
+      "name": "Verzweigung",
+      "family": "output",
+      "group": "flow",
+      "symbol": "split",
+      "shape": "weiche",
+      "description": "Wählt den weiteren Weg eines Ablaufs nach einer Bedingung.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "loop",
+      "name": "Je Gruppe wiederholen",
+      "family": "output",
+      "group": "flow",
+      "symbol": "repeat",
+      "shape": "schichten",
+      "description": "Wiederholt einen Teilablauf je Gruppe, etwa je Fonds oder Jahr.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "approval",
+      "name": "Freigabepunkt",
+      "family": "output",
+      "group": "flow",
+      "symbol": "stamp",
+      "shape": "stempel",
+      "description": "Hält den Lauf an, bis eine zweite Person bestätigt.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "subflow",
+      "name": "Unterablauf",
+      "family": "output",
+      "group": "flow",
+      "symbol": "package-open",
+      "shape": "paket",
+      "description": "Fasst mehrere Bausteine zu einem zusammen.",
+      "kinds": [],
+      "fields": [],
+      "open": ["kinds", "fields", "help"]
+    }
+  ]
+}
