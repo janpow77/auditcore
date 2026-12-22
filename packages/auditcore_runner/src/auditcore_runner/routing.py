@@ -156,7 +156,32 @@ def cached_queued_by_repo(
     return webhook.counts(state, profile) if state is not None else {repo: {} for repo in profile.target.queue_repos}
 
 
-def _reconcile_webhook(jobs: list[QueuedJob], started: float) -> None:
+def _gone_jobs(client: Client, scanned: set[int], started: float) -> set[int]:
+    """Webhook jobs the scan misses and GitHub confirms as no longer waiting.
+
+    A lost ``completed`` delivery would otherwise keep attracting free runners
+    until enough scans missed the job. Without a clear answer the job stays and
+    the usual miss counter decides.
+    """
+    from . import webhook
+
+    state = webhook.load_state()
+    if state is None:
+        return set()
+    cutoff = started - webhook.GRACE_SECONDS
+    suspects = [(i, job) for i, job in state.jobs.items() if i not in scanned and job.received < cutoff]
+    gone: set[int] = set()
+    for job_id, job in sorted(suspects, key=lambda item: item[1].since)[:MAX_JOB_CHECKS]:
+        try:
+            answer = client.get(f"repos/{job.repo}/actions/jobs/{job_id}")
+        except (GitHubError, OSError, ValueError):
+            continue
+        if isinstance(answer, dict) and answer.get("status") in ("in_progress", "completed"):
+            gone.add(job_id)
+    return gone
+
+
+def _reconcile_webhook(client: Client, jobs: list[QueuedJob], started: float) -> None:
     """Correct the webhook state with a fresh scan (only if a receiver ever wrote one)."""
     from . import webhook
 
@@ -167,11 +192,14 @@ def _reconcile_webhook(jobs: list[QueuedJob], started: float) -> None:
         for job in jobs
         if job.job_id
     }
+    gone = _gone_jobs(client, set(scanned), started)
     with webhook.locked_state() as state:
-        webhook.reconcile(state, scanned, started)
+        webhook.reconcile(state, scanned, started, gone=gone)
 
 
 RECONCILE_BACKOFF = 300
+# Einzelabfragen je Abgleich; der Rest folgt beim nächsten.
+MAX_JOB_CHECKS = 50
 
 
 def _cache_path(profile: Profile) -> Path:
@@ -225,7 +253,7 @@ def _cached_scan(
                 # Ein Fehler beim Abgleich darf weder das Scan-Ergebnis verwerfen noch
                 # (über das äußere except) einen zweiten, ungecachten Scan auslösen.
                 try:
-                    _reconcile_webhook(jobs, started)
+                    _reconcile_webhook(client, jobs, started)
                 except (OSError, ValueError) as error:
                     print(f"Webhook-Abgleich fehlgeschlagen: {type(error).__name__}", file=sys.stderr)
                 if full:

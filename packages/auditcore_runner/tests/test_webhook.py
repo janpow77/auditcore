@@ -768,7 +768,7 @@ def test_n5_failed_reconciliation_does_not_scan_twice(profile: Profile, monkeypa
     _write_state(profile, {}, last_event=0.0)
     calls: list[str] = []
 
-    def boom(jobs: list[github.QueuedJob], started: float) -> None:
+    def boom(client: github.Client, jobs: list[github.QueuedJob], started: float) -> None:
         raise OSError("voll")
 
     monkeypatch.setattr(routing, "_reconcile_webhook", boom)
@@ -935,3 +935,52 @@ def test_young_foreign_and_other_class_jobs_do_not_change_order(profile: Profile
         routing._registration_base(profile.target, counts, "cpu-gross", "cpu-gross-1", arrivals=arrivals)
         == "repos/owner/audit_designer"
     )
+
+
+# --- Verlorene Fertigmeldungen (22.12.2026) -----------------------------------------
+
+
+def test_lost_completion_is_dropped_at_the_first_scan(profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fertige Jobs ohne Zustellung zogen als „älteste“ freie Runner stundenlang an."""
+    started = time.time()
+    asked: list[str] = []
+    answers: dict[str, object] = {
+        "repos/owner/office/actions/jobs/1": {"status": "completed"},
+        "repos/owner/office/actions/jobs/2": {"status": "in_progress"},
+        "repos/owner/office/actions/jobs/3": {"status": "queued"},
+    }
+
+    def get(self: github.Client, path: str) -> object:
+        asked.append(path)
+        if path not in answers:
+            raise github.GitHubError("HTTP 404")
+        return answers[path]
+
+    monkeypatch.setattr(github.Client, "get", get)
+    old = started - 7200
+    with webhook.locked_state() as state:
+        state.jobs = {n: webhook.Job("owner/office", "cpu-gross", old, old) for n in (1, 2, 3, 4)}
+        state.jobs[5] = webhook.Job("owner/office", "cpu-gross", old, started - 5)
+        state.jobs[6] = webhook.Job("owner/office", "cpu-gross", old, old)
+    routing._reconcile_webhook(github.Client("t"), [github.QueuedJob(6, "owner/office", "cpu-gross", old)], started)
+    after = webhook.load_state()
+    assert after is not None
+    # 1 und 2 sind bestätigt weg; 3 wartet noch, 4 ist unklar, 5 ist zu frisch, 6 stand im Scan.
+    assert set(after.jobs) == {3, 4, 5, 6} and {1, 2} <= set(after.done)
+    assert not any(path.endswith(("/5", "/6")) for path in asked)
+
+
+def test_job_checks_per_scan_are_bounded(profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    started = time.time()
+    asked: list[str] = []
+
+    def get(self: github.Client, path: str) -> object:
+        asked.append(path)
+        return {"status": "completed"}
+
+    monkeypatch.setattr(github.Client, "get", get)
+    with webhook.locked_state() as state:
+        state.jobs = {n: webhook.Job("owner/office", "cpu-gross", started - 9000 + n, 1.0) for n in range(1, 80)}
+    gone = routing._gone_jobs(github.Client("t"), set(), started)
+    # Die ältesten zuerst: Sie haben beim Verteilen Vorrang.
+    assert len(asked) == routing.MAX_JOB_CHECKS and gone == set(range(1, routing.MAX_JOB_CHECKS + 1))
