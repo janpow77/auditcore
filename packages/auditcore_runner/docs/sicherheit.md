@@ -17,6 +17,12 @@ aus, dass jeder Job feindlich sein kann, und begrenzt, was er erreicht.
 - Die JIT-Konfiguration liegt als Datei auf tmpfs (`$XDG_RUNTIME_DIR`, Verzeichnis
   0700) und wird eingebunden – sie steht nicht in `docker inspect`.
 
+**Ausnahme `pip_lan_cache` (Standard aus):** Eingeschaltet bindet die Option das
+Socket-Verzeichnis des Paketservers und die Relay-Datei schreibgeschützt ein. Jeder
+Auftrag, auch fremder PR-Code, erreicht den Paketserver dann direkt und an Netzsperre
+und Egress-Allowlist vorbei. Der Dienst dahinter darf deshalb nur lesen lassen: Nähme
+er Uploads an, könnte ein Auftrag Pakete für spätere Aufträge austauschen.
+
 ## Netz
 
 Das eigene Docker-Netz (`netz.name`, eigenes Subnetz und eigene Brücke) wird per
