@@ -14,7 +14,7 @@ import jsonschema
 import pytest
 import yaml
 
-from auditcore_runner import backend, cli, github, gpu, install, nachfrage, profile_io, status
+from auditcore_runner import _runner_registry, backend, cli, github, gpu, install, nachfrage, profile_io, status
 from auditcore_runner.hardware import HostFacts
 from auditcore_runner.profile import Profile
 from auditcore_runner.propose import propose
@@ -120,7 +120,7 @@ def test_status_reports_queue_and_unknown_runners(
         github.RunnerInfo(2, "fremd", True, False, labels),
         github.RunnerInfo(3, "anders", False, False, ("windows",)),
     ]
-    monkeypatch.setattr(github, "list_runners", lambda client, target: runners)
+    monkeypatch.setattr(_runner_registry, "_runners", lambda client, base, pages: runners)
     monkeypatch.setattr(status, "active_instances", lambda name: 0)
     monkeypatch.setattr(install, "image_present", lambda image: True)
     monkeypatch.setattr(install, "network_present", lambda network: True)

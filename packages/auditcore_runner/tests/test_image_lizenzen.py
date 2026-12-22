@@ -19,8 +19,10 @@ PERMISSIVE = {
     "BlueOak-1.0.0",
     "CC0-1.0",
     "Python-2.0",
+    "PSF-2.0",
     "(BSD-2-Clause OR MIT OR Apache-2.0)",
     "Apache-2.0 OR MIT",
+    "(MIT OR CC0-1.0)",
 }
 # Separate programs under weak or strong copyleft: only with license text in LICENSES/.
 COPYLEFT = {"opengrep": "LGPL-2.1", "codespell": "GPL-2.0", "axe-core": "MPL-2.0", "lightningcss": "MPL-2.0"}

@@ -25,7 +25,7 @@ dem GitHub-Release von auditcore; dann gehört jedes Paket der Hülle
 ausdrücklich in die `package.json`:
 
 ```sh
-npm install @auditcore/common@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-common-0.1.1.tgz
+npm install @auditcore/common@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-common-0.1.2.tgz
 ```
 
 Anleitung für Vue, React und Web Components mit Integritätsprüfung und
@@ -100,7 +100,7 @@ REST-Client), `auth/token`, `text`, `export/csv`, `timing`, `table/sort`,
 `checks/mod97`, `ids`, `toast`; Unterpfad `browser`.
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Exporte der Einstiegspunkte aus `package.json#exports` (139):
+Exporte der Einstiegspunkte aus `package.json#exports` (140):
 
 | Einstieg | Name | Art | Kurzbeschreibung (erste JSDoc-Zeile) | Modul |
 |---|---|---|---|---|
@@ -136,6 +136,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (139):
 | `@auditcore/common` | `ParseDecimalResult` | Typ | Ergebnis mit Dezimal-String oder Ablehnungsgrund. | `parse/number` |
 | `@auditcore/common` | `ParseFailure` | Typ | Grund einer Ablehnung: leer (nur Leerraum/Trenner/Währung), mehrdeutig oder ungültig. | `parse/number` |
 | `@auditcore/common` | `ParseMode` | Typ | `strict-de` (Betragsfelder), `strict-en` oder `auto` (Fremddateien). | `parse/number` |
+| `@auditcore/common` | `ParseTableOptions` | Schnittstelle | Optionen für `parseTable`. | `parse/table` |
 | `@auditcore/common` | `ParsedTable` | Schnittstelle | – | `parse/table` |
 | `@auditcore/common` | `PercentFormatOptions` | Schnittstelle | Optionen für `formatPercent`. | `format/number` |
 | `@auditcore/common` | `PollOptions` | Schnittstelle | Optionen für `poll`. | `timing` |

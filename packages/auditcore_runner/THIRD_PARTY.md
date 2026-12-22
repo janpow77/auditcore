@@ -148,8 +148,8 @@ geprüften Projekts und sind nicht im Image.
 | markdownlint-cli | 0.49.1 | MIT |
 
 Alle übrigen Pakete im Lockfile stehen unter MIT, ISC, Apache-2.0,
-BSD-2/3-Clause, 0BSD, MIT-0, BlueOak-1.0.0, CC0-1.0 oder Python-2.0
-(argparse). Ohne Lizenzfeld im Lockfile und von Hand geprüft:
+BSD-2/3-Clause, 0BSD, MIT-0, BlueOak-1.0.0, CC0-1.0, der Wahl
+„MIT OR CC0-1.0“ (type-fest) oder Python-2.0 beziehungsweise PSF-2.0 (argparse). Ohne Lizenzfeld im Lockfile und von Hand geprüft:
 parse-cache-control 1.0.1 (BSD-3-Clause), svg-tags 1.0.0 (MIT). Der Test
 `tests/test_image_lizenzen.py` prüft Lockfile, Pins, die APT-Pakete und diese Tabelle.
 

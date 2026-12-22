@@ -25,10 +25,10 @@ from auditcore_invoicesynth.plan import plan_dataset
 def main() -> None:
     """Core contract of the installed package without the render extra."""
     package = distribution("auditcore_invoicesynth")
-    assert package.version == "0.3.1"
+    assert package.version == "0.3.2"
     assert [r for r in package.requires or [] if "extra ==" not in r] == [
-        "auditcore_common==0.2.1",
-        "auditcore_invoicegenerator==0.2.5",
+        "auditcore_common==0.2.2",
+        "auditcore_invoicegenerator==0.2.6",
     ]
     assert find_spec("auditcore") is None
     rng = Random(3)

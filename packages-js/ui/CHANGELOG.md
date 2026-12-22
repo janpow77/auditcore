@@ -1,5 +1,16 @@
 # Changelog @auditcore/ui
 
+## 0.9.0 – 2026-12-22 – Release v0.22.0
+
+- `style.css` enthält die Standardbewegungen aus `@auditcore/ui-core` 0.8.0
+  (#399): neue globale Klassen wie `.fa-switch`, `.fa-progress-button`,
+  `.fa-glide` und `.fa-fold`, dazu Keyframes und Token. Die Komponenten
+  selbst sind unverändert; Anwendungen mit gleichnamigen eigenen Klassen
+  prüfen ihre Darstellung.
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `@auditcore/common@0.1.2`,
+  `@auditcore/ui-core@0.8.0`.
+
 ## 0.8.0 – 2026-11-29
 
 - Abhängigkeit `@auditcore/ui-core` auf 0.7.0 angehoben.

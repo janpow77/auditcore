@@ -11,7 +11,7 @@ Die Bibliothek stellt Fachanwendungen der Prüfbehörde robuste Funktionen für 
 Aus dem Paketindex von auditcore (PEP 503, jede Datei mit SHA-256 verlinkt):
 
 ```bash
-python -m pip install 'auditcore_pdf==0.3.0' \
+python -m pip install 'auditcore_pdf==0.3.1' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
@@ -19,7 +19,7 @@ Hashgebunden in einer `requirements.txt` (Direkt-URL und `sha256` stehen im
 Index unter `https://janpow77.github.io/auditcore/simple/auditcore-pdf/`):
 
 ```text
-auditcore_pdf @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_pdf-0.3.0-py3-none-any.whl#sha256=<sha256>
+auditcore_pdf @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_pdf-0.3.1-py3-none-any.whl#sha256=<sha256>
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle des Releases
@@ -115,7 +115,7 @@ Die Schwärzung `auditcore_pdf.redaction` übernimmt den Stand von pdf-editor@c5
 
 ## Abhängigkeiten
 
-- Pflicht: `auditcore_common==0.2.1`, Python `>=3.11`
+- Pflicht: `auditcore_common==0.2.2`, Python `>=3.11`
 - Optional: `pymupdf>=1.23.8` (Ausführung der PDF-Engine), `Pillow>=10.0` (Bildoperationen), `spacy>=3.8` (KI-Namenserkennung)
 - Optional für `auditcore_pdf.web`: `starlette>=0.47.2,<2` und `python-multipart>=0.0.20` (`[web]`), `fastapi>=0.116.1` (`[fastapi]`)
 - Bewusst keine Abhängigkeit: kein ORM, keine Datenbank-Treiber; der Kern importiert kein Web-Framework.

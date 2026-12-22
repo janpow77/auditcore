@@ -1,5 +1,15 @@
 # Changelog @auditcore/sampling-templates-vue
 
+## 0.1.20 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- Exakte Bindungen angehoben: `@auditcore/common@0.1.2`,
+  `@auditcore/sampling-templates-core@0.1.17`.
+- Bereiche auf `@auditcore/ui` `>=0.4.0 <0.10.0` und `@auditcore/ui-core`
+  `>=0.3.0 <0.9.0` erweitert (ui 0.9.0 und ui-core 0.8.0 ergänzen nur die
+  Standardbewegungen, die dieses Paket nicht nutzt).
+
 ## 0.1.19 – 2026-12-09
 
 Exakt an `@auditcore/sampling-templates-core` 0.1.16 gebunden. Rechtefrage
