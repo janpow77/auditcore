@@ -1,5 +1,18 @@
 # Changelog – auditcore_runner
 
+## 0.1.30 – 2026-12-22
+
+- Ein gescheiterter Umzug zählt nicht mehr als bearbeiteter Auftrag. Bisher galt der einzige Auftrag eines Repositories ohne `workflow_job`-Meldungen danach bis zum nächsten Abgleich als erledigt.
+- Der Vermerk, dass ein freier Runner keinen der wartenden Aufträge bekam, gilt höchstens 30 Minuten und nicht, wenn er nach einem Uhrsprung in der Zukunft liegt. Auch Platzdateien freier Runner aus der Zukunft gelten nicht mehr. Ein stehender Abgleich blendet damit kein Repository mehr dauerhaft aus.
+- Die Testnamen von `test_orphan_cleanup.py` hängen nicht mehr von Uhrzeit und Rechnernamen ab; `pytest-xdist` brach deshalb die Sammlung ab.
+
+## 0.1.29 – 2026-12-22
+
+- Kein Repository geht mehr leer aus, wenn anderswo ein alter Auftrag liegen bleibt. Bisher ging jeder frei werdende Platz an das Repository des ältesten Auftrags; welchen Auftrag der Runner erhält, entscheidet aber GitHub, oft einen jüngeren. Dasselbe Repository gewann deshalb immer wieder. Jetzt geht jede zweite Zuteilung an das Repository mit überfälligen Aufträgen, das am längsten nicht bedient wurde, die übrigen richten sich nach der Länge der Warteschlangen. Bei `n` solchen Repositories kommt jedes nach höchstens `2 n` Zuteilungen eines Rechners dran.
+- Der Verlauf der Zuteilungen steht je Rechner in `routing/<routing-schlüssel>.verteilung` und wird unter der Vergabesperre geschrieben. Mehrere Rechner brauchen keine Absprache.
+- Aufträge aus Repositories, die keine `workflow_job`-Meldungen schicken, kennt der Rechner nur aus dem Abgleich; ihr Ende blieb bis zum nächsten unbemerkt. Jede Zuteilung seit dem Abgleich zählt jetzt als ein bearbeiteter Auftrag, die ältesten zuerst. Bekommt ein freier Runner drei Minuten lang keinen der wartenden Aufträge, zählen sie bis zum nächsten Abgleich nicht mehr, und der Platz zieht um.
+- Eine neue Registrierung hält sich an das Ziel des eben entschiedenen Umzugs, auch wenn er länger als 25 Sekunden dauert. Nach einem Auftrag wird das Ziel immer neu gewählt.
+
 ## 0.1.28 – 2026-12-22
 
 - Jeder laufende Platz fragte bisher alle 20 Sekunden GitHub, ob sein Runner belegt ist (bis 180 Anfragen je Stunde). Das zeigt jetzt der Container selbst: Während eines Auftrags läuft dort `Runner.Worker`. Ein belegter Platz stellt keine Anfrage mehr, ein freier vier je Stunde, um eine verschwundene Registrierung zu bemerken.

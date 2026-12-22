@@ -111,6 +111,28 @@ längsten Stau zu wechseln. Wartet kein Job der Klasse, bleibt eine freie
 Registrierung, wo sie ist (`ziel … --aktuell <basis>`, vom Supervisor
 übergeben); bisher wanderte sie auf eine feste Streuposition zurück.
 
+Warten Aufträge länger als 15 Minuten, wechseln sich die Repositories ab: Jede zweite
+Zuteilung geht an das Repository mit überfälligen Aufträgen, das am längsten nicht bedient
+wurde (maßgeblich ist der spätere Zeitpunkt aus ältestem Auftrag und letzter Zuteilung),
+die übrigen nach Länge der Warteschlange, geteilt durch die Zuteilungen der letzten
+halben Stunde. Bei `n` solchen Repositories ist jedes nach höchstens `2 n` Zuteilungen
+an der Reihe. Den Verlauf führt jeder Rechner für sich in
+`~/.local/state/auditcore-runner/routing/<routing-schlüssel>.verteilung`.
+
+Zwei Regeln verhindern, dass längst erledigte Aufträge Plätze anziehen:
+
+- Hat ein Auftrag nie eine `queued`-Meldung geschickt, stammt er aus dem Abgleich, und
+  auch sein Ende bleibt unbemerkt. Jede Zuteilung an sein Repository seit dem Abgleich
+  zählt deshalb als ein bearbeiteter Auftrag, die ältesten zuerst; ein gescheiterter
+  Umzug zählt nicht.
+- Bekommt ein freier Runner drei Minuten lang keinen der Aufträge, die währenddessen dort
+  warten sollen, zählen sie bis zum nächsten Abgleich nicht mehr, höchstens 30 Minuten.
+
+Beides ist nur ein Ersatz: Jedes beobachtete Repository sollte `workflow_job` melden,
+über die GitHub App (*Subscribe to events*) oder einen eigenen Webhook. Welche es nicht tun,
+zeigt `zustand.json`: Zu ihren Einträgen in `jobs` fehlt `job:<id>:queued` in
+`zustellungen_bis`.
+
 Ein Job, der länger als 24 Stunden wartet, wird von GitHub abgebrochen. Der
 Zustand vergisst solche Jobs nach dieser Frist, Erledigt-Marken und
 Zustellungs-IDs eine Stunde später. Zustellungen ohne Wirkung (fremde
