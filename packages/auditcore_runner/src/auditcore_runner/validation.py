@@ -163,6 +163,8 @@ def _network(found: Findings, profile: Profile) -> None:
         found.add("netz.name", "ungültiger Netzname")
     if not BRIDGE.fullmatch(network.bridge):
         found.add("netz.bruecke", "höchstens 15 Zeichen, a–z, 0–9, Bindestrich")
+    if network.mtu and not 1280 <= network.mtu <= 9000:
+        found.add("netz.mtu", "0 (Docker-Standard) oder 1280 bis 9000")
     try:
         subnet = ipaddress.ip_network(network.subnet)
     except ValueError:

@@ -157,6 +157,12 @@
           "type": "string",
           "maxLength": 15
         },
+        "mtu": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000,
+          "description": "Paketgröße im Runner-Netz; 0 = Docker-Standard, sonst 1280 bis 9000"
+        },
         "aktiv": {
           "type": "boolean"
         },

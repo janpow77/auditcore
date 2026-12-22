@@ -287,6 +287,8 @@ def docker_steps(
         if profile.dynamic_range():
             # Mit BuildKit-Dienst vergibt Docker nur die untere Hälfte (feste Adresse liegt oben).
             command += ["--ip-range", profile.dynamic_range()]
+        if network.mtu:
+            command += ["--opt", f"com.docker.network.driver.mtu={network.mtu}"]
         command += ["--opt", f"com.docker.network.bridge.name={network.bridge}", network.name]
         steps.append(Step(tuple(command), "Runner-Netz anlegen"))
     return steps

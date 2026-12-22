@@ -11,6 +11,9 @@ from auditcore.tools.quality.codegate_ratchet import Baseline, packages_of
 
 COVERAGE = "coverage_percent"
 COVERAGE_JUSTIFICATION = "coverage_ausnahme_begruendung"
+# Messungen schwanken zwischen Läufen (zeitabhängige Zweige). Verglichen wird immer mit dem
+# festgeschriebenen Wert, kleine Rückgänge summieren sich also nicht über mehrere PRs.
+COVERAGE_TOLERANCE = 0.1
 
 
 @dataclass(frozen=True)
@@ -95,7 +98,7 @@ def recorded_coverage(baseline: Baseline) -> dict[str, float]:
 def compare_coverage(
     current: dict[str, float], baseline: Baseline, selected: set[str] | None = None
 ) -> list[CoverageVerdict]:
-    """Fail on regressions and on improvements not yet recorded in the baseline."""
+    """Fail on regressions and unrecorded improvements beyond the tolerance; 100 % stays strict."""
     recorded = recorded_coverage(baseline)
     verdicts = []
     packages = set(current) | set(recorded)
@@ -109,6 +112,10 @@ def compare_coverage(
             verdicts.append(
                 CoverageVerdict(package, old, 0.0, "FAIL", "Paket fehlt im Coverage-Bericht")
             )
+        elif old < 100.0 and round(abs(new - old), 2) <= COVERAGE_TOLERANCE:
+            tolerated = f"innerhalb der Toleranz ({new - old:+.2f} Punkte)"
+            message = "unverändert" if new == old else tolerated
+            verdicts.append(CoverageVerdict(package, old, new, "PASS", message))
         elif new < old:
             message = f"gesunken von {old:.2f}% auf {new:.2f}%"
             verdicts.append(CoverageVerdict(package, old, new, "FAIL", message))

@@ -12,7 +12,9 @@ from pathlib import Path
 import pytest
 
 from auditcore_runner import install, profile_io
+from auditcore_runner.hardware import HostFacts
 from auditcore_runner.profile import Profile, TargetSource
+from auditcore_runner.validation import validate
 
 
 @pytest.fixture
@@ -149,6 +151,22 @@ def test_steps_enable_up_to_maximum_and_never_stop(workstation: Profile) -> None
     assert not any("stop" in s or "disable" in s for s in steps)
     docker = [s.text() for s in install.docker_steps(workstation, has_image=False, has_network=False)]
     assert docker[0].startswith("docker build") and "com.docker.network.bridge.name=br-auditcore-ci" in docker[1]
+
+
+def test_network_mtu_only_when_set(workstation: Profile) -> None:
+    def create(profile: Profile) -> str:
+        return install.docker_steps(profile, has_image=True, has_network=False)[0].text()
+
+    assert "driver.mtu" not in create(workstation) and "mtu" not in profile_io.dumps(workstation)
+    tunnel = replace(workstation, network=replace(workstation.network, mtu=1280))
+    assert "--opt com.docker.network.driver.mtu=1280" in create(tunnel)
+    assert profile_io.from_json(json.loads(profile_io.dumps(tunnel))).network.mtu == 1280
+
+
+@pytest.mark.parametrize(("mtu", "valid"), [(1280, True), (9000, True), (1279, False), (9001, False), (-1, False)])
+def test_network_mtu_limits(workstation: Profile, workstation_facts: HostFacts, mtu: int, valid: bool) -> None:
+    changed = replace(workstation, network=replace(workstation.network, mtu=mtu))
+    assert ("netz.mtu" in {p.field for p in validate(changed, workstation_facts)}) is not valid
 
 
 def test_write_changes_and_diff(workstation: Profile, tmp_path: Path) -> None:

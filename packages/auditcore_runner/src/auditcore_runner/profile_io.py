@@ -149,6 +149,7 @@ def _network(reader: Reader) -> Network:
         name=reader.text("name", "auditcore-ci"),
         subnet=reader.text("subnetz", "172.30.250.0/24"),
         bridge=reader.text("bruecke", "br-auditcore-ci"),
+        mtu=reader.integer("mtu", 0),
         enabled=reader.flag("aktiv", True),
         firewall_required=reader.flag("sperre_pflicht", True),
         egress=reader.text("egress", "aus"),
@@ -292,8 +293,24 @@ def _scaling_json(scaling: Scaling) -> JsonObject:
     }
 
 
+def _network_json(network: Network) -> JsonObject:
+    return {
+        "name": network.name,
+        "subnetz": network.subnet,
+        "bruecke": network.bridge,
+        # Nur abweichend vom Standard schreiben: Inhalt und Hash bisheriger Profile bleiben gleich.
+        **({"mtu": network.mtu} if network.mtu else {}),
+        "aktiv": network.enabled,
+        "sperre_pflicht": network.firewall_required,
+        "egress": network.egress,
+        "egress_hosts": list(network.egress_hosts),
+        "egress_github_meta": list(network.egress_github_meta),
+        "egress_ports": list(network.egress_ports),
+    }
+
+
 def to_json(profile: Profile) -> JsonObject:
-    target, auth, network = profile.target, profile.auth, profile.network
+    target, auth = profile.target, profile.auth
     return {
         "schema": CURRENT_SCHEMA,
         "version": profile.version,
@@ -319,17 +336,7 @@ def to_json(profile: Profile) -> JsonObject:
         "scale_set": {"name_praefix": profile.scale_set.name_prefix, "runner_gruppe": profile.scale_set.runner_group},
         "gpu_zugriff": profile.gpu_access,
         "reserve": {"cpus": profile.reserve_cpus, "speicher_gb": profile.reserve_memory_gb},
-        "netz": {
-            "name": network.name,
-            "subnetz": network.subnet,
-            "bruecke": network.bridge,
-            "aktiv": network.enabled,
-            "sperre_pflicht": network.firewall_required,
-            "egress": network.egress,
-            "egress_hosts": list(network.egress_hosts),
-            "egress_github_meta": list(network.egress_github_meta),
-            "egress_ports": list(network.egress_ports),
-        },
+        "netz": _network_json(profile.network),
         # Nur abweichend vom Standard schreiben: Profile ohne BuildKit behalten Inhalt und Hash.
         **({"buildkit": _buildkit_json(profile.buildkit)} if profile.buildkit != BuildKit() else {}),
         "soll_quelle": {"art": profile.source.kind, "datei": profile.source.file},
