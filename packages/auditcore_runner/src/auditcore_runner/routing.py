@@ -156,29 +156,39 @@ def cached_queued_by_repo(
     return webhook.counts(state, profile) if state is not None else {repo: {} for repo in profile.target.queue_repos}
 
 
-def _gone_jobs(client: Client, scanned: set[int], started: float) -> set[int]:
-    """Webhook jobs the scan misses and GitHub confirms as no longer waiting.
+def _check_jobs(client: Client, scanned: set[int], started: float) -> tuple[set[int], set[int]]:
+    """Ask GitHub about webhook jobs the scan misses: (no longer waiting, still waiting).
 
     A lost ``completed`` delivery would otherwise keep attracting free runners
     until enough scans missed the job. Without a clear answer the job stays and
-    the usual miss counter decides.
+    the usual miss counter decides. Runs under the scan lock, so it stops at the
+    first failure other than 404 and after :data:`JOB_CHECK_SECONDS`.
     """
     from . import webhook
 
+    gone: set[int] = set()
+    waiting: set[int] = set()
     state = webhook.load_state()
     if state is None:
-        return set()
+        return gone, waiting
     cutoff = started - webhook.GRACE_SECONDS
     suspects = [(i, job) for i, job in state.jobs.items() if i not in scanned and job.received < cutoff]
-    gone: set[int] = set()
+    deadline = time.monotonic() + JOB_CHECK_SECONDS
     for job_id, job in sorted(suspects, key=lambda item: item[1].since)[:MAX_JOB_CHECKS]:
+        if time.monotonic() >= deadline:
+            break
         try:
             answer = client.get(f"repos/{job.repo}/actions/jobs/{job_id}")
-        except (GitHubError, OSError, ValueError):
-            continue
-        if isinstance(answer, dict) and answer.get("status") in ("in_progress", "completed"):
+        except (GitHubError, OSError, ValueError) as error:
+            if "HTTP 404" in str(error):
+                continue
+            break
+        status = answer.get("status") if isinstance(answer, dict) else None
+        if status in ("in_progress", "completed"):
             gone.add(job_id)
-    return gone
+        elif status == "queued":
+            waiting.add(job_id)
+    return gone, waiting
 
 
 def _reconcile_webhook(client: Client, jobs: list[QueuedJob], started: float) -> None:
@@ -192,14 +202,15 @@ def _reconcile_webhook(client: Client, jobs: list[QueuedJob], started: float) ->
         for job in jobs
         if job.job_id
     }
-    gone = _gone_jobs(client, set(scanned), started)
+    gone, waiting = _check_jobs(client, set(scanned), started)
     with webhook.locked_state() as state:
-        webhook.reconcile(state, scanned, started, gone=gone)
+        webhook.reconcile(state, scanned, started, gone=gone, waiting=waiting)
 
 
 RECONCILE_BACKOFF = 300
-# Einzelabfragen je Abgleich; der Rest folgt beim nächsten.
+# Einzelabfragen je Abgleich; für den Rest gilt die Zählung der Durchläufe.
 MAX_JOB_CHECKS = 50
+JOB_CHECK_SECONDS = 20.0
 
 
 def _cache_path(profile: Profile) -> Path:

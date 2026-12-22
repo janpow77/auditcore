@@ -981,6 +981,65 @@ def test_job_checks_per_scan_are_bounded(profile: Profile, monkeypatch: pytest.M
     monkeypatch.setattr(github.Client, "get", get)
     with webhook.locked_state() as state:
         state.jobs = {n: webhook.Job("owner/office", "cpu-gross", started - 9000 + n, 1.0) for n in range(1, 80)}
-    gone = routing._gone_jobs(github.Client("t"), set(), started)
+    gone, _ = routing._check_jobs(github.Client("t"), set(), started)
     # Die ältesten zuerst: Sie haben beim Verteilen Vorrang.
     assert len(asked) == routing.MAX_JOB_CHECKS and gone == set(range(1, routing.MAX_JOB_CHECKS + 1))
+
+
+@pytest.mark.parametrize(
+    ("error", "asked"), [("HTTP 404", 9), ("HTTP 403", 1), ("GitHub nicht erreichbar: TimeoutError", 1)]
+)
+def test_job_checks_stop_when_github_fails(
+    profile: Profile, monkeypatch: pytest.MonkeyPatch, error: str, asked: int
+) -> None:
+    calls: list[str] = []
+
+    def get(self: github.Client, path: str) -> object:
+        calls.append(path)
+        raise github.GitHubError(f"GET {path}: {error}")
+
+    monkeypatch.setattr(github.Client, "get", get)
+    with webhook.locked_state() as state:
+        state.jobs = {n: webhook.Job("owner/office", "cpu-gross", 1.0, 1.0) for n in range(1, 10)}
+    assert routing._check_jobs(github.Client("t"), set(), time.time()) == (set(), set())
+    assert len(calls) == asked
+
+
+def test_job_checks_respect_the_time_budget(profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(routing, "JOB_CHECK_SECONDS", 0.0)
+    monkeypatch.setattr(github.Client, "get", lambda self, path: pytest.fail("Budget verbraucht"))
+    with webhook.locked_state() as state:
+        state.jobs = {1: webhook.Job("owner/office", "cpu-gross", 1.0, 1.0)}
+    assert routing._check_jobs(github.Client("t"), set(), time.time()) == (set(), set())
+
+
+def test_confirmed_waiting_and_redelivered_jobs_survive(profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    started = time.time()
+    old = started - 7200
+
+    def get(self: github.Client, path: str) -> object:
+        if path.endswith("/1"):
+            return {"status": "queued"}
+        # Während der Abfrage trifft für Job 2 eine neue Zustellung ein.
+        with webhook.locked_state() as state:
+            state.jobs[2] = webhook.Job("owner/office", "cpu-gross", old, time.time())
+        return {"status": "completed"}
+
+    monkeypatch.setattr(github.Client, "get", get)
+    with webhook.locked_state() as state:
+        state.jobs = {n: webhook.Job("owner/office", "cpu-gross", old, old) for n in (1, 2)}
+    for _ in range(webhook.MISSES_TO_DROP + 1):
+        routing._reconcile_webhook(github.Client("t"), [], started)
+    after = webhook.load_state()
+    assert after is not None and set(after.jobs) == {1, 2}
+
+
+def test_truncated_answer_becomes_a_github_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    import http.client
+
+    def broken(self: http.client.HTTPSConnection, *args: object, **kwargs: object) -> None:
+        raise http.client.IncompleteRead(b"")
+
+    monkeypatch.setattr(http.client.HTTPSConnection, "request", broken)
+    with pytest.raises(github.GitHubError, match="IncompleteRead"):
+        github._https("GET", "/x", {}, None)
