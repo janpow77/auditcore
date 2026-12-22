@@ -70,11 +70,21 @@ describe('parseTable bei großen Dateien', () => {
     expect(parseTable(text, false, 'Spalte', { maxRows: 2 }).header).toEqual(['Spalte 1', 'Spalte 2'])
   })
 
+  it('ohne Kopfzeile und mit maxRows 0 bestimmt die erste Datenzeile die Breite', () => {
+    const table = parseTable('1;2;3\n4;5;6;7', false, 'Spalte', { maxRows: 0 })
+    expect(table).toMatchObject({ rows: [], totalRows: 2, truncated: true })
+    expect(table.header).toEqual(['Spalte 1', 'Spalte 2', 'Spalte 3'])
+    expect(parseTable('1;2\n3;4;5;6', false, 'Spalte', { maxRows: 1 }).header).toEqual(['Spalte 1', 'Spalte 2'])
+  })
+
   it('behandelt Grenzwerte von maxRows', () => {
     expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: 2 })).toMatchObject({ totalRows: 2, truncated: false })
     expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: 0 })).toMatchObject({ rows: [], header: ['a'], totalRows: 2, truncated: true })
     expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: 1.9 }).rows).toEqual([['1']])
     expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: Number.NaN }).rows).toHaveLength(2)
+    expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: -1 })).toMatchObject({ rows: [['1'], ['2']], totalRows: 2, truncated: false })
+    expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: Number.NEGATIVE_INFINITY }).rows).toHaveLength(2)
+    expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: Number.POSITIVE_INFINITY }).rows).toHaveLength(2)
     expect(parseTable('', true)).toEqual({ delimiter: ';', header: [], rows: [], totalRows: 0, truncated: false })
     expect(parseTable('\ufeff\n\n', false)).toMatchObject({ header: [], rows: [], totalRows: 0 })
   })

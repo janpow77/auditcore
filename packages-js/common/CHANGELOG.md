@@ -10,15 +10,21 @@ Vor dem nächsten Release als 0.1.2 veröffentlichen (siehe Root-`CHANGELOG.md`,
   etwa 130 000 Zeilen mit `RangeError` ab (Safari schon ab 65 536 Zeilen).
   200 000 Zeilen dauern jetzt rund 180 ms.
 - `parseTable(text, hasHeader, columnLabel, { maxRows })`: zerlegt höchstens
-  `maxRows` Datenzeilen; die übrigen werden nur gezählt. Das Ergebnis meldet
-  `totalRows` (Datenzeilen der Datei) und `truncated`. Die Spaltenbreite ergibt
-  sich aus Kopfzeile und übernommenen Zeilen. Beide Felder sind in
-  `ParsedTable` optional, vorhandene Objekte bleiben gültig. Neuer Typ
-  `ParseTableOptions`.
+  `maxRows` Datenzeilen in Zellen; die übrigen werden nur gezählt. Gespart wird
+  nur das Zerlegen in Zellen, der Text wird weiterhin vollständig in Zeilen
+  geteilt. `0` zählt nur; fehlend, `NaN` oder negativ heißt „alle Zeilen“.
+  Das Ergebnis meldet `totalRows` (Datenzeilen der Datei) und `truncated`. Die
+  Spaltenbreite ergibt sich aus Kopfzeile und übernommenen Zeilen, ohne
+  Kopfzeile mindestens aus der ersten Datenzeile; breitere Zeilen jenseits von
+  `maxRows` gehen nicht ein. Beide Felder sind in `ParsedTable` optional,
+  vorhandene Objekte bleiben gültig. Neuer Typ `ParseTableOptions`.
 - Formatierer halten `Intl.NumberFormat`, `Intl.DateTimeFormat` (nur mit
   fester Zeitzone) und `Intl.RelativeTimeFormat` je Sprache und Optionen
   vor, statt sie bei jedem Aufruf neu anzulegen (`format/cache`, intern,
-  höchstens 256 Einträge je Art). Gemessen unter Node 20: `formatNumber`
+  höchstens 256 Einträge je Art). Gespeichert werden nur schlichte
+  Optionsobjekte (ohne Prototyp-Werte, Getter oder nicht aufzählbare
+  Eigenschaften); `NaN`/`Infinity` fallen im Schlüssel nicht mit `null`
+  zusammen. Gemessen unter Node 20: `formatNumber`
   21,2 → 1,9 µs, `formatEur` 27,8 → 4,6 µs, `formatPercent` 21,7 → 1,6 µs,
   `formatDate` 58,0 → 3,2 µs je Aufruf. `intlFormatDate` ohne Zeitzone bleibt
   ungespeichert, weil es der Rechnerzeit folgt.

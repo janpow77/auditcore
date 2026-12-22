@@ -100,6 +100,29 @@ describe('Zwischenspeicher der Intl-Formatierer', () => {
     }
   })
 
+  it('verwechselt NaN und Infinity im Schlüssel nicht mit null', () => {
+    const asNumber = (value: unknown): number => value as number
+    expect(intlFormatNumber(1.234, 'de', { maximumFractionDigits: asNumber(null) })).toBe('1')
+    expect(() => intlFormatNumber(1.234, 'de', { maximumFractionDigits: Number.NaN })).toThrow(RangeError)
+    expect(() => intlFormatNumber(1.234, 'de', { maximumFractionDigits: Number.POSITIVE_INFINITY })).toThrow(RangeError)
+    expect(() => intlFormatNumber(1.234, 'de', { minimumFractionDigits: Number.NEGATIVE_INFINITY })).toThrow(RangeError)
+  })
+
+  it('beachtet Optionen aus Prototyp, Gettern und nicht aufzählbaren Eigenschaften', () => {
+    expect(intlFormatNumber(1.5, 'de', {})).toBe('1,5')
+    const inherited = Object.create({ maximumFractionDigits: 0 }) as Intl.NumberFormatOptions
+    expect(intlFormatNumber(1.5, 'de', inherited)).toBe(new OriginalNumberFormat('de-DE', inherited).format(1.5))
+    expect(intlFormatNumber(1.5, 'de', inherited)).toBe('2')
+    let digits = 0
+    const getter = { get maximumFractionDigits() { return digits } } as Intl.NumberFormatOptions
+    expect(intlFormatNumber(1.25, 'de', getter)).toBe('1')
+    digits = 2
+    expect(intlFormatNumber(1.25, 'de', getter)).toBe('1,25')
+    const hidden = Object.defineProperty({}, 'maximumFractionDigits', { value: 0, enumerable: false }) as Intl.NumberFormatOptions
+    expect(intlFormatNumber(1.5, 'de', hidden)).toBe('2')
+    expect(intlFormatNumber(1.5, 'de', Object.assign(Object.create(null) as object, { maximumFractionDigits: 0 }))).toBe('2')
+  })
+
   it('gibt Fehler ungültiger Optionen weiter, ohne sie zu speichern', () => {
     expect(() => numberFormat('de-DE', { maximumFractionDigits: 101 })).toThrow(RangeError)
     expect(() => numberFormat('de-DE', { maximumFractionDigits: 101 })).toThrow(RangeError)

@@ -18,9 +18,17 @@ export interface ParsedTable {
 /** Optionen für `parseTable`. */
 export interface ParseTableOptions {
   /**
-   * Höchstzahl der zerlegten Datenzeilen (ohne Kopfzeile). Weitere Zeilen werden
-   * nur gezählt (`totalRows`), nicht zerlegt; `truncated` meldet die Kürzung.
-   * Ohne Angabe werden alle Zeilen zerlegt.
+   * Höchstzahl der in Zellen zerlegten Datenzeilen (ohne Kopfzeile), Bruchzahlen
+   * abgerundet. Weitere Zeilen werden nur gezählt (`totalRows`), nicht in
+   * Zellen zerlegt; `truncated` meldet die Kürzung. `0` zerlegt keine Zeile und
+   * zählt nur. Ohne Angabe, bei `NaN` und negativen Werten werden alle Zeilen
+   * zerlegt.
+   *
+   * Gespart wird nur das Zerlegen in Zellen: Der Text wird weiterhin
+   * vollständig gelesen und in Zeilen geteilt, sonst ließe sich `totalRows`
+   * nicht angeben. Die Spaltenbreite ergibt sich aus Kopfzeile und
+   * übernommenen Zeilen (ohne Kopfzeile mindestens aus der ersten Datenzeile);
+   * breitere Zeilen jenseits von `maxRows` gehen nicht ein.
    */
   maxRows?: number
 }
@@ -64,18 +72,21 @@ export function splitLine(line: string, delimiter: Delimiter): string[] {
   return cells
 }
 
-/** Zeilenlimit aus den Optionen; ungültige oder fehlende Werte bedeuten „alle Zeilen“. */
+/** Zeilenlimit aus den Optionen; fehlend, `NaN` oder negativ bedeutet „alle Zeilen“, `0` „nur zählen“. */
 function rowLimit(maxRows: number | undefined, total: number): number {
-  if (maxRows === undefined || Number.isNaN(maxRows)) return total
-  return Math.min(total, Math.max(0, Math.floor(maxRows)))
+  if (maxRows === undefined || Number.isNaN(maxRows) || maxRows < 0) return total
+  return Math.min(total, Math.floor(maxRows))
 }
 
 /**
  * Text → Tabelle. `hasHeader` legt fest, ob die erste Zeile Spaltennamen
  * enthält; sonst heißen die Spalten „Spalte 1“, „Spalte 2“ …
  *
- * Mit `options.maxRows` werden nur so viele Datenzeilen zerlegt; die Breite
- * ergibt sich aus Kopfzeile und übernommenen Zeilen. Die Breite wird in einer
+ * Mit `options.maxRows` werden nur so viele Datenzeilen in Zellen zerlegt
+ * (der Text wird trotzdem vollständig in Zeilen geteilt); die Breite ergibt
+ * sich aus Kopfzeile und übernommenen Zeilen, ohne Kopfzeile mindestens aus der
+ * ersten Datenzeile. Breitere Zeilen jenseits von `maxRows` gehen nicht in die
+ * Breite ein. Die Breite wird in einer
  * Schleife bestimmt (kein `Math.max(...zeilen)`), damit auch Dateien mit
  * Hunderttausenden Zeilen keinen `RangeError` auslösen.
  */
@@ -90,9 +101,11 @@ export function parseTable(
   const offset = hasHeader && lines.length > 0 ? 1 : 0
   const totalRows = lines.length - offset
   const kept = rowLimit(options.maxRows, totalRows)
-  const first = offset === 1 ? splitLine(lines[0] ?? '', delimiter) : []
+  const firstLine = splitLine(lines[0] ?? '', delimiter)
+  const first = offset === 1 ? firstLine : []
   const rows: string[][] = new Array<string[]>(kept)
-  let width = first.length
+  // Ohne Kopfzeile bestimmt die erste Datenzeile die Mindestbreite, auch bei maxRows 0.
+  let width = lines.length > 0 ? firstLine.length : 0
   for (let index = 0; index < kept; index += 1) {
     const row = splitLine(lines[offset + index] ?? '', delimiter)
     if (row.length > width) width = row.length
