@@ -293,6 +293,7 @@ def reconcile(
     gone: Collection[int] = (),
     waiting: Collection[int] = (),
     unread: Collection[str] = (),
+    complete: bool = True,
 ) -> int:
     """Correct the jobs with a polling scan; returns the number of corrections.
 
@@ -304,8 +305,8 @@ def reconcile(
     only after :data:`MISSES_TO_DROP` scans without it, or at once if GitHub
     confirmed that it no longer waits (``gone``). Jobs GitHub confirmed as
     ``waiting`` stay although the run lists omit them. The scan says nothing
-    about ``unread`` repositories: their jobs stay as they are, and the
-    reconciliation does not count as a complete one.
+    about ``unread`` repositories: their jobs stay as they are. Only a
+    ``complete`` pass counts as reconciliation and resets ``missed``.
     """
     current = time.time() if now is None else now
     prune(state, current)
@@ -338,9 +339,7 @@ def reconcile(
             removed += 1
     state.jobs = jobs
     state.corrections = added + removed
-    if not unread:
+    state.missed = missed if complete else max(state.missed, missed)
+    if complete:
         state.reconciled = current
-        state.missed = missed
-    else:
-        state.missed = max(state.missed, missed)
     return added + removed

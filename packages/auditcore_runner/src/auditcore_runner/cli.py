@@ -11,6 +11,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from . import __version__, anwenden, backend, github, install, pool, profile_io, routing, status
+from ._routing_cache import ScanBusy
 from .auth_setup import detect_auth
 from .commands_buildkit import add_buildkit_commands
 from .commands_scaleset import add_scaleset_commands
@@ -176,9 +177,18 @@ def _client(args: argparse.Namespace) -> github.Client | None:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    current = status.collect(profile_io.load(_profile_path(args)), detect(), _client(args))
+    profile = profile_io.load(_profile_path(args))
+    current = status.collect(profile, detect(), _client(args))
     if args.schreiben:
         status.write(current)
+    code = _report_status(args, current)
+    if args.schreiben and not args.ohne_github:
+        # Erst die Datei, dann der Abgleich: Er verzögert höchstens den nächsten Status.
+        status.refresh_demand(profile)
+    return code
+
+
+def _report_status(args: argparse.Namespace, current: dict[str, object]) -> int:
     if not args.still:
         _print_json(current)
     unknown = current.get("unbekannte_runner")
@@ -230,7 +240,7 @@ def cmd_select_target(args: argparse.Namespace) -> int:
     client = github.Client("", token_source=lambda: github.resolve_token(profile.auth))
     try:
         print(routing.cached_registration_base(client, profile, args.klasse, args.platz, args.aktuell))
-    except routing._ScanBusy as error:
+    except ScanBusy as error:
         print(error, file=sys.stderr)
         return 75
     return 0

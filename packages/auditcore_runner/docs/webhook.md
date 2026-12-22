@@ -58,14 +58,21 @@ nur noch alle 15 Minuten.
      reicht die Zeit nicht (540 s je Durchlauf), gilt es als nicht gelesen:
      Seine Jobs bleiben unverändert, die übrigen Ergebnisse zählen. Nach acht
      Fehlern in Folge oder einer Ablehnung (HTTP 401, 403, 429) endet der
-     Durchlauf.
+     Durchlauf. Der nächste fragt nur die fehlenden Repositories ab.
+   - Ein Repository, das GitHub nicht zeigt (HTTP 404), gilt als erledigt und
+     steht im Status unter `abgleich.repos_ohne_zugriff`.
 
    Die Zahl der Korrekturen steht in `korrekturen_letzter_abgleich`. Scheitert
    der Abgleich oder bleibt er unvollständig, gilt der Webhook-Zustand weiter;
-   der nächste Versuch folgt nach 5 Minuten. Wurde noch nie vollständig
+   der nächste Versuch folgt nach 2 Minuten, wenn er vorankam, sonst nach 5
+   bis 60 Minuten (jeweils verdoppelt; `Retry-After` geht vor). Den Grund nennt
+   der Status unter `abgleich.grund`. Sind alle Plätze belegt, gleicht der
+   Status-Dienst ab, nachdem er seine Datei geschrieben hat. Wurde noch nie vollständig
    abgeglichen und ist kein Job gemeldet, gilt die Schlange als unbekannt.
 6. Kommen keine Zustellungen mehr (Empfänger oder Tunnel aus), gilt nach
-   `frisch_s` wieder das bisherige Verhalten mit kurzem Abfragetakt.
+   `frisch_s` wieder das bisherige Verhalten mit kurzem Abfragetakt. Bleibt ein
+   Durchlauf dabei unvollständig, zählen die Jobs, die er gefunden hat; der
+   nächste Versuch folgt nach höchstens 5 Minuten.
 
 Während ein Prozess GitHub abfragt, warten andere Slots nicht auf die
 Abfragesperre. Sie nutzen frische Webhook-Daten oder den letzten vollständigen

@@ -11,7 +11,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import github, install, nachfrage, pool, routing, webhook
+from . import _queue_refresh, _queue_scan, github, install, nachfrage, pool, routing, webhook
 from .hardware import HostFacts
 from .profile import Profile, state_dir
 from .profile_io import CURRENT_SCHEMA, content_hash, write_atomic
@@ -111,13 +111,40 @@ def _queue(demand: nachfrage.Demand | None, name: str) -> dict[str, object]:
     return result
 
 
+# Lesezeit je Lauf des Status-Dienstes; ein langer Abgleich setzt sich über mehrere Läufe fort.
+REFRESH_SECONDS = 30
+
+
+def _asks_github(profile: Profile) -> bool:
+    return profile.backend == "jit" and profile.source.kind == "datei" and bool(profile.target.queue_repos)
+
+
+def refresh_demand(profile: Profile) -> None:
+    """Keep the queue current even when every slot is busy; waits for the scan (hard limit)."""
+    if _asks_github(profile) and routing.refresh_due(profile):
+        _queue_refresh.run(profile, REFRESH_SECONDS)
+
+
+def scan_summary(profile: Profile) -> dict[str, object] | None:
+    """Why the last queue scan stayed unfinished and which repositories GitHub does not show."""
+    note = _queue_scan.load_note(routing._cache_path(profile))
+    if not note.reason and not note.missing:
+        return None
+    return {
+        "grund": note.reason or None,
+        "vor_s": int(time.time() - note.written),
+        "versuche_ohne_fortschritt": note.failures,
+        "repos_ohne_zugriff": note.missing,
+    }
+
+
 def _capacity_demand(profile: Profile, client: github.Client | None) -> nachfrage.Demand | None:
     if profile.backend != "jit" or profile.source.kind != "datei":
         return nachfrage.load()
-    if client is None or not profile.target.queue_repos:
+    if client is None or not _asks_github(profile):
         return None
     try:
-        queues = routing.cached_queued_by_repo(client, profile)
+        queues = routing.known_queue(profile)
     except github.GitHubError:
         return None
     return nachfrage.Demand(
@@ -173,6 +200,7 @@ def collect(profile: Profile, facts: HostFacts, client: github.Client | None) ->
         "unbekannte_runner": unknown_runners(profile, runners) if runners is not None else None,
         "unbekannte_runner_details": unknown_details(profile, runners) if runners is not None else None,
         "github_rest_kontingent": client.remaining if client else None,
+        "abgleich": scan_summary(profile),
         "webhook": webhook.summary() if webhook.configured() else None,
     }
 

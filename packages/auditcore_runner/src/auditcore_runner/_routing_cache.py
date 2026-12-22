@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import time
 from collections.abc import Iterator
@@ -11,7 +12,8 @@ from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import cast
 
-from .profile import Profile
+from .github import GitHubError
+from .profile import Profile, Target
 from .profile_io import content_hash, to_json
 
 
@@ -84,3 +86,44 @@ def read_queue_cache(path: Path, ttl_seconds: int) -> dict[str, dict[str, int]] 
     if not isinstance(raw, dict) or any(not isinstance(value, dict) for value in raw.values()):
         return None
     return cast(dict[str, dict[str, int]], raw)
+
+
+def snapshot(path: Path, target: Target, ttl: int) -> dict[str, dict[str, int]] | None:
+    counts = read_queue_cache(path, ttl)
+    if counts is None or set(counts) != set(target.queue_repos):
+        return None
+    if any(type(n) is not int or n < 0 for classes in counts.values() for n in classes.values()):
+        return None
+    return counts
+
+
+def cached_arrivals(path: Path) -> list[tuple[float, str, str]]:
+    """Only trust timestamps for this exact scan. Older installations write counts alone."""
+    try:
+        stamp, rows = json.loads(path.with_suffix(".zeiten").read_text(encoding="utf-8"))
+        if stamp == path.stat().st_mtime_ns:
+            return [
+                (t, r, c)
+                for t, r, c in rows
+                if isinstance(t, (int, float)) and math.isfinite(t) and isinstance(r, str) and isinstance(c, str)
+            ]
+    except (OSError, ValueError, TypeError, OverflowError):
+        pass
+    return []
+
+
+class ScanBusy(GitHubError):
+    """No usable snapshot while another process refreshes the queue."""
+
+
+def during_scan(
+    path: Path, target: Target, ttl: int, arrivals: list[tuple[float, str, str]] | None
+) -> dict[str, dict[str, int]]:
+    # Atomar ersetzte Zähler bleiben lesbar. Beim Kaltstart ohne Daten nie
+    # eine leere Schlange vortäuschen oder einen zweiten Vollscan beginnen.
+    counts = snapshot(path, target, ttl + 300)
+    if counts is None:
+        raise ScanBusy("Warteschlange wird gerade ermittelt, noch kein gültiger Zwischenstand")
+    if arrivals is not None:
+        arrivals.extend(cached_arrivals(path))
+    return counts

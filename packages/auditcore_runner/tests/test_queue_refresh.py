@@ -13,12 +13,12 @@ from pathlib import Path
 
 import pytest
 
-from auditcore_runner import _queue_refresh, cli, github, profile_io, routing, webhook
+from auditcore_runner import _queue_refresh, _queue_scan, cli, github, profile_io, routing, status, webhook
 from auditcore_runner.hardware import HostFacts
-from auditcore_runner.profile import Profile
+from auditcore_runner.profile import Auth, Profile
 from auditcore_runner.propose import propose
 
-START = _queue_refresh.start  # conftest ersetzt den Prozessstart
+START, RUN = _queue_refresh.start, _queue_refresh.run  # conftest ersetzt den Prozessstart
 REPOS = tuple(f"owner/repo{n}" for n in range(12))
 
 
@@ -126,8 +126,7 @@ def test_refusal_stops_the_scan(profile: Profile) -> None:
     assert set(unread) == set(REPOS) and len(calls) <= 4
 
 
-def test_hanging_request_ends_at_the_time_limit(profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(github, "SCAN_SECONDS", 0.5)
+def test_hanging_request_ends_at_the_time_limit(profile: Profile) -> None:
     release = threading.Event()
     inner = _fetch(profile, {})
 
@@ -139,7 +138,7 @@ def test_hanging_request_ends_at_the_time_limit(profile: Profile, monkeypatch: p
     unread: dict[str, github.GitHubError] = {}
     begin = time.monotonic()
     try:
-        jobs = github.queued_jobs(github.Client("t", slow), profile, unread=unread)
+        jobs = github.queued_jobs(github.Client("t", slow, scan_seconds=0.5), profile, unread=unread)
         assert time.monotonic() - begin < 10
     finally:
         release.set()
@@ -150,7 +149,7 @@ def test_hanging_request_ends_at_the_time_limit(profile: Profile, monkeypatch: p
 def test_unknown_queue_is_not_reported_as_empty(profile: Profile, refreshes: list[Profile]) -> None:
     _state({})
     client = github.Client("", token_source=lambda: pytest.fail("kein Scan im Vordergrund"))
-    with pytest.raises(routing._ScanBusy):
+    with pytest.raises(routing.ScanBusy):
         routing.cached_queued_by_repo(client, profile)
     assert refreshes == [profile]
     _state({}, reconciled=time.time())
@@ -190,7 +189,7 @@ def test_background_main_scans_under_a_hard_time_limit(profile: Profile, monkeyp
     seen: list[tuple[str, Profile]] = []
 
     def refresh(client: github.Client, given: Profile) -> None:
-        assert client.token_source is not None
+        assert client.token_source is not None and client.scan_seconds == 30
         seen.append((client.token_source(), given))
         if len(seen) > 1:
             raise github.GitHubError("weg")
@@ -198,5 +197,143 @@ def test_background_main_scans_under_a_hard_time_limit(profile: Profile, monkeyp
     monkeypatch.setattr(routing, "refresh_queue", refresh)
     for expected in (0, 1):
         monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(profile_io.to_json(profile))))
-        assert _queue_refresh.main() == expected
-    assert seen == [("t", profile)] * 2 and alarms == [_queue_refresh.PROCESS_SECONDS] * 2
+        assert _queue_refresh.main(["30"]) == expected
+    assert seen == [("t", profile)] * 2 and alarms == [30 + _queue_refresh.MARGIN_SECONDS] * 2
+
+
+# --- Nachbesserungen nach der Gegenprüfung ---------------------------------------------
+
+
+def _wait_is_over(profile: Profile) -> None:
+    path = routing._cache_path(profile).with_suffix(".fehler")
+    raw = json.loads(path.read_text())
+    path.write_text(json.dumps({**raw, "zeit_unix": raw["zeit_unix"] - _queue_scan.MAX_BACKOFF - 1}))
+
+
+def test_status_writes_first_and_starts_nothing_detached(
+    profile: Profile,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    refreshes: list[Profile],
+    waited_refreshes: list[Profile],
+) -> None:
+    """Der Status-Dienst ist oneshot: Ein abgekoppelter Prozess überlebt dort nicht."""
+    external = replace(profile, source=replace(profile.source, kind="datei", file=str(tmp_path / "pool.json")))
+    saved = profile_io.save(external, tmp_path / "profil.json")
+    _state({1: _job(REPOS[3])}, missed=8, reconciled=5.0)
+    monkeypatch.setattr(cli, "_client", lambda args: github.Client("t", lambda *a: (200, {}, b"{}")))
+    monkeypatch.setattr(status, "active_instances", lambda name: 0)
+
+    def wait(given: Profile, seconds: int) -> None:
+        written = json.loads(status.status_path().read_text())
+        assert written["klassen"]["cpu"]["warteschlange"] == 1 and seconds <= 60
+        waited_refreshes.append(given)
+
+    monkeypatch.setattr(_queue_refresh, "run", wait)
+    command = ["--profil", str(saved), "runner", "status", "--still"]
+    assert cli.main(command) == 0 and not waited_refreshes
+    assert cli.main([*command, "--schreiben"]) == 0
+    assert len(waited_refreshes) == 1 and not refreshes
+    # Keine Marke: Der nächste freie Platz darf sofort abgleichen.
+    assert not list(routing._cache_path(profile).parent.glob("*.start"))
+    routing.cached_queued_by_repo(github.Client(""), external)
+    assert len(refreshes) == 1
+
+
+def test_real_process_leaves_the_reason_without_a_token(profile: Profile, tmp_path: Path) -> None:
+    broken = replace(profile, auth=Auth(kind="pat", token_file=str(tmp_path / "fehlt")))
+    RUN(broken, 30)
+    summary = status.scan_summary(broken)
+    assert summary is not None and "Zugangsdaten nicht lesbar: FileNotFoundError" in str(summary["grund"])
+    with pytest.raises(github.GitHubError, match="Zugangsdaten"):
+        routing.cached_queued_by_repo(github.Client("", token_source=lambda: pytest.fail("Wartezeit")), broken)
+
+
+def test_without_webhook_a_partial_scan_still_gives_targets(profile: Profile) -> None:
+    calls: list[str] = []
+    client = github.Client("t", _fetch(profile, {REPOS[5]: "GET x: HTTP 502"}, calls))
+    for slot in ("cpu-1", "cpu-2"):
+        chosen = routing.cached_registration_base(client, profile, "cpu", slot)
+        assert chosen != f"repos/{REPOS[5]}"
+        seen, calls[:] = len(calls), []
+        assert bool(seen) == (slot == "cpu-1")  # Die Wartezeit gilt auch ohne Webhook.
+    # Für eine Klasse ohne gefundenen Job bleibt die Schlange unbekannt, ebenso für den Status.
+    with pytest.raises(github.GitHubError, match="HTTP 502"):
+        routing.cached_registration_base(client, profile, "gpu-8gb", "gpu-8gb-1")
+    with pytest.raises(routing.ScanBusy):
+        routing.known_queue(profile)
+
+
+def test_next_round_only_asks_for_unread_repos_and_waits_longer(profile: Profile) -> None:
+    _state({}, reconciled=5.0)
+    broken = {REPOS[5]: "GET x: HTTP 502"}
+    calls: list[str] = []
+    client = github.Client("t", _fetch(profile, broken, calls))
+    waits = []
+    for _ in range(7):
+        calls.clear()
+        with pytest.raises(github.GitHubError):
+            routing.refresh_queue(client, profile)
+        note = _queue_scan.load_note(routing._cache_path(profile))
+        waits.append(round(note.next_attempt(hooked=True) - note.written))
+        assert note.next_attempt(hooked=False) - note.written <= 300
+        _wait_is_over(profile)
+    assert set(calls) == {REPOS[5]}
+    assert waits == [120, 300, 600, 1200, 2400, 3600, 3600]
+    broken.clear()
+    routing.refresh_queue(client, profile)
+    state = webhook.load_state()
+    assert state is not None and state.reconciled > 5.0 and len(state.jobs) == len(REPOS)
+    assert routing.snapshot(routing._cache_path(profile), profile.target, 60) == {r: {"cpu": 1} for r in REPOS}
+    assert status.scan_summary(profile) is None
+
+
+def test_missing_repo_is_named_but_does_not_spoil_the_scan(profile: Profile) -> None:
+    gone = f"GET repos/{REPOS[5]}/actions/runs?per_page=100: HTTP 404"
+    calls: list[str] = []
+    client = github.Client("t", _fetch(profile, {REPOS[5]: gone}, calls))
+    counts = routing.cached_queued_by_repo(client, profile)
+    assert counts == {repo: {} if repo == REPOS[5] else {"cpu": 1} for repo in REPOS}
+    assert calls.count(REPOS[5]) == 1
+    summary = status.scan_summary(profile)
+    assert summary is not None and summary["repos_ohne_zugriff"] == [REPOS[5]] and summary["grund"] is None
+
+
+def test_nothing_visible_at_all_is_an_error(profile: Profile) -> None:
+    broken = {repo: f"GET repos/{repo}/actions/runs?per_page=100: HTTP 404" for repo in REPOS}
+    with pytest.raises(github.GitHubError, match="HTTP 404"):
+        routing.cached_queued_by_repo(github.Client("t", _fetch(profile, broken)), profile)
+
+
+def test_refusal_is_final_and_retry_after_is_respected(profile: Profile) -> None:
+    _state({}, reconciled=5.0)
+    inner = _fetch(profile, {})
+
+    def fetch(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
+        time.sleep(0.01)
+        return (429, {"Retry-After": "1800"}, b"") if REPOS[5] + "/" in url else inner(method, url, headers, body)
+
+    unread: dict[str, github.GitHubError] = {}
+    order = (REPOS[5], *REPOS)
+    client = github.Client("t", fetch)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(_queue_scan.random, "sample", lambda repos, count: [r for r in dict.fromkeys(order)])
+        jobs = github.queued_jobs(client, profile, unread=unread)
+        # Die drei gleichzeitig laufenden Abfragen enden noch, danach kommt nichts mehr.
+        assert len(jobs) <= 4 and len(unread) >= 8
+        with pytest.raises(github.GitHubError, match="HTTP 429"):
+            routing.refresh_queue(client, profile)
+    note = _queue_scan.load_note(routing._cache_path(profile))
+    assert note.next_attempt(hooked=True) - note.written == 1800
+
+
+def test_external_timer_call_shares_snapshot_and_waiting_time(profile: Profile, refreshes: list[Profile]) -> None:
+    """Ein Zeitdienst, der ``_cached_scan(client, profile, 740)`` aufruft, verdoppelt nichts."""
+    _state({}, missed=1, reconciled=5.0)
+    calls: list[str] = []
+    client = github.Client("t", _fetch(profile, {}, calls))
+    assert routing._cached_scan(client, profile, 740) == {repo: {"cpu": 1} for repo in REPOS}
+    calls.clear()
+    routing._cached_scan(client, profile, 740)
+    routing.cached_queued_by_repo(client, profile)
+    assert not calls and not refreshes

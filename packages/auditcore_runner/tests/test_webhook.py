@@ -677,11 +677,14 @@ def test_m3_short_freshness_and_missed_jobs_shorten_the_interval(profile: Profil
     # Der Abgleich findet einen Job, den der Webhook längst hätte melden müssen.
     webhook.reconcile(state, {9: webhook.Job("owner/office", "cpu-gross", 100.0, 1000.0)}, 1000.0, now=1001.0)
     assert state.missed == 1 and webhook.active(state, settings, 1002.0)
-    state.last_event = time.time()
-    assert routing._scan_interval(profile, state, settings) == 30
+    with webhook.locked_state() as stored:
+        stored.last_event, stored.missed = time.time(), state.missed
+    assert routing._scan_interval(profile) == 30
     # Nächster Abgleich ohne Lücke: wieder der lange Abstand.
     webhook.reconcile(state, {9: webhook.Job("owner/office", "cpu-gross", 100.0, 1100.0)}, 1100.0, now=1101.0)
-    assert state.missed == 0 and routing._scan_interval(profile, state, settings) == settings.scan_seconds
+    with webhook.locked_state() as stored:
+        stored.missed = state.missed
+    assert state.missed == 0 and routing._scan_interval(profile) == settings.scan_seconds
 
 
 def test_m4_free_slots_with_demand_do_not_swap_repositories(profile: Profile) -> None:

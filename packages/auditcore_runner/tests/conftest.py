@@ -45,3 +45,11 @@ def refreshes(monkeypatch: pytest.MonkeyPatch) -> list[Profile]:
     started: list[Profile] = []
     monkeypatch.setattr(_queue_refresh, "start", started.append)
     return started
+
+
+@pytest.fixture(autouse=True)
+def waited_refreshes(monkeypatch: pytest.MonkeyPatch) -> list[Profile]:
+    """Scans the status service would have waited for."""
+    waited: list[Profile] = []
+    monkeypatch.setattr(_queue_refresh, "run", lambda profile, seconds: waited.append(profile))
+    return waited

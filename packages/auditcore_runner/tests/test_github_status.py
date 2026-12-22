@@ -271,7 +271,11 @@ def test_status_and_prometheus(
     monkeypatch.setattr(status.install, "network_present", lambda name: False)
     monkeypatch.setattr(status, "active_instances", lambda name: 2)
     workstation = replace(workstation, source=replace(workstation.source, kind="datei", file="/nonexistent/pool"))
-    current = status.collect(workstation, workstation_facts, github.Client("t", FakeGitHub()))
+    client = github.Client("t", FakeGitHub())
+    cold = status.collect(workstation, workstation_facts, client)["klassen"]
+    assert isinstance(cold, dict) and cold["cpu-gross"]["warteschlange"] is None  # unbekannt, nicht 0
+    routing.refresh_queue(client, workstation)
+    current = status.collect(workstation, workstation_facts, client)
     assert current["unbekannte_runner"] == ["fremder-runner", "server-host2-cpu-3-17904"]
     known = replace(workstation, target=replace(workstation.target, known_runner_prefixes=("server-",)))
     assert status.unknown_runners(known, github.list_runners(github.Client("t", FakeGitHub()), known.target)) == [
