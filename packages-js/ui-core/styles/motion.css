@@ -1,0 +1,126 @@
+/*
+ * Standardbewegungen der FlowAudit-Oberflächen (docs/ui/motion.md).
+ * Eigenständig nutzbar: Farben kommen aus --fa-color-*, sonst gelten die Ersatzwerte.
+ * --fa-motion-speed am Wurzelelement skaliert alle Dauern (0 = ohne Bewegung).
+ */
+:where(:root) {
+  --fa-motion-speed: 1;
+  --fa-motion-fast: calc(120ms * var(--fa-motion-speed));
+  --fa-motion-base: calc(200ms * var(--fa-motion-speed));
+  --fa-motion-slow: calc(320ms * var(--fa-motion-speed));
+  --fa-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fa-ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+/* 1 Schalter: <button class="fa-switch" role="switch" aria-checked> */
+.fa-switch { display: inline-flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.fa-switch__track { flex: none; box-sizing: border-box; width: 52px; height: 30px; padding: 3px; border-radius: 99px; background: var(--fa-color-text-muted, #64748b); transition: background var(--fa-motion-base); }
+.fa-switch__thumb { display: block; width: 24px; height: 24px; border-radius: 99px; background: var(--fa-color-accent-contrast, #fff); transition: transform var(--fa-motion-slow) var(--fa-ease-spring), width var(--fa-motion-fast); }
+.fa-switch:active .fa-switch__thumb { width: 31px; }
+.fa-switch[aria-checked='false'] .fa-switch__thumb { background: var(--fa-color-surface, #fff); }
+.fa-switch[aria-checked='true'] .fa-switch__track { background: var(--fa-color-accent, #4f46e5); }
+.fa-switch[aria-checked='true'] .fa-switch__thumb { transform: translateX(22px); }
+.fa-switch[aria-checked='true']:active .fa-switch__thumb { transform: translateX(15px); }
+
+/* 2 Knopf mit Fortschritt: data-state="idle|busy|done", --fa-progress 0..1, data-indeterminate */
+.fa-progress-button { position: relative; overflow: hidden; }
+.fa-progress-button__bar { position: absolute; inset: 0; background: currentColor; opacity: 0; transform: scaleX(var(--fa-progress, 0)); transform-origin: left; transition: transform var(--fa-motion-base) linear, opacity var(--fa-motion-fast); }
+.fa-progress-button__label { position: relative; }
+.fa-progress-button[data-state='busy'] .fa-progress-button__bar { opacity: 0.25; }
+.fa-progress-button[data-state='busy'][data-indeterminate] .fa-progress-button__bar { transform: none; width: 40%; animation: fa-motion-slide calc(1.2s * var(--fa-motion-speed)) linear infinite; }
+@keyframes fa-motion-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+/* 3 Gleitende Markierung: Lage setzt bindGlide() */
+.fa-glide { position: relative; display: inline-flex; }
+.fa-glide > :not(.fa-glide__pill) { position: relative; z-index: 1; }
+.fa-glide__pill { position: absolute; top: 0; left: 0; pointer-events: none; }
+.fa-glide[data-ready] .fa-glide__pill { transition: transform var(--fa-motion-slow) var(--fa-ease-out), width var(--fa-motion-slow) var(--fa-ease-out), height var(--fa-motion-slow) var(--fa-ease-out); }
+
+/* 4 Haken zeichnet sich: <path pathLength="1"> */
+.fa-draw-check path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.fa-draw-check[data-on] path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--fa-motion-slow) var(--fa-ease-out); }
+
+/* 5 Auf- und Zuklappen: genau ein Kind ohne eigenen Innenabstand, data-open. Geschlossenes ist nicht fokussierbar. */
+.fa-fold { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows var(--fa-motion-base) var(--fa-ease-out), opacity var(--fa-motion-base), visibility 0s var(--fa-motion-base); }
+.fa-fold > * { min-height: 0; overflow: hidden; }
+.fa-fold[data-open] { grid-template-rows: 1fr; opacity: 1; visibility: inherit; transition-delay: 0s; }
+
+/* 6 Suche klappt auf */
+.fa-search-expand { display: inline-flex; align-items: center; box-sizing: border-box; width: 46px; max-width: 100%; overflow: hidden; transition: width var(--fa-motion-slow) var(--fa-ease-out); }
+.fa-search-expand[data-open] { width: var(--fa-search-width, 18rem); }
+.fa-search-expand > button { flex: none; width: 44px; height: 44px; padding: 0; }
+.fa-search-expand > input { flex: 1; min-width: 0; opacity: 0; visibility: hidden; transition: opacity var(--fa-motion-base); }
+.fa-search-expand[data-open] > input { opacity: 1; visibility: inherit; }
+
+/* 7 Pfeil dreht sich mit dem Abschnitt */
+.fa-chevron { display: inline-block; transition: transform var(--fa-motion-base) var(--fa-ease-out); }
+[aria-expanded='true'] > .fa-chevron { transform: rotate(90deg); }
+
+/* 8 Dialog und 13 Menü: öffnen ruhig, schließen schneller */
+.fa-pop { opacity: 0; visibility: hidden; transform: scale(0.95) translateY(var(--fa-pop-shift, 8px)); transform-origin: var(--fa-pop-origin, center); transition: opacity var(--fa-motion-fast), transform var(--fa-motion-fast), visibility 0s var(--fa-motion-fast); }
+.fa-pop[data-open] { opacity: 1; visibility: inherit; transform: none; transition: opacity var(--fa-motion-base), transform var(--fa-motion-base) var(--fa-ease-out), visibility 0s; }
+.fa-pop--menu { --fa-pop-origin: top left; --fa-pop-shift: -4px; }
+
+/* 11 Hinweis mit Rückgängig und 16 Blatt von unten */
+.fa-toast, .fa-sheet { visibility: hidden; transition: transform var(--fa-motion-base) var(--fa-ease-out), opacity var(--fa-motion-fast), visibility 0s var(--fa-motion-base); }
+.fa-toast { opacity: 0; transform: translateY(16px); }
+.fa-sheet { transform: translateY(100%); }
+.fa-toast[data-open], .fa-sheet[data-open] { opacity: 1; visibility: inherit; transform: none; transition-delay: 0s; }
+
+/* 12 Platzhalter beim Laden */
+.fa-skeleton { border-radius: 6px; background: var(--fa-color-border, #cbd5e1); animation: fa-motion-breathe calc(1.6s * var(--fa-motion-speed)) ease-in-out infinite; }
+@keyframes fa-motion-breathe { 50% { opacity: 0.45; } }
+
+/* 14 Symbol wechselt: zwei Kinder, data-swapped */
+.fa-swap { display: inline-grid; place-items: center; }
+.fa-swap > * { grid-area: 1 / 1; transition: opacity var(--fa-motion-fast), transform var(--fa-motion-base) var(--fa-ease-out); }
+.fa-swap:not([data-swapped]) > :last-child, .fa-swap[data-swapped] > :first-child { opacity: 0; transform: scale(0.6); }
+
+/* 15 Halten zum Bestätigen: Dauer setzt holdToConfirm(); sie gilt auch ohne Bewegung */
+.fa-hold { position: relative; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.fa-hold__bar { position: absolute; inset: 0; background: currentColor; opacity: 0.22; transform: scaleX(0); transform-origin: left; transition: transform var(--fa-motion-base) var(--fa-ease-out); }
+.fa-hold[data-holding] .fa-hold__bar { transform: scaleX(1); transition: transform var(--fa-hold-duration, 900ms) linear; }
+
+/* 18 Ziehen: Karte hebt sich, Ablagelinie wächst */
+.fa-lift { transition: transform var(--fa-motion-base) var(--fa-ease-out), box-shadow var(--fa-motion-base); }
+.fa-lift[data-dragging] { transform: scale(1.03) rotate(-1deg); box-shadow: 0 14px 30px rgb(15 23 42 / 0.24); }
+.fa-drop-line { height: 3px; border-radius: 3px; background: var(--fa-color-accent, #4f46e5); transform: scaleX(0); transition: transform var(--fa-motion-base) var(--fa-ease-out); }
+.fa-drop-line[data-on] { transform: none; }
+
+/* 19 Prüfpunkt abhaken: <input type="checkbox" class="fa-tick"> */
+.fa-tick { appearance: none; flex: none; vertical-align: middle; display: inline-grid; place-items: center; width: 24px; height: 24px; margin: 0; border: 2px solid var(--fa-color-text-muted, #64748b); border-radius: 6px; background: transparent; cursor: pointer; transition: background var(--fa-motion-fast), border-color var(--fa-motion-fast); }
+.fa-tick::before { content: ''; width: 6px; height: 11px; margin-top: -3px; border: solid var(--fa-color-accent-contrast, #fff); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0); transition: transform var(--fa-motion-base) var(--fa-ease-spring); }
+.fa-tick:checked { border-color: var(--fa-color-accent, #4f46e5); background: var(--fa-color-accent, #4f46e5); }
+.fa-tick:checked::before { transform: rotate(45deg) scale(1); }
+.fa-tick:indeterminate { border-color: var(--fa-color-accent, #4f46e5); background: var(--fa-color-accent, #4f46e5); }
+.fa-tick:indeterminate::before { width: 11px; height: 0; margin: 0; border-width: 0 0 2.5px; transform: none; }
+
+/* 20 Fortschrittsring: <circle pathLength="1">, --fa-progress 0..1. Gerade Enden, sonst zeigt 0 einen Punkt. */
+.fa-ring { transform: rotate(-90deg); }
+.fa-ring__value { stroke-linecap: butt; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--fa-progress, 0)); transition: stroke-dashoffset var(--fa-motion-slow) var(--fa-ease-out); }
+
+:is(.fa-switch, .fa-tick, .fa-hold):is(:disabled, [aria-disabled='true']) { opacity: 0.5; cursor: not-allowed; }
+:is(.fa-switch, .fa-tick, .fa-hold):focus-visible { outline: 2px solid var(--fa-color-accent, #4f46e5); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --fa-motion-speed: 0 !important; }
+  .fa-skeleton, .fa-progress-button[data-state='busy'][data-indeterminate] .fa-progress-button__bar { animation: none; }
+  /* Ein stehender Teilbalken sähe wie echter Fortschritt aus. */
+  .fa-progress-button[data-state='busy'][data-indeterminate] .fa-progress-button__bar { width: 100%; }
+  .fa-lift[data-dragging] { transform: none; }
+}
+@media (forced-colors: active) {
+  .fa-switch__track { padding: 1px; border: 2px solid ButtonText; }
+  .fa-switch__thumb, .fa-skeleton { background: ButtonText !important; forced-color-adjust: none; }
+  .fa-progress-button__bar, .fa-hold__bar { background: Highlight; opacity: 0; forced-color-adjust: none; }
+  .fa-progress-button[data-state='busy'] .fa-progress-button__bar, .fa-hold[data-holding] .fa-hold__bar { top: auto; height: 5px; opacity: 1; }
+  .fa-drop-line { background: Highlight; forced-color-adjust: none; }
+  .fa-glide__pill { box-sizing: border-box; border: 2px solid Highlight; }
+  .fa-tick { border-color: ButtonText; }
+  .fa-tick:is(:checked, :indeterminate) { border-color: Highlight; background: Highlight; forced-color-adjust: none; }
+  .fa-tick::before { border-color: HighlightText; }
+}
+/* Zustände müssen auch ohne gedruckte Hintergründe lesbar sein. */
+@media print {
+  .fa-tick, .fa-switch__track, .fa-switch__thumb { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
