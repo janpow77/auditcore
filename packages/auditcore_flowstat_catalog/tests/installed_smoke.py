@@ -5,7 +5,7 @@ from auditcore_flowstat_catalog import block_ids_for_node, find_block, load_cata
 
 def main() -> None:
     """Data files are installed and the lookup works."""
-    assert len(load_catalog()["blocks"]) == 86
+    assert len(load_catalog()["blocks"]) == 91
     assert load_schema()["type"] == "object"
     assert block_ids_for_node("sampling", {"method": "MUS"}) == ("mus",)
     assert find_block("mus") is not None

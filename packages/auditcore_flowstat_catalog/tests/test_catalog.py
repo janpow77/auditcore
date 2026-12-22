@@ -33,7 +33,7 @@ def test_schema_lehnt_unbekannte_angaben_ab() -> None:
 
 
 def test_umfang_und_eindeutige_kennungen() -> None:
-    assert len(BLOCKS) == 86
+    assert len(BLOCKS) == 91
     assert _duplicates([block["id"] for block in BLOCKS]) == []
     assert _duplicates([block["name"] for block in BLOCKS]) == []
     assert _duplicates([family["id"] for family in CATALOG["families"]]) == []
@@ -44,6 +44,22 @@ def test_familien_gruppen_und_formen_sind_bekannt_und_verwendet() -> None:
     assert {block["family"] for block in BLOCKS} == {f["id"] for f in CATALOG["families"]}
     assert {block["group"] for block in BLOCKS} == {g["id"] for g in CATALOG["groups"]}
     assert {block["shape"] for block in BLOCKS} == set(CATALOG["shapes"])
+
+
+@pytest.mark.parametrize(
+    ("block_id", "shape", "symbol"),
+    [
+        ("stat_tests", "galtonbrett", "chart-candlestick"),
+        ("transform", "verwandler", "replace"),
+        ("personnel_costs", "stechuhr", "users"),
+        ("custom", "puzzleteil", "puzzle"),
+        ("component", "noppensteine", "toy-brick"),
+        ("metanode", "innenleben", "component"),
+    ],
+)
+def test_eigene_form_und_eigenes_symbol(block_id: str, shape: str, symbol: str) -> None:
+    assert [block["id"] for block in BLOCKS if block["shape"] == shape] == [block_id]
+    assert [block["id"] for block in BLOCKS if block["symbol"] == symbol] == [block_id]
 
 
 def test_symbole_gibt_es_in_beiden_lucide_paketen() -> None:
@@ -88,4 +104,4 @@ def test_zugang() -> None:
 
 def test_rueckgaben_sind_unabhaengig() -> None:
     load_catalog()["blocks"].clear()
-    assert len(load_catalog()["blocks"]) == 86
+    assert len(load_catalog()["blocks"]) == 91

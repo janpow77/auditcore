@@ -37,6 +37,6 @@ describe('Bausteinkatalog', () => {
 
   it('gibt unabhängige Kopien zurück', () => {
     loadCatalog().blocks.length = 0
-    expect(loadCatalog().blocks).toHaveLength(86)
+    expect(loadCatalog().blocks).toHaveLength(91)
   })
 })

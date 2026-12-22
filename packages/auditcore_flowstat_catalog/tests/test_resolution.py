@@ -1,6 +1,7 @@
 """Jede gespeicherte Art führt zu einem Baustein.
 
-``service_kinds.json`` enthält die Arten und Varianten der Dienste.
+``service_kinds.json`` enthält die Arten und Varianten der Dienste sowie unter
+``storedKinds`` Arten, die kein Dienst ausführt, die aber in Abläufen vorkommen.
 ``resolution.json`` prüft auch das npm-Paket.
 """
 
@@ -32,7 +33,10 @@ SHARED = {
 
 
 def test_katalog_und_dienste_kennen_dieselben_arten() -> None:
-    assert {ref["kind"] for _, ref in REFS} - {"custom:*"} == set(SERVICE["kinds"])
+    stored = set(SERVICE["storedKinds"])
+    assert stored.isdisjoint(SERVICE["kinds"])
+    assert {ref["kind"] for _, ref in REFS} - {"custom:*"} == set(SERVICE["kinds"]) | stored
+    assert all(len(block_ids_for_node(kind)) == 1 for kind in stored)
 
 
 def test_nur_die_bekannten_arten_sind_mehrdeutig() -> None:

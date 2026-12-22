@@ -2,7 +2,7 @@
 
 ## Zweck
 
-Gemeinsame Beschreibung der 86 FlowStat-Bausteine für TypeScript, mit denselben Daten und derselben Zuordnung wie `auditcore_flowstat_catalog`.
+Gemeinsame Beschreibung der 91 FlowStat-Bausteine für TypeScript, mit denselben Daten und derselben Zuordnung wie `auditcore_flowstat_catalog`.
 
 Für Oberflächen, die FlowStat-Bausteine anzeigen. Das Paket enthält keine
 Komponenten und keine Symbole. Ob ein Baustein ausführbar ist, entscheidet die

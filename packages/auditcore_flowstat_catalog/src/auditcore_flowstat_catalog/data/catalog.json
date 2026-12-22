@@ -29,8 +29,10 @@
     "datenbank",
     "dubletten",
     "fabrik",
+    "galtonbrett",
     "gebaeude",
     "glocke",
+    "innenleben",
     "kalender",
     "karte",
     "kolben",
@@ -38,13 +40,16 @@
     "modell",
     "muenzen",
     "netz",
+    "noppensteine",
     "paket",
+    "puzzleteil",
     "saeulen",
     "sanduhr",
     "schichten",
     "schild",
     "schloss",
     "sprache",
+    "stechuhr",
     "stecker",
     "stempel",
     "streuung",
@@ -54,6 +59,7 @@
     "trichter",
     "uhr",
     "verbund",
+    "verwandler",
     "waage",
     "wald",
     "weiche",
@@ -411,6 +417,22 @@
       "open": []
     },
     {
+      "id": "transform",
+      "name": "Daten umwandeln",
+      "family": "preparation",
+      "group": "tables",
+      "symbol": "replace",
+      "shape": "verwandler",
+      "description": "Bringt Daten in eine andere Form, ohne dass das Verfahren festgelegt ist.",
+      "help": {
+        "whenToUse": "Für ältere Abläufe, in denen die Umwandlung noch allgemein gespeichert ist.",
+        "whenNotToUse": "Wenn das Verfahren feststeht; dafür zum Beispiel „Spalte berechnen“ oder „Tabelle umformen“ verwenden."
+      },
+      "kinds": [{"kind": "transform"}],
+      "fields": [],
+      "open": ["fields"]
+    },
+    {
       "id": "formula",
       "name": "Spalte berechnen",
       "family": "preparation",
@@ -728,10 +750,10 @@
       "family": "preparation",
       "group": "tables",
       "symbol": "puzzle",
-      "shape": "paket",
+      "shape": "puzzleteil",
       "description": "Führt einen selbst angelegten Baustein aus.",
       "help": {"whenToUse": "Für eigene, geprüfte Auswertungen, die mehrfach gebraucht werden.", "whenNotToUse": "Wenn ein vorhandener Baustein genügt."},
-      "kinds": [{"kind": "plugin"}, {"kind": "custom:*"}],
+      "kinds": [{"kind": "plugin"}, {"kind": "custom"}, {"kind": "custom:*"}],
       "fields": [],
       "open": ["fields"]
     },
@@ -1104,6 +1126,22 @@
         {"name": "name", "label": "Name des Outputs", "type": "string", "kinds": ["aging"]}
       ],
       "open": []
+    },
+    {
+      "id": "personnel_costs",
+      "name": "Personalkosten",
+      "family": "analysis",
+      "group": "evaluate",
+      "symbol": "users",
+      "shape": "stechuhr",
+      "description": "Wertet Personalkosten nach Personen, Stunden und Sätzen aus.",
+      "help": {
+        "whenToUse": "Wenn Arbeitszeit und Stundensätze zusammen betrachtet werden.",
+        "whenNotToUse": "Für Belege ohne Bezug zu Arbeitszeit; dafür „Belegliste auswerten“ verwenden."
+      },
+      "kinds": [{"kind": "personnel_costs"}],
+      "fields": [],
+      "open": ["fields"]
     },
     {
       "id": "belegliste",
@@ -2136,6 +2174,22 @@
       "open": ["kinds", "fields", "help"]
     },
     {
+      "id": "stat_tests",
+      "name": "Statistische Tests",
+      "family": "analysis",
+      "group": "statistics",
+      "symbol": "chart-candlestick",
+      "shape": "galtonbrett",
+      "description": "Prüft Daten mit einem statistischen Test, dessen Verfahren noch nicht festgelegt ist.",
+      "help": {
+        "whenToUse": "Für ältere Abläufe, in denen das Testverfahren noch allgemein gespeichert ist.",
+        "whenNotToUse": "Wenn das Verfahren feststeht; dafür zum Beispiel „Gruppen vergleichen“ oder „Häufigkeiten testen“ verwenden."
+      },
+      "kinds": [{"kind": "stat_tests"}],
+      "fields": [],
+      "open": ["fields"]
+    },
+    {
       "id": "correlation",
       "name": "Zusammenhang messen",
       "family": "analysis",
@@ -3125,6 +3179,38 @@
       "kinds": [],
       "fields": [],
       "open": ["kinds", "fields", "help"]
+    },
+    {
+      "id": "component",
+      "name": "Wiederverwendbare Komponente",
+      "family": "output",
+      "group": "flow",
+      "symbol": "toy-brick",
+      "shape": "noppensteine",
+      "description": "Setzt einen einmal eingerichteten Teil in mehreren Abläufen ein.",
+      "help": {
+        "whenToUse": "Wenn derselbe Teil in mehreren Abläufen gebraucht wird.",
+        "whenNotToUse": "Für einen einmaligen Schritt."
+      },
+      "kinds": [{"kind": "component"}],
+      "fields": [],
+      "open": ["fields"]
+    },
+    {
+      "id": "metanode",
+      "name": "Zusammengesetzter Baustein",
+      "family": "output",
+      "group": "flow",
+      "symbol": "component",
+      "shape": "innenleben",
+      "description": "Zeigt mehrere Bausteine eines Ablaufs als einen Baustein.",
+      "help": {
+        "whenToUse": "Wenn ein Ablauf sonst unübersichtlich wird.",
+        "whenNotToUse": "Wenn der Teil auch in anderen Abläufen gebraucht wird; dafür „Wiederverwendbare Komponente“ verwenden."
+      },
+      "kinds": [{"kind": "metanode"}],
+      "fields": [],
+      "open": ["fields"]
     }
   ]
 }

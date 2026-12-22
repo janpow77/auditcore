@@ -91,6 +91,14 @@
     "vorhaben_context_link",
     "vp_gj_vorhabendatenanalyse"
   ],
+  "storedKinds": [
+    "component",
+    "custom",
+    "metanode",
+    "personnel_costs",
+    "stat_tests",
+    "transform"
+  ],
   "variants": {
     "analysis": [
       "chi_square_test",

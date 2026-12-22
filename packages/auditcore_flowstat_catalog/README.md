@@ -2,7 +2,7 @@
 
 ## Zweck
 
-Gemeinsame Beschreibung der 86 FlowStat-Bausteine: Kennung, Name, Familie, Symbol, 3D-Form, gespeicherte Arten, Hilfe und Felder.
+Gemeinsame Beschreibung der 91 FlowStat-Bausteine: Kennung, Name, Familie, Symbol, 3D-Form, gespeicherte Arten, Hilfe und Felder.
 
 Für Dienste und Oberflächen mit FlowStat-Abläufen. Dieselben Daten liest das
 npm-Paket [`@auditcore/flowstat-catalog`](../../packages-js/flowstat-catalog).
@@ -103,7 +103,7 @@ Feldhilfen legt die Anwendung fest.
 
 **Offene Angaben.** `open` nennt je Baustein, was fehlt oder unvollständig ist:
 `kinds` (noch keine gespeicherte Art), `fields`, `help`; an einem Feld
-`options`. Stand 0.1.0: 19 Bausteine ohne Art, 45 mit offenen Feldern, 19 ohne
+`options`. Stand 0.1.0: 19 Bausteine ohne Art, 50 mit offenen Feldern, 19 ohne
 Hilfe.
 
 ## Profile und Konfiguration
@@ -115,8 +115,11 @@ Keine. Der Katalog ist für alle Anwendungen gleich.
 Namen, Arten, Varianten und Felder stammen aus den FlowStat-Modulen von
 audit_designer und audit-portal (Stände in `provenance.json`); Beschreibungen
 und Hilfen sind neu geschrieben. `tests/fixtures/service_kinds.json` hält
-90 Arten und 106 Varianten fest. Die Tests verlangen, dass jede Variante genau
-einem Baustein zugeordnet ist und Katalog und Liste dieselben Arten enthalten.
+90 Arten und 106 Varianten der Dienste fest, dazu unter `storedKinds` sechs
+Arten aus der Oberfläche oder älteren Abläufen, die kein Dienst ausführt:
+`component`, `custom`, `metanode`, `personnel_costs`, `stat_tests` und
+`transform`. Die Tests verlangen, dass jede Variante genau einem Baustein
+zugeordnet ist und Katalog und Liste dieselben Arten enthalten.
 
 ## Bewusste Verhaltensabweichungen
 

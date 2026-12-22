@@ -3,7 +3,7 @@
 ## Unreleased
 
 - `auditcore_flowstat_catalog` 0.1.0 und `@auditcore/flowstat-catalog` 0.1.0
-  (neu): gemeinsame Beschreibung der 86 FlowStat-Bausteine aus einer Datei, mit
+  (neu): gemeinsame Beschreibung der 91 FlowStat-Bausteine aus einer Datei, mit
   Zuordnung der gespeicherten Arten. Fehlende Angaben sind als offen geführt.
 - Vor dem nächsten Release, der aus `main` gebaut wird, Versionen anheben:
   `auditcore_extrapolation` auf 0.3.2 (#374) und jedes Paket, dessen README

@@ -11,9 +11,12 @@
       "files": [
         {
           "path": "backend/app/modules/flowstat/services/node_handlers/"
+        },
+        {
+          "path": "frontend/src/modules/flowstat/"
         }
       ],
-      "note": "Arten, Varianten, Reihenfolge der Auswahlparameter sowie Feldnamen und Feldbeschriftungen aus dem Parameterschema der Knoten."
+      "note": "Arten, Varianten, Reihenfolge der Auswahlparameter sowie Feldnamen und Feldbeschriftungen aus dem Parameterschema der Knoten; aus der Oberfläche nur Namen von Arten ohne eigenen Dienst."
     },
     {
       "repository": "janpow77/audit-portal",
