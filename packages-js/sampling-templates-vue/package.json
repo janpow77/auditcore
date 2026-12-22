@@ -43,7 +43,7 @@
   "dependencies": {
     "@auditcore/common": "0.1.2",
     "@auditcore/sampling-templates-core": "0.1.17",
-    "@auditcore/ui": ">=0.4.0 <0.9.0",
+    "@auditcore/ui": ">=0.4.0 <0.10.0",
     "@auditcore/ui-core": ">=0.3.0 <0.9.0"
   },
   "peerDependencies": {

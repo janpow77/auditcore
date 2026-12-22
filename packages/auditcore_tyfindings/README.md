@@ -21,8 +21,8 @@ python -m pip install 'auditcore_tyfindings==0.3.1' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (Direkt-URL und `sha256` stehen nach
-der Veröffentlichung im Index unter
+Hashgebunden in einer `requirements.txt` (Direkt-URL und `sha256` stehen im
+Index unter
 `https://janpow77.github.io/auditcore/simple/auditcore-tyfindings/`):
 
 ```text

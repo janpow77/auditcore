@@ -16,14 +16,17 @@ ihm jedes Paket, das ein angehobenes Paket exakt bindet. Unverändert bleiben
   neue Option `maxRows` mit `totalRows`/`truncated`; `Intl`-Formatierer werden
   zwischengespeichert (Zahlen, Beträge, Prozent, Datum unter Node 20 rund
   vier- bis elfmal schneller), Ausgaben unverändert. Wegen der exakten
-  Bindung folgen `@auditcore/ui` 0.8.1, `@auditcore/ui-react` 1.6.1,
+  Bindung folgen `@auditcore/ui-react` 1.6.1,
   `@auditcore/sampling-templates-core` 0.1.17 und
-  `@auditcore/sampling-templates-vue` 0.1.20 (Bereich `ui-core` jetzt
-  `<0.9.0`), über `ui`/`ui-core` außerdem `@auditcore/layout` 0.1.6,
-  `@auditcore/bpmn-vue` 0.5.6 und `@auditcore/bpmn-react` 0.5.6.
+  `@auditcore/sampling-templates-vue` 0.1.20 (Bereiche `ui` jetzt `<0.10.0`,
+  `ui-core` `<0.9.0`), über `ui`/`ui-core` außerdem `@auditcore/layout`
+  0.1.6, `@auditcore/bpmn-vue` 0.5.6 und `@auditcore/bpmn-react` 0.5.6.
 - `@auditcore/ui-core` 0.8.0: Standardbewegungen `styles/motion.css` mit den
   Helfern `animateMove`, `bindGlide`, `holdToConfirm`, `shake`, `spotlight`
   und `motionSpeed` (#399); dazu die Bindung an `@auditcore/common` 0.1.2.
+- `@auditcore/ui` 0.9.0: `style.css` bündelt die ui-core-Stile und enthält
+  damit die Standardbewegungen (neue globale Klassen wie `.fa-switch`,
+  `.fa-progress-button`); Komponenten unverändert.
 - `@auditcore/bpmn-editor` 0.1.3 und `@auditcore/bpmn-flowaudit` 0.5.1: nur
   README (#362).
 - `auditcore_extrapolation` 0.3.2 (#374): Die Erläuterung der Auswertung

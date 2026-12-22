@@ -4,7 +4,7 @@
 
 Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
 
-- Exakte Bindungen angehoben: `@auditcore/ui@0.8.1`.
+- Exakte Bindungen angehoben: `@auditcore/ui@0.9.0`.
 
 ## 0.1.5 – 2026-11-29
 
