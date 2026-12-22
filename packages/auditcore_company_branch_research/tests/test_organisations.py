@@ -147,3 +147,19 @@ def test_candidates_use_region_of_executing_body() -> None:
     }
     result = load_candidates([row], adapter="foerderung", region="DE7", profile=PROFILE)
     assert [r["NUTS"] for r in result] == ["DE712"]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Paul-Ehrlich-Institut Consulting SE",
+        "Paul-Ehrlich-Institut Catering OHG",
+        "Paul-Ehrlich-Institut Labor GbR",
+        "Stadt Apotheke Kassel GmbH",
+        "Landkreis Gießen Service GmbH",
+        "Gemeinde- und Städtebau AG",
+    ],
+)
+def test_private_legal_form_is_no_authority(name: str) -> None:
+    assert organisation({"Name": name}).kind != "behoerde"
+    assert missing([{"Name": name}], ["Paul-Ehrlich-Institut"]) == ["Paul-Ehrlich-Institut"]

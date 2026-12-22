@@ -67,10 +67,12 @@ _SUFFIX = re.compile(
 )
 # Ein anderer Träger, auch wenn der Name der Einrichtung vorangestellt ist.
 _OTHER = re.compile(
-    r"\b(g?gmbh|mbh|ug|kg|ag|e v|ev|verein|\w*gesellschaft|service\w*|freunde|"
+    r"\b(g?gmbh|mbh|ug|kg|kgaa|ohg|gbr|ag|se|e k|e v|ev|verein|\w*gesellschaft|service\w*|freunde|"
     r"stiftung(?! des offentlichen rechts))\b"
 )
-_LEGAL = re.compile(r"\b(g?gmbh|mbh|ug|kg|ag|e v|ev|verein|stiftung)\b")
+_LEGAL = re.compile(r"\b(g?gmbh|mbh|ug|kg|kgaa|ohg|gbr|ag|se|e k|e v|ev|verein|stiftung)\b")
+# Private Rechtsform: Eine „Stadt … GmbH“ ist keine Behörde.
+_PRIVATE = re.compile(r"\b(g?gmbh|mbh|ug|kg|kgaa|ohg|gbr)\b|\b(ag|se|e k)$")
 
 
 @dataclass(frozen=True)
@@ -137,6 +139,8 @@ def organisation(row: _Row) -> Organisation:
         return Organisation(name, place, _CORDIS[code], f"Quellcode {code}")
     text = _words(original)
     for kind, pattern in _PATTERNS:
+        if kind == "behoerde" and _PRIVATE.search(text):
+            continue
         if re.search(pattern, text):
             return Organisation(name, place, kind, "Namensmuster")
     return Organisation(name, place, "klaerung", "Keine Regel")
