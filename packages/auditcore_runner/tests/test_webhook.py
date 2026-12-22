@@ -533,9 +533,7 @@ def test_install_adds_the_receiver_unit_once_a_secret_exists(profile: Profile, t
     assert any("enable --now auditcore-runner-webhook.service" in step for step in steps)
 
 
-def test_supervisor_watcher_wakes_up_on_trigger(tmp_path: Path) -> None:
-    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
-    watcher = "watch_allowed() {" + script.split("\nwatch_allowed() {", 1)[1].split("\n}", 1)[0] + "\n}"
+def test_supervisor_watcher_wakes_up_on_trigger(tmp_path: Path, watcher: str) -> None:
     harness = (
         watcher
         + r"""
@@ -543,7 +541,7 @@ GPU=""
 TRIGGER_FILE=ausloeser
 echo alt > ausloeser
 sleep() { echo s >> schlaf; echo neu > ausloeser; }
-docker() { if [[ "$1" == stop ]]; then touch stopped; fi; return 0; }
+docker() { case "$1" in top) echo Runner.Listener ;; stop) touch stopped ;; esac; }
 gh() { echo false; }
 cfg() { echo repo; }
 refresh_token() { :; }
@@ -811,9 +809,8 @@ def test_m4_busy_slot_with_fresh_file_no_longer_covers_demand(profile: Profile) 
     ) == ("repos/owner/office")
 
 
-def test_m4_supervisor_releases_its_placement_when_busy_or_switch_fails(tmp_path: Path) -> None:
+def test_m4_supervisor_releases_its_placement_when_busy_or_switch_fails(tmp_path: Path, watcher: str) -> None:
     script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
-    watcher = "watch_allowed() {" + script.split("\nwatch_allowed() {", 1)[1].split("\n}", 1)[0] + "\n}"
     release = "release_placement() {" + script.split("\nrelease_placement() {", 1)[1].split("\n}", 1)[0] + "\n}\n"
     common = r"""
 GPU=""

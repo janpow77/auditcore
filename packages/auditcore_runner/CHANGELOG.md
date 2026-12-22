@@ -1,5 +1,13 @@
 # Changelog – auditcore_runner
 
+## 0.1.28 – 2026-12-22
+
+- Jeder laufende Platz fragte bisher alle 20 Sekunden GitHub, ob sein Runner belegt ist (bis 180 Anfragen je Stunde). Das zeigt jetzt der Container selbst: Während eines Auftrags läuft dort `Runner.Worker`. Ein belegter Platz stellt keine Anfrage mehr, ein freier vier je Stunde, um eine verschwundene Registrierung zu bemerken.
+- Vor jedem Umzug und jeder Abmeldung wird GitHub weiterhin gefragt, weil zwischen Zuteilung und Start von `Runner.Worker` Zeit vergeht. Gestoppt wird erst, wenn die Registrierung gelöscht ist und im Container sicher kein Auftrag läuft. Antwortet `docker top` nicht (Frist 10 Sekunden), entscheidet GitHub über „belegt“, und der Container bleibt stehen. Unverändert räumt der Nutzer-Vorrang eine GPU auch mitten im Auftrag.
+- Ist die Registrierung eines freien Runners bei GitHub verschwunden, wird sein Container beendet und der Platz meldet sich neu an. Ein HTTP 404 zählt nur, wenn die Runner-Liste des Repositorys lesbar ist.
+- Runner-Container tragen das Label `auditcore-runner.name`. Verwaiste Registrierungen werden am Namen erkannt; bei Containern ohne Label gilt weiter der Vergleich von Platz und ID.
+- Laufende Supervisoren behalten die alte Fassung bis zum Neustart ihrer Unit, siehe `docs/webhook.md`.
+
 ## 0.1.27 – 2026-12-22
 
 - `runner status` fragt nicht mehr bei jedem Lauf die Runner-Liste jedes Repositories ab. `registriert` und `belegt` zählen die Runner-Container dieses Rechners (belegt: im Container läuft `Runner.Worker`) und brauchen keine GitHub-Anfrage; antwortet Docker nicht, sind sie `null`. Fremde und verwaiste Registrierungen sucht der Status reihum, jedes Repository einmal je Stunde. Bei 80 Repositories und einem Lauf alle fünf Minuten sinkt der Bedarf von 960 auf 80 Anfragen je Stunde.

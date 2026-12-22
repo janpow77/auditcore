@@ -81,14 +81,6 @@ def test_rendered_scripts_pass_shellcheck(workstation: Profile, tmp_path: Path) 
     assert result.returncode == 0, result.stdout
 
 
-def test_supervisor_checks_busy_for_all_target_scopes() -> None:
-    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
-    busy_query = 'busy="$(gh api "$base/actions/runners/$id" -q .busy 2>/dev/null || echo unknown)"'
-
-    assert script.count(busy_query) == 1
-    assert script.index(busy_query) < script.index('if [[ "$busy" == "false" && "$(cfg \'.ziel.art\')" == "repo" ]]')
-
-
 @pytest.mark.skipif(not shutil.which("bash") or not shutil.which("jq"), reason="Supervisor benötigt Bash und jq")
 @pytest.mark.parametrize("backend", ["jit", "scaleset"])
 def test_supervisor_keeps_registration_target(tmp_path: Path, backend: str) -> None:
@@ -178,9 +170,7 @@ def test_uninstall_lists_paths(tmp_path: Path) -> None:
     assert not unit.exists()
 
 
-def test_supervisor_observes_container_after_delayed_creation(tmp_path: Path) -> None:
-    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
-    watcher = "watch_allowed() {" + script.split("watch_allowed() {", 1)[1].split("\n}", 1)[0] + "\n}"
+def test_supervisor_observes_container_after_delayed_creation(tmp_path: Path, watcher: str) -> None:
     harness = (
         watcher
         + r"""
@@ -188,6 +178,7 @@ GPU=""
 sleep() { :; }
 docker() {
   if [[ "$1" == inspect && ! -f created ]]; then touch created; return 1; fi
+  if [[ "$1" == top ]]; then echo Runner.Listener; fi
   if [[ "$1" == stop ]]; then touch stopped; fi
   return 0
 }
@@ -208,7 +199,7 @@ def _supervisor_function(script: str, name: str) -> str:
     return f"{name}() {{" + script.split(f"\n{name}() {{", 1)[1].split("\n}", 1)[0] + "\n}"
 
 
-def test_supervisor_watcher_renews_expired_app_token(tmp_path: Path) -> None:
+def test_supervisor_watcher_renews_expired_app_token(tmp_path: Path, watcher: str) -> None:
     """Ein wartender Runner überlebt die Stunde eines App-Tokens (Stillstand 02.12.2026).
 
     Mit dem Token vom Start schlägt jede Statusabfrage fehl, der Runner bliebe am
@@ -216,9 +207,10 @@ def test_supervisor_watcher_renews_expired_app_token(tmp_path: Path) -> None:
     kann die freie Registrierung danach zum nachgefragten Repository umziehen.
     """
     script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
-    functions = "\n".join(_supervisor_function(script, n) for n in ("load_token", "refresh_token", "watch_allowed"))
+    functions = "\n".join(_supervisor_function(script, n) for n in ("load_token", "refresh_token"))
     harness = (
-        functions
+        watcher
+        + functions
         + r"""
 GPU=""
 PROGRAM=fake_program
@@ -227,7 +219,7 @@ TOKEN_AT=$(( $(date +%s) - 3700 ))
 GH_TOKEN=abgelaufen
 sleep() { :; }
 fake_program() { echo frisch; }
-docker() { if [[ "$1" == stop ]]; then touch stopped; fi; return 0; }
+docker() { case "$1" in top) echo Runner.Listener ;; stop) touch stopped ;; esac; }
 gh() { if [[ "$GH_TOKEN" == frisch ]]; then echo false; else return 1; fi; }
 cfg() { case "$1" in *auth*) echo app ;; *) echo repo ;; esac; }
 registration_base() { echo repos/example/new; }
@@ -240,12 +232,13 @@ watch_allowed 42 runner repos/example/old "$$"
     assert (tmp_path / "stopped").exists()
 
 
-def test_supervisor_renews_token_after_repeated_status_failures(tmp_path: Path) -> None:
+def test_supervisor_renews_token_after_repeated_status_failures(tmp_path: Path, watcher: str) -> None:
     """Drei gescheiterte Statusabfragen erneuern das Token sofort, auch wenn es jung ist."""
     script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
-    functions = "\n".join(_supervisor_function(script, n) for n in ("load_token", "refresh_token", "watch_allowed"))
+    functions = "\n".join(_supervisor_function(script, n) for n in ("load_token", "refresh_token"))
     harness = (
-        functions
+        watcher
+        + functions
         + r"""
 GPU=""
 PROGRAM=fake_program
@@ -254,7 +247,8 @@ TOKEN_AT=$(date +%s)
 GH_TOKEN=widerrufen
 sleep() { :; }
 fake_program() { echo frisch; }
-docker() { if [[ "$1" == stop ]]; then touch stopped; fi; return 0; }
+docker() { case "$1" in top) echo Runner.Listener ;; stop) touch stopped ;; esac; }
+release_placement() { :; }
 gh() { if [[ "$GH_TOKEN" == frisch ]]; then echo false; else echo x >> fehlversuche; return 1; fi; }
 cfg() { case "$1" in *auth*) echo app ;; *) echo repo ;; esac; }
 registration_base() { echo repos/example/new; }

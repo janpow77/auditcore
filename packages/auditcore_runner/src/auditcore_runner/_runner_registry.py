@@ -40,6 +40,8 @@ class LocalRunner:
     runner_id: str
     runner_class: str
     busy: bool | None
+    # Leer bei Containern, die eine Fassung vor 0.1.28 gestartet hat.
+    name: str = ""
 
 
 def _docker(*arguments: str) -> str | None:
@@ -50,18 +52,19 @@ def _docker(*arguments: str) -> str | None:
     return result.stdout if result.returncode == 0 else None
 
 
-def _containers() -> dict[str, str] | None:
+def _containers() -> dict[str, tuple[str, str]] | None:
+    """Container → class and runner name."""
     listed = _docker(
         "ps",
         "--filter",
         "label=auditcore-runner.platz",
         "--format",
-        '{{.Names}} {{.Label "auditcore-runner.klasse"}}',
+        '{{.Names}} {{.Label "auditcore-runner.klasse"}} {{.Label "auditcore-runner.name"}}',
     )
     if listed is None:
         return None
     rows = [line.split() for line in listed.splitlines()]
-    return {row[0]: row[1] for row in rows if len(row) == 2}
+    return {row[0]: (row[1], row[2] if len(row) == 3 else "") for row in rows if len(row) in (2, 3)}
 
 
 def local_runners() -> list[LocalRunner] | None:
@@ -75,10 +78,10 @@ def local_runners() -> list[LocalRunner] | None:
         remaining = _containers()
         if remaining is None:
             return None
-        containers = {name: kind for name, kind in containers.items() if processes[name] or name in remaining}
+        containers = {name: labels for name, labels in containers.items() if processes[name] or name in remaining}
     return [
-        LocalRunner(*_slot_and_id(name), kind, None if (seen := processes[name]) is None else _works(seen))
-        for name, kind in containers.items()
+        LocalRunner(*_slot_and_id(name), kind, None if (seen := processes[name]) is None else _works(seen), runner_name)
+        for name, (kind, runner_name) in containers.items()
     ]
 
 
@@ -146,16 +149,18 @@ def orphans(profile: Profile, runners: list[RunnerInfo], local: list[LocalRunner
     """Own registrations that are offline although no container belongs to them any more."""
     if local is None:
         return []
-    # Runner-IDs gelten nur je Repository; der Platz im Namen (…-<klasse>-<n>-<zeit>) gehört dazu.
-    alive = [(f"-{runner.slot}", runner.runner_id) for runner in local]
+    alive = {runner.name for runner in local if runner.name}
+    # Ohne Namen am Container: Runner-IDs gelten nur je Repository, der Platz im Namen (…-<klasse>-<n>-<zeit>) dazu.
+    unnamed = [(f"-{runner.slot}", runner.runner_id) for runner in local if not runner.name]
     limit = time.time() - ORPHAN_AFTER
     return sorted(
         runner.name
         for runner in runners
         if runner.name.startswith(profile.runner_prefix())
         and not runner.online
+        and runner.name not in alive
         and not any(
-            str(runner.runner_id) == number and runner.name.rsplit("-", 1)[0].endswith(slot) for slot, number in alive
+            str(runner.runner_id) == number and runner.name.rsplit("-", 1)[0].endswith(slot) for slot, number in unnamed
         )
         # Der Name endet mit der Zeit der Registrierung.
         and (stamp := runner.name.rsplit("-", 1)[-1]).isdigit()

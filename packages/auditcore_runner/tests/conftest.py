@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from importlib.resources import files
 from pathlib import Path
 
 import pytest
@@ -63,7 +64,17 @@ def containers(monkeypatch: pytest.MonkeyPatch) -> dict[str, str | None]:
     def docker(*arguments: str) -> str | None:
         if arguments[0] == "top":
             return running[arguments[1]]
+        # Wie Container einer Fassung vor 0.1.28: ohne Label mit dem Runner-Namen.
         return "".join(f"{name} {name.removeprefix('auditcore-runner-').rsplit('-', 2)[0]}\n" for name in running)
 
     monkeypatch.setattr(_runner_registry, "_docker", docker)
     return running
+
+
+@pytest.fixture
+def watcher() -> str:
+    """``watch_allowed`` and its helpers from ``supervisor.sh``; ``docker`` may be a shell function."""
+    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
+    names = ("local_busy", "github_busy", "ask_github", "watch_allowed")
+    functions = [f"{name}() {{" + script.split(f"\n{name}() {{", 1)[1].split("\n}", 1)[0] + "\n}" for name in names]
+    return "\n".join(["REGISTRATION_CHECK=900", 'docker_quick() { docker "$@"; }', *functions]) + "\n"

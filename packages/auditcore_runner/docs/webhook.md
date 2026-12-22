@@ -37,6 +37,10 @@ nur noch alle 15 Minuten.
    `auditcore-runner ziel`; wechselt das gewünschte Repository, wird die freie
    Registrierung umgehängt. Ohne Auslöser bleibt es beim Takt von 20 Sekunden.
    Belegte Runner fragen nicht nach dem Ziel.
+   Ob ein Runner belegt ist, liest der Supervisor am Container ab (`docker top`
+   zeigt während eines Auftrags `Runner.Worker`). GitHub fragt er vor jedem
+   Umzug und jeder Abmeldung, wenn Docker nicht antwortet, und bei freiem Runner
+   alle 15 Minuten, um eine verschwundene Registrierung zu bemerken.
 5. `ziel` und `runner status` lesen den Webhook-Zustand, solange in den
    letzten `frisch_s` Sekunden (Standard 30 Minuten) eine Zustellung ankam. Dann
    braucht `ziel` keinen GitHub-Aufruf und kein Token. Der Abfrage-Durchlauf
@@ -112,6 +116,26 @@ Zustellungs-IDs eine Stunde später. Zustellungen ohne Wirkung (fremde
 Repositories, gehostete Runner, andere Ereignisse) merkt er sich nur eine
 Stunde, höchstens 20 000 Einträge insgesamt. Ältere `queued`-Meldungen
 werden ignoriert, damit auch eine wiederholte alte Zustellung nichts zählt.
+
+
+### Neue Fassung auf laufende Plätze bringen
+
+`auditcore-runner ziel`, `status` und die übrigen Befehle gelten sofort nach der
+Installation. Die Schleife eines Platzes (`supervisor.sh`) bleibt dagegen in der
+alten Fassung, bis seine systemd-Unit neu startet; das Ende eines Auftrags
+genügt nicht. Ein Neustart beendet den laufenden Container. Deshalb das Ende des
+Containers abwarten und den Platz direkt danach neu starten, bevor er sich
+wieder anmeldet:
+
+```bash
+klasse=cpu nummer=1
+container="$(docker ps -q --filter "label=auditcore-runner.platz=$klasse-$nummer")"
+[ -z "$container" ] || docker wait "$container"
+systemctl --user restart "auditcore-runner-$klasse@$nummer.service"
+```
+
+Jeder Platz braucht seinen eigenen Aufruf; ein freier Runner wartet dabei bis zu
+seinem nächsten Auftrag oder Umzug.
 
 ## Dateien
 

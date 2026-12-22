@@ -188,6 +188,21 @@ def test_same_runner_id_in_another_repo_does_not_hide_an_orphan(
     assert _run(profile, fake, server_facts)["verwaiste_runner"] == [name]
 
 
+def test_runner_name_on_the_container_decides(monkeypatch: pytest.MonkeyPatch, profile: Profile) -> None:
+    """Gleicher Platz und gleiche ID in einem anderen Repository verdecken nichts, wenn der Name am Container steht."""
+    old = f"build-01-host-cpu-1-{int(time.time()) - 7200}"
+    listed = f"auditcore-runner-cpu-1-5 cpu {old}\nauditcore-runner-cpu-2-6 cpu \n"
+    monkeypatch.setattr(registry, "_docker", lambda *arguments: FREE if arguments[0] == "top" else listed)
+    local = registry.local_runners()
+    assert local == [
+        registry.LocalRunner("cpu-1", "5", "cpu", False, old),
+        registry.LocalRunner("cpu-2", "6", "cpu", False),
+    ]
+    other = old[:-1] + ("1" if old[-1] == "0" else "0")
+    runners = [github.RunnerInfo(5, name, False, False, ()) for name in (old, other)]
+    assert registry.orphans(profile, runners, local) == [other]
+
+
 def test_own_runners_are_counted_after_the_search(
     profile: Profile, server_facts: HostFacts, containers: dict[str, str | None]
 ) -> None:

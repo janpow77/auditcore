@@ -42,7 +42,12 @@ SECRET_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/auditcore-runner"
 TRIGGER_FILE="${AUDITCORE_RUNNER_TRIGGER:-${XDG_STATE_HOME:-${HOME:-}/.local/state}/auditcore-runner/webhook/ausloeser}"
 HOST="$(hostname -s)"
 
+# Ob ein Auftrag läuft, zeigt der Container selbst. GitHub wird bei freiem Runner nur
+# so oft gefragt, um eine verschwundene Registrierung zu bemerken.
+REGISTRATION_CHECK=900
+
 runner_id=""
+runner_name=""
 container=""
 jit_file=""
 current_base=""
@@ -194,11 +199,60 @@ request_jit_config() {
     | gh api -X POST "$current_base/actions/runners/generate-jitconfig" --input -
 }
 
+# Ein hängender Docker-Dienst darf die Überwachung nicht festhalten.
+docker_quick() { timeout -k 2 10 docker "$@"; }
+
+# Läuft im Container ein Auftrag? „unknown“, wenn Docker nicht antwortet oder der Runner noch startet.
+local_busy() {
+  local processes
+  processes="$(docker_quick top "$1" -eo pid,comm 2>/dev/null)" || processes=""
+  if [[ "$processes" == *Runner.Worker* ]]; then echo true
+  elif [[ "$processes" == *Runner.Listener* ]]; then echo false
+  else echo unknown; fi
+}
+
+# Dasselbe aus Sicht von GitHub; „gone“, wenn die Registrierung fehlt. Ein 404 zählt
+# nur, wenn die Runner-Liste lesbar ist, sonst fehlt der Anmeldung das Recht.
+github_busy() {
+  local answer
+  if answer="$(gh api "$1/actions/runners/$2" -q .busy 2>&1)"; then
+    if [[ "$answer" == true || "$answer" == false ]]; then echo "$answer"; else echo unknown; fi
+  elif [[ "$answer" == *"HTTP 404"* ]] && gh api "$1/actions/runners?per_page=1" --silent >/dev/null 2>&1; then
+    echo gone
+  else
+    echo unknown
+  fi
+}
+
+# Setzt busy, failures und checked von watch_allowed; scheitert ohne Antwort.
+ask_github() {
+  busy="$(github_busy "$base" "$id")"
+  if [[ "$busy" != unknown ]]; then
+    failures=0
+    checked="$(date +%s)"
+    return 0
+  fi
+  # Drei gescheiterte Abfragen in Folge: Token sofort erneuern (z. B. vorzeitig
+  # widerrufen). Ohne gültiges Token blieben Wechsel und Abmeldung aus.
+  failures=$((failures + 1))
+  if (( failures >= 3 )); then
+    log "Runner-Status dreimal nicht abrufbar, Anmeldung wird neu geladen"
+    refresh_token jetzt
+    failures=0
+    checked="$(date +%s)"
+  fi
+  return 1
+}
+
 # Sinkt Soll oder Maximum, während die Registrierung noch auf einen Job wartet,
 # wird sie gelöscht und der leere Container beendet. Einen belegten Runner lehnt
-# GitHub beim Löschen ab; dann läuft der Job normal zu Ende.
+# GitHub beim Löschen ab; dann läuft der Job normal zu Ende. Zwischen Zuteilung und
+# Start von Runner.Worker sieht der Container frei aus: Vor dem Löschen wird deshalb
+# GitHub gefragt, und gestoppt wird nur, wenn danach sicher kein Auftrag läuft.
 watch_allowed() {
   local id="$1" name="$2" base="$3" docker_pid="$4" desired busy failures=0 waited seen stamp released=0
+  local removed=0 switching reason checked
+  checked="$(date +%s)"
   seen="$(cat "${TRIGGER_FILE:-}" 2>/dev/null || true)"
   while kill -0 "$docker_pid" 2>/dev/null; do
     # Höchstens 20 s warten, bei einer Webhook-Meldung (Dateiinhalt neu) sofort prüfen.
@@ -210,48 +264,53 @@ watch_allowed() {
       if [[ "$stamp" != "$seen" ]]; then seen="$stamp"; break; fi
     done
     refresh_token
-    docker inspect "$name" >/dev/null 2>&1 || continue
+    docker_quick inspect "$name" >/dev/null 2>&1 || continue
     # Nutzer-Vorrang: Karte sofort räumen, auch mitten im Job (der Workflow stößt ihn neu an).
     if [[ -n "$GPU" ]] && ! "$PROGRAM" gpu pruefen "$GPU" >/dev/null 2>&1; then
       log "Nutzer braucht $GPU – Container wird geräumt"
       docker stop --time 20 "$name" >/dev/null 2>&1 || true
       return
     fi
-    busy="$(gh api "$base/actions/runners/$id" -q .busy 2>/dev/null || echo unknown)"
-    # Drei gescheiterte Abfragen in Folge: Token sofort erneuern (z. B. vorzeitig
-    # widerrufen). Ohne gültiges Token blieben Wechsel und Abmeldung aus.
-    if [[ "$busy" == unknown ]]; then
-      failures=$((failures + 1))
-      if (( failures >= 3 )); then
-        log "Runner-Status dreimal nicht abrufbar, Anmeldung wird neu geladen"
-        refresh_token jetzt
-        failures=0
-      fi
-      continue
+    busy="$(local_busy "$name")"
+    if (( ! removed )) \
+      && { [[ "$busy" == unknown ]] || { [[ "$busy" == false ]] && (( $(date +%s) - checked >= REGISTRATION_CHECK )); }; }; then
+      ask_github || continue
     fi
-    failures=0
     if [[ "$busy" == "true" ]] && (( ! released )); then
       release_placement
       released=1
     fi
+    reason=""
+    switching=0
     # Nur freie Registrierungen fragen nach dem Ziel (sie melden dabei ihren Platz).
-    if [[ "$busy" == "false" && "$(cfg '.ziel.art')" == "repo" ]]; then
-      desired="$(registration_base "$base" 2>/dev/null || true)"
-      if [[ -n "$desired" && "$desired" != "$base" ]]; then
-        if remove_registration "$id" "$base"; then
-          log "freie Registrierung $id wechselt zum nachgefragten Repository"
-          docker stop --time 5 "$name" >/dev/null 2>&1 || true
-          return
+    if [[ "$busy" == "false" ]] && (( ! removed )); then
+      if [[ "$(cfg '.ziel.art')" == "repo" ]]; then
+        released=0
+        desired="$(registration_base "$base" 2>/dev/null || true)"
+        if [[ -n "$desired" && "$desired" != "$base" ]]; then
+          reason="freie Registrierung $id wechselt zum nachgefragten Repository"
+          switching=1
         fi
-        # Wechsel gescheitert (meist inzwischen belegt): der gemeldete Platz stimmt nicht.
+      fi
+      if [[ -z "$reason" ]] && ! allowed; then reason="unbenutzte Registrierung $id entfernt"; fi
+      [[ -n "$reason" ]] || continue
+      if ask_github && [[ "$busy" == "false" ]] && remove_registration "$id" "$base"; then
+        log "$reason"
+        removed=1
+      fi
+      # Nur nach geglücktem Wechsel stimmt der eben gemeldete Platz.
+      if (( ! removed || ! switching )); then
         release_placement
+        released=1
       fi
     fi
-    if ! allowed \
-      && [[ "$busy" == "false" ]] \
-      && remove_registration "$id" "$base"; then
-      log "unbenutzte Registrierung $id entfernt"
+    if [[ "$busy" == gone ]]; then
+      log "Registrierung $id besteht bei GitHub nicht mehr"
+      removed=1
       release_placement
+      released=1
+    fi
+    if (( removed )) && [[ "$(local_busy "$name")" == "false" ]]; then
       docker stop --time 5 "$name" >/dev/null 2>&1 || true
       return
     fi
@@ -293,6 +352,7 @@ container_args() {
     --volume "auditcore-runner-cargo-$CLASS-$INSTANCE:/home/runner/.cargo"
     --env CARGO_HOME=/home/runner/.cargo
   )
+  if [[ -n "${runner_name:-}" ]]; then args+=(--label "auditcore-runner.name=$runner_name"); fi
   network="$(cfg 'if .netz.aktiv then .netz.name else "" end')"
   if [[ -n "$network" ]]; then args+=(--network "$network"); fi
   volume="$(cfg '.klassen[$c].uv_cache_volume // ""')"
@@ -344,6 +404,7 @@ run_one_job() {
   fi
   response="$(request_jit_config)" || return 1
   runner_id="$(jq -r '.runner.id' <<<"$response")"
+  runner_name="$(jq -r '.runner.name // empty' <<<"$response")"
   container="auditcore-runner-$CLASS-$INSTANCE-$runner_id"
   install -d -m 0700 "$SECRET_DIR"
   jit_file="$SECRET_DIR/jit-$CLASS-$INSTANCE"
