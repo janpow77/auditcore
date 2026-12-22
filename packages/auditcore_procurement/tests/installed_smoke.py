@@ -26,9 +26,9 @@ from auditcore_procurement.ted import dump_records
 def main() -> None:
     """Normalise, import, check and precheck with the installed pure core."""
     package = distribution("auditcore_procurement")
-    assert package.version == "0.4.0"
+    assert package.version == "0.4.1"
     runtime = [r for r in package.requires or [] if "extra ==" not in r]
-    assert runtime == ["auditcore_common==0.2.1"], runtime
+    assert runtime == ["auditcore_common==0.2.2"], runtime
     assert find_spec("auditcore") is None
     notice = {
         "publication-number": "1-2024",

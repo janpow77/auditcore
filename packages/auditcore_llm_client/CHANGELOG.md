@@ -1,5 +1,11 @@
 # Changelog – auditcore_llm_client
 
+## 0.2.1 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+
 ## 0.2.0 – 2026-10-24
 
 Additiv; bestehende Aufrufe verhalten sich unverändert.

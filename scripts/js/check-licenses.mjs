@@ -22,7 +22,16 @@ const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'))
 const FORBIDDEN = [/^bpmn-js(-|$)/, /^bpmn-font$/, /^@bpmn-io\/properties-panel$/]
 const RUNTIME_ALLOWED = new Set(['MIT', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0'])
 // Nur für Entwicklungswerkzeuge (Linter, Testumgebung, Bau); gelangen nicht ins Paket.
-const DEV_ALLOWED = new Set([...RUNTIME_ALLOWED, 'MIT-0', '0BSD', 'BlueOak-1.0.0', 'Python-2.0', 'CC0-1.0'])
+const DEV_ALLOWED = new Set([
+  ...RUNTIME_ALLOWED,
+  'MIT-0',
+  '0BSD',
+  'BlueOak-1.0.0',
+  'Python-2.0',
+  'PSF-2.0',
+  'CC0-1.0',
+  '(MIT OR CC0-1.0)',
+])
 // Einzelfreigaben für Entwicklungswerkzeuge mit schwachem Copyleft: nur das genannte Paket,
 // nur als Entwicklungsabhängigkeit. lightningcss (MPL-2.0) ist feste Abhängigkeit von Vite 8
 // (CSS-Verarbeitung beim Bau); ausgeliefert wird nur das erzeugte CSS, kein lightningcss-Code.

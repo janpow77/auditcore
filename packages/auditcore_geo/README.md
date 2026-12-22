@@ -246,9 +246,9 @@ der Fläche.
 
 ## Abhängigkeiten
 
-Python ≥ 3.11 und `auditcore_common==0.2.1` (Endlichkeitsprüfung; APT
+Python ≥ 3.11 und `auditcore_common==0.2.2` (Endlichkeitsprüfung; APT
 `python3-auditcore-common`), sonst zur Laufzeit nur die Standardbibliothek. Optional
-`auditcore_harvest==0.1.5` über `[geocoder]`; `auditcore_geo` importiert den
+`auditcore_harvest==0.1.6` über `[geocoder]`; `auditcore_geo` importiert den
 Adapter nicht selbst. pyproj, shapely und PostGIS sind keine Abhängigkeiten.
 
 ## Sicherheit und Datenschutz

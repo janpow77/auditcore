@@ -297,8 +297,8 @@ gleich, `inspect_notice` meldet sie als `ambiguous_amount`.
 
 ## Abhängigkeiten
 
-Python ≥ 3.11. Pflicht: `auditcore_common==0.2.1`. Optional `lxml>=4.9.2`
-(`[html]`) und `auditcore_harvest==0.1.5` (`[sources]`). Keine Abhängigkeit
+Python ≥ 3.11. Pflicht: `auditcore_common==0.2.2`. Optional `lxml>=4.9.2`
+(`[html]`) und `auditcore_harvest==0.1.6` (`[sources]`). Keine Abhängigkeit
 von der Plattform `auditcore`, Webframeworks oder Datenbanken.
 
 ## Sicherheit und Datenschutz

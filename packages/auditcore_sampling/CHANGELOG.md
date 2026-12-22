@@ -1,5 +1,13 @@
 # Changelog auditcore_sampling
 
+## 0.2.6 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung außer der Versionskennung (das Feld `library` der
+Stichprobengrößen); neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_common==0.2.2`.
+
 ## 0.2.5 – 2026-10-17
 
 - Begriff: `auditcore_sampling.guidance` nennt die 2-%-Schwelle in Meldungen und Herleitung (`TE = Signifikanzschwelle × BV`) „Signifikanzschwelle“ statt „Wesentlichkeit“ (DelVO (EU) 2023/67, Anhang I Nr. 1). Bezeichner und REST-Vertrag bleiben unverändert. Die betragsmäßige Wesentlichkeit M der Altmethoden (`sizes`, `legacy`, Profil-Parameter „Wesentlichkeit (M)“) bleibt unverändert.

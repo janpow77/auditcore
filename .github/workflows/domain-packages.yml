@@ -17,20 +17,6 @@ on:
       - 'quality/baseline.json'
       - 'src/auditcore/tools/quality/codegate*.py'
       - '.github/workflows/domain-packages.yml'
-  pull_request:
-    paths:
-      - 'packages/**'
-      - 'packaging/**'
-      - 'src/auditcore/tools/deployer/**'
-      - 'scripts/verify_domain_packages.py'
-      - 'scripts/verify_optional_renderers.py'
-      - 'scripts/prepare_library_release.py'
-      - 'scripts/verify_code_quality.py'
-      - 'scripts/ci_affected_packages.py'
-      - 'requirements/ci.lock'
-      - 'quality/baseline.json'
-      - 'src/auditcore/tools/quality/codegate*.py'
-      - '.github/workflows/domain-packages.yml'
   workflow_dispatch:
     inputs:
       runner_fallback:
@@ -56,7 +42,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 0
+          persist-credentials: false
+          # PR: Merge-Commit und Eltern genügen (Vergleich mit HEAD^1). Push: ganze Historie,
+          # der Vergleichsstand kann mehrere Commits zurückliegen.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '${{ matrix.python }}'
@@ -67,7 +56,7 @@ jobs:
       - name: Select affected packages
         id: affected
         env:
-          BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+          BASE_REF: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
         run: |
           if [ -n "$BASE_REF" ]; then
             python scripts/ci_affected_packages.py --base "$BASE_REF" > .affected-packages
@@ -80,7 +69,7 @@ jobs:
           if grep -qE 'auditcore_(invoicegenerator|reporting)$' .affected-packages; then echo "renderers=true" >> "$GITHUB_OUTPUT"; else echo "renderers=false" >> "$GITHUB_OUTPUT"; fi
       - name: Vergleichsstand für Ratchets bestimmen
         env:
-          COMPARE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          COMPARE_REF: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: |
           ref="$COMPARE_REF"
           if [ -z "$ref" ] || ! git rev-parse --verify --quiet "$ref^{commit}" >/dev/null; then

@@ -21,9 +21,10 @@ Die Messung wird mit demselben Befehl wiederholt.
 | donut-train-image | 18 | 8,7 | 10,6 | 11 % |
 
 Ausgewertet sind nur abgeschlossene Läufe ohne übersprungene oder abgebrochene;
-die Liste ist auf die 1000 jüngsten Läufe begrenzt. `ci-ok` wartet auf alle
-anderen Workflows eines Commits, seine Dauer entspricht der Wartezeit bis zum
-grünen Haken.
+die Liste ist auf die 1000 jüngsten Läufe begrenzt. `ci-ok` wartete damals als
+eigener Workflow auf alle anderen Workflows eines Commits, seine Dauer entsprach
+der Wartezeit bis zum grünen Haken. Seit PR #382 ist `ci-ok` ein Job in
+`code-quality-gate.yml`, der erst nach seinen Abhängigkeiten startet.
 
 ## LLM-Token für auditcore
 

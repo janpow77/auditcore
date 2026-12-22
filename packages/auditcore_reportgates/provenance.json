@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "package": "auditcore_reportgates",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "contract": "auditcore_reportgates/1",
   "classification": "EXTRACTED_AND_CORRECTED_FROM_CHARACTERIZED_SOURCE",
   "sources": [
@@ -24,7 +24,7 @@
   ],
   "methodology": [],
   "builds_on": [
-    "auditcore_common==0.2.1"
+    "auditcore_common==0.2.2"
   ],
   "characterization": {
     "kind": "synthetic_contract",

@@ -60,7 +60,7 @@ from .storage import BoardStore, FileSystemBoardStore, InMemoryBoardStore
 from .templates import TEMPLATES, BoardTemplate, template
 from .validation import DEFAULT_LIMITS, Limits, validate_columns
 
-__version__ = "0.1.3"
+__version__ = "0.1.4"
 
 __all__ = [
     "ALLOWED",

@@ -16,10 +16,30 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { Worker } from 'node:worker_threads'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const SCOPE = '@auditcore/'
-const BLOCKED_REGISTRY = 'https://npm-registry.invalid/'
+
+/**
+ * Gesperrte Registry für den Scope: beantwortet jede Anfrage lokal mit 404. Ein
+ * nicht auflösbarer Name sperrt ebenso, npm wiederholt einen Verbindungsfehler
+ * aber nach 10 s und 60 s – je Beispiel 70 s Wartezeit. Eigener Thread, weil
+ * execFileSync den Hauptthread anhält.
+ */
+function startBlockedRegistry() {
+  const worker = new Worker(
+    `const { createServer } = require('node:http')
+     const { parentPort } = require('node:worker_threads')
+     const server = createServer((request, response) => { response.writeHead(404, { 'content-type': 'application/json' }); response.end('{"error":"gesperrt"}') })
+     server.listen(0, '127.0.0.1', () => parentPort.postMessage(server.address().port))`,
+    { eval: true },
+  )
+  return new Promise((done, fail) => {
+    worker.once('error', fail)
+    worker.once('message', (port) => done({ url: `http://127.0.0.1:${port}/`, stop: () => worker.terminate() }))
+  })
+}
 
 function parseArgs(argv) {
   const options = { baseUrl: null, only: null, report: null, keep: false }
@@ -83,7 +103,7 @@ function closure(names, packages) {
   return seen
 }
 
-function prepareExample(name, workDir, packages) {
+function prepareExample(name, workDir, packages, blockedRegistry) {
   const target = join(workDir, 'apps', name)
   cpSync(join(root, 'examples', name), target, { recursive: true, filter: (path) => !/(^|\/)(node_modules|dist)(\/|$)/.test(path.slice(root.length)) })
   const manifest = JSON.parse(readFileSync(join(target, 'package.json'), 'utf8'))
@@ -93,7 +113,7 @@ function prepareExample(name, workDir, packages) {
   for (const dependency of listed) manifest.dependencies[dependency] = packages[dependency].spec
   writeFileSync(join(target, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`)
   // Wie in der Anleitung empfohlen: Registry für den Scope sperren (kein Nachladen gleichnamiger Fremdpakete).
-  writeFileSync(join(target, '.npmrc'), `@auditcore:registry=${BLOCKED_REGISTRY}\n`)
+  writeFileSync(join(target, '.npmrc'), `@auditcore:registry=${blockedRegistry}\n`)
   return { target, listed }
 }
 
@@ -121,8 +141,8 @@ function checkLock(target, listed, packages) {
   return found
 }
 
-function verifyExample(name, workDir, packages) {
-  const { target, listed } = prepareExample(name, workDir, packages)
+function verifyExample(name, workDir, packages, blockedRegistry) {
+  const { target, listed } = prepareExample(name, workDir, packages, blockedRegistry)
   const env = { ...process.env, npm_config_userconfig: join(workDir, 'empty-npmrc'), npm_config_cache: join(workDir, 'npm-cache'), npm_config_audit: 'false', npm_config_fund: 'false', npm_config_update_notifier: 'false' }
   const started = Date.now()
   execFileSync('npm', ['install'], { cwd: target, env, stdio: 'inherit' })
@@ -135,10 +155,11 @@ async function main() {
   const options = parseArgs(process.argv.slice(2))
   const workDir = mkdtempSync(join(tmpdir(), 'auditcore-examples-'))
   writeFileSync(join(workDir, 'empty-npmrc'), '')
+  const blocked = await startBlockedRegistry()
   try {
     const release = options.baseUrl ? await releasePackages(options.baseUrl) : packWorkspace(workDir)
     const examples = readdirSync(join(root, 'examples')).filter((name) => existsSync(join(root, 'examples', name, 'package.json')) && (!options.only || options.only.has(name)))
-    const results = examples.map((name) => verifyExample(name, workDir, release.packages))
+    const results = examples.map((name) => verifyExample(name, workDir, release.packages, blocked.url))
     const report = {
       scope: 'NPM_TARBALL_INSTALLATION',
       status: 'PASS',
@@ -156,6 +177,7 @@ async function main() {
     if (options.report) writeFileSync(options.report, `${JSON.stringify(report, null, 2)}\n`)
     console.log(`Beispiele: ${results.map((result) => `${result.example} ${result.status}`).join(', ')}`)
   } finally {
+    await blocked.stop()
     if (options.keep) console.log(`Arbeitsverzeichnis: ${workDir}`)
     else rmSync(workDir, { recursive: true, force: true })
   }

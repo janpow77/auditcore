@@ -50,7 +50,7 @@ ShortValues = Literal["exclude", "pad"]
 #: Share of explicitly excluded single-digit values above which the result warns.
 #: Application default, not a statistical norm.
 SHORT_SHARE_WARNING = 0.05
-_VERSION = "0.5.0"  # keep equal to __version__ (tests/test_version.py)
+_VERSION = "0.5.1"  # keep equal to __version__ (tests/test_version.py)
 
 
 class StatisticsInputError(ValueError):

@@ -9,11 +9,7 @@ on:
       - 'packages/auditcore_invoicesynth/**'
       - 'docs/provenance/donut.json'
       - '.github/workflows/donut-train-image.yml'
-  pull_request:
-    paths:
-      - 'packages/auditcore_invoicesynth/**'
-      - 'docs/provenance/donut.json'
-      - '.github/workflows/donut-train-image.yml'
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

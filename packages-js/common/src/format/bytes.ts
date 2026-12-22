@@ -1,4 +1,5 @@
 import { EMPTY_VALUE, localeTag, toFiniteNumber, type DisplayOptions } from './locale'
+import { numberFormat } from './cache'
 
 /** Einheiten zur Basis 1024 (Festlegung `filesize_units`). */
 export const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
@@ -25,7 +26,7 @@ export function formatBytes(bytes: number | string | null | undefined, options: 
     scaled /= 1024
     unit += 1
   }
-  const text = new Intl.NumberFormat(localeTag(options.locale ?? 'de'), {
+  const text = numberFormat(localeTag(options.locale ?? 'de'), {
     maximumFractionDigits: unit === 0 ? 0 : digits,
     useGrouping: false,
   }).format(scaled)

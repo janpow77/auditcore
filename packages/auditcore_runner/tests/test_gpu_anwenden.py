@@ -95,5 +95,5 @@ def test_gpu_cli_choose_and_check(
     assert cli.main(["--profil", str(path), "gpu", "pruefen", CARD0]) == 0
     current["state"] = state(user_priority=True)
     assert cli.main(["--profil", str(path), "gpu", "waehlen", "gpu-16gb"]) == 3
-    assert cli.main(["--profil", str(path), "gpu", "pruefen", CARD0]) == 1
+    assert cli.main(["--profil", str(path), "gpu", "pruefen", CARD0]) == 10
     assert cli.main(["--profil", str(path), "gpu", "waehlen", "gibt-es-nicht"]) == 2

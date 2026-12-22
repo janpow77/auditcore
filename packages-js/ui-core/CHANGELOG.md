@@ -1,8 +1,10 @@
 # Changelog @auditcore/ui-core
 
-## Unveröffentlicht
+## 0.8.0 – 2026-12-22 – Release v0.22.0
 
-- Neu: Standardbewegungen `styles/motion.css` mit den Helfern `animateMove`, `bindGlide`, `holdToConfirm`, `shake`, `spotlight` und `motionSpeed`; Übersicht in `docs/ui/motion.md`.
+- Neu: Standardbewegungen `styles/motion.css` mit den Helfern `animateMove`, `bindGlide`, `holdToConfirm`, `shake`, `spotlight` und `motionSpeed`; Übersicht in `docs/ui/motion.md` (#399).
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `@auditcore/common@0.1.2`.
 
 ## 0.7.0 – 2026-11-29
 

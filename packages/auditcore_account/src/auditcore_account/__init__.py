@@ -14,7 +14,7 @@ from .schema import Extension, ExtensionRegistry, Field
 from .settings import SettingsService
 from .workspace import Workspace
 
-__version__ = "0.1.0"
+__version__ = "0.1.2"
 __all__ = [
     "AccountError",
     "Actor",
