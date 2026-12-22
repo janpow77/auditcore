@@ -461,7 +461,7 @@ Demo (`npm run test:e2e`). Dokumentation: `docs/bpmn/frontend.md`.
 
 ## Abhängigkeiten
 
-`@auditcore/bpmn-editor@0.1.3`, `@auditcore/bpmn-flowaudit@0.5.1` (Fachschicht und UI-Kern `./ui`), `@auditcore/ui-core@0.7.1` (Fokusfalle der Dialoge); Peer
+`@auditcore/bpmn-editor@0.1.3`, `@auditcore/bpmn-flowaudit@0.5.1` (Fachschicht und UI-Kern `./ui`), `@auditcore/ui-core@0.8.0` (Fokusfalle der Dialoge); Peer
 `vue@^3.5.0`. Die Web Component bündelt Vue mit.
 
 ## Sicherheit und Datenschutz

@@ -30,7 +30,7 @@ dem GitHub-Release von auditcore; dann gehört jedes Paket der Hülle
 ausdrücklich in die `package.json`:
 
 ```sh
-npm install @auditcore/ui-core@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-core-0.7.1.tgz
+npm install @auditcore/ui-core@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-core-0.8.0.tgz
 ```
 
 Anleitung für Vue, React und Web Components mit Integritätsprüfung und

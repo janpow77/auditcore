@@ -1938,7 +1938,7 @@ Geprüft mit Vitest (happy-dom) und Playwright gegen die Demo-Seite
 ## Abhängigkeiten
 
 - `@auditcore/common` 0.1.2 (Laufzeit, framework-freie Hilfsfunktionen)
-- `@auditcore/ui-core` 0.7.1 (Laufzeit, framework-freier Kern: Texte,
+- `@auditcore/ui-core` 0.8.0 (Laufzeit, framework-freier Kern: Texte,
   Verträge, View-Modelle, Zustandsautomaten, Stile)
 - `@auditcore/kanban-core` 0.2.1 (Laufzeit, Kanban-Regeln und Ports)
 - Leaflet (BSD-2-Clause) für `FaGeoMap` kommt seit 0.3.0 über

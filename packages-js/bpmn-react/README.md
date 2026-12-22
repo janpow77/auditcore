@@ -203,7 +203,7 @@ React 19 (`npm test`) und mit React 18.3 (`npm run test:react18`).
 ## Abhängigkeiten
 
 `@auditcore/bpmn-editor@0.1.3`, `@auditcore/bpmn-flowaudit@0.5.1`,
-`@auditcore/ui-core@0.7.1` (Fokusfalle der Dialoge); Peers `react` und
+`@auditcore/ui-core@0.8.0` (Fokusfalle der Dialoge); Peers `react` und
 `react-dom` (`^18.3.0 || ^19.0.0`).
 
 ## Sicherheit und Datenschutz

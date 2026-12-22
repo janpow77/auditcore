@@ -6,6 +6,8 @@ Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
 
 - Exakte Bindungen angehoben: `@auditcore/common@0.1.2`,
   `@auditcore/sampling-templates-core@0.1.17`.
+- Bereich `@auditcore/ui-core` auf `>=0.3.0 <0.9.0` erweitert (0.8.0 ergänzt
+  nur die Standardbewegungen, die dieses Paket nicht nutzt).
 
 ## 0.1.19 – 2026-12-09
 
