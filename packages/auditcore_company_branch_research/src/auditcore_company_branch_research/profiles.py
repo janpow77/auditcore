@@ -5,6 +5,7 @@ from typing import TypeAlias
 from urllib.parse import urlsplit
 
 from .core import Branch, _code, _region
+from .organisations import field_text, organisation
 
 _Row: TypeAlias = Mapping[str, object]
 _ADAPTERS = ("verzeichnis", "foerderung")
@@ -83,9 +84,10 @@ def _source(value: object) -> str:
 
 
 def _candidate(row: _Row, adapter: str, area: str, profile: _Row) -> dict[str, object] | None:
-    region = _region(_text(row.get("NUTS"), "NUTS"))
+    region = _region(_text(field_text(row, "Ausführende_NUTS", "NUTS"), "NUTS"))
     if not region.startswith(area):
         return None
+    body = organisation(row)
     return {
         "Name": _text(row.get("Name"), "Name"),
         "Quelle": _source(row.get("Quelle")),
@@ -98,6 +100,10 @@ def _candidate(row: _Row, adapter: str, area: str, profile: _Row) -> dict[str, o
         "Branche": _text(profile["id"], "id"),
         "Profilversion": _text(profile["version"], "version"),
         "Prüfstatus": "Offen",
+        "Einrichtung": body.name,
+        "Ort": body.place,
+        "Einrichtungsart": body.kind,
+        "Artregel": body.rule,
     }
 
 

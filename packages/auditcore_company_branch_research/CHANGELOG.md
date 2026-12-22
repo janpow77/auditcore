@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.1.5
+Einrichtungsart je Treffer (Unternehmen, Forschung, Hochschule, Behörde, Verband, Klärung) über organisation. load_candidates übernimmt Typ, Ort und ausführende Stelle. missing meldet erwartete Einrichtungen, die im Ergebnis fehlen.
+
 ## 0.1.4
 Optionales Suchprofil biotech_recall und lokaler Namensabgleich öffentlicher Beihilfemeldungen über state_aid_candidates.
 

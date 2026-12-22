@@ -14,6 +14,7 @@ from .core import (
 from .coverage import Agreement, CoverageRow, ReviewSample, agreement, coverage, review_sample
 from .funding import harvest_funding
 from .network import NetworkCandidate, name_key, network
+from .organisations import Organisation, missing, organisation
 from .state_aid import state_aid_candidates
 
 __all__ = [
@@ -25,6 +26,7 @@ __all__ = [
     "Evidence",
     "Identity",
     "NetworkCandidate",
+    "Organisation",
     "ReviewSample",
     "agreement",
     "assess",
@@ -33,8 +35,10 @@ __all__ = [
     "harvest_funding",
     "identity",
     "matches_term",
+    "missing",
     "name_key",
     "network",
+    "organisation",
     "recheck",
     "review_sample",
     "state_aid_candidates",

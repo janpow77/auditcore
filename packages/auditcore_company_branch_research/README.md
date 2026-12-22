@@ -11,11 +11,11 @@ bekannten Unternehmen und Fördermitteln gibt es separat auditcore_company_resea
 
 ## Installation
 
-Lokaler Entwicklungsstand 0.1.3. Das Wheel läuft offline mit Python ab 3.11.
+Lokaler Entwicklungsstand 0.1.5. Das Wheel läuft offline mit Python ab 3.11.
 Für den optionalen Förderimport das Extra `[funding]` mit den zugehörigen Auditcore-Wheels installieren.
 
 ```bash
-python -m pip install --no-index auditcore_company_branch_research-0.1.3-py3-none-any.whl
+python -m pip install --no-index auditcore_company_branch_research-0.1.5-py3-none-any.whl
 ```
 
 Für die Entwicklung im Paketverzeichnis `python -m pip install -e '.[dev]'`
@@ -40,7 +40,7 @@ assert review.matches and review.warnings
 ## API-Überblick
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Öffentliche Namen aus `auditcore_company_branch_research.__all__` (21):
+Öffentliche Namen aus `auditcore_company_branch_research.__all__` (25):
 
 | Name | Art | Kurzbeschreibung (erste Docstring-Zeile) | Modul |
 |---|---|---|---|
@@ -52,6 +52,7 @@ assert review.matches and review.warnings
 | `Evidence` | Datenklasse | Ein Text mit Quelle und Verfahrensangabe, etwa HTML oder Browser. | `core` |
 | `Identity` | Datenklasse | Nur Vergleich des Namens und Orts, keine rechtliche Identitätsfeststellung. | `core` |
 | `NetworkCandidate` | Datenklasse | Ein Hinweis auf Zusammenarbeit, kein Branchennachweis. | `network` |
+| `Organisation` | Datenklasse | Vorgeschlagene Einrichtungsart mit angewandter Regel. | `organisations` |
 | `ReviewSample` | Datenklasse | Zufallsauswahl mit Seed; wiederholbar bei gleicher Grundgesamtheit. | `coverage` |
 | `agreement` | Funktion | Anteil gleicher Einstufungen mit Wilson-Intervall; nur für ungewichtete Zufallsauswahl. | `coverage` |
 | `assess` | Funktion | Sichtet auch ausgeschlossene Profile. Der Katalog enthält kompakte Codes einer Fassung. | `core` |
@@ -60,10 +61,13 @@ assert review.matches and review.warnings
 | `harvest_funding` | Funktion | Importiert offene Hinweise aus öffentlichen CSV- oder XLSX-Begünstigtenlisten. | `funding` |
 | `identity` | Funktion | Lokaler Wortfolgenvergleich auf bereits extrahiertem Impressumstext. | `core` |
 | `matches_term` | Funktion | Prüft eine vollständige Wortfolge mit denselben Grenzen wie assess. | `core` |
+| `missing` | Funktion | Kontrollliste: erwartete Einrichtungen, die in keiner Zeile vorkommen. | `organisations` |
 | `name_key` | Funktion | Vergleichsschlüssel ohne Rechtsform; ersetzt keine Identitätsprüfung. | `network` |
 | `network` | Funktion | Teilnehmer gemeinsamer Verbünde mit bestätigten Profilen in der Region. | `network` |
+| `organisation` | Funktion | Ordnet eine Zeile genau einer Art zu; die ausführende Stelle geht dem Empfänger vor. | `organisations` |
 | `recheck` | Funktion | Profile, die erneut fachlich zu prüfen sind: neu oder Änderung in einem Auslösefeld. | `changes` |
 | `review_sample` | Funktion | Einfache oder geschichtete Zufallsstichprobe ohne Zurücklegen. | `coverage` |
+| `state_aid_candidates` | Funktion | Verknüpft nach Namen. Keine automatische Freigabe oder Ableitung eines Sitzes. | `state_aid` |
 | `structured_identity` | Funktion | Vergleicht nur Felder derselben JSON-LD-Entität. Fehlende Felder bleiben offen. | `core` |
 
 Öffentliche Module:
@@ -75,7 +79,9 @@ assert review.matches and review.warnings
 | `auditcore_company_branch_research.coverage` | Abdeckung gegen amtliche Zählungen und zufällige Prüfstichproben. |
 | `auditcore_company_branch_research.funding` | Begünstigtenlisten aus freigegebenen Downloads lokal mit Auditcore auswerten. |
 | `auditcore_company_branch_research.network` | Netzwerksuche: Partner bestätigter Profile aus Förder-, Patent- oder Publikationslisten. |
+| `auditcore_company_branch_research.organisations` | Einrichtungsart je Treffer. Ein Vorschlag nach festen Regeln, keine Freigabe. |
 | `auditcore_company_branch_research.profiles` | Branchenprofile und Offline-Adapter für vorhandene Tabellen. |
+| `auditcore_company_branch_research.state_aid` | Lokaler Abgleich öffentlicher eCohesion-Beihilfemeldungen, ohne Betragsaggregation. |
 <!-- api-overview:end -->
 
 ## Profile und Konfiguration
