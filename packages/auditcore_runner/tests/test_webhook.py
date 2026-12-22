@@ -24,6 +24,7 @@ from auditcore_runner import (
     commands_webhook,
     github,
     install,
+    job_checks,
     profile_io,
     routing,
     webhook,
@@ -981,9 +982,9 @@ def test_job_checks_per_scan_are_bounded(profile: Profile, monkeypatch: pytest.M
     monkeypatch.setattr(github.Client, "get", get)
     with webhook.locked_state() as state:
         state.jobs = {n: webhook.Job("owner/office", "cpu-gross", started - 9000 + n, 1.0) for n in range(1, 80)}
-    gone, _ = routing._check_jobs(github.Client("t"), set(), started)
+    gone, _ = job_checks.check_jobs(github.Client("t"), set(), started)
     # Die ältesten zuerst: Sie haben beim Verteilen Vorrang.
-    assert len(asked) == routing.MAX_JOB_CHECKS and gone == set(range(1, routing.MAX_JOB_CHECKS + 1))
+    assert len(asked) == job_checks.MAX_JOB_CHECKS and gone == set(range(1, job_checks.MAX_JOB_CHECKS + 1))
 
 
 @pytest.mark.parametrize(
@@ -1001,16 +1002,16 @@ def test_job_checks_stop_when_github_fails(
     monkeypatch.setattr(github.Client, "get", get)
     with webhook.locked_state() as state:
         state.jobs = {n: webhook.Job("owner/office", "cpu-gross", 1.0, 1.0) for n in range(1, 10)}
-    assert routing._check_jobs(github.Client("t"), set(), time.time()) == (set(), set())
+    assert job_checks.check_jobs(github.Client("t"), set(), time.time()) == (set(), set())
     assert len(calls) == asked
 
 
 def test_job_checks_respect_the_time_budget(profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(routing, "JOB_CHECK_SECONDS", 0.0)
+    monkeypatch.setattr(job_checks, "JOB_CHECK_SECONDS", 0.0)
     monkeypatch.setattr(github.Client, "get", lambda self, path: pytest.fail("Budget verbraucht"))
     with webhook.locked_state() as state:
         state.jobs = {1: webhook.Job("owner/office", "cpu-gross", 1.0, 1.0)}
-    assert routing._check_jobs(github.Client("t"), set(), time.time()) == (set(), set())
+    assert job_checks.check_jobs(github.Client("t"), set(), time.time()) == (set(), set())
 
 
 def test_confirmed_waiting_and_redelivered_jobs_survive(profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
