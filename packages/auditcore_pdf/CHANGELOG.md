@@ -6,7 +6,6 @@ Alle wesentlichen Änderungen dieses Pakets werden in dieser Datei dokumentiert.
 
 Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
 
-- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
 - Exakte Bindungen angehoben: `auditcore_common==0.2.2`.
 
 ## 0.3.0 (2026-11-25)

@@ -4,7 +4,6 @@
 
 Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
 
-- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
 - Exakte Bindungen angehoben: `@auditcore/ui@0.8.1`.
 
 ## 0.1.5 – 2026-11-29

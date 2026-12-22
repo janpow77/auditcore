@@ -4,7 +4,6 @@
 
 Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
 
-- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
 - Exakte Bindungen angehoben: `@auditcore/common@0.1.2`,
   `@auditcore/sampling-templates-core@0.1.17`.
 

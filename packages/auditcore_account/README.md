@@ -10,7 +10,7 @@ werden in einem späteren Schritt migriert. PDF-Bearbeitung gehört nicht dazu.
 
 ## Installation
 
-Version 0.1.2 (zuletzt veröffentlicht: 0.1.1 im Release v0.21.0).
+Version 0.1.2 (zuletzt veröffentlicht: 0.1.1 im Release v0.20.0).
 Lokal nach `auditcore_auth` installieren: `pip install -e packages/auditcore_account`.
 Nach Veröffentlichung über den Paketindex:
 
@@ -25,8 +25,8 @@ Hashgebundene Direkt-URL nach Veröffentlichung (Release und SHA-256 aus dem Ind
 auditcore_account @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_account-0.1.2-py3-none-any.whl#sha256=<sha256>
 ```
 
-Das vorgesehene APT-Paket heißt `python3-auditcore-account`; APT-Lebenszyklus und
-Veröffentlichung wurden für dieses neue Paket noch nicht ausgeführt.
+Debian/Ubuntu über die signierte APT-Quelle eines Releases
+([Einrichtung](../../docs/deployment/package-feed.md)): `python3-auditcore-account`.
 Extras: `[images]` – Pillow für Bildaufbereitung; `[passwords]` – Argon2-Backend;
 `[dev]` – Prüfwerkzeuge und beide Laufzeitextras.
 
