@@ -1,16 +1,17 @@
 """Belegstärke und beobachtbare Innovationshinweise einer Einrichtung."""
 
-from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 
 from .activity import Paragraph, read_paragraphs, reference
 from .candidates import Candidate
-from .core import Branch
+from .core import Branch, _words
 from .methods import NOT_PROVEN, Measure, Reference, measure
 from .organisations import field_text
 from .rules import NAME_KINDS, Hit, contributions
 
 _Row = Mapping[str, object]
+# Kürzere Titel wie „Forschung und Entwicklung“ tragen auch verschiedene Vorhaben.
+_TITLE_WORDS = 4
 
 
 def evidence_strength(candidate: Candidate) -> Measure:
@@ -32,28 +33,67 @@ def _related(row: _Row) -> bool:
     return any(hit.kind not in NAME_KINDS for hit in hits)
 
 
-def _count(key: str, rows: Iterable[_Row] | None, fields: tuple[str, ...], label: str) -> Measure:
+def _code(value: object) -> str:
+    return str(value).strip() if type(value) in (str, int) else ""
+
+
+def _project_codes(row: _Row) -> list[str]:
+    """Verbund und Fundstelle gelten je Quelle, Förderkennzeichen und Titel übergreifend."""
+    system = field_text(row, "Quellsystem")
+    found = [(name, _code(row.get(name))) for name in ("Verbund", "Fundstelle")]
+    codes = [f"{name}|{system}|{code}" for name, code in found if code]
+    number = _words(_code(row.get("Förderkennzeichen"))).replace(" ", "")
+    codes += [f"fkz|{number}"] if number else []
+    title = _words(field_text(row, "Projekt"))
+    return codes + ([f"titel|{title}"] if codes and title.count(" ") >= _TITLE_WORDS - 1 else [])
+
+
+def _patent_codes(row: _Row) -> list[str]:
+    code = _code(row.get("Patentfamilie"))
+    return [code] if code else []
+
+
+def _merged(
+    rows: Iterable[_Row], codes: Callable[[_Row], list[str]]
+) -> tuple[list[list[_Row]], int]:
+    """Zeilen mit einer gemeinsamen Kennung sind dasselbe Vorhaben oder dieselbe Familie."""
+    groups: dict[int, list[_Row]] = {}
+    owner: dict[str, int] = {}
+    unnamed = 0
+    for number, row in enumerate(rows):
+        found = codes(row)
+        unnamed += not found
+        if not found:
+            continue
+        old = {owner[code] for code in found if code in owner}
+        groups[number] = [entry for i in sorted(old) for entry in groups.pop(i)] + [row]
+        owner = {code: number if i in old else i for code, i in owner.items()}
+        owner.update(dict.fromkeys(found, number))
+    return list(groups.values()), unnamed
+
+
+def _count(
+    key: str, rows: Iterable[_Row] | None, codes: Callable[[_Row], list[str]], label: str
+) -> Measure:
     if rows is None:
         return measure(key, None, notes=[NOT_PROVEN, "Quelle nicht ausgewertet"])
-    groups: dict[tuple[str, str], list[_Row]] = defaultdict(list)
-    unnamed = 0
-    for row in rows:
-        code = field_text(row, *fields)
-        if code:
-            groups[field_text(row, "Quellsystem") if key != "patentfamilien" else "", code].append(
-                row
-            )
-        else:
-            unnamed += 1
+    groups, unnamed = _merged(rows, codes)
     skipped = f"{unnamed} Zeilen ohne Kennung nicht gezählt" if unnamed else ""
     if not groups:
         return measure(key, None, notes=[NOT_PROVEN, f"keine {label} gefunden", skipped])
-    related = {k: v for k, v in groups.items() if any(_related(row) for row in v)}
-    evidence = [
-        Reference(field_text(row, "Quelle"), code, field_text(row, "Projekt", "Suchtext")[:300])
-        for (_, code), found in sorted(related.items())
-        for row in found[:1]
-    ]
+    related = [found for found in groups if any(_related(row) for row in found)]
+    evidence = sorted(
+        (
+            Reference(
+                field_text(row, "Quelle"),
+                codes(row)[0].rpartition("|")[2],
+                field_text(row, "Projekt", "Suchtext")[:300],
+            )
+            for found in related
+            for row in found
+        ),
+        key=lambda r: (r.fundstelle, not r.auszug, r.quelle, r.auszug),
+    )
     return measure(
         key, len(related), count=len(related), total=len(groups), evidence=evidence, notes=[skipped]
     )
@@ -65,13 +105,14 @@ def _development(paragraphs: Iterable[Paragraph] | None, branch: Branch) -> Meas
     if not found:
         return measure(key, None, notes=[NOT_PROVEN, "keine Webseite gelesen"])
     own = [finding for finding in found if finding.kind == "eigene_taetigkeit"]
-    develops = [finding for finding in own if finding.develops]
+    develops = [finding for finding in own if finding.research]
     return measure(
         key,
         len(develops),
         count=len(develops),
         total=len(own),
-        evidence=[reference(finding) for finding in develops],
+        evidence=[reference(finding, finding.research) for finding in develops],
+        notes=["" if own else "auf den gelesenen Seiten keine eigene Tätigkeit beschrieben"],
     )
 
 
@@ -89,7 +130,7 @@ def innovation_signals(
     dass die Quelle nicht ausgewertet wurde.
     """
     return (
-        _count("gefoerderte_vorhaben", projects, ("Verbund", "Fundstelle"), "Vorhaben"),
-        _count("patentfamilien", patents, ("Patentfamilie",), "Patentfamilien"),
+        _count("gefoerderte_vorhaben", projects, _project_codes, "Vorhaben"),
+        _count("patentfamilien", patents, _patent_codes, "Patentfamilien"),
         _development(paragraphs, branch),
     )

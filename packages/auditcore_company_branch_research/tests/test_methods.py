@@ -1,11 +1,14 @@
 """Keine Kennzahl ohne Methode, keine geänderte Berechnung ohne neue Fassung."""
 
 import json
+import re
 from collections import defaultdict
 from dataclasses import fields
 from datetime import date
 from hashlib import sha256
+from importlib import import_module
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -20,17 +23,22 @@ from auditcore_company_branch_research import (
     Unit,
     activity,
     activity_intensity,
+    clauses,
     evidence_strength,
     group_candidates,
+    indicators,
     innovation_signals,
     method,
     methods,
     network_summary,
     period_compare,
+    periods,
     rules,
     sector_summary,
+    summary,
 )
 
+package_methods = import_module("auditcore_company_branch_research.methods")
 LOCK = Path(__file__).with_name("methods_lock.json")
 BRANCH = Branch(("Enzyme", "Antikörper"), ("Apotheke",))
 SENTENCES = (
@@ -39,6 +47,12 @@ SENTENCES = (
     "Unsere Kunden entwickeln Enzyme für viele Zwecke.",
     "Wir vertreiben Enzyme namhafter Marken im Fachhandel.",
     "Wir suchen eine Laborkraft (m/w/d) für Enzyme.",
+    "Wir entwickeln keine Enzyme, wir kaufen sie ein.",
+    "Wir vertreiben nicht nur, sondern entwickeln auch Enzyme.",
+    "Wir liefern Enzyme, die wir in Kassel herstellen.",
+    "Die Enzyme wurden von uns in Kassel entwickelt.",
+    "Unsere eigene Forschung gilt neuen Enzymen und Enzyme sind unser Thema.",
+    "We are developing enzymes and Enzyme for textiles.",
     "Unsere Anfahrt führt über die Autobahn nach Norden.",
 )
 
@@ -73,10 +87,44 @@ def _all_measures() -> list[Measure]:
         ),
         *network_summary(links),
         *period_compare(
-            Snapshot(date(2025, 1, 1), frozenset("abc"), "1"),
-            Snapshot(date(2026, 1, 1), frozenset("cdef"), "2"),
+            Snapshot(date(2025, 1, 1), tuple((k,) for k in "abc"), "1"),
+            Snapshot(date(2026, 1, 1), tuple((k,) for k in "cdef"), "2"),
             [Event("d", "gruendung", date(2025, 2, 1), "Auszug")],
         ),
+    ]
+
+
+# Module, deren feste Werte und Regelmuster zur Berechnung der Methode gehören.
+CONSTANTS: dict[str, tuple[ModuleType, ...]] = {
+    "taetigkeitsintensitaet": (activity, clauses, package_methods),
+    "eigene_entwicklung": (activity, clauses, indicators),
+    "gefoerderte_vorhaben": (indicators,),
+    "patentfamilien": (indicators,),
+    "belegstaerke": (rules,),
+    "zeitvergleich": (periods,),
+    "gemeinsame_vorhaben": (summary,),
+    "webverweise": (summary,),
+}
+SUMMARY = (summary, package_methods)
+
+
+def _plain(value: object) -> object:
+    """Feste Darstellung ohne zufällige Reihenfolge."""
+    if isinstance(value, re.Pattern):
+        return value.pattern, value.flags
+    if isinstance(value, (set, frozenset)):
+        return sorted(map(repr, value))
+    if isinstance(value, dict):
+        return sorted((repr(key), repr(_plain(entry))) for key, entry in value.items())
+    return value
+
+
+def _constants(module: ModuleType) -> list[tuple[str, str]]:
+    kinds = (str, int, float, tuple, dict, set, frozenset, re.Pattern)
+    return [
+        (name, repr(_plain(value)))
+        for name, value in sorted(vars(module).items())
+        if name.isupper() and isinstance(value, kinds)
     ]
 
 
@@ -84,14 +132,29 @@ def _fingerprints() -> dict[str, str]:
     found: dict[str, list[object]] = defaultdict(list)
     for m in _all_measures():
         found[m.method_key].append((m.wert, m.zaehler, m.nenner, m.bezug, m.einzelwerte, m.hinweis))
-    # Regelmuster gehören zur Berechnung, auch wenn die Fälle oben sie nicht alle berühren.
-    patterns = [
-        value.pattern for name, value in sorted(vars(activity).items()) if hasattr(value, "pattern")
-    ]
-    found["taetigkeitsintensitaet"].append(patterns)
-    found["eigene_entwicklung"].append(patterns)
-    found["belegstaerke"].append(sorted(rules._POINTS.items()) + sorted(rules.KINDS.items()))
+    for key, values in found.items():
+        values.extend(_constants(module) for module in CONSTANTS.get(key, SUMMARY))
     return {key: sha256(repr(value).encode()).hexdigest()[:16] for key, value in found.items()}
+
+
+@pytest.mark.parametrize(
+    "module,name,value,key",
+    [
+        (clauses, "_NOT", re.compile("niemals"), "taetigkeitsintensitaet"),
+        (clauses, "MAX_CLAUSE_WORDS", 50, "eigene_entwicklung"),
+        (activity, "_MIN_WORDS", 6, "taetigkeitsintensitaet"),
+        (package_methods, "SMALL_SHARE", 19, "taetigkeitsintensitaet"),
+        (summary, "SMALL_COUNT", 6, "bestand_je_gebiet"),
+        (indicators, "_TITLE_WORDS", 3, "gefoerderte_vorhaben"),
+        (rules, "_POINTS", {"stark": 21, "mittel": 8, "schwach": 1}, "belegstaerke"),
+    ],
+)
+def test_lock_notices_changed_rules(
+    monkeypatch: pytest.MonkeyPatch, module: ModuleType, name: str, value: object, key: str
+) -> None:
+    before = _fingerprints()[key]
+    monkeypatch.setattr(module, name, value)
+    assert _fingerprints()[key] != before
 
 
 def test_every_measure_has_a_method_and_every_method_a_measure() -> None:

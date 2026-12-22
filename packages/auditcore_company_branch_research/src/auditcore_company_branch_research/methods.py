@@ -109,6 +109,7 @@ def share(
     subject: tuple[str, ...] = (),
     evidence: Iterable[Reference] = (),
     parts: Iterable[tuple[str, float | int | None]] = (),
+    notes: Iterable[str] = (),
 ) -> Measure:
     """Anteil mit Zähler und Nenner. Ohne Nenner bleibt der Wert offen."""
     note = f"kleine Fallzahl: {total}" if total < SMALL_SHARE else ""
@@ -120,5 +121,5 @@ def share(
         subject=subject,
         evidence=evidence,
         parts=parts,
-        notes=[note if total else NOT_PROVEN],
+        notes=[note if total else NOT_PROVEN, *notes],
     )

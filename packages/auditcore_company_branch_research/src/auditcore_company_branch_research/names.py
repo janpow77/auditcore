@@ -2,27 +2,32 @@
 
 import re
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from difflib import SequenceMatcher
 from functools import lru_cache
 
 from .core import _words
-from .organisations import _key
 
 _Row = Mapping[str, object]
-# Alle Muster gelten für die Vergleichsform aus _key: ü, ue und u sind dort gleich.
-_LIMITED = r"(?:mit )?(?:beschr\w*) haftung"
+_LIMITED = r"(?:mit )?beschr\w* haftung"
 _FORM = re.compile(
-    rf"\b(?:gemeinnutzige )?(?:gesellschaft {_LIMITED}|gesellschaft (?:mbh|m b h)|"
-    r"kommanditgesellschaft auf aktien|gesellschaft burgerlichen rechts|"
-    rf"offene handelsgesellschaft|{_LIMITED}|haftungsbeschrankt|unternehmergesellschaft|"
+    rf"\b(?:gemeinn(?:ue|u)tzige )?(?:gesellschaft {_LIMITED}|gesellschaft (?:mbh|m b h)|"
+    r"kommanditgesellschaft auf aktien|gesellschaft b(?:ue|u)rgerlichen rechts|"
+    rf"offene handelsgesellschaft|{_LIMITED}|haftungsbeschr\w*|unternehmergesellschaft|"
     r"aktiengesellschaft|kommanditgesellschaft|g ?gmbh|g m b h|m b h|gmbh|mbh|kgaa|ag|kg|se|gbr|"
     r"ug|ohg|ltd|limited|inc|llc|sarl|e k|e v|(?:ev|eg)$)\b"
 )
 _COMPANY = re.compile(r"(?: und)? co$")
-_BREAK = re.compile(r"\s[-–—]\s|[,;(]|\s/\s")
+_BREAK = re.compile(r"\s[-–—]\s|[,;]|\s/\s")
+# „AG“ am Anfang eines Namensteils oder in Instituten ist eine Arbeitsgruppe.
+_TEAM = re.compile(r"(^\s*|\s[-–—]\s+|[,;(]\s*)AG(?=\s+\w)", re.IGNORECASE)
+_INSTITUTE = re.compile(
+    r"institut|universit|hochschul|fachbereich|abteilung|zentrum|klinik", re.IGNORECASE
+)
+_TEAM_INSIDE = re.compile(r"\bAG(?=\s+(?!und\b|co\b)\w)", re.IGNORECASE)
 _UNIT = re.compile(
-    r" (?:abteilung|abt|geschaftsbereich|niederlassung|zweigniederlassung|betriebsstatte|"
-    r"standort|werk)\b"
+    r" (?:abteilung|abt|gesch(?:ae|a)ftsbereich|niederlassung|zweigniederlassung|"
+    r"betriebsst(?:ae|a)tte|standort|werk)\b"
 )
 # Allgemeine Wörter, die zwei Unternehmen nicht unterscheiden.
 _GENERIC = re.compile(
@@ -33,33 +38,56 @@ _GENERIC = re.compile(
 _RATIO = 0.88
 
 
-def _own_part(name: str) -> str:
-    """Schneidet Zusätze nach der Rechtsform ab, nie eine weitere Rechtsform."""
+@dataclass(frozen=True)
+class NameParts:
+    """Name in Vergleichsform und das, was dabei weggefallen ist."""
+
+    key: str
+    # Wie der Schlüssel, aber mit unterschiedenem ü, ue und u.
+    spelling: str
+    legal_form: str
+    extra: str
+
+
+def fold(words: str) -> str:
+    """Vergleichsform, in der ü, ue und u gleich sind; „Bauer“ und „Baur“ bleiben verschieden."""
+    return re.sub(r"(?<![aeoq])ue", "u", words).replace("ae", "a").replace("oe", "o")
+
+
+def _without_teams(name: str) -> str:
+    name = _TEAM.sub(r"\1Arbeitsgruppe", name)
+    return _TEAM_INSIDE.sub("Arbeitsgruppe", name) if _INSTITUTE.search(name) else name
+
+
+def _split(name: str) -> tuple[str, str]:
+    """Trennt Zusätze nach der Rechtsform ab, nie eine weitere Rechtsform."""
     for match in _BREAK.finditer(name):
         head, tail = name[: match.start()], name[match.end() :]
-        if _FORM.search(_key(head)) and not _FORM.search(_key(tail)):
-            return head
-    return name
+        if _FORM.search(_words(head)) and not _FORM.search(_words(tail)):
+            return head, tail.strip()
+    return name, ""
 
 
 @lru_cache(maxsize=65536)
+def name_parts(name: str) -> NameParts:
+    """Zerlegt einen Namen in Schlüssel, Rechtsform und abgetrennten Zusatz."""
+    head, tail = _split(_without_teams(name))
+    full = _words(head)
+    forms = list(_FORM.finditer(full))
+    unit = _UNIT.search(full, forms[-1].end()) if forms else None
+    text = full[: unit.start()] if unit else full
+    extra = " ".join(part for part in (full[unit.start() + 1 :] if unit else "", tail) if part)
+    short = _COMPANY.sub("", " ".join(_FORM.sub(" ", text).split())) or full
+    return NameParts(fold(short), short, " ".join(m.group() for m in forms), extra)
+
+
 def company_key(name: str) -> str:
     """Schlüssel ohne Rechtsform und Abteilungszusatz; ü, ue und u sind gleich.
 
     Unterschiedliche Rechtsformen fallen zusammen. Der Schlüssel ist deshalb nur ein
     Hinweis; die Originalnamen sind immer mitzuführen.
     """
-    full = _key(_own_part(name))
-    forms = list(_FORM.finditer(full))
-    unit = _UNIT.search(full, forms[-1].end()) if forms else None
-    text = full[: unit.start()] if unit else full
-    short = " ".join(_FORM.sub(" ", text).split())
-    return _COMPANY.sub("", short) or full
-
-
-def legal_form(name: str) -> str:
-    """Rechtsform in Vergleichsform, leer ohne erkennbare Angabe."""
-    return " ".join(m.group() for m in _FORM.finditer(_key(_own_part(name))))
+    return name_parts(name).key
 
 
 def entry_name(entry: str | _Row) -> str:

@@ -143,8 +143,8 @@ def test_network_summary() -> None:
 
 
 def test_period_compare() -> None:
-    before = Snapshot(date(2025, 1, 1), frozenset("abc"), "1.2.0")
-    after = Snapshot(date(2026, 1, 1), frozenset("cdefg"), "1.3.0")
+    before = Snapshot(date(2025, 1, 1), tuple((k,) for k in "abc"), "1.2.0")
+    after = Snapshot(date(2026, 1, 1), tuple((k,) for k in "cdefg"), "1.3.0")
     events = [
         Event("d", "gruendung", date(2025, 5, 1), "Registerauszug"),
         Event("e", "zuzug", date(2025, 6, 1), "Impressum"),
@@ -161,12 +161,71 @@ def test_period_compare() -> None:
         "geschlossen": 1,
         "weggezogen": 0,
         "Abgang ungeklärt": 1,
+        "Zuordnung geändert": 0,
         "Bestand am 2026-01-01": 5,
     }
     assert found["neu entstanden"].belege[0].auszug == "Ereignis am 2025-05-01"
     assert found["neu entdeckt"].hinweis == "Suchregeln geändert: 1.2.0 → 1.3.0"
     with pytest.raises(ValueError):
         period_compare(after, before)
+
+
+def test_period_compare_uses_all_keys() -> None:
+    """Ein neuer Hauptschlüssel ist kein Zugang, eine Aufteilung wird benannt."""
+    old = (
+        ("name|muster|kassel",),
+        ("id|a|1", "name|beispiel|kassel"),
+        ("name|zwei|",),
+        ("name|eins|kassel",),
+        ("name|eins|fulda",),
+    )
+    new = (
+        ("id|a|7", "name|muster|kassel"),
+        ("id|a|1",),
+        ("name|beispiel|kassel",),
+        ("name|zwei|fulda",),
+        ("id|b|1", "name|eins|fulda", "name|eins|kassel"),
+    )
+    found = by_subject(
+        period_compare(Snapshot(date(2025, 1, 1), old, "1"), Snapshot(date(2026, 1, 1), new, "1")),
+        "zeitvergleich",
+    )
+    changed = {key: m.wert for key, m in found.items() if m.wert and "Bestand" not in key}
+    # Eine Aufteilung und eine Zusammenführung heben sich auf und bleiben als Beleg stehen.
+    assert changed == {} and len(found["Zuordnung geändert"].belege) == 3
+    with pytest.raises(ValueError, match="Candidate.keys"):
+        Snapshot(date(2025, 1, 1), ("name|muster|",), "1")  # type: ignore[arg-type]
+
+
+def test_projects_are_counted_once() -> None:
+    title = "Neue Enzyme für die Lebensmittelindustrie"
+    rows = [
+        {
+            "Quellsystem": "a",
+            "Verbund": "V",
+            "Fundstelle": 5,
+            "Projekt": title,
+            "Treffer": (TITLE,),
+        },
+        {"Quellsystem": "a", "Fundstelle": 5, "Treffer": (TITLE,)},
+        {"Quellsystem": "b", "Fundstelle": "x", "Projekt": title, "Treffer": (TITLE,)},
+        {"Quellsystem": "a", "Fundstelle": 6, "Förderkennzeichen": "031B0001", "Treffer": (TITLE,)},
+        {"Quellsystem": "c", "Fundstelle": 6, "Förderkennzeichen": "031B 0001", "Treffer": ()},
+        {"Quellsystem": "c", "Fundstelle": 7, "Projekt": "Enzyme", "Treffer": (TITLE,)},
+        {"Quellsystem": "b", "Fundstelle": 8, "Projekt": "Enzyme", "Treffer": (TITLE,)},
+    ]
+    found = innovation_signals(BRANCH, projects=rows)[0]
+    assert (found.wert, found.nenner, found.hinweis) == (4, 4, "")
+
+
+def test_later_sentence_and_no_own_activity() -> None:
+    page = "Wir produzieren Enzyme für Labore. Wir entwickeln Enzyme für Textilien."
+    found = innovation_signals(BRANCH, paragraphs=[Paragraph(page, "https://example.org")])[2]
+    assert (found.wert, found.nenner) == (1, 1)
+    assert found.belege[0].auszug == "Wir entwickeln Enzyme für Textilien."
+    other = Paragraph("Enzyme sind Proteine in jeder Zelle.", "https://example.org")
+    empty = innovation_signals(BRANCH, paragraphs=[other])[2]
+    assert empty.wert == 0 and "keine eigene Tätigkeit" in empty.hinweis
 
 
 def test_profile() -> None:

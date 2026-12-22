@@ -3,7 +3,7 @@
 import pytest
 
 from auditcore_company_branch_research import company_key, name_key, similar_names
-from auditcore_company_branch_research.names import entry_name, legal_form
+from auditcore_company_branch_research.names import entry_name, name_parts
 
 
 @pytest.mark.parametrize(
@@ -55,9 +55,9 @@ def test_name_key_is_unchanged() -> None:
     assert name_key("Müller GmbH & Co. KG") == "mueller co"
 
 
-def test_legal_form() -> None:
-    assert legal_form("Muster GmbH & Co. KG - Abteilung A") == "gmbh kg"
-    assert legal_form("Muster") == ""
+def test_name_parts() -> None:
+    assert name_parts("Muster GmbH & Co. KG - Abteilung A").legal_form == "gmbh kg"
+    assert name_parts("Muster").legal_form == ""
 
 
 def test_similar_names() -> None:
@@ -79,3 +79,27 @@ def test_invalid_inventory() -> None:
     for bad in ("  ", {"Name": None}, {}):
         with pytest.raises(ValueError):
             entry_name(bad)
+
+
+@pytest.mark.parametrize(
+    "left,right",
+    [
+        ("Bauer GmbH", "Baur GmbH"),
+        ("Muster GmbH (Nord)", "Muster GmbH (Süd)"),
+        ("AG Müller, Universität", "Müller GmbH"),
+        ("Institut für Chemie AG Müller", "Institut für Chemie Müller GmbH"),
+    ],
+)
+def test_different_organisations_keep_different_keys(left: str, right: str) -> None:
+    assert company_key(left) != company_key(right)
+
+
+def test_company_at_the_end_is_a_legal_form() -> None:
+    assert company_key("Muster AG") == "muster"
+    assert company_key("Muster AG & Co. KG") == "muster"
+
+
+def test_dropped_parts_stay_visible() -> None:
+    parts = name_parts("Müller GmbH Werk Kassel, Halle 3")
+    assert (parts.key, parts.spelling) == ("muller", "mueller")
+    assert parts.extra == "werk kassel Halle 3"

@@ -31,12 +31,15 @@ def one(rows: list[dict[str, object]], **options: object) -> Candidate:
     return result[0]
 
 
-def decision(candidate: Candidate, status: str = "abgelehnt") -> dict[str, dict[str, object]]:
+def decision(
+    candidate: Candidate, status: str = "abgelehnt", decided_at: str = "2026-12-22T10:00:00+00:00"
+) -> dict[str, dict[str, object]]:
     return {
         candidate.key: {
             "status": status,
+            "decided_at": decided_at,
             "keys": list(candidate.keys),
-            "strength": candidate.strength,
+            "names": list(candidate.names),
             "evidence": list(candidate.evidence),
         }
     }
@@ -50,7 +53,7 @@ def test_one_line_per_organisation() -> None:
         row("Muster GmbH", "3", Quellsystem="tam", Ort=None),
     ]
     found = one(rows)
-    assert found.key == "name|muster|kassel" and found.keys == (found.key, "name|muster|")
+    assert found.key == "name|muster|kassel" and found.keys == (found.key,)
     assert found.name == "Muster GmbH" and found.names == ("MUSTER GMBH & Co. KG", "Muster GmbH")
     assert found.sources == ("bund", "tam") and found.evidence_count == 3
     assert found.last_year == 2023 and found.kind == "unternehmen"
@@ -122,9 +125,9 @@ def test_points_only_sort() -> None:
 
 
 def test_inventory() -> None:
-    found = one([row()], inventory=[{"Name": "Muster AG", "Ort": "Fulda"}, "Beispiel GmbH"])
+    found = one([row()], inventory=[{"Name": "Muster AG", "Ort": "Kassel"}, "Beispiel GmbH"])
     assert found.status == "im_bestand" and found.inventory == ("Muster AG",)
-    assert found.notes == ("Abweichende Rechtsform", "Bestand nennt anderen Ort: Fulda")
+    assert found.notes == ("Abweichende Rechtsform",)
     same = one([row()], inventory=["Muster GmbH"], decisions=decision(one([row()])))
     assert same.status == "im_bestand" and same.notes == ()
 
@@ -156,14 +159,129 @@ def test_rejected_returns_with_new_evidence(
     assert one(rows, decisions=decision(before)).status == status
 
 
-def test_rejected_with_hash_only() -> None:
-    before = one([row(Treffer=(MIDDLE,))])
-    stored = {before.key: {"status": "abgelehnt", "strength": "mittel"}}
-    more = [row(Treffer=(MIDDLE,)), row(number="2", Treffer=(MIDDLE,))]
-    assert one(more, decisions=stored).status == "abgelehnt"
-    stored[before.key]["evidence_hash"] = before.evidence_hash
-    assert one([row(Treffer=(MIDDLE,))], decisions=stored).status == "abgelehnt"
-    assert one(more, decisions=stored).status == "neuer_beleg"
+def test_inventory_at_another_place_is_shown() -> None:
+    """Ein gleicher Name an anderem Ort sperrt nicht, er ist zu klären."""
+    stock: dict[str, object] = {"Name": "Muster AG", "Ort": "Fulda"}
+    found = one([row()], inventory=[stock])
+    assert found.status == "neu" and found.inventory == ()
+    assert "Klären, gleicher Name im Bestand an anderem Ort: Muster AG (Fulda)" in found.notes
+    # Dieselbe Kennung derselben Quelle belegt die Identität auch bei anderem Ort.
+    stock |= {"Quellsystem": "bund", "Organisations_ID": 7}
+    assert one([row(Organisations_ID="7")], inventory=[stock]).status == "im_bestand"
+
+
+def test_rejection_does_not_spread_to_other_places() -> None:
+    before = one([row()])
+    found = one([row(number="2", Ort="Fulda")], decisions=decision(before))
+    assert found.status == "neu"
+    assert one([row(number="2", Ort="Fulda")], previous=before.keys).status == "neu"
+    # Ohne Ort im Beleg gilt die Entscheidung, solange nur ein Ort in Frage kommt.
+    assert one([row(Ort="")], decisions=decision(before)).status == "abgelehnt"
+    both = {**decision(before), **decision(one([row(Ort="Fulda")]))}
+    assert one([row(Ort="")], decisions=both).status == "neu"
+
+
+def test_latest_decision_counts() -> None:
+    named = one([row()])
+    coded = one([row(number="2", Quellsystem="cordis", Organisations_ID="7")])
+    rows = [row(), row(number="2", Quellsystem="cordis", Organisations_ID="7")]
+    old, new = "2026-01-01", "2026-06-01T08:00:00+02:00"
+    for first, second, status in ((old, new, "abgelehnt"), (new, old, "zurueckgestellt")):
+        stored = {
+            **decision(named, "zurueckgestellt", first),
+            **decision(coded, "abgelehnt", second),
+        }
+        # Belege beider Entscheidungen sind bekannt, keiner legt erneut vor.
+        assert one(rows, decisions=stored).status == status
+        assert one(rows, decisions=dict(reversed(stored.items()))).status == status
+
+
+def test_decision_of_another_source_code_is_not_used() -> None:
+    old = one([row(number="1", Quellsystem="cordis", Organisations_ID="1")])
+    new = row(number="2", Quellsystem="cordis", Organisations_ID="2")
+    assert one([new], decisions=decision(old)).status == "neu"
+
+
+def test_decision_about_another_name_is_marked() -> None:
+    before = one([row("Muster AG")])
+    found = one([row("Muster GmbH")], decisions=decision(before))
+    assert found.status == "abgelehnt" and "Entscheidung betraf: Muster AG" in found.notes
+
+
+@pytest.mark.parametrize(
+    "first,second,text,status",
+    [
+        # Gleiche Fundstelle, neuer Text mit stärkerem Beleg.
+        (WEAK, STRONG, "Zwei", "neuer_beleg"),
+        # Gleicher Text, nur die Regeln bewerten ihn jetzt stärker.
+        (WEAK, STRONG, "Eins", "neuer_beleg"),
+        (STRONG, WEAK, "Zwei", "abgelehnt"),
+        (STRONG, STRONG, "Zwei", "abgelehnt"),
+    ],
+)
+def test_stronger_evidence_at_the_same_place(
+    first: Hit, second: Hit, text: str, status: str
+) -> None:
+    before = one([row(Treffer=(first,), Suchtext="Eins")])
+    found = one([row(Treffer=(second,), Suchtext=text)], decisions=decision(before))
+    assert found.status == status
+    marked = any(note.startswith("Neue Regelfassung") for note in found.notes)
+    assert marked == (status == "neuer_beleg" and text == "Eins")
+
+
+def test_middle_evidence_after_rejecting_only_a_name() -> None:
+    before = one([row(Treffer=(NAMED,))])
+    rows = [row(Treffer=(NAMED,)), row(number="2", Treffer=(MIDDLE,))]
+    assert one(rows, decisions=decision(before)).status == "neuer_beleg"
+
+
+@pytest.mark.parametrize("field", ["evidence", "keys", "names", "decided_at"])
+def test_incomplete_decision_is_refused(field: str) -> None:
+    stored = decision(one([row()]))
+    del stored["name|muster|kassel"][field]
+    with pytest.raises(ValueError, match=field):
+        group_candidates([row()], decisions=stored)
+
+
+def test_unreadable_evidence_is_refused() -> None:
+    stored = decision(one([row()]))
+    stored["name|muster|kassel"]["evidence"] = ["abc"]
+    with pytest.raises(ValueError, match="evidence"):
+        group_candidates([row()], decisions=stored)
+
+
+@pytest.mark.parametrize(
+    "left,right,same",
+    [
+        ("Frankfurt am Main", "Frankfurt an der Oder", False),
+        ("Frankfurt am Main", "Frankfurt (Oder)", False),
+        ("Frankfurt/M.", "60311 Frankfurt am Main", True),
+        ("Neustadt (Hessen)", "Neustadt an der Weinstraße", False),
+        ("Neustadt", "Neustadt (Hessen)", True),
+    ],
+)
+def test_place_suffix(left: str, right: str, same: bool) -> None:
+    found = group_candidates([row(Ort=left), row(number="2", Ort=right)])
+    assert (len(found) == 1) is same
+
+
+def test_ambiguous_place_is_not_guessed() -> None:
+    places = ("Frankfurt", "Frankfurt am Main", "Frankfurt (Oder)")
+    found = group_candidates([row(number=str(i), Ort=p) for i, p in enumerate(places)])
+    assert len(found) == 3
+
+
+def test_merged_spellings_and_extras_are_named() -> None:
+    rows = [
+        row("Müller GmbH"),
+        row("Muller GmbH", "2"),
+        row("Mueller GmbH - Abteilung A", "3", Ort="Kassel (Nord)"),
+        *(row(f"Müller GmbH, Halle {i}", f"h{i}") for i in range(4)),
+    ]
+    found = one(rows)
+    assert "Abweichende Schreibweise" in found.notes
+    assert any("und 2 weitere" in note for note in found.notes)
+    assert "Ort in einzelnen Belegen ohne Zusatz" in found.notes
 
 
 def test_decision_survives_missing_source_and_later_place() -> None:
@@ -174,7 +292,7 @@ def test_decision_survives_missing_source_and_later_place() -> None:
     assert before.key == "id|cordis|7"
     assert one([bund], decisions=decision(before)).status == "abgelehnt"
     without_place = one([row(Ort="")])
-    assert one([row(Ort=""), bund], decisions=decision(without_place)).status == "neuer_beleg"
+    assert one([bund], decisions=decision(without_place)).status == "neuer_beleg"
     assert one([row(Ort=""), cordis], previous=without_place.keys).status == "bekannt_offen"
 
 

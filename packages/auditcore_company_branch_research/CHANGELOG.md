@@ -5,6 +5,7 @@ Trefferregeln je Registerzeile (load_rules, match_row) mit den Stärken stark, m
 group_candidates bildet eine Zeile je Einrichtung mit Originalnamen, Belegen, Sortierpunkten und Stand (neu, bekannt, im Bestand, abgelehnt, zurückgestellt, neuer Beleg). company_key vergleicht Namen ohne Rechtsform und Abteilungszusatz, similar_names nennt ähnliche Bestandsnamen. name_key bleibt unverändert.
 Profil biotech_recall 1.3.0 mit den neuen Regelfeldern, Begriffe unverändert.
 Methodenverzeichnis (methods, method) und Messwerte mit Methode, Fassung und Belegen: activity_intensity, evidence_strength, innovation_signals, sector_summary, network_summary und period_compare, dazu der Steckbrief über profile. Fehlende Belege ergeben „nicht belegt“ und nie 0.
+Entscheidungen brauchen Zeitpunkt, Namen, Schlüssel und Belege; die jüngste gilt. Sie wirken nicht auf gleiche Namen an anderen Orten. Ein Bestandsname an anderem Ort wird zur Klärung vorgelegt.
 assess normalisiert Suchbegriffe nur noch einmal; die Ergebnisse sind unverändert.
 
 ## 0.1.5

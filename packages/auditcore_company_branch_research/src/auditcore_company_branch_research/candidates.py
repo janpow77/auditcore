@@ -7,18 +7,18 @@ from dataclasses import dataclass
 from hashlib import sha256
 
 from .core import _words
-from .names import company_key, entry_name, legal_form
+from .decisions import KeyIndex, Mark, rank, read_decisions, split_name, strongest, verdict
+from .names import company_key, entry_name, name_parts
 from .organisations import _key, field_text, organisation
-from .rules import NAME_KINDS, STRENGTHS, Hit, contributions
+from .places import compatible, distinct, place_key, resolve
+from .rules import Hit, contributions
 
 _Row = Mapping[str, object]
 STATUSES = ("im_bestand", "neu", "bekannt_offen", "abgelehnt", "zurueckgestellt", "neuer_beleg")
-_DECIDED = ("abgelehnt", "zurueckgestellt")
 _YEAR_FIELDS = ("Jahr", "Gewährt", "Bewilligungsdatum", "Laufzeit_von")
 _YEAR = re.compile(r"(?<!\d)(?:19|20)\d\d(?!\d)")
-_PLACE = re.compile(
-    r"^(?:d )?\d{5} |(?<=\w) (?:am|im|an der|a d|a|vor der|v d|main|lahn|hessen)\b.*$"
-)
+_CONTENT = ("Projekt", "Suchtext", "Projektziel", "LPS_Code", "Patentklassen", "Fachklassifikation")
+_SHOWN = 3
 
 
 @dataclass(frozen=True)
@@ -40,7 +40,7 @@ class Candidate:
     hits: tuple[Hit, ...]
     strength: str
     points: int
-    # Kennung je Beleg, damit spätere Läufe einen neuen von einem bekannten Beleg trennen.
+    # Je Beleg Fundstelle, Inhalt und Stärke als Kennung; unverändert in die Entscheidung legen.
     evidence: tuple[str, ...]
     evidence_hash: str
     status: str
@@ -61,7 +61,8 @@ class _Item:
     url: str
     year: int | None
     hits: tuple[Hit, ...]
-    evidence: str
+    code: str
+    content: str
     name_key: str
     place_key: str
     organisation_id: str
@@ -87,12 +88,14 @@ def _identifier(value: object) -> str:
     return str(value).strip() if type(value) in (str, int) else ""
 
 
-def _evidence_id(row: _Row, source: str) -> str:
-    """Kennung aus Quellsystem und Fundstelle, sonst aus dem Inhalt des Belegs."""
-    reference = _identifier(row.get("Fundstelle"))
-    fields = ("Quelle", "Name", "Ausführende_Stelle", "Projekt", "Suchtext")
-    parts = [reference] if reference else [_words(field_text(row, field)) for field in fields]
-    return sha256("\x1f".join([source, *parts]).encode()).hexdigest()[:24]
+def _digest(*parts: str) -> str:
+    return sha256("\x1f".join(parts).encode()).hexdigest()[:24]
+
+
+def _content(row: _Row) -> str:
+    values = [row.get(field) for field in _CONTENT]
+    texts = (" ".join(map(str, v)) if isinstance(v, (tuple, list)) else str(v) for v in values)
+    return _digest(*("" if v is None else _words(t) for v, t in zip(values, texts, strict=True)))
 
 
 def _item(row: _Row) -> _Item:
@@ -103,9 +106,11 @@ def _item(row: _Row) -> _Item:
     body = organisation(row)
     url = field_text(row, "Quelle")
     source = field_text(row, "Quellsystem") or url
+    content = _content(row)
+    reference = _identifier(row.get("Fundstelle"))
     # Die Kennung gehört zum Empfänger, nicht zu einer abweichenden ausführenden Stelle.
     own = not executing or _key(executing) == _key(recipient)
-    code = _identifier(row.get("Organisations_ID")) if own else ""
+    number = _identifier(row.get("Organisations_ID")) if own else ""
     return _Item(
         original=original,
         display=body.name,
@@ -116,16 +121,12 @@ def _item(row: _Row) -> _Item:
         url=url,
         year=_year(row),
         hits=_hits(row.get("Treffer")),
-        evidence=_evidence_id(row, source),
+        code=_digest(source, *((reference,) if reference else (url, _words(original), content))),
+        content=content,
         name_key=company_key(body.name),
-        place_key=_place_key(body.place),
-        organisation_id=f"id|{source}|{code}" if code else "",
+        place_key=place_key(body.place),
+        organisation_id=f"id|{source}|{number}" if number else "",
     )
-
-
-def _place_key(place: str) -> str:
-    """„Frankfurt am Main“, „Frankfurt/Main“ und „Frankfurt a. M.“ sind derselbe Ort."""
-    return _PLACE.sub("", _key(place))
 
 
 def _items(rows: Iterable[_Row]) -> list[_Item]:
@@ -138,11 +139,11 @@ def _items(rows: Iterable[_Row]) -> list[_Item]:
     return result
 
 
-def _node(item: _Item, places: Mapping[str, set[str]]) -> str:
-    """Name und Ort. Ohne Ort zählt die Zeile zum einzigen bekannten Ort dieses Namens."""
-    known = places[item.name_key]
-    place = item.place_key or (next(iter(known)) if len(known) == 1 else "")
-    return f"name|{item.name_key}|{place}"
+_Places = Mapping[str, set[str]]
+
+
+def _node(item: _Item, places: _Places) -> str:
+    return f"name|{item.name_key}|{resolve(item.place_key, places[item.name_key])}"
 
 
 def _find(parents: dict[str, str], key: str) -> str:
@@ -151,7 +152,7 @@ def _find(parents: dict[str, str], key: str) -> str:
     return key
 
 
-def _links(items: list[_Item], places: Mapping[str, set[str]]) -> dict[str, str]:
+def _links(items: list[_Item], places: _Places) -> dict[str, str]:
     """Verbindet Kennung und Name, solange der Name je Quelle nur eine Kennung trägt."""
     codes: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     for item in items:
@@ -167,103 +168,128 @@ def _links(items: list[_Item], places: Mapping[str, set[str]]) -> dict[str, str]
     return parents
 
 
-def _name_keys(keys: Iterable[str]) -> list[tuple[str, str, str]]:
-    parts = [key.split("|") for key in keys if key.startswith("name|")]
-    return [(kind, name, place) for kind, name, place in parts]
-
-
-def _groups(items: list[_Item]) -> tuple[list[list[_Item]], list[tuple[str, ...]]]:
-    places: dict[str, set[str]] = defaultdict(set)
-    for item in items:
-        places[item.name_key] |= {item.place_key} - {""}
+def _groups(items: list[_Item], places: _Places) -> list[tuple[tuple[str, ...], list[_Item]]]:
+    """Einrichtungen mit Hauptschlüssel und weiteren Schlüsseln."""
     parents = _links(items, places)
     groups: dict[str, list[_Item]] = defaultdict(list)
     for item in items:
         groups[_find(parents, item.organisation_id or _node(item, places))].append(item)
-    aliases: dict[str, set[str]] = {root: {root} for root in groups}
+    keys: dict[str, set[str]] = defaultdict(set)
     for key in list(parents):
-        aliases[_find(parents, key)].add(key)
-    # Ist nur ein Ort bekannt, gilt eine frühere Entscheidung ohne Ortsangabe weiter.
-    for keys in aliases.values():
-        keys |= {f"name|{n}|" for _, n, _ in _name_keys(keys) if len(places[n]) == 1}
-    return list(groups.values()), [(root, *sorted(aliases[root] - {root})) for root in groups]
+        keys[_find(parents, key)].add(key)
+    return [((root, *sorted(keys[root] - {root})), found) for root, found in groups.items()]
 
 
-def _strength(hits: Iterable[Hit]) -> str:
-    found = {hit.strength for hit in hits}
-    return next((strength for strength in STRENGTHS if strength in found), "")
-
-
-def _rank(strength: str) -> int:
-    return STRENGTHS.index(strength) if strength in STRENGTHS else len(STRENGTHS)
-
-
-def _texts(value: object) -> set[str]:
-    return {v for v in value if isinstance(v, str)} if isinstance(value, (tuple, list)) else set()
-
-
-def _is_new(items: list[_Item], decision: _Row, evidence_hash: str) -> bool:
-    """Neuer Beleg, der mindestens so stark ist wie der stärkste Grund bei der Ablehnung."""
-    known = _texts(decision.get("evidence"))
-    if not known and decision.get("evidence_hash") in (None, "", evidence_hash):
-        return False
-    hits = [h for i in items if i.evidence not in known for h in i.hits]
-    # Der Name war bei der Ablehnung schon bekannt und belegt deshalb nichts Neues.
-    strength = _strength(h for h in hits if h.kind not in NAME_KINDS)
-    return bool(strength) and _rank(strength) <= _rank(str(decision.get("strength") or ""))
-
-
-def _decision(keys: tuple[str, ...], decisions: Mapping[str, _Row]) -> _Row | None:
-    return next((decisions[key] for key in keys if key in decisions), None)
-
-
-def _status(
-    items: list[_Item], keys: tuple[str, ...], evidence_hash: str, context: "_Context"
-) -> str:
-    decision = _decision(keys, context.decisions)
-    if decision is None:
-        return "bekannt_offen" if context.previous.intersection(keys) else "neu"
-    status = str(decision["status"])
-    if status == "abgelehnt" and _is_new(items, decision, evidence_hash):
-        return "neuer_beleg"
-    return status
+def _marks(items: list[_Item]) -> tuple[Mark, ...]:
+    found: dict[tuple[str, str], list[Hit]] = defaultdict(list)
+    for item in items:
+        found[item.code, item.content].extend(item.hits)
+    return tuple(sorted(Mark.of(code, content, hits) for (code, content), hits in found.items()))
 
 
 @dataclass(frozen=True)
+class _Stock:
+    """Eintrag des Bestands mit Name, Ort und, soweit vorhanden, Kennung einer Quelle."""
+
+    name: str
+    place: str
+    code: str
+
+
 class _Context:
-    """Bestand, Entscheidungen und Schlüssel des letzten Laufs."""
+    """Bestand, Entscheidungen, frühere Schlüssel und heutige Orte je Name."""
 
-    inventory: Mapping[str, tuple[tuple[str, str], ...]]
-    decisions: Mapping[str, _Row]
-    previous: frozenset[str]
-    places: Mapping[str, frozenset[str]]
+    def __init__(
+        self,
+        items: list[_Item],
+        inventory: Iterable[str | _Row],
+        decisions: Mapping[str, _Row],
+        previous: Iterable[str],
+    ) -> None:
+        self.shown: dict[str, set[str]] = defaultdict(set)
+        self.places: dict[str, set[str]] = defaultdict(set)
+        for item in items:
+            self.shown[item.name_key].add(item.place)
+            self.places[item.name_key].add(item.place_key)
+        self.stock: dict[str, list[_Stock]] = defaultdict(list)
+        self.stock_codes: dict[str, set[_Stock]] = defaultdict(set)
+        for entry in inventory:
+            self._add_stock(entry)
+        self.decisions = read_decisions(decisions)
+        self.decided, self.seen = KeyIndex(), KeyIndex()
+        for decision in self.decisions:
+            self.decided.add(decision.keys)
+        for key in previous:
+            self.seen.add((key,))
+
+    def _add_stock(self, entry: str | _Row) -> None:
+        row: _Row = {"Name": entry} if isinstance(entry, str) else entry
+        name = entry_name(entry)
+        number = _identifier(row.get("Organisations_ID"))
+        code = f"id|{field_text(row, 'Quellsystem')}|{number}" if number else ""
+        found = _Stock(name, field_text(row, "Ort"), code)
+        self.stock[company_key(name)].append(found)
+        self.stock_codes[code].add(found)
+
+    def known(self, items: list[_Item], keys: tuple[str, ...]) -> tuple[set[_Stock], set[_Stock]]:
+        """Bestand mit passender Kennung oder passendem Ort und Bestand an anderem Ort."""
+        names = {key for i in items for key in (i.name_key, company_key(i.original))}
+        places = {named[1] for named in map(split_name, keys) if named} | {
+            item.place_key for item in items
+        }
+        same = {entry for key in keys for entry in self.stock_codes.get(key, ())}
+        named_stock = {entry for name in names for entry in self.stock.get(name, ())} - same
+        for entry in set(named_stock):
+            if any(compatible(place_key(entry.place), place) for place in distinct(places)):
+                same.add(entry)
+        return same, named_stock - same
 
 
-def _notes(
-    items: list[_Item], known: Iterable[tuple[str, str]], context: _Context
-) -> tuple[str, ...]:
+def _listed(values: Iterable[str]) -> str:
+    found = sorted(set(values))
+    more = f" und {len(found) - _SHOWN} weitere" if len(found) > _SHOWN else ""
+    return ", ".join(found[:_SHOWN]) + more
+
+
+def _name_notes(names: Iterable[str]) -> list[str]:
+    parts = [name_parts(name) for name in sorted(names)]
     notes = []
-    names = {item.original for item in items}
-    if len({legal_form(name) for name in names | {name for name, _ in known}}) > 1:
+    if len({part.legal_form for part in parts}) > 1:
         notes.append("Abweichende Rechtsform")
-    if len({item.name_key for item in items}) > 1:
-        notes.append("Verschiedene Namen unter einer Kennung")
-    places = {item.place for item in items if item.place}
-    keys = {_place_key(place) for place in places}
+    if len({part.spelling for part in parts}) > len({part.key for part in parts}):
+        notes.append("Abweichende Schreibweise")
+    extras = {part.extra for part in parts} - {""}
+    if extras:
+        notes.append("Zusätze zusammengefasst: " + _listed(extras))
+    return notes
+
+
+def _place_notes(items: list[_Item], context: _Context) -> list[str]:
+    own = {resolve(i.place_key, context.places[i.name_key]) for i in items}
     others = {
         place
         for item in items
-        for place in context.places[item.name_key]
-        if _place_key(place) not in keys
+        for place in context.shown[item.name_key]
+        if place and not any(compatible(place_key(place), key) for key in own if key)
     }
-    if others:
-        notes.append("Gleicher Name an anderem Ort: " + ", ".join(sorted(others)))
+    notes = ["Gleicher Name an anderem Ort: " + _listed(others)] if others else []
     if any(not item.place for item in items):
-        notes.append("Ort in einzelnen Belegen offen" if places else "Ort offen")
-    stock = {place for _, place in known if place}
-    if stock and keys and not keys & {_place_key(place) for place in stock}:
-        notes.append("Bestand nennt anderen Ort: " + ", ".join(sorted(stock)))
-    return tuple(notes)
+        notes.append("Ort in einzelnen Belegen offen" if any(own) else "Ort offen")
+    if any(item.place and item.place_key not in own for item in items):
+        notes.append("Ort in einzelnen Belegen ohne Zusatz")
+    return notes
+
+
+def _status(
+    marks: tuple[Mark, ...], names: set[str], keys: tuple[str, ...], context: _Context
+) -> tuple[str, list[str]]:
+    found = [context.decisions[i] for i in context.decided.find(keys, context.places)]
+    if not found:
+        return ("bekannt_offen" if context.seen.find(keys, context.places) else "neu"), []
+    status, note = verdict(found, marks)
+    decided = {name for decision in found for name in decision.names}
+    other = "" if decided & names else "Entscheidung betraf: " + _listed(decided)
+    return status, [text for text in (note, other) if text]
 
 
 def _common(values: Iterable[str]) -> str:
@@ -273,55 +299,43 @@ def _common(values: Iterable[str]) -> str:
 
 
 def _candidate(items: list[_Item], keys: tuple[str, ...], context: _Context) -> Candidate:
-    evidence = tuple(sorted({item.evidence for item in items}))
-    evidence_hash = sha256("\n".join(evidence).encode()).hexdigest()
+    marks = _marks(items)
+    count = len({mark.code for mark in marks})
     hits = {hit for item in items for hit in item.hits}
     sources = tuple(sorted({item.source for item in items} - {""}))
-    own = {key for item in items for key in (item.name_key, company_key(item.original))}
-    known = sorted({entry for key in own for entry in context.inventory.get(key, ())})
+    names = {item.original for item in items}
+    stock, elsewhere = context.known(items, keys)
+    status, notes = ("im_bestand", []) if stock else _status(marks, names, keys, context)
+    if elsewhere and not stock:
+        found = (f"{entry.name} ({entry.place})" for entry in elsewhere)
+        notes.append("Klären, gleicher Name im Bestand an anderem Ort: " + _listed(found))
+    if len({item.name_key for item in items}) > 1:
+        notes.append("Verschiedene Namen unter einer Kennung")
     return Candidate(
         key=keys[0],
         keys=keys,
         name=_common(item.display for item in items),
-        names=tuple(sorted({item.original for item in items})),
+        names=tuple(sorted(names)),
         places=tuple(sorted({item.place for item in items} - {""})),
         regions=tuple(sorted({item.region for item in items} - {""})),
         kind=_common(i.kind for i in items if i.kind != "klaerung") or "klaerung",
         sources=sources,
         urls=tuple(sorted({item.url for item in items} - {""})),
-        evidence_count=len(evidence),
+        evidence_count=count,
         last_year=max((item.year for item in items if item.year), default=None),
-        hits=tuple(sorted(hits, key=lambda h: (_rank(h.strength), h.kind, h.term))),
-        strength=_strength(hits),
-        points=sum(p for _, p in contributions(hits, len(evidence), len(sources))),
-        evidence=evidence,
-        evidence_hash=evidence_hash,
-        status="im_bestand" if known else _status(items, keys, evidence_hash, context),
-        inventory=tuple(sorted({name for name, _ in known})),
-        notes=_notes(items, known, context),
+        hits=tuple(sorted(hits, key=lambda h: (rank(h.strength), h.kind, h.term))),
+        strength=strongest(hits),
+        points=sum(points for _, points in contributions(hits, count, len(sources))),
+        evidence=tuple(map(str, marks)),
+        evidence_hash=_digest(*(part for mark in marks for part in (mark.code, mark.content))),
+        status=status,
+        inventory=tuple(sorted({entry.name for entry in stock})),
+        notes=(
+            *_name_notes(names | {entry.name for entry in stock}),
+            *_place_notes(items, context),
+            *notes,
+        ),
     )
-
-
-def _inventory(entries: Iterable[str | _Row]) -> dict[str, tuple[tuple[str, str], ...]]:
-    if isinstance(entries, str):
-        raise TypeError("Bestand als Liste übergeben.")
-    found: dict[str, set[tuple[str, str]]] = defaultdict(set)
-    for entry in entries:
-        name = entry_name(entry)
-        place = "" if isinstance(entry, str) else field_text(entry, "Ort")
-        found[company_key(name)].add((name, place))
-    return {key: tuple(sorted(values)) for key, values in found.items()}
-
-
-def _decisions(decisions: Mapping[str, _Row]) -> dict[str, _Row]:
-    """Entscheidungen je Schlüssel, auch unter den mitgespeicherten weiteren Schlüsseln."""
-    result: dict[str, _Row] = {}
-    for decision in decisions.values():
-        if decision.get("status") not in _DECIDED:
-            raise ValueError("Entscheidung muss abgelehnt oder zurueckgestellt sein.")
-        for alias in _texts(decision.get("keys")):
-            result.setdefault(alias, decision)
-    return {**result, **decisions}
 
 
 def group_candidates(
@@ -337,23 +351,14 @@ def group_candidates(
     ist die Organisations_ID der Quelle, sonst company_key und Ort. Gleiche Namen an
     verschiedenen Orten bleiben getrennt und tragen einen Hinweis.
 
-    ``inventory`` enthält Namen oder Zeilen mit Name und Ort. ``decisions`` ordnet einem
-    Schlüssel aus Candidate.key status (abgelehnt oder zurueckgestellt) sowie keys, strength
-    und evidence des Kandidaten bei der Entscheidung zu. ``previous`` nennt alle Schlüssel
-    aus Candidate.keys früherer Läufe.
+    ``inventory`` enthält Namen oder Zeilen mit Name, Ort und optional Quellsystem mit
+    Organisations_ID. ``decisions`` ordnet Candidate.key die Angaben status (abgelehnt oder
+    zurueckgestellt), decided_at (ISO-Zeitpunkt) sowie keys, names und evidence des Kandidaten
+    zu. ``previous`` nennt alle Schlüssel aus Candidate.keys früherer Läufe.
     """
-    if isinstance(previous, str):
-        raise TypeError("Frühere Schlüssel als Liste übergeben.")
+    if isinstance(inventory, str) or isinstance(previous, str):
+        raise TypeError("Bestand und frühere Schlüssel als Liste übergeben.")
     items = _items(rows)
-    places: dict[str, set[str]] = defaultdict(set)
-    for item in items:
-        places[item.name_key] |= {item.place} - {""}
-    context = _Context(
-        _inventory(inventory),
-        _decisions(decisions or {}),
-        frozenset(previous),
-        {key: frozenset(values) for key, values in places.items()},
-    )
-    groups, keys = _groups(items)
-    result = [_candidate(g, k, context) for g, k in zip(groups, keys, strict=True)]
+    context = _Context(items, inventory, decisions or {}, previous)
+    result = [_candidate(found, keys, context) for keys, found in _groups(items, context.places)]
     return sorted(result, key=lambda c: (-c.points, -(c.last_year or 0), c.name, c.key))

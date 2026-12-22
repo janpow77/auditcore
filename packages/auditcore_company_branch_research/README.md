@@ -64,7 +64,7 @@ assert review.matches and review.warnings
 | `Profile` | Datenklasse | Steckbrief mit Feldern, Kennzahlen, Verflechtungen und Belegen. | `sheet` |
 | `Reference` | Datenklasse | Fundstelle eines Messwerts mit kurzem Auszug oder Kennung. | `methods` |
 | `ReviewSample` | Datenklasse | Zufallsauswahl mit Seed; wiederholbar bei gleicher Grundgesamtheit. | `coverage` |
-| `Snapshot` | Datenklasse | Bestand an einem Stichtag, erhoben mit einer Fassung der Suchregeln. | `periods` |
+| `Snapshot` | Datenklasse | Bestand an einem Stichtag. Je Einrichtung ein Eintrag mit allen Candidate.keys. | `periods` |
 | `Unit` | Datenklasse | Eine Einrichtung mit stabilem Schlüssel und allem, was die Auswertung braucht. | `summary` |
 | `activity_intensity` | Funktion | Anteil der gelesenen Absätze, die eine eigene Tätigkeit im Fachgebiet beschreiben. | `activity` |
 | `agreement` | Funktion | Anteil gleicher Einstufungen mit Wilson-Intervall; nur für ungewichtete Zufallsauswahl. | `coverage` |
@@ -103,8 +103,10 @@ assert review.matches and review.warnings
 | `auditcore_company_branch_research.activity` | Eigene Tätigkeit auf Webseiten von Erwähnung, Vertrieb und Stellenanzeige trennen. |
 | `auditcore_company_branch_research.candidates` | Eine Zeile je Einrichtung mit Belegen, Gründen und Stand der Entscheidung. |
 | `auditcore_company_branch_research.changes` | Veränderungssuche zwischen zwei Ständen derselben Erhebung. |
+| `auditcore_company_branch_research.clauses` | Wer handelt im Satz? Feste Wortregeln für Deutsch und Englisch, ohne Sprachmodell. |
 | `auditcore_company_branch_research.core` | Regeln für die fachliche Sichtung. Ein Treffer ist keine Aufnahmeentscheidung. |
 | `auditcore_company_branch_research.coverage` | Abdeckung gegen amtliche Zählungen und zufällige Prüfstichproben. |
+| `auditcore_company_branch_research.decisions` | Frühere Entscheidungen wiederfinden und mit den heutigen Belegen vergleichen. |
 | `auditcore_company_branch_research.funding` | Begünstigtenlisten aus freigegebenen Downloads lokal mit Auditcore auswerten. |
 | `auditcore_company_branch_research.indicators` | Belegstärke und beobachtbare Innovationshinweise einer Einrichtung. |
 | `auditcore_company_branch_research.methods` | Methodenverzeichnis und Messwert. Eine Quelle für Baustein, Bericht und Export. |
@@ -112,6 +114,7 @@ assert review.matches and review.warnings
 | `auditcore_company_branch_research.network` | Netzwerksuche: Partner bestätigter Profile aus Förder-, Patent- oder Publikationslisten. |
 | `auditcore_company_branch_research.organisations` | Einrichtungsart je Treffer. Ein Vorschlag nach festen Regeln, keine Freigabe. |
 | `auditcore_company_branch_research.periods` | Zeitvergleich zweier Bestände: neu entstanden ist etwas anderes als neu entdeckt. |
+| `auditcore_company_branch_research.places` | Ortsangaben vergleichen, ohne Frankfurt am Main und Frankfurt (Oder) zu vermischen. |
 | `auditcore_company_branch_research.profiles` | Branchenprofile und Offline-Adapter für vorhandene Tabellen. |
 | `auditcore_company_branch_research.rules` | Trefferregeln eines Branchenprofils. Jeder Treffer ist ein Hinweis, keine Aufnahme. |
 | `auditcore_company_branch_research.sheet` | Steckbrief einer Einrichtung. Jede Angabe ist belegt oder ausdrücklich nicht belegt. |
@@ -239,8 +242,9 @@ assert first.notes == ("Abweichende Rechtsform",)
 rejected = {
     first.key: {
         "status": "abgelehnt",
+        "decided_at": "2026-12-22T10:00:00+01:00",
         "keys": first.keys,
-        "strength": first.strength,
+        "names": first.names,
         "evidence": first.evidence,
     }
 }
@@ -249,29 +253,38 @@ assert group_candidates(hits, decisions=rejected)[0].status == "abgelehnt"
 
 `group_candidates` fasst nach `Organisations_ID` des Quellsystems zusammen, sonst nach
 `company_key` und Ort. Der Schlüssel enthält keine Rechtsform, auch keine ausgeschriebene,
-und keinen Abteilungszusatz. Alle Originalnamen stehen in `names`, eine abweichende
-Rechtsform in `notes`. Gleiche Namen an verschiedenen Orten bleiben getrennt und verweisen
-aufeinander. Zeilen ohne Ort zählen zum einzigen bekannten Ort des Namens und werden als
-solche gekennzeichnet. `similar_names` nennt ähnliche Bestandsnamen nur als Hinweis.
+und keinen Zusatz nach der Rechtsform. Alle Originalnamen stehen in `names`. Abweichende
+Rechtsformen und Schreibweisen (ü, ue und u) sowie weggelassene Zusätze stehen in `notes`.
+„AG“ am Anfang eines Namens oder in einem Institut gilt als Arbeitsgruppe. Gleiche Namen an
+verschiedenen Orten bleiben getrennt und verweisen aufeinander. Ortszusätze unterscheiden:
+Frankfurt am Main und Frankfurt (Oder) sind zwei Orte. Eine Angabe ohne Ort oder ohne Zusatz
+wird nur zugeordnet, wenn genau ein Ort in Frage kommt, und gekennzeichnet. `similar_names`
+nennt ähnliche Bestandsnamen nur als Hinweis.
 
 `points` dient der Sortierung (stark 20, mittel 8, schwach 1 je Art des Treffers, höchstens
 3 für weitere Belege und Quellen) und schließt keinen Kandidaten aus.
 
 | `status` | Bedeutung |
 |---|---|
-| `im_bestand` | `company_key` stimmt mit einem Bestandsnamen überein, auch bei anderem Ort (Hinweis) |
-| `neu` | in keinem früheren Lauf enthalten |
+| `im_bestand` | gleiche Kennung derselben Quelle oder gleicher `company_key` bei passendem oder unbekanntem Ort |
+| `neu` | in keinem früheren Lauf enthalten; steht der Name an einem anderen Ort im Bestand, beginnt ein Hinweis mit „Klären“ |
 | `bekannt_offen` | in `previous` enthalten, noch nicht entschieden |
 | `abgelehnt`, `zurueckgestellt` | Entscheidung aus `decisions` |
-| `neuer_beleg` | abgelehnt, seither ein neuer und mindestens gleich starker Beleg |
+| `neuer_beleg` | abgelehnt, seither ein neuer oder stärkerer Beleg |
 
-Für die Wiedererkennung immer alle `Candidate.keys` speichern, nicht nur `key`. Fällt eine
-Quelle mit Organisationskennung aus, gilt die Entscheidung dann über Name und Ort weiter.
+Für die Wiedererkennung immer alle `Candidate.keys` speichern, nicht nur `key`. Eine
+Entscheidung braucht `status`, `decided_at` (ISO-Zeitpunkt, ohne Zone gilt UTC), `keys`,
+`names` und `evidence`, alles unverändert aus dem Kandidaten. Fehlt etwas, bricht der Aufruf
+mit ValueError ab. Treffen mehrere Entscheidungen zu, gilt die jüngste, und die Belege aller
+gelten als bekannt. Eine Entscheidung wirkt nicht auf denselben Namen an einem anderen Ort.
+Bestandszeilen dürfen `Quellsystem` und `Organisations_ID` tragen.
+
 Ein Beleg wird über Quellsystem und Fundstelle erkannt, ohne Fundstelle über seinen Inhalt.
-Beide Angaben müssen deshalb zwischen den Läufen gleich bleiben. `evidence_hash` hängt nicht
-von der Reihenfolge der Zeilen ab. Treffer im Namen lösen nach einer Ablehnung keinen neuen
-Hinweis aus, denn der Name war bei der Entscheidung bekannt. Fehlt `evidence` in der
-Entscheidung, entscheidet `evidence_hash` allein und damit gröber.
+Beide Angaben müssen deshalb zwischen den Läufen gleich bleiben. Eine Ablehnung wird wieder
+vorgelegt, wenn ein Beleg hinzukommt oder stärker wird und mindestens so stark ist wie der
+stärkste damals bekannte. Bewerten nur geänderte Regeln denselben Beleg stärker, steht der
+Hinweis „Neue Regelfassung“ dabei. Treffer im Namen zählen dafür nicht, denn der Name war bei
+der Entscheidung bekannt.
 
 ### Kennzahlen, Auswertungen und Methoden (ab 0.2.0)
 
@@ -310,8 +323,10 @@ der Verbindungen heißt deshalb `network_summary`.
 
 Die Trennung von eigener Tätigkeit, Vertrieb, Stellenanzeige und Erwähnung folgt festen
 Wortregeln für Deutsch und Englisch. Ihre Güte ist noch nicht an geprüften Webseiten
-gemessen. Geänderte Berechnungen brauchen eine neue Fassung in `data/methods.json`;
-`tests/test_methods.py` vergleicht die Ergebnisse fester Fälle mit `tests/methods_lock.json`.
+gemessen. `Snapshot.entries` enthält je Einrichtung alle `Candidate.keys`, damit ein neuer
+Hauptschlüssel nicht als Abgang und Zugang erscheint. Geänderte Berechnungen brauchen eine neue Fassung in `data/methods.json`;
+`tests/test_methods.py` vergleicht die Ergebnisse fester Fälle sowie alle Konstanten und
+Regelmuster mit `tests/methods_lock.json`.
 
 ## Lokale Prüfung
 

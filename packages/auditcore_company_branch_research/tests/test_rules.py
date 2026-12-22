@@ -83,9 +83,15 @@ def test_stems() -> None:
 
 
 def test_name_parts_only_in_name() -> None:
-    assert kinds(Name="Musterbiotake GmbH") == {"namensbestandteil": ("biotake", "schwach")}
+    assert kinds(Name="Musterbiopharm GmbH") == {"namensbestandteil": ("biopharm", "schwach")}
     assert kinds(Name="A", Suchtext="Biomedizin") == {}
     assert kinds(Name="Proteinwerk GmbH") == {"namensbestandteil": ("protein", "schwach")}
+
+
+def test_public_profile_names_no_company() -> None:
+    """Wortteile stammen aus dem Fach, nicht aus den Namen einzelner Unternehmen."""
+    parts = set(RULES.name_parts)
+    assert parts.isdisjoint({"phytobiotics", "biotest", "biotake", "biocon"})
 
 
 def test_order_and_missing_rules() -> None:

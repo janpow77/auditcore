@@ -1,9 +1,11 @@
 """Eigene Tätigkeit gegen Erwähnung, Vertrieb und Stellenanzeige."""
 
+from time import process_time
+
 import pytest
 
 from auditcore_company_branch_research import Branch, Paragraph, activity_intensity
-from auditcore_company_branch_research.activity import classify
+from auditcore_company_branch_research.activity import MAX_CHARS, classify
 
 BRANCH = Branch(("Enzyme", "enzymes", "Antikörper"), ("Apotheke",))
 URL = "https://example.org/technologie"
@@ -20,6 +22,16 @@ URL = "https://example.org/technologie"
         ("We manufacture enzymes for customers worldwide.", "eigene_taetigkeit", False),
         ("Unsere eigene Herstellung liefert Enzyme nach Maß.", "eigene_taetigkeit", False),
         ("Wir entwickeln und vertreiben Enzyme aus einer Hand.", "eigene_taetigkeit", True),
+        ("Wir vertreiben nicht nur, sondern entwickeln auch Enzyme.", "eigene_taetigkeit", True),
+        ("Wir beliefern Kunden und wir entwickeln Enzyme.", "eigene_taetigkeit", True),
+        ("Mit Enzymen, die wir in Kassel herstellen: Enzyme pur.", "erwaehnung", False),
+        ("Wir liefern Enzyme, die wir in Kassel herstellen.", "eigene_taetigkeit", False),
+        ("Wir können Enzyme in großen Mengen herstellen.", "eigene_taetigkeit", False),
+        ("Diese Enzyme haben wir in Kassel entwickelt.", "eigene_taetigkeit", True),
+        ("Die Enzyme wurden von uns in Kassel entwickelt.", "eigene_taetigkeit", True),
+        ("These enzymes were developed by us in Kassel.", "eigene_taetigkeit", True),
+        ("Wir sind auf die Entwicklung neuer Enzyme spezialisiert.", "erwaehnung", False),
+        ("Wir sind spezialisiert auf die Entwicklung neuer Enzyme.", "eigene_taetigkeit", True),
         # Andere handeln, die Aussage ist verneint oder die Einrichtung handelt nicht.
         ("Unsere Kunden entwickeln Enzyme für viele Zwecke.", "erwaehnung", False),
         ("Unsere Enzyme werden von Partnern entwickelt und geprüft.", "erwaehnung", False),
@@ -27,6 +39,10 @@ URL = "https://example.org/technologie"
         ("Unsere Enzyme werden in der Forschung eingesetzt.", "erwaehnung", False),
         ("Enzyme sind Proteine, die Reaktionen beschleunigen.", "erwaehnung", False),
         ("Wir entwickeln Software. Enzyme kennt jeder aus der Schule.", "erwaehnung", False),
+        ("Wir vertreiben Enzyme, die in Japan hergestellt werden.", "vertrieb", False),
+        ("Wir freuen uns, dass die Beispiel AG neue Enzyme entwickelt.", "erwaehnung", False),
+        ("Wir helfen Partnern entwickeln Enzyme für viele Zwecke.", "erwaehnung", False),
+        ("Wir entwickeln Software und vertreiben Enzyme aller Marken.", "vertrieb", False),
         ("Wir vertreiben Enzyme namhafter Marken im Fachhandel.", "vertrieb", False),
         ("Wir suchen eine Laborkraft (m/w/d) für Enzyme.", "stellenanzeige", False),
         ("Wir entwickeln Software für Behörden und Verbände.", "ohne_bezug", False),
@@ -34,7 +50,7 @@ URL = "https://example.org/technologie"
 )
 def test_classes(text: str, kind: str, develops: bool) -> None:
     found = classify(Paragraph(text, URL), BRANCH)
-    assert (found.kind, found.develops) == (kind, develops)
+    assert (found.kind, bool(found.research)) == (kind, develops)
 
 
 def test_job_page() -> None:
@@ -73,3 +89,15 @@ def test_intensity() -> None:
 def test_nothing_read_is_not_zero() -> None:
     found = activity_intensity([], BRANCH)
     assert found.wert is None and found.hinweis == "nicht belegt"
+
+
+def test_long_text_takes_linear_time() -> None:
+    """Früher wuchs der Aufwand kubisch: 8.000 Wiederholungen brauchten 18 Sekunden."""
+    started = process_time()
+    found = classify(Paragraph("wir " * 8000 + "Enzyme", URL), BRANCH)
+    hard = "wir " * 4000 + "Enzyme"
+    classify(Paragraph(hard, URL), BRANCH)
+    assert process_time() - started < 2
+    assert found.kind == "ohne_bezug"
+    measured = activity_intensity([Paragraph("Enzyme " * MAX_CHARS, URL)], BRANCH)
+    assert f"1 Absätze nur bis {MAX_CHARS} Zeichen gelesen" in measured.hinweis
