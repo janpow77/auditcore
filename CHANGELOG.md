@@ -11,6 +11,12 @@
   `@auditcore/bpmn-editor`, `bpmn-flowaudit`, `bpmn-react`, `bpmn-vue`,
   `ui-core`, `ui`, `ui-react`). Sonst entstehen andere Dateien unter alten
   Versionsnummern, und `npm-publish` färbt sich rot.
+- `@auditcore/common` auf 0.1.2 anheben (`parseTable` ohne `RangeError` bei
+  großen Dateien, Option `maxRows`, zwischengespeicherte `Intl`-Formatierer;
+  Paket-CHANGELOG „Unveröffentlicht“). Wegen der exakten Bindung
+  `"@auditcore/common": "0.1.1"` zugleich `ui-core`, `ui`, `ui-react`,
+  `sampling-templates-core` und `sampling-templates-vue` auf die neue Fassung
+  binden und anheben.
 
 ## v0.21.0 – 2026-12-10
 

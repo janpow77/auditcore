@@ -10,7 +10,7 @@ man einzelne Teile abschaltet.
 
 | Baustein | Datei | Auslöser | Ergebnis |
 |---|---|---|---|
-| Sammel-Check `ci-ok` | `.github/workflows/ci-ok.yml` | jeder PR | grün, wenn alle übrigen Workflows des Commits grün sind |
+| Sammel-Check `ci-ok` | `.github/workflows/code-quality-gate.yml` | jeder PR | grün, wenn alle Jobs in seinem Abhängigkeitsgraphen (`needs`) wie erforderlich bestanden oder zu Recht übersprungen sind |
 | Autofix | `.github/workflows/autofix.yml` | PR aus diesem Repository | Commit „chore(autofix): …“ |
 | Branches aktuell halten | `.github/workflows/update-pr-branches.yml` | Push auf main | Merge von main in offene PR-Branches, Label „konflikt“ |
 | Dependabot | `.github/dependabot.yml` | montags 05:00 | gruppierte Update-PRs für pip, npm, GitHub Actions |
@@ -22,20 +22,22 @@ man einzelne Teile abschaltet.
 
 Branch-Protection auf main verlangt `code-quality-gate` und `ci-ok`.
 
-Die Fach-Workflows `domain-packages` und `js-packages` haben Pfadfilter und
-starten nur, wenn ihr Bereich betroffen ist. Direkt als Required Check würden sie
-jeden PR blockieren, bei dem sie nicht starten. `ci-ok` löst das: Der Workflow
-startet bei jedem PR, wartet auf alle anderen Workflow-Läufe desselben Commits
-(REST `actions/runs?head_sha=…`) und ist nur grün, wenn keiner fehlschlägt.
-Nicht gestartete Workflows gelten als nicht betroffen. `autofix` und
-`dependabot-automerge` zählen nicht mit, weil sie nichts prüfen.
+Der Workflow `code-quality-gate.yml` startet die PR-Prüfungen gemeinsam.
+`quality` und das Qualitätsgate sind immer erforderlich. Der Job `changes`
+prüft den vollständigen Git-Diff ab dem gemeinsamen Vorfahren. Bei einer
+Umbenennung berücksichtigt er beide Pfade. Er bestimmt, ob die Prüfungen
+für Fachpakete, JavaScript und das Donut-Image erforderlich sind.
 
-- Neue Prüf-Workflows werden automatisch mitgezählt; an der Branch-Protection
-  muss dafür nichts geändert werden.
-- Wird ein fehlgeschlagener Lauf von Hand neu gestartet, muss `ci-ok` ebenfalls
-  neu gestartet werden („Re-run“ im Lauf von `ci-ok`).
-- `ci-ok` läuft bewusst auf `ubuntu-latest` (öffentliches Repository, kostenlos),
-  damit der Warte-Job keinen eigenen Runner belegt. Zeitlimit: 110 Minuten.
+GitHub startet `ci-ok` erst nach Abschluss dieser Jobs. Während der Wartezeit
+bleiben die Runner frei. `changes` und `ci-ok` führen keinen PR-Code aus und laufen
+deshalb immer auf `ubuntu-latest`, nicht auf den eigenen Runnern. Außerhalb von PRs
+heißt der Sammeljob „ci-ok (kein PR)“, damit ein Notfall- oder Push-Lauf keinen
+übersprungenen Pflichtcheck `ci-ok` auf den Commit setzt. Im Notfalllauf
+(`workflow_dispatch`) endet er zusätzlich rot, statt übersprungen zu werden. Ein fehlender Pfadentscheid, eine abgebrochene
+Prüfung oder ein übersprungener Pflichtjob lässt den Sammelcheck scheitern.
+Neue PR-Prüfungen in den Abhängigkeitsgraphen (`needs`) aufnehmen; die Auswertung
+verlangt jeden Job daraus, außer `changes` nennt ihn als pfadabhängig.
+Bei einem Fehler die fehlgeschlagenen Jobs im gemeinsamen Lauf erneut starten.
 
 ## Auto-Merge
 
@@ -182,7 +184,8 @@ gh workflow disable nightly.yml --repo janpow77/auditcore
 gh workflow enable <datei> --repo janpow77/auditcore   # wieder an
 ```
 
-`ci-ok` nicht abschalten, solange es Required Check ist. Sonst wartet jeder PR
+`code-quality-gate.yml` nicht abschalten, solange `code-quality-gate` und `ci-ok`
+Required Checks sind: Beide entstehen in diesem Workflow. Sonst wartet jeder PR
 für immer. Vorher die Branch-Protection zurücksetzen:
 
 ```bash

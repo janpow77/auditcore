@@ -1,5 +1,34 @@
 # Changelog @auditcore/common
 
+## Unveröffentlicht
+
+Vor dem nächsten Release als 0.1.2 veröffentlichen (siehe Root-`CHANGELOG.md`,
+„Unreleased“). Ausgaben aller Formatierer unverändert.
+
+- `parseTable` liest große Dateien: Die Spaltenbreite wird in einer Schleife
+  bestimmt statt mit `Math.max(0, ...zeilen)`. Bisher brach das Einlesen ab
+  etwa 130 000 Zeilen mit `RangeError` ab (Safari schon ab 65 536 Zeilen).
+  200 000 Zeilen dauern jetzt rund 180 ms.
+- `parseTable(text, hasHeader, columnLabel, { maxRows })`: zerlegt höchstens
+  `maxRows` Datenzeilen in Zellen; die übrigen werden nur gezählt. Gespart wird
+  nur das Zerlegen in Zellen, der Text wird weiterhin vollständig in Zeilen
+  geteilt. `0` zählt nur; fehlend, `NaN` oder negativ heißt „alle Zeilen“.
+  Das Ergebnis meldet `totalRows` (Datenzeilen der Datei) und `truncated`. Die
+  Spaltenbreite ergibt sich aus Kopfzeile und übernommenen Zeilen, ohne
+  Kopfzeile mindestens aus der ersten Datenzeile; breitere Zeilen jenseits von
+  `maxRows` gehen nicht ein. Beide Felder sind in `ParsedTable` optional,
+  vorhandene Objekte bleiben gültig. Neuer Typ `ParseTableOptions`.
+- Formatierer halten `Intl.NumberFormat`, `Intl.DateTimeFormat` (nur mit
+  fester Zeitzone) und `Intl.RelativeTimeFormat` je Sprache und Optionen
+  vor, statt sie bei jedem Aufruf neu anzulegen (`format/cache`, intern,
+  höchstens 256 Einträge je Art). Gespeichert werden nur schlichte
+  Optionsobjekte (ohne Prototyp-Werte, Getter oder nicht aufzählbare
+  Eigenschaften); `NaN`/`Infinity` fallen im Schlüssel nicht mit `null`
+  zusammen. Gemessen unter Node 20: `formatNumber`
+  21,2 → 1,9 µs, `formatEur` 27,8 → 4,6 µs, `formatPercent` 21,7 → 1,6 µs,
+  `formatDate` 58,0 → 3,2 µs je Aufruf. `intlFormatDate` ohne Zeitzone bleibt
+  ungespeichert, weil es der Rechnerzeit folgt.
+
 ## 0.1.1 – 2026-09-26 – Release v0.4.2
 
 - **Breaking:** Paketname `@auditcore/common` statt `@flowaudit/common` (npm-Scope einheitlich mit den Python-Paketen `auditcore_*`). Imports, `package.json`-Einträge und Tarball-Namen (`auditcore-common-<version>.tgz`) anpassen; siehe `docs/ui/umbenennung-auditcore.md`. Web-Component-Tags und CSS-Präfixe unverändert.

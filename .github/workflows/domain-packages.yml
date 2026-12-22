@@ -17,20 +17,6 @@ on:
       - 'quality/baseline.json'
       - 'src/auditcore/tools/quality/codegate*.py'
       - '.github/workflows/domain-packages.yml'
-  pull_request:
-    paths:
-      - 'packages/**'
-      - 'packaging/**'
-      - 'src/auditcore/tools/deployer/**'
-      - 'scripts/verify_domain_packages.py'
-      - 'scripts/verify_optional_renderers.py'
-      - 'scripts/prepare_library_release.py'
-      - 'scripts/verify_code_quality.py'
-      - 'scripts/ci_affected_packages.py'
-      - 'requirements/ci.lock'
-      - 'quality/baseline.json'
-      - 'src/auditcore/tools/quality/codegate*.py'
-      - '.github/workflows/domain-packages.yml'
   workflow_dispatch:
     inputs:
       runner_fallback:
@@ -56,6 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
