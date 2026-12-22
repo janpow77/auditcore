@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "families": [
     {"id": "input", "name": "Eingabe", "color": "#475569"},
-    {"id": "research", "name": "Recherche", "color": "#8A4B1F"},
+    {"id": "research", "name": "Recherche", "color": "#1D4ED8"},
     {"id": "preparation", "name": "Aufbereitung", "color": "#0E7490"},
     {"id": "analysis", "name": "Analyse und Stichprobe", "color": "#0F766E"},
     {"id": "model", "name": "Modelle", "color": "#6D28D9"},
