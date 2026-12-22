@@ -6,7 +6,7 @@ Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
 
 - README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
 - Exakte Bindungen angehoben: `@auditcore/bpmn-editor@0.1.3`,
-  `@auditcore/bpmn-flowaudit@0.5.1`, `@auditcore/ui-core@0.7.1`.
+  `@auditcore/bpmn-flowaudit@0.5.1`, `@auditcore/ui-core@0.8.0`.
 
 ## 0.5.5 – 2026-11-29
 

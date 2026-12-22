@@ -494,7 +494,7 @@ Die Hooks (0.2.0) folgen [`docs/reports/app-helfer-ts.md`](../../docs/reports/ap
 
 ## Abhängigkeiten
 
-- `@auditcore/ui-core` 0.7.1, `@auditcore/kanban-core` 0.2.1 und `@auditcore/common` 0.1.2 (Laufzeit)
+- `@auditcore/ui-core` 0.8.0, `@auditcore/kanban-core` 0.2.1 und `@auditcore/common` 0.1.2 (Laufzeit)
 - `react` und `react-dom` `^18.3.0 || ^19.0.0` (Peer-Abhängigkeiten)
 
 Node ≥ 20.19 für Bau und Tests.

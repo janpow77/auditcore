@@ -155,7 +155,7 @@ Das ergibt in `package.json` (Versionen je nach Release):
     "@auditcore/common": "https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-common-0.1.2.tgz",
     "@auditcore/kanban-core": "https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-kanban-core-0.2.1.tgz",
     "@auditcore/ui": "https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-0.8.1.tgz",
-    "@auditcore/ui-core": "https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-core-0.7.1.tgz",
+    "@auditcore/ui-core": "https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-core-0.8.0.tgz",
     "vue": "^3.5.0"
   }
 }
