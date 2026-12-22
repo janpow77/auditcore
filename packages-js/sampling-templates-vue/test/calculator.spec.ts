@@ -19,6 +19,8 @@ function mountCalculator(props: Record<string, unknown> = {}): VueWrapper {
   return wrapper
 }
 
+const WAIT = { timeout: 4000, interval: 10 }
+
 /** Wartet auf Rechnen, Prüfsumme und den nachgeladenen Excel-Austausch. */
 async function settle(): Promise<void> {
   for (let round = 0; round < 4; round += 1) {
@@ -295,24 +297,25 @@ describe('Arbeitsstand', () => {
     await inputOf(wrapper, 'C20').setValue('0,24')
     expect(leave().defaultPrevented).toBe(true)
     await menu(wrapper, 'save')
-    expect(leave().defaultPrevented).toBe(false)
+    // Die Prüfsumme rechnet außerhalb der Ereignisschleife; unter Last reicht settle() nicht.
+    await vi.waitFor(() => expect(leave().defaultPrevented).toBe(false), WAIT)
   })
 
   it('eine abgelegte Datei wird geöffnet', async () => {
     const wrapper = await withSample()
     await menu(wrapper, 'save')
+    await vi.waitFor(() => expect(wrapper.get('[data-status]').text()).toContain('gespeichert'), WAIT)
     await menu(wrapper, 'new')
     const file = new File([await delivered[0]!.blob.text()], 'abgelegt.json')
     const dataTransfer = { types: ['Files'], files: [file] }
     await wrapper.trigger('dragenter', { dataTransfer })
     expect(wrapper.get('.fa-st__drop').text()).toContain('Datei hier ablegen')
     await wrapper.trigger('drop', { dataTransfer })
-    await settle()
+    await vi.waitFor(() => expect(wrapper.get('[data-status]').text()).toBe('abgelegt.json · gespeichert'), WAIT)
     await settle()
     expect(wrapper.find('.fa-st__drop').exists()).toBe(false)
     expect(valueOf(wrapper, 'C27')).toBe('92')
-    expect(wrapper.get('[data-status]').text()).toBe('abgelegt.json · gespeichert')
-  })
+  }, 15_000)
 })
 
 describe('Einbindung in eine Anwendung', () => {

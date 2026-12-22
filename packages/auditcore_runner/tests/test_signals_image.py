@@ -89,3 +89,29 @@ def test_gpu_use_reads_host_pids_only_from_labelled_containers() -> None:
         use = signals.gpu_use(())
     assert use.runner_cards == {"GPU-a": 1}
     assert use.user_cards == frozenset({"GPU-b"})
+
+
+def test_shared_gpu_container_requires_exact_name_and_confirmed_pids() -> None:
+    from unittest.mock import patch
+
+    container = "a" * 64
+    replies = {
+        ("docker", "ps", "--filter", "label=auditcore-runner.gpu", "--format", "{{.ID}}"): "",
+        ("docker", "ps", "--no-trunc", "--format", "{{.Names}} {{.ID}}"): (
+            f"voice-gpu0 {container}\nvoice-gpu0-extra {'b' * 64}\n"
+        ),
+        ("nvidia-smi", "--query-gpu=uuid,memory.free", "--format=csv,noheader,nounits"): "GPU-a, 12000\nGPU-b, 9100",
+        ("nvidia-smi", "--query-compute-apps=gpu_uuid,pid,process_name", "--format=csv,noheader"): (
+            "GPU-a, 309, python3\nGPU-b, 311, python3\nGPU-c, 310, docker:voice-gpu0"
+        ),
+    }
+    top = ("docker", "top", container, "-eo", "pid")
+    with patch.object(signals, "_run", side_effect=lambda command, *args: replies[tuple(command)]):
+        replies[top] = "PID\n309\n"
+        use = signals.gpu_use(("docker:voice-gpu0",))
+        assert use.user_cards == frozenset({"GPU-b", "GPU-c"}) and not use.runner_cards
+        assert use.free_vram["GPU-a"] == 12000
+        assert signals.gpu_use(("docker:voice",)).user_cards == frozenset({"GPU-a", "GPU-b", "GPU-c"})
+        for result in ("", "PID\n309\ninvalid", None):
+            replies[top] = result
+            assert "GPU-a" in signals.gpu_use(("docker:voice-gpu0",)).user_cards

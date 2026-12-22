@@ -11,6 +11,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from . import __version__, anwenden, backend, github, install, pool, profile_io, routing, status
+from ._routing_cache import ScanBusy
 from .auth_setup import detect_auth
 from .commands_buildkit import add_buildkit_commands
 from .commands_scaleset import add_scaleset_commands
@@ -176,9 +177,18 @@ def _client(args: argparse.Namespace) -> github.Client | None:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    current = status.collect(profile_io.load(_profile_path(args)), detect(), _client(args))
+    profile = profile_io.load(_profile_path(args))
+    client = _client(args)
+    current = status.collect(profile, detect(), client)
     if args.schreiben:
         status.write(current)
+    code = _report_status(args, current)
+    if args.schreiben and not args.ohne_github:
+        status.follow_up(profile, client)  # nach der Datei: verzögert höchstens den nächsten Status
+    return code
+
+
+def _report_status(args: argparse.Namespace, current: dict[str, object]) -> int:
     if not args.still:
         _print_json(current)
     unknown = current.get("unbekannte_runner")
@@ -228,7 +238,11 @@ def cmd_select_target(args: argparse.Namespace) -> int:
         return 0
     # Token erst bei Bedarf: Mit aktuellem Webhook-Zustand braucht die Auswahl keinen GitHub-Aufruf.
     client = github.Client("", token_source=lambda: github.resolve_token(profile.auth))
-    print(routing.cached_registration_base(client, profile, args.klasse, args.platz, args.aktuell))
+    try:
+        print(routing.cached_registration_base(client, profile, args.klasse, args.platz, args.aktuell))
+    except ScanBusy as error:
+        print(error, file=sys.stderr)
+        return 75
     return 0
 
 
@@ -257,11 +271,11 @@ def cmd_gpu_release(args: argparse.Namespace) -> int:
 
 
 def cmd_gpu_check(args: argparse.Namespace) -> int:
-    """Exit 1 when the user needs the card now (the running job is evicted)."""
+    """Exit 10 when the user needs the card now (the running job is evicted); any other code is a failure."""
     from . import gpu
 
     profile = profile_io.load(_profile_path(args))
-    return 1 if gpu.must_evict(args.uuid, gpu.observe(profile)) else 0
+    return 10 if gpu.must_evict(args.uuid, gpu.observe(profile)) else 0
 
 
 def cmd_regulator(args: argparse.Namespace) -> int:  # pragma: no cover - endless loop
@@ -356,7 +370,7 @@ def _add_runner_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser
     release = gpu_group.add_parser("freigeben", help="Reservierung einer Instanz aufheben")
     release.add_argument("platz")
     release.set_defaults(func=cmd_gpu_release)
-    check_gpu = gpu_group.add_parser("pruefen", help="Exit 1, wenn die Karte geräumt werden muss")
+    check_gpu = gpu_group.add_parser("pruefen", help="Exit 10, wenn die Karte geräumt werden muss")
     check_gpu.add_argument("uuid")
     check_gpu.set_defaults(func=cmd_gpu_check)
     regulator = sub.add_parser("regler", help="lokaler Autoskalierer (Soll-Quelle „lokal“)")
