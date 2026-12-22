@@ -81,7 +81,7 @@ export function positionAfterNext(result: ComparisonResult): string {
 ## API-Überblick
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Exporte der Einstiegspunkte aus `package.json#exports` (1323):
+Exporte der Einstiegspunkte aus `package.json#exports` (1331):
 
 | Einstieg | Name | Art | Kurzbeschreibung (erste JSDoc-Zeile) | Modul |
 |---|---|---|---|---|
@@ -415,9 +415,11 @@ Exporte der Einstiegspunkte aus `package.json#exports` (1323):
 | `@auditcore/ui-core` | `GeoSelection` | Schnittstelle | – | `geo/controller` |
 | `@auditcore/ui-core` | `GeocodeHit` | Schnittstelle | – | `geo/types` |
 | `@auditcore/ui-core` | `GeocodeResult` | Schnittstelle | – | `geo/types` |
+| `@auditcore/ui-core` | `Glide` | Schnittstelle | – | `motion/index` |
 | `@auditcore/ui-core` | `GroupResult` | Schnittstelle | – | `extrapolation/types` |
 | `@auditcore/ui-core` | `HitFilter` | Schnittstelle | – | `screening/view` |
 | `@auditcore/ui-core` | `HitView` | Schnittstelle | – | `screening/types` |
+| `@auditcore/ui-core` | `HoldOptions` | Schnittstelle | – | `motion/index` |
 | `@auditcore/ui-core` | `ICONS` | Konstante | Eigene Strichsymbole (24er-Raster, Strichstärke über CSS). Jede Zeile ist eine Liste von SVG-Pfaden; neue Symbole nur hier ergänzen. | `base/icons` |
 | `@auditcore/ui-core` | `IDLE` | Konstante | – | `store` |
 | `@auditcore/ui-core` | `INITIAL_ACCOUNT` | Konstante | – | `account/controller` |
@@ -850,6 +852,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (1323):
 | `@auditcore/ui-core` | `activityKey` | Funktion | Schlüssel einer Tätigkeit für die Zuordnung der Hinweise (Kennung, sonst Name wie in der Bibliothek). | `dataprotection/registerView` |
 | `@auditcore/ui-core` | `addScenario` | Funktion | – | `dataprotection/dsfaView` |
 | `@auditcore/ui-core` | `analyseErrorKey` | Funktion | – | `benford/view` |
+| `@auditcore/ui-core` | `animateMove` | Funktion | Führt `change` aus und lässt das Element sichtbar an seinen neuen Platz rutschen. | `motion/index` |
 | `@auditcore/ui-core` | `answerOf` | Funktion | – | `dataprotection/dsfaView` |
 | `@auditcore/ui-core` | `applyRowOverrides` | Funktion | Zeilen mit lokalen Änderungen (Auswahl, Grund) zusammenführen. | `synopsis/viewModel` |
 | `@auditcore/ui-core` | `areasFromGeoPackage` | Funktion | Flächen aus einer GeoPackage-Antwort; Kennungen erhalten die Herkunft als Präfix. | `geo/model` |
@@ -904,6 +907,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (1323):
 | `@auditcore/ui-core` | `benfordTickText` | Funktion | – | `benford/view` |
 | `@auditcore/ui-core` | `benfordValues` | Funktion | – | `benford/controller` |
 | `@auditcore/ui-core` | `benfordValuesText` | Funktion | – | `benford/view` |
+| `@auditcore/ui-core` | `bindGlide` | Funktion | Hält `.fa-glide__pill` unter dem aktiven Eintrag, auch bei Größenänderung. | `motion/index` |
 | `@auditcore/ui-core` | `blockProgress` | Funktion | – | `dataprotection/dsfaView` |
 | `@auditcore/ui-core` | `breakdownRows` | Funktion | – | `screening/view` |
 | `@auditcore/ui-core` | `buildAnalyseRequest` | Funktion | Anfrage für `POST /analyze`; Test, Profil und ggf. Regel für kurze Werte sind Pflicht. | `benford/model` |
@@ -1127,6 +1131,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (1323):
 | `@auditcore/ui-core` | `hasFiniteCorrection` | Funktion | – | `samplesize/model` |
 | `@auditcore/ui-core` | `hasPartialStrata` | Funktion | Teilweise geschichtete Grundgesamtheit (der Server lehnt sie ab). | `sampling/model` |
 | `@auditcore/ui-core` | `hasStrata` | Funktion | – | `samplesize/model` |
+| `@auditcore/ui-core` | `holdToConfirm` | Funktion | Bestätigt erst nach Halten (Zeiger, Leertaste oder Eingabetaste). Gibt die Abmeldung zurück. | `motion/index` |
 | `@auditcore/ui-core` | `identifierBatchCounts` | Funktion | Zahlen der Zusammenfassung. Tragen alle geprüften Zeilen `verdict`, werden sie aus den Zeilen gezählt: Ältere Backends (0.3.0) zählen nur dem Format nach gültige Zeilen auch unter … | `identifiers/model` |
 | `@auditcore/ui-core` | `identifierBatchCsv` | Funktion | CSV (Excel-DE) der Stapelprüfung mit denselben Spalten wie die Tabelle (alle Zeilen). | `identifiers/model` |
 | `@auditcore/ui-core` | `identifierBatchLines` | Funktion | – | `identifiers/model` |
@@ -1179,6 +1184,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (1323):
 | `@auditcore/ui-core` | `methodGroups` | Funktion | – | `sampling/view` |
 | `@auditcore/ui-core` | `methodStatusKey` | Funktion | – | `sampling/view` |
 | `@auditcore/ui-core` | `methodTone` | Funktion | – | `sampling/view` |
+| `@auditcore/ui-core` | `motionSpeed` | Funktion | Skalierung aller Dauern, 0 = ohne Bewegung. | `motion/index` |
 | `@auditcore/ui-core` | `moveRedactionBox` | Funktion | Bereich um (dx, dy) verschieben, ohne die Seite zu verlassen; die Größe bleibt. | `redaction/model` |
 | `@auditcore/ui-core` | `navigationDirection` | Funktion | Richtung für N/J (nächste) bzw. P/K (vorige Änderung); in Eingabefeldern und mit Modifikatoren `null`. | `synopsis/navigation` |
 | `@auditcore/ui-core` | `ndiffOperations` | Funktion | ndiff-Zeilen in Operationen übersetzen; Hinweiszeilen (`? `) entfallen. | `synopsis/wordDiff` |
@@ -1342,9 +1348,11 @@ Exporte der Einstiegspunkte aus `package.json#exports` (1323):
 | `@auditcore/ui-core` | `selectionTexts` | Funktion | – | `sampling/view` |
 | `@auditcore/ui-core` | `setDefaultLocale` | Funktion | Sprache ohne Provider (Web Components, React ohne `LocaleProvider`). | `i18n` |
 | `@auditcore/ui-core` | `severityTone` | Funktion | – | `risk/format` |
+| `@auditcore/ui-core` | `shake` | Funktion | Kurzes Kopfschütteln bei ungültiger Eingabe; die Meldung in Worten bleibt Pflicht. | `motion/index` |
 | `@auditcore/ui-core` | `sizeTexts` | Funktion | – | `sampling/view` |
 | `@auditcore/ui-core` | `sortIcon` | Funktion | – | `table/index` |
 | `@auditcore/ui-core` | `splitExtractionFindings` | Funktion | Auffällige Befunde (nicht bestanden, prüfen) zuerst nach Gewicht; bestandene getrennt. | `extraction/view` |
+| `@auditcore/ui-core` | `spotlight` | Funktion | Lässt eine Fundstelle oder neue Zelle einmal aufleuchten. | `motion/index` |
 | `@auditcore/ui-core` | `stateTone` | Funktion | – | `risk/format` |
 | `@auditcore/ui-core` | `statusHintKey` | Funktion | Hinweis für nicht freigegebene Profile, sonst `null`. | `risk/labels` |
 | `@auditcore/ui-core` | `statusKey` | Funktion | – | `risk/labels` |
