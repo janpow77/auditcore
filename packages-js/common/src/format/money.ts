@@ -1,6 +1,7 @@
 import { toPlainDecimal, roundHalfUp } from './decimal'
 import { EMPTY_VALUE, localeTag, type DisplayOptions } from './locale'
 import type { NumberInput } from './number'
+import { numberFormat } from './cache'
 
 /** Optionen für `formatEur`. */
 export interface MoneyFormatOptions extends DisplayOptions {
@@ -37,7 +38,7 @@ export function formatEur(value: NumberInput, options: MoneyFormatOptions = {}):
   if (decimal === null) return options.empty ?? EMPTY_VALUE
   const digits = options.digits ?? 2
   const rounded = Number(roundHalfUp(decimal, digits))
-  return new Intl.NumberFormat(localeTag(options.locale ?? 'de'), {
+  return numberFormat(localeTag(options.locale ?? 'de'), {
     style: 'currency',
     currency: options.currency ?? 'EUR',
     minimumFractionDigits: digits,
@@ -59,6 +60,6 @@ export function formatEurCompact(value: NumberInput, options: DisplayOptions = {
   const step = COMPACT_STEPS.find((entry) => Math.abs(amount) >= entry.limit)
   if (!step) return formatEur(amount, options)
   const scaled = Number(roundHalfUp(toPlainDecimal(amount / step.limit) ?? '0', step.digits))
-  const number = new Intl.NumberFormat(localeTag(options.locale ?? 'de'), { maximumFractionDigits: step.digits }).format(scaled)
+  const number = numberFormat(localeTag(options.locale ?? 'de'), { maximumFractionDigits: step.digits }).format(scaled)
   return `${number}${step.suffix}`
 }

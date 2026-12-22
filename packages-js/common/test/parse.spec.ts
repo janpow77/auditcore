@@ -42,3 +42,50 @@ describe('Tabellen-Einlesen (aus @auditcore/ui tabular, unverändert)', () => {
     expect(table.rows).toEqual([['1', '2']])
   })
 })
+
+describe('parseTable bei großen Dateien', () => {
+  const big = (rows: number): string => ['Beleg;Betrag;Kostenstelle', ...Array.from({ length: rows }, (_, index) => `B-${index};${index},50;K${index % 7}`)].join('\n')
+
+  it('liest 200 000 Zeilen ohne RangeError', () => {
+    const table = parseTable(big(200_000), true)
+    expect(table.rows).toHaveLength(200_000)
+    expect(table.header).toEqual(['Beleg', 'Betrag', 'Kostenstelle'])
+    expect(table.rows[199_999]).toEqual(['B-199999', '199999,50', 'K2'])
+    expect(table.totalRows).toBe(200_000)
+    expect(table.truncated).toBe(false)
+  })
+
+  it('zerlegt mit maxRows nur die ersten Zeilen und meldet die Kürzung', () => {
+    const table = parseTable(big(200_000), true, 'Spalte', { maxRows: 5000 })
+    expect(table.rows).toHaveLength(5000)
+    expect(table.rows[4999]).toEqual(['B-4999', '4999,50', 'K1'])
+    expect(table.totalRows).toBe(200_000)
+    expect(table.truncated).toBe(true)
+  })
+
+  it('bildet die Breite nur aus Kopfzeile und übernommenen Zeilen', () => {
+    const text = 'a;b\n1;2\n3;4;5;6'
+    expect(parseTable(text, true, 'Spalte', { maxRows: 1 }).header).toEqual(['a', 'b'])
+    expect(parseTable(text, true).header).toEqual(['a', 'b', 'Spalte 3', 'Spalte 4'])
+    expect(parseTable(text, false, 'Spalte', { maxRows: 2 }).header).toEqual(['Spalte 1', 'Spalte 2'])
+  })
+
+  it('ohne Kopfzeile und mit maxRows 0 bestimmt die erste Datenzeile die Breite', () => {
+    const table = parseTable('1;2;3\n4;5;6;7', false, 'Spalte', { maxRows: 0 })
+    expect(table).toMatchObject({ rows: [], totalRows: 2, truncated: true })
+    expect(table.header).toEqual(['Spalte 1', 'Spalte 2', 'Spalte 3'])
+    expect(parseTable('1;2\n3;4;5;6', false, 'Spalte', { maxRows: 1 }).header).toEqual(['Spalte 1', 'Spalte 2'])
+  })
+
+  it('behandelt Grenzwerte von maxRows', () => {
+    expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: 2 })).toMatchObject({ totalRows: 2, truncated: false })
+    expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: 0 })).toMatchObject({ rows: [], header: ['a'], totalRows: 2, truncated: true })
+    expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: 1.9 }).rows).toEqual([['1']])
+    expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: Number.NaN }).rows).toHaveLength(2)
+    expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: -1 })).toMatchObject({ rows: [['1'], ['2']], totalRows: 2, truncated: false })
+    expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: Number.NEGATIVE_INFINITY }).rows).toHaveLength(2)
+    expect(parseTable('a\n1\n2', true, 'Spalte', { maxRows: Number.POSITIVE_INFINITY }).rows).toHaveLength(2)
+    expect(parseTable('', true)).toEqual({ delimiter: ';', header: [], rows: [], totalRows: 0, truncated: false })
+    expect(parseTable('\ufeff\n\n', false)).toMatchObject({ header: [], rows: [], totalRows: 0 })
+  })
+})
