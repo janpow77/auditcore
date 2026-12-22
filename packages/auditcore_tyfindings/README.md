@@ -14,9 +14,7 @@ Beträge, Hochrechnung und Fehlerquoten sowie Feststellungen der Prüfbehörde.
 
 ## Installation
 
-Aus dem Paketindex von auditcore (PEP 503, jede Datei mit SHA-256 verlinkt);
-`auditcore_tyfindings` ist noch nicht veröffentlicht, die Befehle gelten ab
-dem ersten Release, das 0.1.0 enthält:
+Aus dem Paketindex von auditcore (PEP 503, jede Datei mit SHA-256 verlinkt):
 
 ```bash
 python -m pip install 'auditcore_tyfindings==0.3.1' \

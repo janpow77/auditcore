@@ -14,8 +14,8 @@ ihm jedes Paket, das ein angehobenes Paket exakt bindet. Unverändert bleiben
 - `@auditcore/common` 0.1.2 (#398): `parseTable` liest große Dateien ohne
   `RangeError` (bisher Abbruch ab etwa 130 000 Zeilen, in Safari ab 65 536);
   neue Option `maxRows` mit `totalRows`/`truncated`; `Intl`-Formatierer werden
-  zwischengespeichert (Zahlen, Beträge, Prozent, Datum rund vier- bis
-  elfmal schneller), Ausgaben unverändert. Wegen der exakten Bindung folgen
+  zwischengespeichert (Zahlen, Beträge, Prozent, Datum unter Node 20 rund
+  vier- bis elfmal schneller), Ausgaben unverändert. Wegen der exakten Bindung folgen
   `@auditcore/ui-core` 0.7.1, `@auditcore/ui` 0.8.1, `@auditcore/ui-react`
   1.6.1, `@auditcore/sampling-templates-core` 0.1.17 und
   `@auditcore/sampling-templates-vue` 0.1.20, über `ui`/`ui-core` außerdem
@@ -32,9 +32,10 @@ ihm jedes Paket, das ein angehobenes Paket exakt bindet. Unverändert bleiben
   GTK4-/libadwaita-Apps (#385).
 - Alle übrigen Python-Bibliotheken als Patch-Version ohne Verhaltensänderung:
   README (#362) und angehobene exakte Bindungen, insbesondere
-  `auditcore_common==0.2.2`. `auditcore_dummybundle`, `auditcore_market_indicators`,
-  `auditcore_price_sources`, `auditcore_risk`, `auditcore_sampling` und
-  `auditcore_statistics` geben dabei ihre neue Versionskennung aus.
+  `auditcore_common==0.2.2`; bei `auditcore_flow_agent`, `auditcore_pdf`,
+  `auditcore_reportgates` und `auditcore_tyfindings` nur die Bindungen.
+  Ausgegebene Versionskennungen (etwa `library`/`LIBRARY` in Ergebnissen)
+  folgen der neuen Version.
 
 ## v0.21.0 – 2026-12-10
 
