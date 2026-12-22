@@ -122,6 +122,7 @@ JSON-API der lokalen Oberfläche, Status-Datei und Exit-Codes:
 | `auditcore_runner.image` | Runner image: version check against GitHub's runner releases and rebuild. |
 | `auditcore_runner.install` | Turn a profile into systemd user units, Docker network/image and root scripts. |
 | `auditcore_runner.install_buildkit` | Installationsteile des BuildKit-Dienstes: Werte für die Netzsperre, Hinweise, Startreihenfolge. |
+| `auditcore_runner.job_checks` | Single-job checks for webhook jobs the queue scan no longer shows. |
 | `auditcore_runner.measure` | Repeatable baseline measurement: CI durations (via ``gh``) and LLM token usage. |
 | `auditcore_runner.nachfrage` | Demand file: jobs waiting per class, written by the scale set listener or the local regulator. |
 | `auditcore_runner.pool` | Target instance counts per class – the contract with an external regulator. |
