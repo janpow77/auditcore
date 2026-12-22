@@ -27,6 +27,8 @@ class Method:
     lesehilfe: str
     qualitaet: str
     grenzen: str
+    vorgesehener_zweck: str
+    nicht_geeignet_fuer: str
     geaendert_am: str
 
 
@@ -99,6 +101,11 @@ def measure(
         bezug=subject,
         einzelwerte=tuple(parts),
     )
+
+
+def small_count(count: int) -> str:
+    """Hinweis auf eine kleine Anzahl oder leer."""
+    return f"kleine Fallzahl: {count}" if count < SMALL_COUNT else ""
 
 
 def share(

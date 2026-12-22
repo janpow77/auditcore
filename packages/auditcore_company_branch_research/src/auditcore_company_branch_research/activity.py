@@ -11,6 +11,13 @@ from .core import Branch, Evidence, _term_key, _words, assess
 from .methods import Measure, Reference, share
 
 CLASSES = ("eigene_taetigkeit", "vertrieb", "stellenanzeige", "erwaehnung", "ohne_bezug")
+# Nur eine gelesene Webseite erlaubt eine Aussage. Die anderen Zustände sind keine Null.
+WEBSITE_STATES = {
+    "keine_webseite_bekannt": "keine Webseite bekannt",
+    "nicht_abrufbar": "Webseite nicht abrufbar",
+    "gelesen": "Webseite gelesen",
+}
+READ_WITHOUT_RESULT = "gelesen, nichts gefunden"
 _MIN_WORDS = 5
 # Überlange Absätze sind meist zusammengezogene Seiten; der Rest wird gemeldet.
 MAX_CHARS = 20_000
@@ -102,16 +109,32 @@ def _shortened(found: Iterable[Finding]) -> str:
     return f"{count} Absätze nur bis {MAX_CHARS} Zeichen gelesen" if count else ""
 
 
-def activity_intensity(paragraphs: Iterable[Paragraph], branch: Branch) -> Measure:
-    """Anteil der gelesenen Absätze, die eine eigene Tätigkeit im Fachgebiet beschreiben."""
+def website_note(website: str, found: tuple[Finding, ...]) -> str:
+    """Grund für einen fehlenden Wert oder leer, wenn gelesene Absätze vorliegen."""
+    if website not in WEBSITE_STATES or (website != "gelesen" and found):
+        raise ValueError("Zustand der Webseite passt nicht zu den Absätzen.")
+    if website != "gelesen":
+        return WEBSITE_STATES[website]
+    return "" if found else "Webseite ohne auswertbaren Text"
+
+
+def activity_intensity(
+    paragraphs: Iterable[Paragraph], branch: Branch, *, website: str = "gelesen"
+) -> Measure:
+    """Anteil der gelesenen Absätze, die eine eigene Tätigkeit im Fachgebiet beschreiben.
+
+    ``website`` nennt den Zustand aus WEBSITE_STATES. Ohne gelesene Seite bleibt der Wert offen.
+    """
     found = read_paragraphs(paragraphs, branch)
+    note = website_note(website, found)
     counts = Counter(finding.kind for finding in found)
     pages = len({finding.paragraph.url for finding in found})
+    nothing = bool(found) and counts["ohne_bezug"] == len(found)
     return share(
         "taetigkeitsintensitaet",
         counts["eigene_taetigkeit"],
         len(found),
         evidence=[reference(f, f.sentence) for f in found if f.sentence],
         parts=[*((kind, counts[kind]) for kind in CLASSES), ("gelesene_seiten", pages)],
-        notes=[_shortened(found)],
+        notes=[note, READ_WITHOUT_RESULT if nothing else "", _shortened(found)],
     )

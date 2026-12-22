@@ -7,10 +7,12 @@ import pytest
 from auditcore_company_branch_research import (
     Branch,
     Event,
+    History,
     Hit,
     Measure,
     Paragraph,
     Population,
+    Proof,
     Snapshot,
     Unit,
     evidence_strength,
@@ -121,6 +123,43 @@ def test_sector_summary() -> None:
     assert sources["bund"].zaehler == 2 and sources["tam"].wert is None
 
 
+def test_warnings_at_the_numbers() -> None:
+    people = {"DE711": Population(200_000, "2025", "Amt")}
+    several = Unit("a", "bestand", ("DE711",), ("Rot", "Weiß"))
+    found = sector_summary([several], population=people)
+    assert "nicht addierbar" in by_subject(found, "taetigkeitsfelder")["Rot"].hinweis
+    density = by_subject(found, "dichte")["DE711"].hinweis
+    assert "nicht Wirtschaftskraft" in density and "nicht Betriebsstätte" in density
+    assert "nicht Betriebsstätte" in by_subject(found, "bestand_je_gebiet")["DE711"].hinweis
+    single = sector_summary([Unit("a", "bestand", (), ("Rot",))])
+    assert "addierbar" not in by_subject(single, "taetigkeitsfelder")["Rot"].hinweis
+
+
+def test_roles_and_websites() -> None:
+    units = [
+        Unit("a", "bestand", role="kern", own_research="ja", website="gelesen"),
+        Unit("b", "bestand", role="kern", website="nicht_abrufbar"),
+        Unit("c", "bestand", role="ausruester", own_research="nein"),
+        Unit("d", "bestand"),
+    ]
+    found = sector_summary(units)
+    roles = by_subject(found, "rollen")
+    assert {key: m.wert for key, m in roles.items()} == {
+        "kern": 0.5,
+        "ausruester": 0.25,
+        "unklar": 0.25,
+    }
+    research = by_subject(found, "eigene_forschung")
+    assert (research["kern / ja"].zaehler, research["kern / ja"].nenner) == (1, 2)
+    assert research["kern / nicht_belegt"].wert == 0.5
+    sites = by_subject(found, "sichtbarkeit_webseite")
+    assert [m.zaehler for m in sites.values()] == [0, 1, 1]
+    assert "2 ohne Angabe" in sites["gelesen"].hinweis
+    for wrong in ({"role": "x"}, {"own_research": "x"}, {"website": "x"}):
+        with pytest.raises(ValueError):
+            Unit("a", "bestand", **wrong)  # type: ignore[arg-type]
+
+
 def test_distribution_with_one_value_and_large_stock() -> None:
     value = Measure(7, None, None, "belegstaerke", "1.0")
     found = sector_summary([Unit(str(i), "bestand", (), (), (), (value,)) for i in range(5)])
@@ -143,31 +182,45 @@ def test_network_summary() -> None:
 
 
 def test_period_compare() -> None:
-    before = Snapshot(date(2025, 1, 1), tuple((k,) for k in "abc"), "1.2.0")
-    after = Snapshot(date(2026, 1, 1), tuple((k,) for k in "cdefg"), "1.3.0")
+    before = Snapshot(date(2025, 1, 1), tuple((k,) for k in "abcxyz"), "1.2.0")
+    after = Snapshot(date(2026, 1, 1), tuple((k,) for k in "cdefghi"), "1.3.0")
+    proof = Proof(date(2025, 5, 1), "Registerauszug")
+    old = Proof(date(2010, 1, 1), "Registerauszug")
     events = [
-        Event("d", "gruendung", date(2025, 5, 1), "Registerauszug"),
+        *History("d", gegruendet_am=proof, fachlich_seit=proof).events(),
         Event("e", "zuzug", date(2025, 6, 1), "Impressum"),
         # Schon vor dem ersten Stichtag gegründet und deshalb nur neu entdeckt.
-        Event("f", "gruendung", date(2010, 1, 1), "Registerauszug"),
-        Event("a", "schliessung", date(2025, 7, 1), "Registerauszug"),
+        *History("f", gegruendet_am=old, erstmals_entdeckt_am=proof).events(),
+        *History("g", gegruendet_am=old, fachlich_seit=proof, erstmals_entdeckt_am=proof).events(),
+        Event("h", "regelaenderung", date(2025, 9, 1), "Regelfassung 1.3.0"),
+        *History("a", beendet_am=proof).events(),
+        Event("b", "wegzug", date(2025, 7, 1), "Registerauszug"),
+        Event("x", "fehlaufnahme", date(2025, 7, 1), "Durchsicht"),
+        Event("y", "regelaenderung", date(2025, 9, 1), "Regelfassung 1.3.0"),
     ]
     found = by_subject(period_compare(before, after, events), "zeitvergleich")
     assert {key: m.wert for key, m in found.items()} == {
-        "Bestand am 2025-01-01": 3,
-        "neu entstanden": 1,
+        "Bestand am 2025-01-01": 6,
+        "gegründet": 1,
         "zugezogen": 1,
+        "neu im Fach": 1,
+        "Regeländerung, Zugang": 1,
         "neu entdeckt": 2,
-        "geschlossen": 1,
-        "weggezogen": 0,
-        "Abgang ungeklärt": 1,
+        "beendet": 1,
+        "weggezogen": 1,
+        "Fehlaufnahme": 1,
+        "Regeländerung, Abgang": 1,
+        "nicht mehr gefunden": 1,
         "Zuordnung geändert": 0,
-        "Bestand am 2026-01-01": 5,
+        "Bestand am 2026-01-01": 7,
     }
-    assert found["neu entstanden"].belege[0].auszug == "Ereignis am 2025-05-01"
+    assert found["gegründet"].belege[0].auszug == "Ereignis am 2025-05-01"
     assert found["neu entdeckt"].hinweis == "Suchregeln geändert: 1.2.0 → 1.3.0"
+    assert "keine Schließung" in found["nicht mehr gefunden"].hinweis
     with pytest.raises(ValueError):
         period_compare(after, before)
+    with pytest.raises(ValueError, match="Nachweis"):
+        Event("a", "schliessung", date(2025, 7, 1), " ")
 
 
 def test_period_compare_uses_all_keys() -> None:

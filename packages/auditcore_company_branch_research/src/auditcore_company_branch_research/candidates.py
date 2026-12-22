@@ -11,7 +11,7 @@ from .decisions import KeyIndex, Mark, rank, read_decisions, split_name, stronge
 from .names import company_key, entry_name, name_parts
 from .organisations import _key, field_text, organisation
 from .places import compatible, distinct, place_key, resolve
-from .rules import Hit, contributions
+from .rules import PLACE_DIRECTORY, Hit, contributions
 
 _Row = Mapping[str, object]
 STATUSES = ("im_bestand", "neu", "bekannt_offen", "abgelehnt", "zurueckgestellt", "neuer_beleg")
@@ -46,6 +46,8 @@ class Candidate:
     status: str
     inventory: tuple[str, ...]
     notes: tuple[str, ...]
+    # Vor der Aufnahme zu klären, der Grund steht in notes.
+    clarify: bool = False
 
 
 @dataclass(frozen=True)
@@ -309,6 +311,8 @@ def _candidate(items: list[_Item], keys: tuple[str, ...], context: _Context) -> 
     if elsewhere and not stock:
         found = (f"{entry.name} ({entry.place})" for entry in elsewhere)
         notes.append("Klären, gleicher Name im Bestand an anderem Ort: " + _listed(found))
+    if all(PLACE_DIRECTORY in {hit.term for hit in item.hits} for item in items) and not stock:
+        notes.append("Klären, nur im Ortsverzeichnis gefunden")
     if len({item.name_key for item in items}) > 1:
         notes.append("Verschiedene Namen unter einer Kennung")
     return Candidate(
@@ -335,6 +339,7 @@ def _candidate(items: list[_Item], keys: tuple[str, ...], context: _Context) -> 
             *_place_notes(items, context),
             *notes,
         ),
+        clarify=any(note.startswith("Klären") for note in notes),
     )
 
 

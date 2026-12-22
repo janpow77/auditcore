@@ -20,9 +20,12 @@ KINDS = {
     "fachklassifikation": "schwach",
     "wortstamm": "schwach",
     "namensbestandteil": "schwach",
+    "verzeichniseintrag": "schwach",
 }
-# Diese Gründe liegen allein im Namen und sagen nichts über einen einzelnen Beleg.
-NAME_KINDS = frozenset({"fachwort_name", "namensbestandteil"})
+# Diese Gründe liegen allein im Namen oder in einem Verzeichnis und belegen keine Tätigkeit.
+NO_ACTIVITY_KINDS = frozenset({"fachwort_name", "namensbestandteil", "verzeichniseintrag"})
+PLACE_DIRECTORY = "Ortsverzeichnis"
+DIRECTORIES = {"eudamed_akteur": "EUDAMED-Akteur", "ortsverzeichnis": PLACE_DIRECTORY}
 # Nur zum Sortieren: Schwache Gründe überholen zusammen keinen mittleren.
 _POINTS = {"stark": 20, "mittel": 8, "schwach": 1}
 _NAME_FIELDS = ("Name", "Ausführende_Stelle")
@@ -196,17 +199,26 @@ def _classes(rules: BranchRules, row: _Row) -> list[tuple[str, str]]:
     ]
 
 
+def _directory(row: _Row) -> list[tuple[str, str]]:
+    name = field_text(row, "Verzeichnis")
+    if name and name not in DIRECTORIES:
+        raise ValueError("Verzeichnis muss eudamed_akteur oder ortsverzeichnis sein.")
+    return [("verzeichniseintrag", DIRECTORIES[name])] if name else []
+
+
 def match_row(rules: BranchRules, branch: Branch, row: _Row) -> tuple[Hit, ...]:
     """Alle Treffergründe einer Registerzeile, starke zuerst. Ohne Treffer ein leeres Tupel.
 
     Ausgewertet werden Name, Ausführende_Stelle, Projekt, Suchtext, Projektziel,
-    Fachklassifikation, LPS_Code, LPS_Text und Patentklassen. Fehlende Felder sind zulässig.
+    Fachklassifikation, LPS_Code, LPS_Text, Patentklassen und
+    Verzeichnis. Fehlende Felder sind zulässig.
     """
     found = [
         *_names(rules, branch, row),
         *_titles(rules, branch, row),
         *_funding(rules, row),
         *_classes(rules, row),
+        *_directory(row),
     ]
     hits = [Hit(kind, term, KINDS[kind]) for kind, term in dict.fromkeys(found)]
     return tuple(sorted(hits, key=lambda hit: STRENGTHS.index(hit.strength)))

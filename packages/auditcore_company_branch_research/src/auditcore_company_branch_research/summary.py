@@ -5,14 +5,27 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from statistics import quantiles
 
-from .methods import NOT_PROVEN, SMALL_COUNT, Measure, Reference, measure, share
+from .activity import WEBSITE_STATES
+from .methods import NOT_PROVEN, Measure, Reference, measure, share, small_count
 from .organisations import field_text
+from .regions import SEAT, Population, density, smoothed
 
 _Row = Mapping[str, object]
 INVENTORY, CANDIDATE = "bestand", "kandidat"
 TOTAL = "gesamt"
 NO_AREA = "ohne Kreisangabe"
 NO_FIELD = "ohne Angabe"
+NOT_ADDABLE = "nicht addierbar"
+ROLES = {
+    "kern": "Kernunternehmen",
+    "ausruester": "Ausrüster oder Dienstleister",
+    "kern_und_ausruester": "Kernunternehmen und Ausrüster",
+    "teilbereich": "Großunternehmen mit Teilbereich",
+    "anwender": "Anwender",
+    "finanzierung_beratung": "Finanzierung oder Beratung",
+    "unklar": "unklar",
+}
+OWN_RESEARCH = {"ja": "ja", "nein": "nein", "nicht_belegt": NOT_PROVEN}
 _LINKS = {"vorhaben": "gemeinsame_vorhaben", "webverweis": "webverweise"}
 
 
@@ -27,27 +40,18 @@ class Unit:
     activity_fields: tuple[str, ...] = ()
     sources: tuple[str, ...] = ()
     measures: tuple[Measure, ...] = ()
+    role: str = "unklar"
+    own_research: str = "nicht_belegt"
+    # Zustand aus WEBSITE_STATES; leer, wenn er nicht erhoben wurde.
+    website: str = ""
 
     def __post_init__(self) -> None:
+        if self.role not in ROLES or self.own_research not in OWN_RESEARCH:
+            raise ValueError("Rolle oder Angabe zur eigenen Forschung ist unbekannt.")
+        if self.website and self.website not in WEBSITE_STATES:
+            raise ValueError("Zustand der Webseite ist unbekannt.")
         if not self.key.strip() or self.status not in (INVENTORY, CANDIDATE):
             raise ValueError("Einrichtung braucht Schlüssel und Status bestand oder kandidat.")
-
-
-@dataclass(frozen=True)
-class Population:
-    """Amtliche Einwohnerzahl eines Kreises. Ohne Stand und Quelle unzulässig."""
-
-    count: int
-    date: str
-    source: str
-
-    def __post_init__(self) -> None:
-        if self.count <= 0 or not self.date.strip() or not self.source.strip():
-            raise ValueError("Einwohnerzahl braucht einen Wert über 0, Stand und Quelle.")
-
-
-def _small(count: int) -> str:
-    return f"kleine Fallzahl: {count}" if count < SMALL_COUNT else ""
 
 
 def _areas(units: Iterable[Unit]) -> dict[str, int]:
@@ -62,33 +66,15 @@ def _areas(units: Iterable[Unit]) -> dict[str, int]:
 def _counts(key: str, units: list[Unit]) -> list[Measure]:
     rows = [*_areas(units).items(), (TOTAL, len(units))]
     return [
-        measure(key, count, count=count, subject=(area,), notes=[_small(count)])
+        measure(
+            key,
+            count,
+            count=count,
+            subject=(area,),
+            notes=[small_count(count), "" if area == TOTAL else SEAT],
+        )
         for area, count in rows
     ]
-
-
-def _density(stock: list[Unit], population: Mapping[str, Population]) -> list[Measure]:
-    result = []
-    for area, count in _areas(stock).items():
-        if area == NO_AREA:
-            continue
-        base = population.get(area)
-        if base is None:
-            note = [NOT_PROVEN, "keine amtliche Einwohnerzahl"]
-            result.append(measure("dichte", None, count=count, subject=(area,), notes=note))
-            continue
-        result.append(
-            measure(
-                "dichte",
-                count / base.count * 100_000,
-                count=count,
-                total=base.count,
-                subject=(area,),
-                evidence=[Reference(base.source, f"Stand {base.date}")],
-                notes=[_small(count)],
-            )
-        )
-    return result
 
 
 def _fields(stock: list[Unit]) -> list[Measure]:
@@ -96,9 +82,47 @@ def _fields(stock: list[Unit]) -> list[Measure]:
     for unit in stock:
         for name in set(unit.activity_fields) or {NO_FIELD}:
             found[name] += 1
+    several = any(len(set(unit.activity_fields)) > 1 for unit in stock)
+    note = [NOT_ADDABLE if several else ""]
     return [
-        share("taetigkeitsfelder", count, len(stock), subject=(name,))
+        share("taetigkeitsfelder", count, len(stock), subject=(name,), notes=note)
         for name, count in sorted(found.items(), key=lambda item: (-item[1], item[0]))
+    ]
+
+
+def _roles(stock: list[Unit]) -> list[Measure]:
+    """Anteil je Rolle, danach innerhalb jeder Rolle die Angabe zur eigenen Forschung."""
+    groups = {role: [unit for unit in stock if unit.role == role] for role in ROLES}
+    used = {role: found for role, found in groups.items() if found}
+    return [
+        *(share("rollen", len(found), len(stock), subject=(role,)) for role, found in used.items()),
+        *(
+            share(
+                "eigene_forschung",
+                sum(unit.own_research == answer for unit in found),
+                len(found),
+                subject=(role, answer),
+            )
+            for role, found in used.items()
+            for answer in OWN_RESEARCH
+        ),
+    ]
+
+
+def _websites(stock: list[Unit]) -> list[Measure]:
+    known = [unit for unit in stock if unit.website]
+    missing = len(stock) - len(known)
+    note = [f"{missing} ohne Angabe" if missing else ""]
+    return [
+        share(
+            "sichtbarkeit_webseite",
+            sum(unit.website == state for unit in known),
+            len(known),
+            subject=(state,),
+            notes=note,
+        )
+        for state in WEBSITE_STATES
+        if known
     ]
 
 
@@ -123,7 +147,7 @@ def _distributions(stock: list[Unit]) -> list[Measure]:
                 total=len(stock),
                 subject=subject,
                 parts=parts,
-                notes=[_small(len(found)), f"{missing} ohne Wert" if missing else ""],
+                notes=[small_count(len(found)), f"{missing} ohne Wert" if missing else ""],
             )
         )
     return result
@@ -147,7 +171,7 @@ def sector_summary(
     population: Mapping[str, Population] | None = None,
     sources: Mapping[str, bool] | None = None,
 ) -> tuple[Measure, ...]:
-    """Bestand, Kandidaten, Dichte, Tätigkeitsfelder, Verteilungen und Quellenabdeckung.
+    """Bestand, Kandidaten, Dichte, Felder, Rollen, Webseiten, Verteilungen, Quellenabdeckung.
 
     ``bezug`` nennt Kreis, Feld, Quelle oder Kennzahl. ``population`` enthält amtliche
     Einwohnerzahlen je Kreis, ``sources`` je Quelle, ob sie vollständig gelesen wurde.
@@ -157,11 +181,18 @@ def sector_summary(
         raise ValueError("Jede Einrichtung darf nur einmal vorkommen.")
     stock = [unit for unit in entries if unit.status == INVENTORY]
     open_units = [unit for unit in entries if unit.status == CANDIDATE]
+    rates = density(
+        {area: count for area, count in _areas(stock).items() if area != NO_AREA},
+        population or {},
+    )
     return (
         *_counts("bestand_je_gebiet", stock),
         *_counts("kandidaten_je_gebiet", open_units),
-        *_density(stock, population or {}),
+        *rates,
+        *smoothed(rates),
         *_fields(stock),
+        *_roles(stock),
+        *_websites(stock),
         *_distributions(stock),
         *_source_shares(stock, sources or {}),
     )

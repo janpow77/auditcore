@@ -40,7 +40,7 @@ assert review.matches and review.warnings
 ## API-Überblick
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Öffentliche Namen aus `auditcore_company_branch_research.__all__` (51):
+Öffentliche Namen aus `auditcore_company_branch_research.__all__` (57):
 
 | Name | Art | Kurzbeschreibung (erste Docstring-Zeile) | Modul |
 |---|---|---|---|
@@ -53,6 +53,7 @@ assert review.matches and review.warnings
 | `CoverageRow` | Datenklasse | Gefundene gegen amtliche Anzahl je Gebiet und Code; kein Vollständigkeitsnachweis. | `coverage` |
 | `Event` | Datenklasse | Belegtes Ereignis einer Einrichtung mit Datum und Nachweis. | `periods` |
 | `Evidence` | Datenklasse | Ein Text mit Quelle und Verfahrensangabe, etwa HTML oder Browser. | `core` |
+| `History` | Datenklasse | Belegte Zeitangaben einer Einrichtung. Fehlende Angaben bleiben None. | `periods` |
 | `Hit` | Datenklasse | Ein Treffergrund mit auslösendem Begriff und Stärke stark, mittel oder schwach. | `rules` |
 | `Identity` | Datenklasse | Nur Vergleich des Namens und Orts, keine rechtliche Identitätsfeststellung. | `core` |
 | `Measure` | Datenklasse | Ein Messwert mit Methode und Belegen. ``wert`` None bedeutet nicht belegt, nie 0. | `methods` |
@@ -60,11 +61,13 @@ assert review.matches and review.warnings
 | `NetworkCandidate` | Datenklasse | Ein Hinweis auf Zusammenarbeit, kein Branchennachweis. | `network` |
 | `Organisation` | Datenklasse | Vorgeschlagene Einrichtungsart mit angewandter Regel. | `organisations` |
 | `Paragraph` | Datenklasse | Ein gelesener Absatz einer Webseite mit seiner HTTPS-Adresse. | `activity` |
-| `Population` | Datenklasse | Amtliche Einwohnerzahl eines Kreises. Ohne Stand und Quelle unzulässig. | `summary` |
+| `Population` | Datenklasse | Amtliche Einwohnerzahl eines Kreises. Ohne Stand und Quelle unzulässig. | `regions` |
 | `Profile` | Datenklasse | Steckbrief mit Feldern, Kennzahlen, Verflechtungen und Belegen. | `sheet` |
+| `Proof` | Datenklasse | Datum mit Nachweis. | `periods` |
 | `Reference` | Datenklasse | Fundstelle eines Messwerts mit kurzem Auszug oder Kennung. | `methods` |
 | `ReviewSample` | Datenklasse | Zufallsauswahl mit Seed; wiederholbar bei gleicher Grundgesamtheit. | `coverage` |
 | `Snapshot` | Datenklasse | Bestand an einem Stichtag. Je Einrichtung ein Eintrag mit allen Candidate.keys. | `periods` |
+| `StepCheck` | Datenklasse | Eine von Hand geprüfte Entscheidung eines Verarbeitungsschritts. | `quality` |
 | `Unit` | Datenklasse | Eine Einrichtung mit stabilem Schlüssel und allem, was die Auswertung braucht. | `summary` |
 | `activity_intensity` | Funktion | Anteil der gelesenen Absätze, die eine eigene Tätigkeit im Fachgebiet beschreiben. | `activity` |
 | `agreement` | Funktion | Anteil gleicher Einstufungen mit Wilson-Intervall; nur für ungewichtete Zufallsauswahl. | `coverage` |
@@ -91,9 +94,12 @@ assert review.matches and review.warnings
 | `profile` | Funktion | Stellt Registerangaben und belegte Einzelangaben zu einem Steckbrief zusammen. | `sheet` |
 | `recheck` | Funktion | Profile, die erneut fachlich zu prüfen sind: neu oder Änderung in einem Auslösefeld. | `changes` |
 | `review_sample` | Funktion | Einfache oder geschichtete Zufallsstichprobe ohne Zurücklegen. | `coverage` |
-| `sector_summary` | Funktion | Bestand, Kandidaten, Dichte, Tätigkeitsfelder, Verteilungen und Quellenabdeckung. | `summary` |
+| `run_funnel` | Funktion | Trichter eines Laufs. ``excluded`` nennt je Grund die ausgeschlossenen Vorschläge. | `quality` |
+| `sample_result` | Funktion | Obergrenze der Fehler in der Grundmenge einer mit review_sample gezogenen Stichprobe. | `quality` |
+| `sector_summary` | Funktion | Bestand, Kandidaten, Dichte, Felder, Rollen, Webseiten, Verteilungen, Quellenabdeckung. | `summary` |
 | `similar_names` | Funktion | Ähnliche Bestandsnamen als Hinweis zur Sichtung, nie als Zusammenführung. | `names` |
 | `state_aid_candidates` | Funktion | Verknüpft nach Namen. Keine automatische Freigabe oder Ableitung eines Sitzes. | `state_aid` |
+| `step_quality` | Funktion | Anteil richtiger Ergebnisse je Schritt mit Vertrauensbereich (Wilson, 95 %). | `quality` |
 | `structured_identity` | Funktion | Vergleicht nur Felder derselben JSON-LD-Entität. Fehlende Felder bleiben offen. | `core` |
 
 Öffentliche Module:
@@ -109,6 +115,7 @@ assert review.matches and review.warnings
 | `auditcore_company_branch_research.decisions` | Frühere Entscheidungen wiederfinden und mit den heutigen Belegen vergleichen. |
 | `auditcore_company_branch_research.funding` | Begünstigtenlisten aus freigegebenen Downloads lokal mit Auditcore auswerten. |
 | `auditcore_company_branch_research.indicators` | Belegstärke und beobachtbare Innovationshinweise einer Einrichtung. |
+| `auditcore_company_branch_research.intervals` | Vertrauensbereiche ohne Zusatzpaket: Wilson, Poisson (exakt) und hypergeometrisch (exakt). |
 | `auditcore_company_branch_research.methods` | Methodenverzeichnis und Messwert. Eine Quelle für Baustein, Bericht und Export. |
 | `auditcore_company_branch_research.names` | Namensschlüssel und Ähnlichkeitshinweise. Beides ersetzt keine Identitätsprüfung. |
 | `auditcore_company_branch_research.network` | Netzwerksuche: Partner bestätigter Profile aus Förder-, Patent- oder Publikationslisten. |
@@ -116,6 +123,8 @@ assert review.matches and review.warnings
 | `auditcore_company_branch_research.periods` | Zeitvergleich zweier Bestände: neu entstanden ist etwas anderes als neu entdeckt. |
 | `auditcore_company_branch_research.places` | Ortsangaben vergleichen, ohne Frankfurt am Main und Frankfurt (Oder) zu vermischen. |
 | `auditcore_company_branch_research.profiles` | Branchenprofile und Offline-Adapter für vorhandene Tabellen. |
+| `auditcore_company_branch_research.quality` | Prüfbare Güte: Stichproben mit Obergrenze, Güte je Schritt und Trichter je Lauf. |
+| `auditcore_company_branch_research.regions` | Kreiswerte je Einwohner: Rohwert mit Vertrauensbereich und geglättete zweite Ansicht. |
 | `auditcore_company_branch_research.rules` | Trefferregeln eines Branchenprofils. Jeder Treffer ist ein Hinweis, keine Aufnahme. |
 | `auditcore_company_branch_research.sheet` | Steckbrief einer Einrichtung. Jede Angabe ist belegt oder ausdrücklich nicht belegt. |
 | `auditcore_company_branch_research.state_aid` | Lokaler Abgleich öffentlicher eCohesion-Beihilfemeldungen, ohne Betragsaggregation. |
@@ -210,9 +219,12 @@ nur dieser Treffergrund. `assess` bleibt davon unberührt.
 | `fachklassifikation` | Fachklassifikation | schwach |
 | `wortstamm` | Projekt, Suchtext | schwach |
 | `namensbestandteil` | Name, Ausführende_Stelle | schwach |
+| `verzeichniseintrag` | Verzeichnis (`eudamed_akteur` oder `ortsverzeichnis`) | schwach |
 
 Projektziel und Fachklassifikation beschreiben den Verbund und nicht das einzelne
 Unternehmen, deshalb sind sie schwach. Ein Wortstamm im Namen gilt als Namensbestandteil.
+Ein Verzeichniseintrag belegt keine Tätigkeit. Steht eine Einrichtung nur im Ortsverzeichnis,
+setzt `group_candidates` `clarify` und den Hinweis „Klären, nur im Ortsverzeichnis gefunden“.
 Fachklassifikation und Patentklassen dürfen Listen oder mit `|` getrennte Texte sein.
 
 ### Eine Zeile je Einrichtung (ab 0.2.0)
@@ -267,7 +279,7 @@ nennt ähnliche Bestandsnamen nur als Hinweis.
 | `status` | Bedeutung |
 |---|---|
 | `im_bestand` | gleiche Kennung derselben Quelle oder gleicher `company_key` bei passendem oder unbekanntem Ort |
-| `neu` | in keinem früheren Lauf enthalten; steht der Name an einem anderen Ort im Bestand, beginnt ein Hinweis mit „Klären“ |
+| `neu` | in keinem früheren Lauf enthalten; steht der Name an einem anderen Ort im Bestand, ist `clarify` gesetzt und ein Hinweis beginnt mit „Klären“ |
 | `bekannt_offen` | in `previous` enthalten, noch nicht entschieden |
 | `abgelehnt`, `zurueckgestellt` | Entscheidung aus `decisions` |
 | `neuer_beleg` | abgelehnt, seither ein neuer oder stärkerer Beleg |
@@ -303,20 +315,35 @@ assert method(found.method_key).version == found.method_version
 ```
 
 `methods()` liefert das Methodenverzeichnis aus `data/methods.json`: je Kennzahl was und wie
-gemessen wird, Formel, Eingaben, Wertebereich, Lesehilfe, Grenzen, Prüfstand und Fassung.
+gemessen wird, Formel, Eingaben, Wertebereich, Lesehilfe, Grenzen, vorgesehener Zweck,
+ungeeignete Verwendung, Prüfstand und Fassung.
 Baustein, Bericht und Export sollen diese Texte unverändert übernehmen. Jeder `Measure`
 nennt `method_key` und `method_version`. Ohne Eintrag im Verzeichnis entsteht kein Messwert.
 `wert` ist `None`, wenn nichts belegt ist, und wird als „nicht belegt“ angezeigt, nie als 0.
 
 | Funktion | Ergebnis | Methoden |
 |---|---|---|
-| `activity_intensity(absätze, branch)` | Anteil der Absätze mit eigener Tätigkeit, daneben Vertrieb, Stellenanzeige, Erwähnung, ohne Bezug und gelesene Seiten | `taetigkeitsintensitaet` |
+| `activity_intensity(absätze, branch, website=)` | Anteil der Absätze mit eigener Tätigkeit, daneben Vertrieb, Stellenanzeige, Erwähnung, ohne Bezug und gelesene Seiten | `taetigkeitsintensitaet` |
 | `evidence_strength(kandidat)` | Punkte mit Einzelbeiträgen | `belegstaerke` |
-| `innovation_signals(branch, projects=, patents=, paragraphs=)` | drei einzelne Hinweise ohne Gesamtwert | `gefoerderte_vorhaben`, `patentfamilien`, `eigene_entwicklung` |
+| `innovation_signals(branch, projects=, patents=, paragraphs=, website=)` | drei einzelne Hinweise ohne Gesamtwert | `gefoerderte_vorhaben`, `patentfamilien`, `eigene_entwicklung` |
 | `profile(kandidat, angaben, measures=, links=)` | Steckbrief; jede Angabe mit Quelle | keine eigene Kennzahl |
-| `sector_summary(einrichtungen, population=, sources=)` | Bestand, Kandidaten, Dichte, Felder, Verteilungen, Quellenabdeckung | `bestand_je_gebiet`, `kandidaten_je_gebiet`, `dichte`, `taetigkeitsfelder`, `verteilung`, `quellenabdeckung` |
+| `sector_summary(einrichtungen, population=, sources=)` | Bestand, Kandidaten, Dichte mit Vertrauensbereich und geglättet, Felder, Rollen, eigene Forschung, Webseiten, Verteilungen, Quellenabdeckung | `bestand_je_gebiet`, `kandidaten_je_gebiet`, `dichte`, `dichte_geglaettet`, `taetigkeitsfelder`, `rollen`, `eigene_forschung`, `sichtbarkeit_webseite`, `verteilung`, `quellenabdeckung` |
 | `network_summary(verbindungen)` | Paare mit gemeinsamen Vorhaben, Webverweise getrennt | `gemeinsame_vorhaben`, `webverweise` |
-| `period_compare(vorher, nachher, ereignisse)` | Bestandsrechnung; „neu entstanden“ nur mit Nachweis | `zeitvergleich` |
+| `period_compare(vorher, nachher, ereignisse)` | Bestandsrechnung mit einem Grund je Veränderung | `zeitvergleich` |
+| `run_funnel(read=, matched=, proposed=, accepted=, excluded=)` | Trichter eines Laufs mit Ausschlussgründen | `trichter` |
+| `sample_result(stichprobe, fehler, group=, base=)` | Obergrenze der Fehler in der Liste, aus der `review_sample` gezogen hat | `stichprobe` |
+| `step_quality(prüfungen)` | Anteil richtiger Ergebnisse je Verarbeitungsschritt mit Vertrauensbereich | `guete_je_schritt` |
+
+`website` ist `keine_webseite_bekannt`, `nicht_abrufbar` oder `gelesen`. Nur nach dem Lesen
+entsteht ein Wert. `Unit` nimmt dazu `role` (`kern`, `ausruester`, `kern_und_ausruester`,
+`teilbereich`, `anwender`, `finanzierung_beratung`, `unklar`) und `own_research` (`ja`, `nein`,
+`nicht_belegt`) auf. Rolle und Forschung legt die Durchsicht fest, das Paket berechnet sie nicht.
+Der Anteil der Webseitenabsätze ist nicht die OECD-Schwelle von 75 Prozent.
+
+Für den Zeitvergleich liefert `History(...).events()` die Ereignisse aus `gegruendet_am`,
+`erstmals_entdeckt_am`, `fachlich_seit` und `beendet_am`, jeweils als `Proof` mit Datum und
+Nachweis. Zuzug, Wegzug, Regeländerung und Fehlaufnahme kommen als `Event` hinzu. Ein Abgang
+ohne Nachweis heißt „nicht mehr gefunden“ und ist keine Schließung.
 
 `network` aus 0.1.3 bleibt unverändert und sucht Partner bestätigter Profile. Die Auswertung
 der Verbindungen heißt deshalb `network_summary`.

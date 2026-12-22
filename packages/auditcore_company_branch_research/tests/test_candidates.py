@@ -296,6 +296,22 @@ def test_decision_survives_missing_source_and_later_place() -> None:
     assert one([row(Ort=""), cordis], previous=without_place.keys).status == "bekannt_offen"
 
 
+def test_place_directory_alone_needs_clarification() -> None:
+    place = Hit("verzeichniseintrag", "Ortsverzeichnis", "schwach")
+    device = Hit("verzeichniseintrag", "EUDAMED-Akteur", "schwach")
+    alone = one([row(Treffer=(place,))])
+    assert alone.clarify and "Klären, nur im Ortsverzeichnis gefunden" in alone.notes
+    assert alone.strength == "schwach" and alone.points == 1
+    assert not one([row(Treffer=(place,)), row(number="2")]).clarify
+    assert not one([row(Treffer=(device,))]).clarify
+    assert not one([row(Treffer=(place,))], inventory=["Muster GmbH"]).clarify
+    assert one([row()], inventory=[{"Name": "Muster GmbH", "Ort": "Fulda"}]).clarify
+    # Ein Verzeichniseintrag belegt keine Tätigkeit und legt eine Ablehnung nicht wieder vor.
+    before = one([row(Treffer=(NAMED,))])
+    more = [row(Treffer=(NAMED,)), row(number="2", Treffer=(device,))]
+    assert one(more, decisions=decision(before)).status == "abgelehnt"
+
+
 def test_order_does_not_matter() -> None:
     rows = [
         row(number="1", Quellsystem="cordis", Organisations_ID="7"),

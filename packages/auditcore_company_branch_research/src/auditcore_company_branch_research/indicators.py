@@ -2,12 +2,12 @@
 
 from collections.abc import Callable, Iterable, Mapping
 
-from .activity import Paragraph, read_paragraphs, reference
+from .activity import Paragraph, read_paragraphs, reference, website_note
 from .candidates import Candidate
 from .core import Branch, _words
 from .methods import NOT_PROVEN, Measure, Reference, measure
 from .organisations import field_text
-from .rules import NAME_KINDS, Hit, contributions
+from .rules import NO_ACTIVITY_KINDS, Hit, contributions
 
 _Row = Mapping[str, object]
 # Kürzere Titel wie „Forschung und Entwicklung“ tragen auch verschiedene Vorhaben.
@@ -30,7 +30,7 @@ def _related(row: _Row) -> bool:
     hits = row.get("Treffer") or ()
     if not isinstance(hits, (tuple, list)) or not all(isinstance(hit, Hit) for hit in hits):
         raise TypeError("Treffer erfordert die Ergebnisse von match_row.")
-    return any(hit.kind not in NAME_KINDS for hit in hits)
+    return any(hit.kind not in NO_ACTIVITY_KINDS for hit in hits)
 
 
 def _code(value: object) -> str:
@@ -99,11 +99,14 @@ def _count(
     )
 
 
-def _development(paragraphs: Iterable[Paragraph] | None, branch: Branch) -> Measure:
+def _development(paragraphs: Iterable[Paragraph] | None, branch: Branch, website: str) -> Measure:
     key = "eigene_entwicklung"
-    found = None if paragraphs is None else read_paragraphs(paragraphs, branch)
-    if not found:
-        return measure(key, None, notes=[NOT_PROVEN, "keine Webseite gelesen"])
+    found = read_paragraphs(paragraphs or (), branch)
+    note = website_note(website, found)
+    if paragraphs is None and website == "gelesen":
+        note = "keine Webseite gelesen"
+    if note:
+        return measure(key, None, notes=[NOT_PROVEN, note])
     own = [finding for finding in found if finding.kind == "eigene_taetigkeit"]
     develops = [finding for finding in own if finding.research]
     return measure(
@@ -122,15 +125,16 @@ def innovation_signals(
     projects: Iterable[_Row] | None = None,
     patents: Iterable[_Row] | None = None,
     paragraphs: Iterable[Paragraph] | None = None,
+    website: str = "gelesen",
 ) -> tuple[Measure, ...]:
     """Drei einzelne Hinweise, bewusst ohne Gesamtwert und ohne Wahrscheinlichkeit.
 
     ``projects`` sind Zeilen geförderter Forschungsvorhaben mit Verbund oder Fundstelle,
     ``patents`` Zeilen mit Patentfamilie, beide mit Treffer aus match_row. None bedeutet,
-    dass die Quelle nicht ausgewertet wurde.
+    dass die Quelle nicht ausgewertet wurde. ``website`` nennt den Zustand aus WEBSITE_STATES.
     """
     return (
         _count("gefoerderte_vorhaben", projects, _project_codes, "Vorhaben"),
         _count("patentfamilien", patents, _patent_codes, "Patentfamilien"),
-        _development(paragraphs, branch),
+        _development(paragraphs, branch, website),
     )

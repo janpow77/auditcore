@@ -20,6 +20,7 @@ from auditcore_company_branch_research import (
     Paragraph,
     Population,
     Snapshot,
+    StepCheck,
     Unit,
     activity,
     activity_intensity,
@@ -28,13 +29,20 @@ from auditcore_company_branch_research import (
     group_candidates,
     indicators,
     innovation_signals,
+    intervals,
     method,
     methods,
     network_summary,
     period_compare,
     periods,
+    quality,
+    regions,
+    review_sample,
     rules,
+    run_funnel,
+    sample_result,
     sector_summary,
+    step_quality,
     summary,
 )
 
@@ -70,7 +78,15 @@ def _all_measures() -> list[Measure]:
     signal = {"Quellsystem": "a", "Fundstelle": "1", "Patentfamilie": "1", "Treffer": hits}
     other = {**signal, "Fundstelle": "2", "Patentfamilie": "2", "Treffer": hits[:1]}
     units = [
-        Unit(str(i), "bestand" if i % 3 else "kandidat", (f"DE71{i % 4}",), ("Rot",), ("a",), (m,))
+        Unit(
+            str(i),
+            "bestand" if i % 3 else "kandidat",
+            (f"DE71{i % 4}",),
+            ("Rot",),
+            ("a",),
+            (m,),
+            website="gelesen",
+        )
         for i, m in enumerate(strengths)
     ]
     link = {"Verbund": "1", "Ziel": "b", "Quelle": "https://example.org"}
@@ -83,13 +99,26 @@ def _all_measures() -> list[Measure]:
             BRANCH, projects=[signal, other], patents=[signal, other], paragraphs=pages
         ),
         *sector_summary(
-            units, population={"DE711": Population(1000, "2025", "Amt")}, sources={"a": True}
+            units,
+            population={
+                "DE711": Population(1000, "2025", "Amt"),
+                "DE712": Population(90_000, "2025", "Amt"),
+            },
+            sources={"a": True},
         ),
         *network_summary(links),
         *period_compare(
             Snapshot(date(2025, 1, 1), tuple((k,) for k in "abc"), "1"),
             Snapshot(date(2026, 1, 1), tuple((k,) for k in "cdef"), "2"),
             [Event("d", "gruendung", date(2025, 2, 1), "Auszug")],
+        ),
+        *run_funnel(read=9, matched=5, proposed=4, accepted=1, excluded={"Doppelt": 1}),
+        *step_quality([StepCheck("fach_richtig", key, key != "a", "Durchsicht") for key in "abc"]),
+        sample_result(
+            review_sample("abcdefgh", seed=1, size=3),
+            dict.fromkeys(review_sample("abcdefgh", seed=1, size=3).ids, False),
+            group="vorgeschlagen",
+            base="Lauf 1",
         ),
     ]
 
@@ -104,8 +133,13 @@ CONSTANTS: dict[str, tuple[ModuleType, ...]] = {
     "zeitvergleich": (periods,),
     "gemeinsame_vorhaben": (summary,),
     "webverweise": (summary,),
+    "dichte": (regions, intervals, package_methods),
+    "dichte_geglaettet": (regions,),
+    "stichprobe": (quality, intervals),
+    "guete_je_schritt": (quality, intervals, package_methods),
+    "trichter": (quality,),
 }
-SUMMARY = (summary, package_methods)
+SUMMARY = (summary, package_methods, regions)
 
 
 def _plain(value: object) -> object:
@@ -144,7 +178,7 @@ def _fingerprints() -> dict[str, str]:
         (clauses, "MAX_CLAUSE_WORDS", 50, "eigene_entwicklung"),
         (activity, "_MIN_WORDS", 6, "taetigkeitsintensitaet"),
         (package_methods, "SMALL_SHARE", 19, "taetigkeitsintensitaet"),
-        (summary, "SMALL_COUNT", 6, "bestand_je_gebiet"),
+        (package_methods, "SMALL_COUNT", 6, "bestand_je_gebiet"),
         (indicators, "_TITLE_WORDS", 3, "gefoerderte_vorhaben"),
         (rules, "_POINTS", {"stark": 21, "mittel": 8, "schwach": 1}, "belegstaerke"),
     ],

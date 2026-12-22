@@ -1,6 +1,5 @@
 """Abdeckung gegen amtliche Zählungen und zufällige Prüfstichproben."""
 
-import math
 import random
 import re
 from collections import Counter
@@ -8,6 +7,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from .core import _code, _region
+from .intervals import wilson_interval
 
 _Row = Mapping[str, object]
 # Destatis/Eurostat flags for suppressed or unavailable cells.
@@ -171,8 +171,5 @@ def agreement(automatic: Mapping[str, str], manual: Mapping[str, str]) -> Agreem
         for label in (automatic[key], manual[key]):
             if not isinstance(label, str) or not label.strip():
                 raise ValueError("Leere Entscheidung in der Stichprobe.")
-    n, k, z = len(shared), sum(automatic[i] == manual[i] for i in shared), 1.96
-    p = k / n
-    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
-    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
-    return Agreement(n, k, max(0.0, centre - half), min(1.0, centre + half))
+    count = sum(automatic[i] == manual[i] for i in shared)
+    return Agreement(len(shared), count, *wilson_interval(count, len(shared)))

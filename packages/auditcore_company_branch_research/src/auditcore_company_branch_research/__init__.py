@@ -20,11 +20,13 @@ from .methods import Measure, Method, Reference, method, methods
 from .names import company_key, similar_names
 from .network import NetworkCandidate, name_key, network
 from .organisations import Organisation, missing, organisation
-from .periods import Event, Snapshot, period_compare
+from .periods import Event, History, Proof, Snapshot, period_compare
+from .quality import StepCheck, run_funnel, sample_result, step_quality
+from .regions import Population
 from .rules import BranchRules, Hit, load_rules, match_row
 from .sheet import Profile, profile
 from .state_aid import state_aid_candidates
-from .summary import Population, Unit, network_summary, sector_summary
+from .summary import Unit, network_summary, sector_summary
 
 __all__ = [
     "Agreement",
@@ -36,6 +38,7 @@ __all__ = [
     "CoverageRow",
     "Event",
     "Evidence",
+    "History",
     "Hit",
     "Identity",
     "Measure",
@@ -45,9 +48,11 @@ __all__ = [
     "Paragraph",
     "Population",
     "Profile",
+    "Proof",
     "Reference",
     "ReviewSample",
     "Snapshot",
+    "StepCheck",
     "Unit",
     "activity_intensity",
     "agreement",
@@ -74,8 +79,11 @@ __all__ = [
     "profile",
     "recheck",
     "review_sample",
+    "run_funnel",
+    "sample_result",
     "sector_summary",
     "similar_names",
     "state_aid_candidates",
+    "step_quality",
     "structured_identity",
 ]

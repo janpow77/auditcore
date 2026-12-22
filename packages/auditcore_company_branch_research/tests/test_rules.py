@@ -94,6 +94,14 @@ def test_public_profile_names_no_company() -> None:
     assert parts.isdisjoint({"phytobiotics", "biotest", "biotake", "biocon"})
 
 
+def test_directory_entry_is_weak() -> None:
+    assert kinds(Name="A", Verzeichnis="eudamed_akteur") == {
+        "verzeichniseintrag": ("EUDAMED-Akteur", "schwach")
+    }
+    with pytest.raises(ValueError, match="Verzeichnis"):
+        kinds(Name="A", Verzeichnis="telefonbuch")
+
+
 def test_order_and_missing_rules() -> None:
     row = {"Name": "A", "Suchtext": "Enzyme und Proteinchemie", "LPS_Code": "B00308"}
     hits = match_row(RULES, BRANCH, row)

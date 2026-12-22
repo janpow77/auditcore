@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from .places import compatible, distinct
-from .rules import NAME_KINDS, STRENGTHS, Hit
+from .rules import NO_ACTIVITY_KINDS, STRENGTHS, Hit
 
 _Row = Mapping[str, object]
 DECIDED = ("abgelehnt", "zurueckgestellt")
@@ -25,7 +25,7 @@ def strongest(hits: Iterable[Hit]) -> str:
 
 @dataclass(frozen=True, order=True)
 class Mark:
-    """Ein Beleg: Kennung der Fundstelle, Inhalt und Stärke ohne Treffer im Namen."""
+    """Ein Beleg: Kennung der Fundstelle, Inhalt und Stärke ohne Name und Verzeichnis."""
 
     code: str
     content: str
@@ -33,8 +33,8 @@ class Mark:
 
     @classmethod
     def of(cls, code: str, content: str, hits: Iterable[Hit]) -> "Mark":
-        """Der Name ist bei jeder Entscheidung bekannt und zählt deshalb nicht als Beleg."""
-        return cls(code, content, strongest(h for h in hits if h.kind not in NAME_KINDS))
+        """Name und Verzeichniseintrag belegen keine Tätigkeit und legen nicht erneut vor."""
+        return cls(code, content, strongest(h for h in hits if h.kind not in NO_ACTIVITY_KINDS))
 
     @classmethod
     def read(cls, text: object) -> "Mark":
@@ -165,7 +165,8 @@ def verdict(decisions: list[Decision], marks: Iterable[Mark]) -> tuple[str, str]
     """Stand und Hinweis. Die jüngste Entscheidung gilt, die Belege aller sind bekannt.
 
     Eine Ablehnung wird neu vorgelegt, wenn ein Beleg hinzukommt oder stärker wird und
-    mindestens so stark ist wie der stärkste damals bekannte. Treffer im Namen zählen nicht.
+    mindestens so stark ist wie der stärkste damals bekannte. Treffer im Namen und
+    Verzeichniseinträge zählen nicht.
     """
     latest = max(decisions, key=lambda d: (d.decided_at, d.keys))
     if latest.status != "abgelehnt":

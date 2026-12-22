@@ -4,8 +4,13 @@ from time import process_time
 
 import pytest
 
-from auditcore_company_branch_research import Branch, Paragraph, activity_intensity
-from auditcore_company_branch_research.activity import MAX_CHARS, classify
+from auditcore_company_branch_research import (
+    Branch,
+    Paragraph,
+    activity_intensity,
+    innovation_signals,
+)
+from auditcore_company_branch_research.activity import MAX_CHARS, WEBSITE_STATES, classify
 
 BRANCH = Branch(("Enzyme", "enzymes", "Antikörper"), ("Apotheke",))
 URL = "https://example.org/technologie"
@@ -88,7 +93,22 @@ def test_intensity() -> None:
 
 def test_nothing_read_is_not_zero() -> None:
     found = activity_intensity([], BRANCH)
-    assert found.wert is None and found.hinweis == "nicht belegt"
+    assert found.wert is None
+    assert found.hinweis == "nicht belegt; Webseite ohne auswertbaren Text"
+
+
+def test_three_states_of_a_website() -> None:
+    for state in ("keine_webseite_bekannt", "nicht_abrufbar"):
+        found = activity_intensity([], BRANCH, website=state)
+        assert found.wert is None and WEBSITE_STATES[state] in found.hinweis
+        signal = innovation_signals(BRANCH, website=state)[2]
+        assert signal.wert is None and WEBSITE_STATES[state] in signal.hinweis
+    page = [Paragraph("Unsere Anfahrt führt über die Autobahn.", URL)]
+    read = activity_intensity(page, BRANCH)
+    assert read.wert == 0 and "gelesen, nichts gefunden" in read.hinweis
+    for state in ("nicht_abrufbar", "offline"):
+        with pytest.raises(ValueError, match="Zustand der Webseite"):
+            activity_intensity(page, BRANCH, website=state)
 
 
 def test_long_text_takes_linear_time() -> None:

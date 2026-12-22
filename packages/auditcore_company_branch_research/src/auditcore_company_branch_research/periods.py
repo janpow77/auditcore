@@ -8,9 +8,22 @@ from datetime import date
 from .decisions import KeyIndex, split_name
 from .methods import Measure, Reference, measure
 
-_NEW = {"gruendung": "neu entstanden", "zuzug": "zugezogen"}
-_GONE = {"schliessung": "geschlossen", "wegzug": "weggezogen"}
-FOUND, UNCLEAR = "neu entdeckt", "Abgang ungeklärt"
+# Reihenfolge ist Vorrang: Eine Gründung erklärt den Zugang besser als eine Regeländerung.
+_NEW = {
+    "gruendung": "gegründet",
+    "zuzug": "zugezogen",
+    "neu_im_fach": "neu im Fach",
+    "regelaenderung": "Regeländerung, Zugang",
+    "entdeckung": "neu entdeckt",
+}
+_GONE = {
+    "schliessung": "beendet",
+    "wegzug": "weggezogen",
+    "fehlaufnahme": "Fehlaufnahme",
+    "regelaenderung": "Regeländerung, Abgang",
+}
+FOUND, MISSING = "neu entdeckt", "nicht mehr gefunden"
+NOT_CLOSED = "„nicht mehr gefunden“ ist keine Schließung"
 REGROUPED = "Zuordnung geändert"
 
 
@@ -25,9 +38,36 @@ class Event:
 
     def __post_init__(self) -> None:
         if self.kind not in {**_NEW, **_GONE} or not self.source.strip():
-            raise ValueError(
-                "Ereignis muss gruendung, zuzug, schliessung oder wegzug mit Nachweis sein."
-            )
+            raise ValueError("Ereignis braucht eine bekannte Art und einen Nachweis.")
+
+
+@dataclass(frozen=True)
+class Proof:
+    """Datum mit Nachweis."""
+
+    day: date
+    source: str
+
+
+@dataclass(frozen=True)
+class History:
+    """Belegte Zeitangaben einer Einrichtung. Fehlende Angaben bleiben None."""
+
+    key: str
+    gegruendet_am: Proof | None = None
+    erstmals_entdeckt_am: Proof | None = None
+    fachlich_seit: Proof | None = None
+    beendet_am: Proof | None = None
+
+    def events(self) -> tuple[Event, ...]:
+        """Ereignisse für period_compare."""
+        dates = (
+            ("gruendung", self.gegruendet_am),
+            ("entdeckung", self.erstmals_entdeckt_am),
+            ("neu_im_fach", self.fachlich_seit),
+            ("schliessung", self.beendet_am),
+        )
+        return tuple(Event(self.key, kind, p.day, p.source) for kind, p in dates if p)
 
 
 @dataclass(frozen=True)
@@ -81,9 +121,10 @@ def _reasons(
 ) -> dict[str, list[Reference]]:
     """Je Einrichtung genau ein Grund; ohne passendes Ereignis bleibt er offen."""
     found: dict[str, list[Reference]] = {label: [] for label in (*labels.values(), other)}
+    order = list(labels)
     for keys in sorted(entries):
         matching = (e for key in keys for e in events.get(key, []) if e.kind in labels)
-        event = min(matching, key=lambda e: (e.day, e.kind, e.source), default=None)
+        event = min(matching, key=lambda e: (order.index(e.kind), e.day, e.source), default=None)
         if event is None:
             found[other].append(Reference("", keys[0]))
         else:
@@ -110,7 +151,7 @@ def period_compare(
     added = [after.entries[i] for old, new in groups if not old for i in new]
     gone = [before.entries[i] for old, new in groups if not new for i in old]
     moved = [(o, n) for o, n in groups if o and n and len(o) != len(n)]
-    changes = {**_reasons(added, dated, _NEW, FOUND), **_reasons(gone, dated, _GONE, UNCLEAR)}
+    changes = {**_reasons(added, dated, _NEW, FOUND), **_reasons(gone, dated, _GONE, MISSING)}
     same = before.rules_version == after.rules_version
     note = "" if same else f"Suchregeln geändert: {before.rules_version} → {after.rules_version}"
     regrouped = [Reference("", after.entries[i][0]) for _, new in moved for i in new]
@@ -121,6 +162,13 @@ def period_compare(
         (f"Bestand am {after.day.isoformat()}", len(after.entries), []),
     ]
     return tuple(
-        measure("zeitvergleich", n, count=n, subject=(label,), evidence=found, notes=[note])
+        measure(
+            "zeitvergleich",
+            n,
+            count=n,
+            subject=(label,),
+            evidence=found,
+            notes=[note, NOT_CLOSED if label == MISSING and n else ""],
+        )
         for label, n, found in rows
     )
