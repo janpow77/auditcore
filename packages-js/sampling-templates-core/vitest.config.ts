@@ -9,5 +9,7 @@ export default defineConfig({
       { find: /^@auditcore\/common$/, replacement: fileURLToPath(new URL('../common/src/index.ts', import.meta.url)) },
     ],
   },
-  test: { environment: 'node', include: ['test/**/*.spec.ts'] },
+  // Reine Rechentests ohne Wartezeiten: Auf ausgelasteten Rechnern überschritten einzelne die 5 s
+  // der Voreinstellung (Blatt 07: 3 bis 9 s je nach Last).
+  test: { environment: 'node', include: ['test/**/*.spec.ts'], testTimeout: 30_000 },
 })

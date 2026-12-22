@@ -14,29 +14,29 @@ Behörde nachbildet, ohne dass es belegt und freigegeben ist.
 ## Installation
 
 Aus dem Paketindex von auditcore (PEP 503, jede Datei mit SHA-256 verlinkt);
-`auditcore_dummybundle` 0.3.1 ist seit v0.18.0 veröffentlicht (0.3.0 aus v0.17.0
-bindet noch `auditcore_identifiers==0.3.0`):
+`auditcore_dummybundle` 0.3.2 erscheint mit v0.22.0 (0.3.1 seit v0.18.0; 0.3.0 aus
+v0.17.0 bindet noch `auditcore_identifiers==0.3.0`):
 
 ```bash
-python -m pip install 'auditcore_dummybundle==0.3.1' \
+python -m pip install 'auditcore_dummybundle==0.3.2' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
 Hashgebunden über die Requirements-Datei `requirements-auditcore_dummybundle.txt`
-des Releases, das 0.3.1 enthält; sie bindet das Paket und seine
+des Releases, das 0.3.2 enthält; sie bindet das Paket und seine
 auditcore-Abhängigkeiten an die Prüfsummen der signierten `SHA256SUMS` dieses
 Releases. Dieselben Prüfsummen stehen im Index unter
 `https://janpow77.github.io/auditcore/simple/auditcore-dummybundle/`.
 
 Wer die Zeilen selbst in eine `requirements.txt` schreibt, nimmt die Prüfsummen
-von `auditcore_dummybundle-0.3.1-py3-none-any.whl` und
-`auditcore_identifiers-0.3.1-py3-none-any.whl` aus den signierten `SHA256SUMS`
-dieses Releases, die von `auditcore_dummygenerator-0.2.0-py3-none-any.whl` aus
-v0.14.0 und bindet `auditcore_common` mit; sein Wheel ist seit v0.12.0
-unverändert:
+von `auditcore_dummybundle-0.3.2-py3-none-any.whl`,
+`auditcore_identifiers-0.3.2-py3-none-any.whl`,
+`auditcore_dummygenerator-0.2.1-py3-none-any.whl` und
+`auditcore_common-0.2.2-py3-none-any.whl` aus den signierten `SHA256SUMS`
+dieses Releases (Release und SHA-256 aus dem Index):
 
 ```text
-auditcore_common @ https://github.com/janpow77/auditcore/releases/download/v0.12.0/auditcore_common-0.2.1-py3-none-any.whl#sha256=701d8cab0a17c7a77cae51065af340f1d90c0b37414505d3fd7eac383ec26271
+auditcore_common @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_common-0.2.2-py3-none-any.whl#sha256=<sha256>
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle des Releases
@@ -247,9 +247,9 @@ verschieden, Rechtsform passend zur Rechtsform des Begünstigten.
 ## Abhängigkeiten
 
 Python ≥ 3.11 und drei exakt gebundene auditcore-Pakete, sonst nur die
-Standardbibliothek: `auditcore_common==0.2.1` (Hashing, REST-Vertragsfehler),
-`auditcore_dummygenerator==0.2.0` (Namensbaukasten für Firmen sowie Kataloge DE/AT für Orte,
-Namen und Verwendungszwecke) und `auditcore_identifiers==0.3.1` (Prüfziffern). Bewusst
+Standardbibliothek: `auditcore_common==0.2.2` (Hashing, REST-Vertragsfehler),
+`auditcore_dummygenerator==0.2.1` (Namensbaukasten für Firmen sowie Kataloge DE/AT für Orte,
+Namen und Verwendungszwecke) und `auditcore_identifiers==0.3.2` (Prüfziffern). Bewusst
 keine Abhängigkeit von Faker, NumPy, openpyxl, einem Web-Framework oder einer
 Datenbank.
 

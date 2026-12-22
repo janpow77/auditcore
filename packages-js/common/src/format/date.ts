@@ -1,4 +1,5 @@
 import { DISPLAY_TIME_ZONE, EMPTY_VALUE, localeTag, type AppLocale, type DisplayOptions } from './locale'
+import { dateTimeFormat } from './cache'
 
 /** Eingaben der Datumsformatierer: ISO-Zeichenkette, `Date` oder Epoch-Millisekunden. */
 export type DateInput = string | number | Date | null | undefined
@@ -57,14 +58,14 @@ function calendarDay(value: DateInput): CalendarDay | null {
 
 function formatCalendarDay(day: CalendarDay, locale: AppLocale): string {
   const noon = new Date(Date.UTC(day.year, day.month - 1, day.day, 12))
-  return new Intl.DateTimeFormat(localeTag(locale), { ...DATE_PARTS, timeZone: 'UTC' }).format(noon)
+  return dateTimeFormat(localeTag(locale), { ...DATE_PARTS, timeZone: 'UTC' }).format(noon)
 }
 
 function format(value: DateInput, options: DateFormatOptions, parts: Intl.DateTimeFormatOptions): string {
   const date = parseDateInput(value)
   if (!date) return options.empty ?? EMPTY_VALUE
   const timeZone = options.timeZone ?? DISPLAY_TIME_ZONE
-  return new Intl.DateTimeFormat(localeTag(options.locale ?? 'de'), { ...parts, timeZone }).format(date)
+  return dateTimeFormat(localeTag(options.locale ?? 'de'), { ...parts, timeZone }).format(date)
 }
 
 /** Datum `TT.MM.JJJJ` in Berliner Zeit; reine Datumswerte ohne Umrechnung; leer/ungültig → `—`. */
@@ -100,7 +101,7 @@ export function toIsoDate(value: DateInput, timeZone: string = DISPLAY_TIME_ZONE
   if (day) return `${day.year}-${String(day.month).padStart(2, '0')}-${String(day.day).padStart(2, '0')}`
   const date = parseDateInput(value)
   if (!date) return null
-  const parts = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).formatToParts(date)
+  const parts = dateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).formatToParts(date)
   const part = (type: Intl.DateTimeFormatPartTypes): string => parts.find((entry) => entry.type === type)?.value ?? ''
   return `${part('year')}-${part('month')}-${part('day')}`
 }

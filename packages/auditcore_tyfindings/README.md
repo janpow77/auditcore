@@ -14,21 +14,19 @@ Beträge, Hochrechnung und Fehlerquoten sowie Feststellungen der Prüfbehörde.
 
 ## Installation
 
-Aus dem Paketindex von auditcore (PEP 503, jede Datei mit SHA-256 verlinkt);
-`auditcore_tyfindings` ist noch nicht veröffentlicht, die Befehle gelten ab
-dem ersten Release, das 0.1.0 enthält:
+Aus dem Paketindex von auditcore (PEP 503, jede Datei mit SHA-256 verlinkt):
 
 ```bash
-python -m pip install 'auditcore_tyfindings==0.3.0' \
+python -m pip install 'auditcore_tyfindings==0.3.1' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (Direkt-URL und `sha256` stehen nach
-der Veröffentlichung im Index unter
+Hashgebunden in einer `requirements.txt` (Direkt-URL und `sha256` stehen im
+Index unter
 `https://janpow77.github.io/auditcore/simple/auditcore-tyfindings/`):
 
 ```text
-auditcore_tyfindings @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_tyfindings-0.3.0-py3-none-any.whl#sha256=<sha256>
+auditcore_tyfindings @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_tyfindings-0.3.1-py3-none-any.whl#sha256=<sha256>
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle des Releases
@@ -200,7 +198,7 @@ sind ein Hinweis, keine Feststellung.
 
 ## Abhängigkeiten
 
-- Pflicht: `auditcore_common==0.2.1` (kanonischer SHA-256, verpackte
+- Pflicht: `auditcore_common==0.2.2` (kanonischer SHA-256, verpackte
   Profile), Python `>=3.11`.
 - Optional: `[dev]` – Test- und Prüfwerkzeuge; `openpyxl` nur für den
   Paritätstest. Excel ist keine Laufzeitabhängigkeit.

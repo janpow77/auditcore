@@ -40,6 +40,11 @@
       ],
       "description": "nur Anzeige: wird das Profil zentral mitgepflegt?"
     },
+    "verwaiste_loeschen": {
+      "type": "boolean",
+      "default": false,
+      "description": "eigene, seit mindestens einer Stunde verwaiste Runner-Registrierungen bei GitHub löschen"
+    },
     "rechner": {
       "type": "string",
       "description": "Name, Präfix der Runner-Namen"
@@ -156,6 +161,19 @@
         "bruecke": {
           "type": "string",
           "maxLength": 15
+        },
+        "mtu": {
+          "type": "integer",
+          "anyOf": [
+            {
+              "const": 0
+            },
+            {
+              "minimum": 1280,
+              "maximum": 9000
+            }
+          ],
+          "description": "Paketgröße im Runner-Netz; 0 = Docker-Standard, sonst 1280 bis 9000"
         },
         "aktiv": {
           "type": "boolean"
@@ -423,7 +441,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Prozessnamen-Muster, mit denen GPU-Runner eine Karte teilen"
+          "description": "Prozessnamen-Muster oder docker:<exakter-name> für gemeinsam genutzte GPU-Dienste"
         }
       },
       "required": []
@@ -506,6 +524,11 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 10000
+          },
+          "pip_lan_cache": {
+            "type": "boolean",
+            "default": false,
+            "description": "Lokaler FlowAgent-Paketserver für JIT-Repo-Ziele"
           },
           "uv_cache_volume": {
             "type": "string",

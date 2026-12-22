@@ -52,7 +52,7 @@ from .ports import (
 )
 from .transport import FileTransport, ReplayTransport, decode_json, raise_for_status
 
-__version__ = "0.1.5"
+__version__ = "0.1.6"
 
 __all__ = [
     "CONTRACT_VERSION",
