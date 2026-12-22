@@ -5,6 +5,7 @@ on:
     paths:
       - 'packages-js/**'
       - 'packages/auditcore_runner/src/auditcore_runner/data/web/**'
+      - 'packages/auditcore_flowstat_catalog/**'
       - 'package.json'
       - 'package-lock.json'
       - 'tsconfig.base.json'
@@ -20,6 +21,7 @@ on:
     paths:
       - 'packages-js/**'
       - 'packages/auditcore_runner/src/auditcore_runner/data/web/**'
+      - 'packages/auditcore_flowstat_catalog/**'
       - 'package.json'
       - 'package-lock.json'
       - 'tsconfig.base.json'
