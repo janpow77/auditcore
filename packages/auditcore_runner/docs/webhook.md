@@ -137,9 +137,14 @@ den Platz direkt danach neu starten, bevor er sich wieder anmeldet:
 ```bash
 klasse=cpu nummer=1
 container="$(docker ps -q --filter "label=auditcore-runner.platz=$klasse-$nummer")"
-[ -z "$container" ] || docker wait "$container"
-systemctl --user restart "auditcore-runner-$klasse@$nummer.service"
+if [ -z "$container" ] || docker wait "$container"; then
+  systemctl --user restart "auditcore-runner-$klasse@$nummer.service"
+fi
 ```
+
+Findet sich kein Container, meldet sich der Platz womöglich gerade an: nach einigen
+Sekunden noch einmal suchen. Vor dem Wechsel GPU-Aufträge auslaufen lassen, denn
+Schleifen bis 0.1.27 werten ein kurz fehlendes Programm als Räumung der Karte.
 
 Jeder Platz braucht seinen eigenen Aufruf; ein freier Runner wartet dabei bis zu
 seinem nächsten Auftrag oder Umzug.
