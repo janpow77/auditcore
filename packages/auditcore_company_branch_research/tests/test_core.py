@@ -114,3 +114,8 @@ def test_section_requires_vintage_mapping() -> None:
     assert match(None) is None
     assert match({"M": ("72",)}) is True
     assert match({"M": ("73",)}) is False
+
+
+def test_character_expanding_to_several_words() -> None:
+    text = Evidence("https://example.org", "HTML", "\ufdfa Biotechnology")
+    assert assess(Branch(("Biotechnology",)), "test", [text]).matches

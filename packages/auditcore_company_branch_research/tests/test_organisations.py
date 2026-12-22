@@ -70,6 +70,34 @@ def test_spellings_of_known_institute(name: str) -> None:
     assert missing([{"Name": name}], ["Max-Planck-Institut für Biophysik"]) == []
 
 
+@pytest.mark.parametrize(
+    "name,known",
+    [
+        (
+            "Georg-Speyer-Haus, Institut für Tumorbiologie und experimentelle Therapie",
+            "Georg-Speyer-Haus",
+        ),
+        (
+            "Chemotherapeutisches Forschungsinstitut Georg-Speyer-Haus "
+            "Stiftung des öffentlichen Rechts",
+            "Georg-Speyer-Haus",
+        ),
+        (
+            "Max-Planck-Institut für Biophysik - Molekulare Membranbiologie",
+            "Max-Planck-Institut für Biophysik",
+        ),
+        ("Bundesrepublik Deutschland, Paul-Ehrlich-Institut", "Paul-Ehrlich-Institut"),
+    ],
+)
+def test_long_names_of_known_institutes(name: str, known: str) -> None:
+    assert organisation({"Name": name}).name == known
+
+
+def test_other_max_planck_institute_stays_separate() -> None:
+    name = "Max-Planck-Institut für biophysikalische Chemie"
+    assert organisation({"Name": name}).name == name
+
+
 def test_similar_names_do_not_close_gap() -> None:
     rows = [
         {"Name": "Freunde des Paul-Ehrlich-Institut e.V."},

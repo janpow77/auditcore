@@ -13,7 +13,9 @@ _FORM = re.compile(r"\b(?:gmbh|ag|kg|se|gbr|ug|kgaa|ohg|ltd|inc|llc|mbh|sarl)\b"
 
 
 def _word(value: str) -> str:
-    return normalize("NFKC", value).casefold().translate(_UMLAUT)
+    # Einzelne Zeichen zerfallen beim Normalisieren in mehrere Wörter, das Token bleibt eines.
+    text = normalize("NFKC", value).casefold().translate(_UMLAUT)
+    return "".join(text.split())
 
 
 def _words(value: str) -> str:

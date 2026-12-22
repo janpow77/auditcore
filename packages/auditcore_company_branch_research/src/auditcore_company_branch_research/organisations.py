@@ -3,6 +3,7 @@
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from functools import lru_cache
 
 from .core import _words
 
@@ -64,6 +65,11 @@ _SUFFIX = re.compile(
     r" (pei|gsh|abteilung|abt|fachgebiet|bundesinstitut|bundesamt|w g kerckhoff|"
     r"kerckhoff|frankfurt|langen|marburg|bad nauheim)\b"
 )
+# Ein anderer Träger, auch wenn der Name der Einrichtung vorangestellt ist.
+_OTHER = re.compile(
+    r"\b(g?gmbh|mbh|ug|kg|ag|e v|ev|verein|\w*gesellschaft|service\w*|freunde|"
+    r"stiftung(?! des offentlichen rechts))\b"
+)
 _LEGAL = re.compile(r"\b(g?gmbh|mbh|ug|kg|ag|e v|ev|verein|stiftung)\b")
 
 
@@ -77,6 +83,7 @@ class Organisation:
     rule: str
 
 
+@lru_cache(maxsize=4096)
 def _key(text: str) -> str:
     """Vergleichsform, in der ü, ue und u gleich sind. Nur für ganze Namen geeignet."""
     return re.sub(r"([aou])e", r"\1", _words(text))
@@ -90,6 +97,13 @@ def _same(name: str, other: str) -> bool:
     return rest != left and bool(_SUFFIX.match(rest)) and not _LEGAL.search(rest)
 
 
+def _known(name: str, alias: str) -> bool:
+    """Bekannte Einrichtung auch mit Abteilung, Übersetzung oder vorangestelltem Träger."""
+    key = _key(name).removeprefix("bundesrepublik deutschland ")
+    rest = key.removeprefix(_key(alias))
+    return rest != key and (not rest or rest[0] == " " and not _OTHER.search(rest))
+
+
 def field_text(row: _Row, *keys: str) -> str:
     """Erster nicht leerer Text. NaN und andere Fehlwerte aus Tabellen zählen als leer."""
     for key in keys:
@@ -101,7 +115,7 @@ def field_text(row: _Row, *keys: str) -> str:
 
 def _display(name: str) -> str:
     for short, (_, others) in _KNOWN.items():
-        if any(_same(name, v) for v in (short, *others)):
+        if any(_known(name, v) for v in (short, *others)):
             return short
     return name
 
