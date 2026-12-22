@@ -56,6 +56,8 @@ CLUSTERS: dict[str, dict[str, Any]] = {
             "sampling",
             "statistics",
             "extrapolation",
+            "flowstat_catalog",
+            "flowstat-catalog",
             "market_indicators",
             "price_analysis",
         },
