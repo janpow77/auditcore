@@ -125,13 +125,23 @@ Wöchentlich (montags 05:00 Europe/Berlin), gruppiert:
 - **pip**: Root und jedes `packages/*`-Verzeichnis. Gruppen `python-dev-tools`
   (ruff, mypy, pytest*, bandit, pip-audit, build, twine, setuptools, wheel,
   coverage, types-*, cyclonedx-*) und `python-runtime` (alles andere).
-- **npm**: Root-Workspace. Gruppen `npm-dev-tools` (devDependencies) und
-  `npm-runtime` (dependencies).
+- **npm**: Root-Workspace. Gruppen `npm-buendel` (Vite, Rolldown, Vue und
+  weitere Bausteine des Runner-Bündels), `npm-dev-tools` (übrige
+  devDependencies) und `npm-runtime` (dependencies).
 - **github-actions**: Workflows und `.github/actions/*`, Gruppe `github-actions`.
   Actions bleiben per SHA gepinnt; Dependabot aktualisiert SHA und Versionskommentar.
+- **Werkzeuge des Runner-Images**: `runner-python-werkzeuge` und
+  `runner-node-werkzeuge`.
+
+Sicherheitsupdates kommen unabhängig vom Wochentermin und sind je Ökosystem und
+Verzeichnis eigens gebündelt: `python-sicherheit`, `npm-buendel-sicherheit`,
+`npm-sicherheit`, `github-actions-sicherheit`, `donut-train-sicherheit` (ohne
+torch), `runner-python-sicherheit` und `runner-node-sicherheit`. Diese
+Gruppen werden nicht automatisch gemergt.
 
 Gruppen enthalten nur Patch- und Minor-Updates. Major-Updates kommen als
-Einzel-PRs.
+Einzel-PRs; im npm-Root-Workspace schlägt Dependabot sie nur bei
+Sicherheitslücken vor.
 
 `dependabot-automerge` meldet einen Dependabot-PR zum Auto-Merge an, wenn das
 Update Patch oder Minor ist **und** zu `python-dev-tools`, `npm-dev-tools` oder
@@ -143,6 +153,28 @@ Prüfung durch einen Menschen.
 Einschränkung: Weil die Auto-Merge-Anmeldung mit dem `GITHUB_TOKEN` erfolgt,
 löst der Merge-Commit auf main keine Workflows aus (kein `update-pr-branches`,
 keine main-CI). Die nächtliche Vollprüfung deckt das ab.
+
+### Rotes „Runner-Bündel … aktuell“ bei Dependabot
+
+`runner-elements.js` liegt gebaut im Python-Paket `auditcore_runner`, und
+`js-packages` vergleicht es Byte für Byte mit einem frischen Bau. Neue Versionen
+von Vite, Rolldown oder Vue erzeugen anderen Code, ohne dass sich eine Quelle
+ändert. Dependabot aktualisiert nur Manifest und Lockfile, und `autofix` läuft
+bei Dependabot-PRs bewusst nicht. Das Bündel deshalb von Hand erneuern:
+
+```bash
+gh pr checkout <nummer>
+npm ci --ignore-scripts
+npm run runner:bundle
+git add packages/auditcore_runner/src/auditcore_runner/data/web/runner-elements.js
+git commit -m 'build(runner): Bündel mit neuer Werkzeugversion erneuert'
+git push
+```
+
+Vorher das Lockfile durchsehen: Nach dem eigenen Push gilt der Lauf nicht mehr
+als Dependabot-Lauf und kann auf den eigenen Runnern starten. Dependabot
+aktualisiert den PR danach nicht mehr selbst; ein `@dependabot recreate`
+verwirft den Commit.
 
 ## Nächtliche Vollprüfung
 

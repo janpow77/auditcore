@@ -2,6 +2,12 @@
 # Gruppen „*-dev-tools“ enthalten nur Entwicklungswerkzeuge; ihre Patch- und
 # Minor-Updates mergt .github/workflows/dependabot-automerge.yml nach grüner CI
 # automatisch. Laufzeitabhängigkeiten und Major-Updates bleiben für Menschen.
+#
+# Sicherheitsupdates laufen unabhängig vom Wochentermin. Ohne eigene Gruppe mit
+# `applies-to: security-updates` öffnet Dependabot je Abhängigkeit einen PR;
+# die Gruppen „*-sicherheit“ fassen sie je Ökosystem und Verzeichnis zusammen.
+# Sie stehen bewusst nicht in der Auto-Merge-Liste. Major-Sprünge gehören zu
+# keiner Gruppe und kommen einzeln. Bei mehreren passenden Gruppen gilt die erste.
 version: 2
 updates:
   - package-ecosystem: pip
@@ -20,6 +26,7 @@ updates:
       prefix-development: 'chore(deps-dev)'
     groups:
       python-dev-tools:
+        applies-to: version-updates
         patterns:
           - ruff
           - mypy
@@ -35,6 +42,7 @@ updates:
           - cyclonedx-*
         update-types: [minor, patch]
       python-runtime:
+        applies-to: version-updates
         patterns: ['*']
         exclude-patterns:
           - ruff
@@ -50,6 +58,10 @@ updates:
           - types-*
           - cyclonedx-*
         update-types: [minor, patch]
+      python-sicherheit:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
 
   - package-ecosystem: npm
     directory: /
@@ -64,11 +76,51 @@ updates:
       prefix: 'chore(deps)'
       prefix-development: 'chore(deps-dev)'
     groups:
+      # Alles, was in das eingecheckte Runner-Bündel (runner-elements.js) eingeht
+      # oder es baut: Jede neue Version ändert dessen Bytes, und js-packages ist
+      # rot, bis `npm run runner:bundle` auf dem PR-Branch committet ist. Getrennt,
+      # damit die übrigen Entwicklungswerkzeuge nicht mitblockiert werden.
+      npm-buendel:
+        applies-to: version-updates
+        patterns:
+          - vite
+          - '@vitejs/*'
+          - rolldown
+          - '@rolldown/*'
+          - lightningcss*
+          - postcss
+          - vue
+          - '@vue/compiler-*'
+          - '@vue/runtime-*'
+          - '@vue/reactivity'
+          - '@vue/shared'
+        update-types: [minor, patch]
+      npm-buendel-sicherheit:
+        applies-to: security-updates
+        patterns:
+          - vite
+          - '@vitejs/*'
+          - rolldown
+          - '@rolldown/*'
+          - lightningcss*
+          - postcss
+          - vue
+          - '@vue/compiler-*'
+          - '@vue/runtime-*'
+          - '@vue/reactivity'
+          - '@vue/shared'
+        update-types: [minor, patch]
       npm-dev-tools:
+        applies-to: version-updates
         dependency-type: development
         update-types: [minor, patch]
       npm-runtime:
+        applies-to: version-updates
         dependency-type: production
+        update-types: [minor, patch]
+      npm-sicherheit:
+        applies-to: security-updates
+        patterns: ['*']
         update-types: [minor, patch]
     ignore:
       - dependency-name: "*"
@@ -89,7 +141,34 @@ updates:
       prefix: 'ci(deps)'
     groups:
       github-actions:
+        applies-to: version-updates
         patterns: ['*']
+        update-types: [minor, patch]
+      github-actions-sicherheit:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  # Gepinnte Laufzeit des Donut-Trainingsimages: nur Sicherheitsupdates
+  # (`open-pull-requests-limit: 0` schaltet Versionsupdates ab). torch bleibt
+  # außerhalb der Gruppe: Der Pin trägt die CUDA-Kennung (+cu128) aus einem
+  # eigenen Index, die Dependabot weglässt; das Image baut dann nicht.
+  - package-ecosystem: pip
+    directory: /packages/auditcore_invoicesynth/docker/train
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 0
+    labels: [dependencies, python]
+    commit-message:
+      prefix: 'chore(donut-train)'
+    groups:
+      donut-train-sicherheit:
+        applies-to: security-updates
+        patterns: ['*']
+        exclude-patterns: [torch]
         update-types: [minor, patch]
 
   # Werkzeug-Pins des auditcore_runner-Images (Python-Werkzeuge, Node-Werkzeuge).
@@ -108,6 +187,11 @@ updates:
       prefix: 'chore(runner-image)'
     groups:
       runner-python-werkzeuge:
+        applies-to: version-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      runner-python-sicherheit:
+        applies-to: security-updates
         patterns: ['*']
         update-types: [minor, patch]
 
@@ -124,5 +208,10 @@ updates:
       prefix: 'chore(runner-image)'
     groups:
       runner-node-werkzeuge:
+        applies-to: version-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      runner-node-sicherheit:
+        applies-to: security-updates
         patterns: ['*']
         update-types: [minor, patch]
