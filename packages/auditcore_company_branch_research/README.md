@@ -11,20 +11,36 @@ bekannten Unternehmen und Fördermitteln gibt es separat auditcore_company_resea
 
 ## Installation
 
-Lokaler Entwicklungsstand 0.1.5. Das Wheel läuft offline mit Python ab 3.11.
-Für den optionalen Förderimport das Extra `[funding]` mit den zugehörigen Auditcore-Wheels installieren.
+Aus dem Repository, Python ab 3.11:
 
 ```bash
-python -m pip install --no-index auditcore_company_branch_research-0.1.5-py3-none-any.whl
+python -m pip install ./packages/auditcore_company_branch_research
 ```
+
+Paketname und Import: `auditcore_company_branch_research`, Version `0.1.5`. Das Wheel
+läuft offline. Für den optionalen Förderimport das Extra `[funding]` mit den
+zugehörigen auditcore-Wheels installieren. `[dev]` enthält Prüfwerkzeuge.
 
 Für die Entwicklung im Paketverzeichnis `python -m pip install -e '.[dev]'`
 mit Paketindex oder lokalem Wheel-Vorrat ausführen. Für eine bearbeitbare Installation
 ohne Netz müssen setuptools ab 83 und wheel bereits installiert sein.
 Dann funktioniert `python -m pip install --no-index --no-build-isolation -e .`.
 
-Aktuell nicht veröffentlicht sind der Paketindex (`--index-url https://janpow77.github.io/auditcore/simple/`),
-eine Direkt-URL mit `#sha256=` und das APT-Paket `python3-auditcore-company-branch-research`.
+Nach Veröffentlichung stehen die üblichen Installationswege zur Verfügung;
+die folgenden Release- und Hashangaben sind ausdrücklich Platzhalter:
+
+```bash
+python -m pip install 'auditcore_company_branch_research==0.1.5' \
+  --index-url https://janpow77.github.io/auditcore/simple/
+sudo apt-get install python3-auditcore-company-branch-research
+```
+
+```text
+auditcore_company_branch_research @ https://github.com/janpow77/auditcore/releases/download/<release>/auditcore_company_branch_research-0.1.5-py3-none-any.whl#sha256=<sha256>
+```
+
+Den tatsächlichen Hash dem Paketindex entnehmen; die APT-Quelle ist in der
+[Paketbereitstellung](../../docs/deployment/package-feed.md) beschrieben.
 
 ## Schnellstart
 

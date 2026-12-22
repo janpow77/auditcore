@@ -1,6 +1,8 @@
 # Änderungen
 
-## 0.1.5
+## 0.1.5 – 2026-12-22 – Release v0.22.0
+Erste Veröffentlichung im Paketindex, als Wheel und als Debian-Paket. Das Extra `funding` bindet auditcore_funding_sources 0.1.8 und auditcore_harvest 0.1.6.
+
 Einrichtungsart je Treffer (Unternehmen, Forschung, Hochschule, Behörde, Verband, Klärung) über organisation. load_candidates übernimmt Typ, Ort und ausführende Stelle. missing meldet erwartete Einrichtungen, die im Ergebnis fehlen.
 
 ## 0.1.4

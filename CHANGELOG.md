@@ -33,6 +33,11 @@ ihm jedes Paket, das ein angehobenes Paket exakt bindet. Unverändert bleiben
   verwendet die amtlichen Begriffe der DelVO (EU) 2023/67 („extrapolierter
   Fehler“, „Genauigkeit der Stichprobe“, „obere Fehlergrenze“); Feldnamen und
   Zahlen unverändert.
+- Neu im Paketindex: `auditcore_company_branch_research` 0.1.5 (#401),
+  Branchensuche mit Einrichtungsart je Treffer (Unternehmen, Forschung,
+  Hochschule, Behörde, Verband, Klärung) und Kontrollliste fehlender
+  Einrichtungen; ohne Laufzeitabhängigkeiten, das Extra `funding` bindet
+  `auditcore_funding_sources` 0.1.8 und `auditcore_harvest` 0.1.6.
 - `auditcore_runner` 0.1.20: Platzvergabe zieht lange wartende Jobs vor (0.1.19,
   #380), das Runner-Image enthält die Buildabhängigkeiten für
   GTK4-/libadwaita-Apps (#385), und das gebündelte `runner-elements.js` trägt
