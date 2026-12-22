@@ -86,7 +86,9 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           node-version: '22'
-          cache: npm
+          # Lokale Runner haben ein eigenes npm-Volume; das Archiv von GitHub dauerte dort Minuten.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          package-manager-cache: false
       - name: npm-Abhängigkeiten (TypeScript-Compiler für die statische Analyse)
         if: ${{ !cancelled() }}
         run: npm ci --ignore-scripts

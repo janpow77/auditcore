@@ -84,7 +84,9 @@ jobs:
         if: steps.scope.outputs.skip == 'false' && steps.scope.outputs.js == 'true'
         with:
           node-version: '22'
-          cache: npm
+          # Lokale Runner haben ein eigenes npm-Volume; das Archiv von GitHub dauerte dort Minuten.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          package-manager-cache: false
       - name: ESLint --fix (nur geänderte JS/TS/Vue-Dateien)
         if: steps.scope.outputs.skip == 'false' && steps.scope.outputs.js == 'true'
         run: |
