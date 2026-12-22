@@ -76,9 +76,12 @@ describe('Betroffene npm-Pakete', () => {
   })
 
   it('gelesene Fremdpfade lösen den Workflow auch aus (PR-Filter und Push auf main)', () => {
-    const workflow = (name) => readFileSync(join(ROOT, '.github', 'workflows', name), 'utf8')
+    const workflow = (name) => readFileSync(join(ROOT, '.github', 'workflows', name), 'utf8').replace(/^\s*#.*$/gm, '')
     const gate = workflow('code-quality-gate.yml').split('affected js-packages')[1].split(/\n\s+affected /)[0]
-    const push = workflow('js-packages.yml').split('workflow_call:')[0]
+    const push = workflow('js-packages.yml').split('workflow_call:')[0].split('\n    paths:\n')[1] ?? ''
+    // Eine reine Änderung am Filter muss diesen Test ebenfalls ausführen.
+    const own = '.github/workflows/code-quality-gate.yml'
+    assert.ok(gate.includes(`':(top,glob)${own}'`) && push.includes(`- '${own}'`), own)
     for (const [prefix] of EXTERNAL_INPUTS) {
       assert.ok(gate.includes(`':(top,glob)${prefix}**'`), `code-quality-gate.yml: ${prefix}`)
       assert.ok(push.includes(`- '${prefix}**'`), `js-packages.yml: ${prefix}`)
