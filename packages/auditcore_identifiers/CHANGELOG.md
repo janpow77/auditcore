@@ -1,5 +1,12 @@
 # Changelog – auditcore_identifiers
 
+## 0.3.2 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_common==0.2.2`.
+
 ## 0.3.1 – 2026-11-25
 
 **Vertragsänderung `identifiers_ui/1`, `POST /check/batch`:** `summary.valid`

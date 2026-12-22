@@ -13,19 +13,36 @@ import json
 import subprocess
 import time
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import cast
+from typing import TypeVar, cast
 
 from .profile import Auth, Profile, Target, expand
 
 API_HOST = "api.github.com"
+# Lesezeit eines Warteschlangen-Durchlaufs; was bis dahin fehlt, gilt als nicht gelesen.
+SCAN_SECONDS = 540
 # (method, path, headers, body) → (status, response headers, body)
 Fetch = Callable[[str, str, dict[str, str], bytes | None], tuple[int, dict[str, str], bytes]]
 
 
 class GitHubError(RuntimeError):
     """A GitHub call failed; the message is safe to show (no token)."""
+
+    def __init__(self, message: str, retry_after: float = 0.0) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+def _retry_after(headers: dict[str, str]) -> float:
+    """Seconds GitHub asks to wait (``Retry-After`` or an exhausted rate limit), else 0."""
+    if headers.get("retry-after", "").isdigit():
+        return float(headers["retry-after"])
+    reset = headers.get("x-ratelimit-reset", "")
+    if headers.get("x-ratelimit-remaining") == "0" and reset.isdigit():
+        return max(0.0, float(reset) - time.time())
+    return 0.0
 
 
 def _https(method: str, path: str, headers: dict[str, str], body: bytes | None) -> tuple[int, dict[str, str], bytes]:
@@ -35,7 +52,7 @@ def _https(method: str, path: str, headers: dict[str, str], body: bytes | None) 
         connection.request(method, path, body=body, headers={"User-Agent": "auditcore-runner", **headers})
         response = connection.getresponse()
         return response.status, dict(response.getheaders()), response.read()
-    except OSError as error:
+    except (OSError, http.client.HTTPException) as error:
         raise GitHubError(f"GitHub nicht erreichbar: {type(error).__name__}") from error
     finally:
         connection.close()
@@ -90,15 +107,23 @@ class Client:
     etags: dict[str, tuple[str, object]] = field(default_factory=dict)
     remaining: int | None = None
     token_source: Callable[[], str] | None = None
+    scan_seconds: float = SCAN_SECONDS
 
-    def get(self, path: str) -> object:
+    def _headers(self) -> dict[str, str]:
         if not self.token and self.token_source is not None:
             self.token = self.token_source()
-        headers = {
+        return {
             "Authorization": f"Bearer {self.token}",
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
         }
+
+    def delete(self, path: str) -> int:
+        """HTTP status of a DELETE; the caller decides what a refusal means."""
+        return self.fetch("DELETE", f"/{path}", self._headers(), None)[0]
+
+    def get(self, path: str) -> object:
+        headers = self._headers()
         cached = self.etags.get(path)
         if cached:
             headers["If-None-Match"] = cached[0]
@@ -109,7 +134,7 @@ class Client:
         if status == 304 and cached:
             return cached[1]
         if status != 200:
-            raise GitHubError(f"GET {path}: HTTP {status}")
+            raise GitHubError(f"GET {path}: HTTP {status}", _retry_after(lowered))
         data: object = json.loads(body)
         if "etag" in lowered:
             self.etags[path] = (lowered["etag"], data)
@@ -140,24 +165,52 @@ def _label_names(item: dict[str, object]) -> tuple[str, ...]:
     return tuple(str(name) for name in names if name)
 
 
+_Item = TypeVar("_Item")
+
+
+def _collect_targets(
+    client: Client, targets: tuple[str, ...], read: Callable[[Client, str], list[_Item]]
+) -> list[_Item]:
+    if len(targets) < 8:
+        return [job for repo in targets for job in read(client, repo)]
+    # Token genau einmal auflösen. ETags gehören zu disjunkten Repo-Pfaden.
+    if not client.token and client.token_source is not None:
+        client.token = client.token_source()
+    found: list[_Item] = []
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for index in range(0, len(targets), 4):
+            batch = targets[index : index + 4]
+            workers = [Client(client.token, client.fetch, client.etags) for _ in batch]
+            futures = [pool.submit(read, worker, repo) for worker, repo in zip(workers, batch, strict=True)]
+            for future in futures:
+                found.extend(future.result())
+            limits = [worker.remaining for worker in workers if worker.remaining is not None]
+            if limits:
+                client.remaining = min(limits)
+    return found
+
+
 def list_runners(client: Client, target: Target, max_pages: int = 20) -> list[RunnerInfo]:
     """Every registered runner of the target (all pages)."""
+    return _collect_targets(client, target.registration_bases, lambda worker, base: _runners(worker, base, max_pages))
+
+
+def _runners(client: Client, base: str, max_pages: int) -> list[RunnerInfo]:
     runners: list[RunnerInfo] = []
-    for base in target.registration_bases:
-        for page in range(1, max_pages + 1):
-            items = _objects(client.get(f"{base}/actions/runners?per_page=100&page={page}"), "runners")
-            runners += [
-                RunnerInfo(
-                    runner_id=int(str(item.get("id", 0))),
-                    name=str(item.get("name", "")),
-                    online=item.get("status") == "online",
-                    busy=bool(item.get("busy")),
-                    labels=_label_names(item),
-                )
-                for item in items
-            ]
-            if len(items) < 100:
-                break
+    for page in range(1, max_pages + 1):
+        items = _objects(client.get(f"{base}/actions/runners?per_page=100&page={page}"), "runners")
+        runners += [
+            RunnerInfo(
+                runner_id=int(str(item.get("id", 0))),
+                name=str(item.get("name", "")),
+                online=item.get("status") == "online",
+                busy=bool(item.get("busy")),
+                labels=_label_names(item),
+            )
+            for item in items
+        ]
+        if len(items) < 100:
+            break
     return runners
 
 
@@ -221,34 +274,54 @@ class QueuedJob:
     created: float | None = None
 
 
-def queued_jobs(client: Client, profile: Profile, *, full: bool = True) -> list[QueuedJob]:
+def queued_jobs(
+    client: Client,
+    profile: Profile,
+    *,
+    full: bool = True,
+    unread: dict[str, GitHubError] | None = None,
+    repos: tuple[str, ...] | None = None,
+) -> list[QueuedJob]:
     """Every waiting job a profile class could take (polling scan over all queue repos).
 
     With ``full=False`` quiet repositories cost two requests instead of three: the
     unfiltered run list and ``status=queued``; ``status=in_progress`` is skipped
     when the unfiltered list already covers the horizon.
+
+    With ``unread`` a failing repository does not end the scan: it is named
+    there and says nothing about its queue. ``repos`` limits the scan.
     """
-    found: list[QueuedJob] = []
+    from ._queue_scan import collect_available
+
     now = datetime.now(UTC)
-    for repo in profile.target.queue_repos:
-        run_ids: set[int] = set()
-        # GitHub can omit an active PR run from its status-filtered index.
-        recent = client.get(f"repos/{repo}/actions/runs?per_page=100")
-        for run in _objects(recent, "workflow_runs"):
-            run_id = run.get("id")
-            if run.get("status") in ("queued", "in_progress") and isinstance(run_id, int):
-                run_ids.add(run_id)
-        states = ("queued", "in_progress") if full or not _recent_covers_active_runs(recent, now) else ("queued",)
-        for state in states:
-            runs = _pages(client, f"repos/{repo}/actions/runs?status={state}", "workflow_runs")
-            run_ids.update(run_id for run in runs if isinstance(run_id := run.get("id"), int))
-        for run_id in run_ids:
-            jobs = _pages(client, f"repos/{repo}/actions/runs/{run_id}/jobs?filter=latest", "jobs")
-            for job in jobs:
-                name = class_of(_label_names(job), profile) if job.get("status") == "queued" else None
-                if name:
-                    job_id = job.get("id")
-                    found.append(QueuedJob(job_id if isinstance(job_id, int) else 0, repo, name, _created_at(job)))
+    chosen = profile.target.queue_repos if repos is None else repos
+
+    def read(worker: Client, repo: str) -> list[QueuedJob]:
+        return _repo_jobs(worker, profile, repo, full, now)
+
+    return _collect_targets(client, chosen, read) if unread is None else collect_available(client, chosen, read, unread)
+
+
+def _repo_jobs(client: Client, profile: Profile, repo: str, full: bool, now: datetime) -> list[QueuedJob]:
+    found: list[QueuedJob] = []
+    run_ids: set[int] = set()
+    # GitHub can omit an active PR run from its status-filtered index.
+    recent = client.get(f"repos/{repo}/actions/runs?per_page=100")
+    for run in _objects(recent, "workflow_runs"):
+        run_id = run.get("id")
+        if run.get("status") in ("queued", "in_progress") and isinstance(run_id, int):
+            run_ids.add(run_id)
+    states = ("queued", "in_progress") if full or not _recent_covers_active_runs(recent, now) else ("queued",)
+    for state in states:
+        runs = _pages(client, f"repos/{repo}/actions/runs?status={state}", "workflow_runs")
+        run_ids.update(run_id for run in runs if isinstance(run_id := run.get("id"), int))
+    for run_id in run_ids:
+        jobs = _pages(client, f"repos/{repo}/actions/runs/{run_id}/jobs?filter=latest", "jobs")
+        for job in jobs:
+            name = class_of(_label_names(job), profile) if job.get("status") == "queued" else None
+            if name:
+                job_id = job.get("id")
+                found.append(QueuedJob(job_id if isinstance(job_id, int) else 0, repo, name, _created_at(job)))
     return found
 
 

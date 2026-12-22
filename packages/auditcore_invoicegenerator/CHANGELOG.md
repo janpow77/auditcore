@@ -1,5 +1,12 @@
 # Changelog auditcore_invoicegenerator
 
+## 0.2.6 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_dummygenerator==0.2.1`.
+
 ## 0.2.5 – 2026-10-17
 
 Keine Verhaltensänderung. Pin `auditcore_dummygenerator==0.2.0` (neue

@@ -1,5 +1,11 @@
 # Changelog auditcore_dummygenerator
 
+## 0.2.1 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+
 ## 0.2.0 – 2026-10-17
 
 Neu: Namensbaukasten für synthetische Firmennamen (`company_names.py`).

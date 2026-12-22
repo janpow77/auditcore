@@ -6,6 +6,7 @@
  * `formatPercent` dieses Pakets (Berliner Zeit, Ersatzwert „—“).
  */
 import { localeTag, type AppLocale } from './locale'
+import { numberFormat } from './cache'
 
 /** Datum (ISO-Zeichenkette oder Date) kurz und sprachabhängig; ungültige Werte bleiben leer. */
 export function intlFormatDate(value: string | Date | null | undefined, locale: AppLocale, withTime = false): string {
@@ -20,7 +21,7 @@ export function intlFormatDate(value: string | Date | null | undefined, locale: 
 
 /** Zahl mit `Intl.NumberFormat` und frei wählbaren Optionen. */
 export function intlFormatNumber(value: number, locale: AppLocale, options?: Intl.NumberFormatOptions): string {
-  return new Intl.NumberFormat(localeTag(locale), options).format(value)
+  return numberFormat(localeTag(locale), options).format(value)
 }
 
 /** Anteil (0–1) als Prozent mit fester Nachkommazahl. */

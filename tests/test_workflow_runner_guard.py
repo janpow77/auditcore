@@ -65,3 +65,44 @@ def test_code_quality_gate_routes_trusted_pull_requests_locally() -> None:
     assert "vars.AUDITCORE_RUNNER" in runs_on
     assert "head.repo.full_name != github.repository" in runs_on
     assert "ubuntu-latest" in runs_on
+
+
+def test_pr_checks_are_linked_to_ci_ok() -> None:
+    """No new PR workflow may silently escape the required aggregate check."""
+    triggers = {name for name, doc in DOCUMENTS.items() if "pull_request" in doc.get(True, {})}
+    assert triggers == {"autofix.yml", "dependabot-automerge.yml", "code-quality-gate.yml"}
+    jobs = DOCUMENTS["code-quality-gate.yml"]["jobs"]
+    assert set(jobs["ci-ok"]["needs"]) == jobs.keys() - {"ci-ok"}
+    assert "always()" in jobs["ci-ok"]["if"]
+    paths = jobs["changes"]["steps"][-1]["run"]
+    for name in ("domain-packages", "js-packages", "donut-train-image"):
+        target = DOCUMENTS[f"{name}.yml"][True]
+        assert "workflow_call" in target
+        assert jobs[name]["uses"] == f"./.github/workflows/{name}.yml"
+        section = paths.split(f"affected {name} ", 1)[1].split("\naffected ", 1)[0]
+        for pattern in target["push"]["paths"]:
+            assert f"':(top,glob){pattern}'" in section
+
+
+def test_ci_ok_is_named_only_in_pull_requests() -> None:
+    """A dispatch or push run must not post a skipped (= passing) ``ci-ok``."""
+    job = DOCUMENTS["code-quality-gate.yml"]["jobs"]["ci-ok"]
+    assert job["name"] == (
+        "${{ github.event_name == 'pull_request' && 'ci-ok' || 'ci-ok (kein PR)' }}"
+    )
+    assert job["if"] == "always() && github.event_name != 'push'"
+    script = job["steps"][0]["run"]
+    assert 'os.environ["EVENT"] != "pull_request"' in script
+
+
+def test_aggregate_jobs_do_not_queue_for_own_runners() -> None:
+    """Neither runs PR code; they must not wait for the scarce own runners."""
+    jobs = DOCUMENTS["code-quality-gate.yml"]["jobs"]
+    for name in ("changes", "ci-ok"):
+        assert jobs[name]["runs-on"] == "ubuntu-latest", name
+    assert "actions/checkout" not in str(jobs["ci-ok"].get("steps"))
+
+
+def test_ci_ok_evaluates_every_needed_job() -> None:
+    script = DOCUMENTS["code-quality-gate.yml"]["jobs"]["ci-ok"]["steps"][0]["run"]
+    assert "for name in sorted(jobs):" in script

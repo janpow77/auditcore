@@ -152,6 +152,7 @@ class RunnerClass:
     min_instances: int = 0
     vram_mb: int = 0
     kind: str = "cpu"
+    pip_lan_cache: bool = False
 
     @property
     def is_gpu(self) -> bool:
@@ -177,6 +178,7 @@ class Network:
     name: str = "auditcore-ci"
     subnet: str = "172.30.250.0/24"
     bridge: str = "br-auditcore-ci"
+    mtu: int = 0  # 0: Docker-Standard (1500)
     enabled: bool = True
     firewall_required: bool = True
     egress: str = "aus"
@@ -321,6 +323,7 @@ class Profile:
     version: int = 0
     change: Change = field(default_factory=Change)
     sync: str = "aus"
+    delete_orphans: bool = False
 
     def gpu_classes(self) -> list[str]:
         return sorted(name for name, settings in self.classes.items() if settings.is_gpu)

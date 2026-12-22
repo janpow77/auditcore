@@ -7,6 +7,13 @@ mit `quality/baseline.json`. Weil der Altbestand die Maßstäbe noch nicht erfü
 gilt ein **Ratchet**: Kein Wert darf steigen, jede Verbesserung wird sofort
 festgeschrieben, neue Pakete müssen die Maßstäbe vollständig erfüllen.
 
+Für die Testabdeckung (`auditcore-codegate coverage`) gilt eine Toleranz von
+0,1 Prozentpunkten in beide Richtungen, weil Messungen zwischen Läufen leicht
+schwanken. Maßgeblich bleibt der festgeschriebene Wert; kleine Verbesserungen
+lassen sich mit `--update-baseline` freiwillig festschreiben. Der Bericht nennt
+tolerierte Abweichungen. Neue Pakete beginnen bei 100 %, und Pakete mit 100 %
+müssen 100 % halten.
+
 ## Maßstäbe
 
 ### Python (`src/auditcore`, `packages/auditcore_*/src`)
