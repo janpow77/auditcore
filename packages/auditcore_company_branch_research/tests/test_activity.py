@@ -1,0 +1,75 @@
+"""Eigene Tätigkeit gegen Erwähnung, Vertrieb und Stellenanzeige."""
+
+import pytest
+
+from auditcore_company_branch_research import Branch, Paragraph, activity_intensity
+from auditcore_company_branch_research.activity import classify
+
+BRANCH = Branch(("Enzyme", "enzymes", "Antikörper"), ("Apotheke",))
+URL = "https://example.org/technologie"
+
+
+@pytest.mark.parametrize(
+    "text,kind,develops",
+    [
+        ("Wir entwickeln Enzyme für die Lebensmittelindustrie.", "eigene_taetigkeit", True),
+        ("Seit 1990 produzieren wir Antikörper für Labore.", "eigene_taetigkeit", False),
+        ("Wir stellen seit Jahren Enzyme in Kassel her.", "eigene_taetigkeit", False),
+        ("Das Unternehmen erforscht neue Antikörper am Standort.", "eigene_taetigkeit", True),
+        ("Our own research covers enzymes for textiles.", "eigene_taetigkeit", True),
+        ("We manufacture enzymes for customers worldwide.", "eigene_taetigkeit", False),
+        ("Unsere eigene Herstellung liefert Enzyme nach Maß.", "eigene_taetigkeit", False),
+        ("Wir entwickeln und vertreiben Enzyme aus einer Hand.", "eigene_taetigkeit", True),
+        # Andere handeln, die Aussage ist verneint oder die Einrichtung handelt nicht.
+        ("Unsere Kunden entwickeln Enzyme für viele Zwecke.", "erwaehnung", False),
+        ("Unsere Enzyme werden von Partnern entwickelt und geprüft.", "erwaehnung", False),
+        ("Wir entwickeln keine Enzyme, sondern Software dafür.", "erwaehnung", False),
+        ("Unsere Enzyme werden in der Forschung eingesetzt.", "erwaehnung", False),
+        ("Enzyme sind Proteine, die Reaktionen beschleunigen.", "erwaehnung", False),
+        ("Wir entwickeln Software. Enzyme kennt jeder aus der Schule.", "erwaehnung", False),
+        ("Wir vertreiben Enzyme namhafter Marken im Fachhandel.", "vertrieb", False),
+        ("Wir suchen eine Laborkraft (m/w/d) für Enzyme.", "stellenanzeige", False),
+        ("Wir entwickeln Software für Behörden und Verbände.", "ohne_bezug", False),
+    ],
+)
+def test_classes(text: str, kind: str, develops: bool) -> None:
+    found = classify(Paragraph(text, URL), BRANCH)
+    assert (found.kind, found.develops) == (kind, develops)
+
+
+def test_job_page() -> None:
+    text = "Wir entwickeln Enzyme und freuen uns auf Verstärkung."
+    page = "https://example.org/karriere/labor"
+    assert classify(Paragraph(text, page), BRANCH).kind == "stellenanzeige"
+
+
+def test_intensity() -> None:
+    own = "Wir entwickeln Enzyme für die Industrie. Das ist der zweite Satz."
+    paragraphs = [
+        Paragraph(own, URL),
+        Paragraph(own.upper(), "https://example.org/zweite"),
+        Paragraph("Enzyme", URL),
+        Paragraph("Enzyme sind Proteine, die Reaktionen beschleunigen.", URL),
+        Paragraph("Unsere Anfahrt führt über die Autobahn.", "https://example.org/kontakt"),
+        Paragraph("Wir produzieren Antikörper auch für die Apotheke nebenan.", URL),
+    ]
+    found = activity_intensity(paragraphs, BRANCH)
+    assert (found.wert, found.zaehler, found.nenner) == (0.5, 2, 4)
+    assert dict(found.einzelwerte) == {
+        "eigene_taetigkeit": 2,
+        "vertrieb": 0,
+        "stellenanzeige": 0,
+        "erwaehnung": 1,
+        "ohne_bezug": 1,
+        "gelesene_seiten": 2,
+    }
+    assert found.hinweis == "kleine Fallzahl: 4"
+    texts = {entry.auszug: entry.fundstelle for entry in found.belege}
+    assert texts["Wir entwickeln Enzyme für die Industrie."] == "Enzyme"
+    assert "Antikörper (Ausschlussbegriff: Apotheke)" in texts.values()
+    assert activity_intensity(reversed(paragraphs), BRANCH) == found
+
+
+def test_nothing_read_is_not_zero() -> None:
+    found = activity_intensity([], BRANCH)
+    assert found.wert is None and found.hinweis == "nicht belegt"

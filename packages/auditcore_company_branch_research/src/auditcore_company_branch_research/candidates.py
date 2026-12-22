@@ -9,20 +9,16 @@ from hashlib import sha256
 from .core import _words
 from .names import company_key, entry_name, legal_form
 from .organisations import _key, field_text, organisation
-from .rules import STRENGTHS, Hit
+from .rules import NAME_KINDS, STRENGTHS, Hit, contributions
 
 _Row = Mapping[str, object]
 STATUSES = ("im_bestand", "neu", "bekannt_offen", "abgelehnt", "zurueckgestellt", "neuer_beleg")
 _DECIDED = ("abgelehnt", "zurueckgestellt")
-# Nur zum Sortieren: Schwache Gründe überholen zusammen keinen mittleren.
-_POINTS = {"stark": 20, "mittel": 8, "schwach": 1}
 _YEAR_FIELDS = ("Jahr", "Gewährt", "Bewilligungsdatum", "Laufzeit_von")
 _YEAR = re.compile(r"(?<!\d)(?:19|20)\d\d(?!\d)")
 _PLACE = re.compile(
     r"^(?:d )?\d{5} |(?<=\w) (?:am|im|an der|a d|a|vor der|v d|main|lahn|hessen)\b.*$"
 )
-# Der Name war bei der Ablehnung schon bekannt und belegt deshalb nichts Neues.
-_NAME_KINDS = frozenset({"fachwort_name", "namensbestandteil"})
 
 
 @dataclass(frozen=True)
@@ -202,12 +198,6 @@ def _rank(strength: str) -> int:
     return STRENGTHS.index(strength) if strength in STRENGTHS else len(STRENGTHS)
 
 
-def _points(hits: Iterable[Hit], evidence: int, sources: int) -> int:
-    kinds = {hit.kind: hit.strength for hit in hits}
-    extra = min(evidence - 1, 2) + (sources > 1)
-    return sum(_POINTS[strength] for strength in kinds.values()) + extra
-
-
 def _texts(value: object) -> set[str]:
     return {v for v in value if isinstance(v, str)} if isinstance(value, (tuple, list)) else set()
 
@@ -218,7 +208,8 @@ def _is_new(items: list[_Item], decision: _Row, evidence_hash: str) -> bool:
     if not known and decision.get("evidence_hash") in (None, "", evidence_hash):
         return False
     hits = [h for i in items if i.evidence not in known for h in i.hits]
-    strength = _strength(h for h in hits if h.kind not in _NAME_KINDS)
+    # Der Name war bei der Ablehnung schon bekannt und belegt deshalb nichts Neues.
+    strength = _strength(h for h in hits if h.kind not in NAME_KINDS)
     return bool(strength) and _rank(strength) <= _rank(str(decision.get("strength") or ""))
 
 
@@ -302,7 +293,7 @@ def _candidate(items: list[_Item], keys: tuple[str, ...], context: _Context) -> 
         last_year=max((item.year for item in items if item.year), default=None),
         hits=tuple(sorted(hits, key=lambda h: (_rank(h.strength), h.kind, h.term))),
         strength=_strength(hits),
-        points=_points(hits, len(evidence), len(sources)),
+        points=sum(p for _, p in contributions(hits, len(evidence), len(sources))),
         evidence=evidence,
         evidence_hash=evidence_hash,
         status="im_bestand" if known else _status(items, keys, evidence_hash, context),

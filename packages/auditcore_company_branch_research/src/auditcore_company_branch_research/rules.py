@@ -21,6 +21,10 @@ KINDS = {
     "wortstamm": "schwach",
     "namensbestandteil": "schwach",
 }
+# Diese Gründe liegen allein im Namen und sagen nichts über einen einzelnen Beleg.
+NAME_KINDS = frozenset({"fachwort_name", "namensbestandteil"})
+# Nur zum Sortieren: Schwache Gründe überholen zusammen keinen mittleren.
+_POINTS = {"stark": 20, "mittel": 8, "schwach": 1}
 _NAME_FIELDS = ("Name", "Ausführende_Stelle")
 _TITLE_FIELDS = ("Projekt", "Suchtext")
 _PATENT = re.compile(r"[A-HY][0-9]{2}(?:[A-Z](?:[0-9]{1,4}(?:/[0-9]{1,6})?)?)?")
@@ -206,3 +210,13 @@ def match_row(rules: BranchRules, branch: Branch, row: _Row) -> tuple[Hit, ...]:
     ]
     hits = [Hit(kind, term, KINDS[kind]) for kind, term in dict.fromkeys(found)]
     return tuple(sorted(hits, key=lambda hit: STRENGTHS.index(hit.strength)))
+
+
+def contributions(hits: Iterable[Hit], evidence: int, sources: int) -> tuple[tuple[str, int], ...]:
+    """Punkte je Trefferart sowie für weitere Belege und Quellen; dient nur der Sortierung."""
+    found = {hit.kind: _POINTS[hit.strength] for hit in hits}
+    return (
+        *((kind, found[kind]) for kind in KINDS if kind in found),
+        ("weitere_belege", min(evidence - 1, 2)),
+        ("mehrere_quellen", int(sources > 1)),
+    )

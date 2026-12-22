@@ -40,7 +40,7 @@ assert review.matches and review.warnings
 ## API-Überblick
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Öffentliche Namen aus `auditcore_company_branch_research.__all__` (33):
+Öffentliche Namen aus `auditcore_company_branch_research.__all__` (51):
 
 | Name | Art | Kurzbeschreibung (erste Docstring-Zeile) | Modul |
 |---|---|---|---|
@@ -51,29 +51,47 @@ assert review.matches and review.warnings
 | `Candidate` | Datenklasse | Vorschlag zur Sichtung. ``points`` sortiert nur und schließt nichts aus. | `candidates` |
 | `Change` | Datenklasse | Unterschied je Profil; ``kind`` ist neu, entfallen oder geändert. | `changes` |
 | `CoverageRow` | Datenklasse | Gefundene gegen amtliche Anzahl je Gebiet und Code; kein Vollständigkeitsnachweis. | `coverage` |
+| `Event` | Datenklasse | Belegtes Ereignis einer Einrichtung mit Datum und Nachweis. | `periods` |
 | `Evidence` | Datenklasse | Ein Text mit Quelle und Verfahrensangabe, etwa HTML oder Browser. | `core` |
 | `Hit` | Datenklasse | Ein Treffergrund mit auslösendem Begriff und Stärke stark, mittel oder schwach. | `rules` |
 | `Identity` | Datenklasse | Nur Vergleich des Namens und Orts, keine rechtliche Identitätsfeststellung. | `core` |
+| `Measure` | Datenklasse | Ein Messwert mit Methode und Belegen. ``wert`` None bedeutet nicht belegt, nie 0. | `methods` |
+| `Method` | Datenklasse | Beschreibung einer Kennzahl in verständlicher Sprache, mit Fassung und Grenzen. | `methods` |
 | `NetworkCandidate` | Datenklasse | Ein Hinweis auf Zusammenarbeit, kein Branchennachweis. | `network` |
 | `Organisation` | Datenklasse | Vorgeschlagene Einrichtungsart mit angewandter Regel. | `organisations` |
+| `Paragraph` | Datenklasse | Ein gelesener Absatz einer Webseite mit seiner HTTPS-Adresse. | `activity` |
+| `Population` | Datenklasse | Amtliche Einwohnerzahl eines Kreises. Ohne Stand und Quelle unzulässig. | `summary` |
+| `Profile` | Datenklasse | Steckbrief mit Feldern, Kennzahlen, Verflechtungen und Belegen. | `sheet` |
+| `Reference` | Datenklasse | Fundstelle eines Messwerts mit kurzem Auszug oder Kennung. | `methods` |
 | `ReviewSample` | Datenklasse | Zufallsauswahl mit Seed; wiederholbar bei gleicher Grundgesamtheit. | `coverage` |
+| `Snapshot` | Datenklasse | Bestand an einem Stichtag, erhoben mit einer Fassung der Suchregeln. | `periods` |
+| `Unit` | Datenklasse | Eine Einrichtung mit stabilem Schlüssel und allem, was die Auswertung braucht. | `summary` |
+| `activity_intensity` | Funktion | Anteil der gelesenen Absätze, die eine eigene Tätigkeit im Fachgebiet beschreiben. | `activity` |
 | `agreement` | Funktion | Anteil gleicher Einstufungen mit Wilson-Intervall; nur für ungewichtete Zufallsauswahl. | `coverage` |
 | `assess` | Funktion | Sichtet auch ausgeschlossene Profile. Der Katalog enthält kompakte Codes einer Fassung. | `core` |
 | `company_key` | Funktion | Schlüssel ohne Rechtsform und Abteilungszusatz; ü, ue und u sind gleich. | `names` |
 | `compare` | Funktion | Vergleicht zwei Stände über eine stabile ID. | `changes` |
 | `coverage` | Funktion | Vergleicht Zählungen; ``below`` ist None, wenn die amtliche Zahl fehlt oder gesperrt ist. | `coverage` |
+| `evidence_strength` | Funktion | Punkte eines Kandidaten mit den Einzelbeiträgen je Belegart. | `indicators` |
 | `group_candidates` | Funktion | Fasst Registerzeilen je Einrichtung zusammen und ordnet den Stand zu. | `candidates` |
 | `harvest_funding` | Funktion | Importiert offene Hinweise aus öffentlichen CSV- oder XLSX-Begünstigtenlisten. | `funding` |
 | `identity` | Funktion | Lokaler Wortfolgenvergleich auf bereits extrahiertem Impressumstext. | `core` |
+| `innovation_signals` | Funktion | Drei einzelne Hinweise, bewusst ohne Gesamtwert und ohne Wahrscheinlichkeit. | `indicators` |
 | `load_rules` | Funktion | Liest die optionalen Trefferregeln eines Profils. Fehlende Felder bleiben leer. | `rules` |
 | `match_row` | Funktion | Alle Treffergründe einer Registerzeile, starke zuerst. Ohne Treffer ein leeres Tupel. | `rules` |
 | `matches_term` | Funktion | Prüft eine vollständige Wortfolge mit denselben Grenzen wie assess. | `core` |
+| `method` | Funktion | Methode zu einer Kennzahl. Ohne Eintrag gibt es keine Kennzahl. | `methods` |
+| `methods` | Funktion | Alle Methoden in der Reihenfolge des Verzeichnisses. | `methods` |
 | `missing` | Funktion | Kontrollliste: erwartete Einrichtungen, die in keiner Zeile vorkommen. | `organisations` |
 | `name_key` | Funktion | Vergleichsschlüssel ohne Rechtsform; ersetzt keine Identitätsprüfung. | `network` |
 | `network` | Funktion | Teilnehmer gemeinsamer Verbünde mit bestätigten Profilen in der Region. | `network` |
+| `network_summary` | Funktion | Verbindungen je Paar. Gemeinsame Vorhaben und Webverweise bleiben getrennt. | `summary` |
 | `organisation` | Funktion | Ordnet eine Zeile genau einer Art zu; die ausführende Stelle geht dem Empfänger vor. | `organisations` |
+| `period_compare` | Funktion | Bestandsrechnung zwischen zwei Stichtagen. Jede Zeile nennt die Schlüssel als Beleg. | `periods` |
+| `profile` | Funktion | Stellt Registerangaben und belegte Einzelangaben zu einem Steckbrief zusammen. | `sheet` |
 | `recheck` | Funktion | Profile, die erneut fachlich zu prüfen sind: neu oder Änderung in einem Auslösefeld. | `changes` |
 | `review_sample` | Funktion | Einfache oder geschichtete Zufallsstichprobe ohne Zurücklegen. | `coverage` |
+| `sector_summary` | Funktion | Bestand, Kandidaten, Dichte, Tätigkeitsfelder, Verteilungen und Quellenabdeckung. | `summary` |
 | `similar_names` | Funktion | Ähnliche Bestandsnamen als Hinweis zur Sichtung, nie als Zusammenführung. | `names` |
 | `state_aid_candidates` | Funktion | Verknüpft nach Namen. Keine automatische Freigabe oder Ableitung eines Sitzes. | `state_aid` |
 | `structured_identity` | Funktion | Vergleicht nur Felder derselben JSON-LD-Entität. Fehlende Felder bleiben offen. | `core` |
@@ -82,17 +100,23 @@ assert review.matches and review.warnings
 
 | Modul | Kurzbeschreibung |
 |---|---|
+| `auditcore_company_branch_research.activity` | Eigene Tätigkeit auf Webseiten von Erwähnung, Vertrieb und Stellenanzeige trennen. |
 | `auditcore_company_branch_research.candidates` | Eine Zeile je Einrichtung mit Belegen, Gründen und Stand der Entscheidung. |
 | `auditcore_company_branch_research.changes` | Veränderungssuche zwischen zwei Ständen derselben Erhebung. |
 | `auditcore_company_branch_research.core` | Regeln für die fachliche Sichtung. Ein Treffer ist keine Aufnahmeentscheidung. |
 | `auditcore_company_branch_research.coverage` | Abdeckung gegen amtliche Zählungen und zufällige Prüfstichproben. |
 | `auditcore_company_branch_research.funding` | Begünstigtenlisten aus freigegebenen Downloads lokal mit Auditcore auswerten. |
+| `auditcore_company_branch_research.indicators` | Belegstärke und beobachtbare Innovationshinweise einer Einrichtung. |
+| `auditcore_company_branch_research.methods` | Methodenverzeichnis und Messwert. Eine Quelle für Baustein, Bericht und Export. |
 | `auditcore_company_branch_research.names` | Namensschlüssel und Ähnlichkeitshinweise. Beides ersetzt keine Identitätsprüfung. |
 | `auditcore_company_branch_research.network` | Netzwerksuche: Partner bestätigter Profile aus Förder-, Patent- oder Publikationslisten. |
 | `auditcore_company_branch_research.organisations` | Einrichtungsart je Treffer. Ein Vorschlag nach festen Regeln, keine Freigabe. |
+| `auditcore_company_branch_research.periods` | Zeitvergleich zweier Bestände: neu entstanden ist etwas anderes als neu entdeckt. |
 | `auditcore_company_branch_research.profiles` | Branchenprofile und Offline-Adapter für vorhandene Tabellen. |
 | `auditcore_company_branch_research.rules` | Trefferregeln eines Branchenprofils. Jeder Treffer ist ein Hinweis, keine Aufnahme. |
+| `auditcore_company_branch_research.sheet` | Steckbrief einer Einrichtung. Jede Angabe ist belegt oder ausdrücklich nicht belegt. |
 | `auditcore_company_branch_research.state_aid` | Lokaler Abgleich öffentlicher eCohesion-Beihilfemeldungen, ohne Betragsaggregation. |
+| `auditcore_company_branch_research.summary` | Auswertungen für Branche und Region aus Einrichtungen, Quellen und Verbindungen. |
 <!-- api-overview:end -->
 
 ## Profile und Konfiguration
@@ -196,8 +220,14 @@ from auditcore_company_branch_research import Branch, group_candidates, load_rul
 branch = Branch(("Enzyme",), region="DE7")
 rules = load_rules({"lps_codes": ["B"]})
 rows = [
-    {"Name": "Muster GmbH", "Ort": "Kassel", "Quellsystem": "bund", "Fundstelle": "1",
-     "Suchtext": "Neue Enzyme", "LPS_Code": "B00308"},
+    {
+        "Name": "Muster GmbH",
+        "Ort": "Kassel",
+        "Quellsystem": "bund",
+        "Fundstelle": "1",
+        "Suchtext": "Neue Enzyme",
+        "LPS_Code": "B00308",
+    },
     {"Name": "Muster GmbH & Co. KG", "Ort": "Kassel", "Quellsystem": "tam", "Fundstelle": "2"},
 ]
 hits = [{**row, "Treffer": match_row(rules, branch, row)} for row in rows]
@@ -206,8 +236,14 @@ assert first.status == "neu" and first.strength == "stark" and first.evidence_co
 assert first.notes == ("Abweichende Rechtsform",)
 
 # Ablehnung speichern und beim nächsten Lauf mitgeben
-rejected = {first.key: {"status": "abgelehnt", "keys": first.keys,
-                        "strength": first.strength, "evidence": first.evidence}}
+rejected = {
+    first.key: {
+        "status": "abgelehnt",
+        "keys": first.keys,
+        "strength": first.strength,
+        "evidence": first.evidence,
+    }
+}
 assert group_candidates(hits, decisions=rejected)[0].status == "abgelehnt"
 ```
 
@@ -236,6 +272,46 @@ Beide Angaben müssen deshalb zwischen den Läufen gleich bleiben. `evidence_has
 von der Reihenfolge der Zeilen ab. Treffer im Namen lösen nach einer Ablehnung keinen neuen
 Hinweis aus, denn der Name war bei der Entscheidung bekannt. Fehlt `evidence` in der
 Entscheidung, entscheidet `evidence_hash` allein und damit gröber.
+
+### Kennzahlen, Auswertungen und Methoden (ab 0.2.0)
+
+```python
+from auditcore_company_branch_research import Branch, Paragraph, activity_intensity, method
+
+branch = Branch(("Enzyme",))
+pages = [
+    Paragraph("Wir entwickeln Enzyme für die Industrie.", "https://example.org/technologie"),
+    Paragraph("Wir vertreiben Enzyme namhafter Marken im Fachhandel.", "https://example.org/shop"),
+]
+found = activity_intensity(pages, branch)
+assert (found.wert, found.zaehler, found.nenner) == (0.5, 1, 2)
+assert found.hinweis == "kleine Fallzahl: 2"
+assert method(found.method_key).version == found.method_version
+```
+
+`methods()` liefert das Methodenverzeichnis aus `data/methods.json`: je Kennzahl was und wie
+gemessen wird, Formel, Eingaben, Wertebereich, Lesehilfe, Grenzen, Prüfstand und Fassung.
+Baustein, Bericht und Export sollen diese Texte unverändert übernehmen. Jeder `Measure`
+nennt `method_key` und `method_version`. Ohne Eintrag im Verzeichnis entsteht kein Messwert.
+`wert` ist `None`, wenn nichts belegt ist, und wird als „nicht belegt“ angezeigt, nie als 0.
+
+| Funktion | Ergebnis | Methoden |
+|---|---|---|
+| `activity_intensity(absätze, branch)` | Anteil der Absätze mit eigener Tätigkeit, daneben Vertrieb, Stellenanzeige, Erwähnung, ohne Bezug und gelesene Seiten | `taetigkeitsintensitaet` |
+| `evidence_strength(kandidat)` | Punkte mit Einzelbeiträgen | `belegstaerke` |
+| `innovation_signals(branch, projects=, patents=, paragraphs=)` | drei einzelne Hinweise ohne Gesamtwert | `gefoerderte_vorhaben`, `patentfamilien`, `eigene_entwicklung` |
+| `profile(kandidat, angaben, measures=, links=)` | Steckbrief; jede Angabe mit Quelle | keine eigene Kennzahl |
+| `sector_summary(einrichtungen, population=, sources=)` | Bestand, Kandidaten, Dichte, Felder, Verteilungen, Quellenabdeckung | `bestand_je_gebiet`, `kandidaten_je_gebiet`, `dichte`, `taetigkeitsfelder`, `verteilung`, `quellenabdeckung` |
+| `network_summary(verbindungen)` | Paare mit gemeinsamen Vorhaben, Webverweise getrennt | `gemeinsame_vorhaben`, `webverweise` |
+| `period_compare(vorher, nachher, ereignisse)` | Bestandsrechnung; „neu entstanden“ nur mit Nachweis | `zeitvergleich` |
+
+`network` aus 0.1.3 bleibt unverändert und sucht Partner bestätigter Profile. Die Auswertung
+der Verbindungen heißt deshalb `network_summary`.
+
+Die Trennung von eigener Tätigkeit, Vertrieb, Stellenanzeige und Erwähnung folgt festen
+Wortregeln für Deutsch und Englisch. Ihre Güte ist noch nicht an geprüften Webseiten
+gemessen. Geänderte Berechnungen brauchen eine neue Fassung in `data/methods.json`;
+`tests/test_methods.py` vergleicht die Ergebnisse fester Fälle mit `tests/methods_lock.json`.
 
 ## Lokale Prüfung
 
@@ -318,11 +394,19 @@ Mit dem Extra `funding` verarbeitet `harvest_funding` bereits heruntergeladene �
 from pathlib import Path
 from auditcore_company_branch_research import harvest_funding
 
+
 def read_list(path: Path, url: str, mapping: dict[str, str]):
     return harvest_funding(
-        path.read_bytes(), source=url, file_name=path.name, source_key="HE-EFRE-2127",
-        fund="EFRE", period="2021-2027", region="DE7", header_row=6,
-        amount_kind="Förderfähige Gesamtkosten in Euro", field_mapping=mapping,
+        path.read_bytes(),
+        source=url,
+        file_name=path.name,
+        source_key="HE-EFRE-2127",
+        fund="EFRE",
+        period="2021-2027",
+        region="DE7",
+        header_row=6,
+        amount_kind="Förderfähige Gesamtkosten in Euro",
+        field_mapping=mapping,
     )
 ```
 
