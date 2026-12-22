@@ -63,9 +63,17 @@ def test_stubborn_child_process_is_killed_with_parent(tmp_path: Path):
     pid = int(path.read_text())
     status = Path(f"/proc/{pid}/stat")
     deadline = time.monotonic() + 2
-    while status.exists() and status.read_text().split()[2] != "Z":
+    while _process_state(status) not in (None, "Z"):
         assert time.monotonic() < deadline, "Unterprozess blieb aktiv"
         time.sleep(0.01)
+
+
+def _process_state(status: Path) -> str | None:
+    """Zustand aus /proc; None, sobald der Prozess fort ist (auch zwischen Prüfen und Lesen)."""
+    try:
+        return status.read_text().split()[2]
+    except (FileNotFoundError, ProcessLookupError):
+        return None
 
 
 def test_tick_failure_still_terminates_process(tmp_path: Path):
