@@ -9,6 +9,7 @@ export { createStore, createRunner, createDelay, IDLE, type Store, type RequestS
 export { downloadText, printHtml, deliverExport } from './download'
 export { createFocusTrap, focusableWithin, wrapTarget, type FocusTrap } from './focus'
 export * from './base'
+export * from './motion'
 export { cellText, sortIcon, rowKeyOf, cellAlignClass } from './table'
 export * from './synopsis'
 export * from './dataprotection'
