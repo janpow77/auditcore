@@ -39,14 +39,20 @@ ihm jedes Paket, das ein angehobenes Paket exakt bindet. Unverändert bleiben
   Einrichtungen; ohne Laufzeitabhängigkeiten, das Extra `funding` bindet
   `auditcore_funding_sources` 0.1.8 und `auditcore_harvest` 0.1.6.
 - `auditcore_runner` 0.1.28 (bisher veröffentlicht 0.1.18; 0.1.19 bis 0.1.27
-  sind nicht einzeln erschienen): Platzvergabe zieht lange wartende Jobs vor
-  (#380), Einzelabgleich nicht mehr gemeldeter Jobs (#411), Runner-Image mit
+  sind nicht einzeln erschienen, 0.1.20 bis 0.1.28 kamen mit #428):
+  Platzvergabe zieht lange wartende Jobs vor (#380), Einzelabgleich nicht
+  mehr gemeldeter Jobs (#411), Runner-Image mit
   GTK4-/libadwaita-Buildabhängigkeiten (#385), Zugang zum
   FlowAgent-Paketserver, xdist-Begrenzung auf die CPU-Quote, Profilangabe
   `netz.mtu`, robustere Zielwahl bei hängendem Abgleich, Belegt-Erkennung im
   Container statt GitHub-Abfrage, optionales Löschen verwaister
-  Registrierungen (#428) und das gebündelte `runner-elements.js` mit den
-  Stilen aus ui-core 0.8.0 (#399). Einzelheiten im Paket-CHANGELOG.
+  Registrierungen und das gebündelte `runner-elements.js` mit den Stilen aus
+  ui-core 0.8.0 (#399). Beim Umstieg von 0.1.18 laufende Plätze einmalig von
+  Hand neu starten und GPU-Aufträge vorher auslaufen lassen
+  (`docs/webhook.md`, „Neue Fassung auf laufende Plätze bringen“); im
+  Status-JSON können `registriert`, `belegt`, `unbekannte_runner` und ohne
+  `--schreiben` die Warteschlange `null` sein. Einzelheiten im
+  Paket-CHANGELOG.
 - Alle übrigen Python-Bibliotheken als Patch-Version ohne Verhaltensänderung:
   README (#362) und angehobene exakte Bindungen, insbesondere
   `auditcore_common==0.2.2`; bei `auditcore_flow_agent`, `auditcore_pdf`,
