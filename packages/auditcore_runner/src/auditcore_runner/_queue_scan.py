@@ -165,12 +165,17 @@ def _save_note(path: Path, note: Note) -> None:
 
 
 def note_unfinished(path: Path, error: GitHubError, message: str, missing: list[str], *, progress: bool) -> None:
-    previous = load_note(path)
-    timed_out = str(error) == TIME_LIMIT
-    failures = 0 if progress else previous.failures + (not timed_out)
+    # Nur Antworten von GitHub verlängern die Wartezeit. Nach einem Ausfall der Verbindung
+    # soll der Abgleich bald nachholen, was in der Zwischenzeit nicht zugestellt wurde.
+    answered = ": HTTP " in str(error)
+    failures = load_note(path).failures + 1 if answered and not progress else 0
     at_least = max(PROGRESS_BACKOFF if progress else RECONCILE_BACKOFF, min(error.retry_after, MAX_BACKOFF))
-    known = sorted({*previous.missing, *missing})
-    _save_note(path, Note(message[:300], time.time(), failures, at_least, known))
+    _save_note(path, Note(message[:300], time.time(), failures, at_least, sorted(missing)))
+
+
+def all_missing(path: Path, missing: list[str], asked: Collection[str]) -> list[str]:
+    """Missing repositories of this round plus those noted earlier and not asked again."""
+    return [*missing, *(repo for repo in load_note(path).missing if repo not in asked)]
 
 
 def note_complete(path: Path, missing: list[str]) -> None:
