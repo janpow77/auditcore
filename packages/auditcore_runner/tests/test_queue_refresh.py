@@ -299,6 +299,34 @@ def test_missing_repo_is_named_but_does_not_spoil_the_scan(profile: Profile) -> 
     assert summary is not None and summary["repos_ohne_zugriff"] == [REPOS[5]] and summary["grund"] is None
 
 
+def test_long_outage_does_not_delay_the_next_scan(profile: Profile) -> None:
+    """Nach drei Stunden ohne Verbindung kommt die erste Zustellung an: Der Abgleich folgt trotzdem bald."""
+    _state({}, reconciled=5.0)
+    client = github.Client("t", _fetch(profile, dict.fromkeys(REPOS, "GitHub nicht erreichbar: gaierror")))
+    for _ in range(6):
+        with pytest.raises(github.GitHubError, match="nicht erreichbar"):
+            routing.refresh_queue(client, profile)
+        note = _queue_scan.load_note(routing._cache_path(profile))
+        assert note.next_attempt(hooked=True) - note.written == 300
+        _wait_is_over(profile)
+
+
+def test_missing_repo_stays_named_when_a_later_round_completes(profile: Profile) -> None:
+    broken = {
+        REPOS[5]: f"GET repos/{REPOS[5]}/actions/runs?per_page=100: HTTP 404",
+        REPOS[6]: "GET x: HTTP 502",
+    }
+    _state({}, reconciled=5.0)
+    client = github.Client("t", _fetch(profile, broken))
+    with pytest.raises(github.GitHubError):
+        routing.refresh_queue(client, profile)
+    del broken[REPOS[6]]
+    _wait_is_over(profile)
+    routing.refresh_queue(client, profile)
+    summary = status.scan_summary(profile)
+    assert summary is not None and summary["repos_ohne_zugriff"] == [REPOS[5]] and summary["grund"] is None
+
+
 def test_nothing_visible_at_all_is_an_error(profile: Profile) -> None:
     broken = {repo: f"GET repos/{repo}/actions/runs?per_page=100: HTTP 404" for repo in REPOS}
     with pytest.raises(github.GitHubError, match="HTTP 404"):

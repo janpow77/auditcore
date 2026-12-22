@@ -251,6 +251,7 @@ def _scan(client: Client, profile: Profile, cache_path: Path, ttl: int) -> dict[
     if len(missing) == len(repos):
         missing = []  # Gar nichts sichtbar: Dann fehlt das Recht, nicht jedes einzelne Repository.
     failed = {repo: error for repo, error in unread.items() if repo not in missing}
+    missing = _queue_scan.all_missing(cache_path, missing, pending)
     progress = len(failed) < len(pending)
     # Ein Fehler beim Abgleich darf weder das Scan-Ergebnis verwerfen noch
     # (über das äußere except) einen zweiten, ungecachten Scan auslösen.
