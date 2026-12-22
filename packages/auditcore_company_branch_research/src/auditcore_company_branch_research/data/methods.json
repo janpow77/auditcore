@@ -1,0 +1,396 @@
+[
+  {
+    "key": "taetigkeitsintensitaet",
+    "name": "Tätigkeitsintensität",
+    "version": "1.5",
+    "was_gemessen": "Wie viel von dem, was eine Einrichtung auf ihrer Webseite schreibt, eigene Arbeit im gesuchten Fachgebiet beschreibt.",
+    "wie_gemessen": "Jeder gelesene Absatz kommt in genau eine Gruppe. Eigene Tätigkeit liegt vor, wenn die Einrichtung in einem Teilsatz sagt, dass sie selbst etwas tut, und dieser Teilsatz ein Fachwort enthält, zum Beispiel „Wir entwickeln Enzyme“, „Bei uns werden Enzyme hergestellt“ oder „Wir sind ein führender Hersteller von Enzymen“. Ist der Name der Einrichtung angegeben, zählt auch „Die Muster GmbH entwickelt Enzyme“. Sagt sie das in einem Nebensatz, zählt auch das Wort davor: „Wir liefern Enzyme, die wir selbst herstellen“. Sätze über Kunden, Partner, Lieferanten oder andere Firmen und verneinte Teilsätze zählen dafür nicht. Stellenanzeigen, Vertrieb und bloße Erwähnungen werden getrennt gezählt. Ein Absatz, der auf mehreren Seiten gleich steht, zählt einmal. Absätze mit weniger als fünf Wörtern, etwa Menüpunkte, zählen nicht. Von sehr langen Absätzen werden die ersten 20.000 Zeichen gelesen; der Hinweis nennt sie.",
+    "formel": "Absätze mit eigener Tätigkeit geteilt durch alle gelesenen Absätze",
+    "eingaben": [
+      "Absätze der gelesenen Webseiten mit Adresse",
+      "Fachwörter des Branchenprofils",
+      "Name der Einrichtung, soweit bekannt"
+    ],
+    "wertebereich": "0 bis 1, also 0 bis 100 Prozent",
+    "lesehilfe": "0,25 heißt: Jeder vierte gelesene Absatz beschreibt eigene Arbeit im Fachgebiet. Immer zusammen mit der Zahl der gelesenen Absätze und Seiten lesen. Bei weniger als 20 Absätzen steht der Hinweis „kleine Fallzahl“. Drei Fälle werden unterschieden: „keine Webseite bekannt“, „Webseite nicht abrufbar“ und „gelesen, nichts gefunden“. In den ersten beiden Fällen bleibt der Wert offen. Er ist dann nicht 0 und senkt keinen Rang.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Die Zahl beschreibt den Text der Webseite, nicht Umsatz, Personal oder Forschungsaufwand. Sie hängt davon ab, welche Seiten gelesen wurden. Wer viel über anderes schreibt, erhält einen kleineren Wert. Die Regeln kennen deutsche und englische Texte. Steht das Fachwort in einem anderen Teilsatz als die Tätigkeit oder ist der Satz ungewöhnlich gebaut, gilt der Absatz als Erwähnung. Nicht erkannt werden zum Beispiel zusammengesetzte Wörter wie „Enzymhersteller“, Sätze ohne Verb und Sätze mit dem eigenen Namen, wenn dieser nicht angegeben ist, abgekürzt wird, mit anderer Rechtsform oder mitten im Satz steht. Auch ein Einschub hinter dem Namen verhindert die Erkennung, etwa „Die Muster GmbH, Kassel, entwickelt …“. Folgt nach „bei uns“ auf eine andere Handlung ein Komma oder ein Ort, gilt der Satz ebenfalls als Erwähnung, weil dort oft fremde Ware beschrieben ist. Namen aus einem Wort zählen nur zusammen mit der angegebenen Rechtsform. Bei Namen aus mehreren Wörtern genügt der Name; besteht er nur aus allgemeinen Wörtern, kann ein Satz über etwas anderes fälschlich zählen. Umgekehrt gilt „das Unternehmen“ immer als die eigene Einrichtung, auch wenn eine andere Firma gemeint ist. Der Anteil der Absätze ist nicht die Schwelle von 75 Prozent, mit der die OECD Unternehmen mit überwiegender Biotechnologie abgrenzt; diese bezieht sich auf Produktion oder Forschungsausgaben.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Reihenfolge der Durchsicht und Überblick, ob eine Webseite eigene Arbeit im Fachgebiet beschreibt.",
+    "nicht_geeignet_fuer": "Aussagen über den Anteil von Umsatz, Personal oder Forschungsausgaben und als alleiniger Grund für Aufnahme oder Ablehnung."
+  },
+  {
+    "key": "belegstaerke",
+    "name": "Belegstärke",
+    "version": "1.1",
+    "was_gemessen": "Wie gut die gefundenen Belege dafür sprechen, dass eine Einrichtung zum Fachgebiet gehört.",
+    "wie_gemessen": "Jede Art von Treffer bringt einmal Punkte. Ein Fachwort im Namen oder im Titel eines eigenen Vorhabens ist ein starker Grund. Förderbereich und Patentklasse sind mittlere Gründe. Schwache Gründe sind das Ziel und die Fachklassifikation eines Verbundes, Wortteile, Namensbestandteile und Einträge in Verzeichnissen wie EUDAMED oder einem Ortsverzeichnis. Ein Verzeichniseintrag belegt keine Tätigkeit; steht eine Einrichtung nur im Ortsverzeichnis, ist sie zu klären. Weitere Belege und eine zweite Quelle bringen zusammen höchstens drei Punkte.",
+    "formel": "20 je Art mit starkem Treffer + 8 je Art mit mittlerem Treffer + 1 je Art mit schwachem Treffer + 1 je weiterem Beleg, höchstens 2 + 1 bei mehreren Quellen",
+    "eingaben": [
+      "Treffer aus den Registerzeilen",
+      "Zahl der Belege",
+      "Zahl der Quellen"
+    ],
+    "wertebereich": "0 bis 64 Punkte",
+    "lesehilfe": "Die Punkte ordnen die Liste für die Durchsicht. Die Einzelbeiträge zeigen, woher sie kommen. Auch Einrichtungen mit wenigen Punkten bleiben in der Liste.",
+    "qualitaet": "Die Punktzahl selbst ist noch nicht geprüft. Gemessen am 22.12.2026 wurden nur die Trefferregeln: Von 80 Unternehmen eines vorhandenen Bestands stehen 41 in den drei ausgewerteten Registern. Davon fanden die Regeln 26; bei zwei davon weicht der Ort ab, sie werden zur Klärung vorgelegt. Der Bestand stammt teilweise aus denselben Registern, deshalb ist das keine unabhängige Trefferquote.",
+    "grenzen": "Die Gewichte sind festgelegt und nicht aus geprüften Fällen berechnet. Die Punktzahl ist keine Wahrscheinlichkeit und entscheidet nicht über die Aufnahme.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Sortierung der Vorschläge für die Durchsicht.",
+    "nicht_geeignet_fuer": "Entscheidung über die Aufnahme und Vergleich der Leistung von Unternehmen."
+  },
+  {
+    "key": "gefoerderte_vorhaben",
+    "name": "Geförderte Forschungsvorhaben",
+    "version": "1.1",
+    "was_gemessen": "Wie viele geförderte Vorhaben einer Einrichtung einen Bezug zum Fachgebiet haben.",
+    "wie_gemessen": "Gezählt werden Vorhaben mit mindestens einem Treffer im Vorhaben selbst. Ein Treffer allein im Namen der Einrichtung genügt nicht. Zeilen mit gleicher Fundstelle oder gleichem Verbund derselben Quelle, gleichem Förderkennzeichen oder gleichem Projekttitel aus mindestens vier Wörtern gelten als ein Vorhaben, auch über Quellen hinweg.",
+    "formel": "Zahl der verschiedenen Vorhaben mit Fachbezug; daneben die Zahl aller gefundenen Vorhaben",
+    "eingaben": [
+      "Zeilen aus Förderregistern mit Fundstelle oder Verbund, soweit vorhanden Förderkennzeichen und Projekttitel",
+      "Treffer je Zeile"
+    ],
+    "wertebereich": "ganze Zahl ab 0 oder „nicht belegt“",
+    "lesehilfe": "2 von 5 heißt: Fünf geförderte Vorhaben wurden gefunden, zwei davon passen zum Fachgebiet. „Nicht belegt“ heißt: Es wurde kein Vorhaben gefunden. Das ist kein Nachweis, dass es keines gibt.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Eine Bewilligung belegt nicht, dass am Standort selbst geforscht wird. Vorhaben ohne öffentliche Förderung fehlen. Führen zwei Quellen dasselbe Vorhaben unter verschiedenen Titeln und ohne Förderkennzeichen, zählt es doppelt.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Hinweis auf öffentlich geförderte Arbeit im Fachgebiet.",
+    "nicht_geeignet_fuer": "Nachweis eigener Forschung am Standort und Vergleich der Forschungsstärke."
+  },
+  {
+    "key": "patentfamilien",
+    "name": "Patentfamilien",
+    "version": "1.0",
+    "was_gemessen": "Wie viele Erfindungen im Fachgebiet zu einer Einrichtung gefunden wurden.",
+    "wie_gemessen": "Anmeldungen derselben Erfindung in mehreren Ländern bilden eine Familie und zählen einmal. Gezählt werden Familien mit einem Treffer im Titel oder in der Patentklasse. Anmeldungen ohne Familienkennung werden nicht gezählt, aber genannt.",
+    "formel": "Zahl der verschiedenen Patentfamilien mit Fachbezug; daneben die Zahl aller gefundenen Familien",
+    "eingaben": [
+      "Patentzeilen mit Familienkennung",
+      "Treffer je Zeile"
+    ],
+    "wertebereich": "ganze Zahl ab 0 oder „nicht belegt“",
+    "lesehilfe": "3 heißt: Zu drei Erfindungen im Fachgebiet gibt es Anmeldungen. „Nicht belegt“ heißt: Es wurde keine Familie gefunden oder keine Patentquelle ausgewertet; der Hinweis nennt den Grund.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Zwischen Anmeldung und Veröffentlichung liegen in der Regel 18 Monate, neue Erfindungen fehlen deshalb. Anmelder kann auch eine Konzernmutter sein. Ein Patent sagt nichts über den wirtschaftlichen Nutzen.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Hinweis auf Erfindungen im Fachgebiet.",
+    "nicht_geeignet_fuer": "Bewertung des wirtschaftlichen Nutzens und Rangfolge der Unternehmen."
+  },
+  {
+    "key": "eigene_entwicklung",
+    "name": "Beschriebene eigene Entwicklung",
+    "version": "1.5",
+    "was_gemessen": "Ob und wie oft eine Einrichtung auf ihrer Webseite eigene Forschung oder Entwicklung im Fachgebiet beschreibt.",
+    "wie_gemessen": "Aus den Absätzen mit eigener Tätigkeit werden diejenigen gezählt, in denen mindestens ein Satz eigenes Forschen oder Entwickeln im Fachgebiet beschreibt. Alle Sätze des Absatzes werden geprüft. Reine Herstellung oder Dienstleistung zählt hier nicht.",
+    "formel": "Zahl der Absätze mit beschriebener eigener Forschung oder Entwicklung; daneben die Zahl aller Absätze mit eigener Tätigkeit",
+    "eingaben": [
+      "Absätze der gelesenen Webseiten mit Adresse",
+      "Fachwörter des Branchenprofils",
+      "Name der Einrichtung, soweit bekannt"
+    ],
+    "wertebereich": "ganze Zahl ab 0 oder „nicht belegt“",
+    "lesehilfe": "4 von 10 heißt: Zehn Absätze beschreiben eigene Arbeit, vier davon Forschung oder Entwicklung. 0 von 0 heißt: Seiten wurden gelesen, beschreiben aber keine eigene Arbeit im Fachgebiet; der Hinweis sagt das ausdrücklich. Ohne gelesene Webseite bleibt der Wert offen und der Hinweis nennt den Grund.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Es ist eine Selbstauskunft der Einrichtung. Der Wert ist keine Aussage darüber, wie wahrscheinlich künftige Innovationen sind. Welche Sätze nicht erkannt werden, steht bei der Tätigkeitsintensität.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Hinweis, ob eine Einrichtung selbst von Forschung oder Entwicklung berichtet.",
+    "nicht_geeignet_fuer": "Nachweis tatsächlicher Forschung und Vorhersage künftiger Innovationen."
+  },
+  {
+    "key": "sichtbarkeit_webseite",
+    "name": "Sichtbarkeit der Webseite",
+    "version": "1.0",
+    "was_gemessen": "Für welchen Teil des Bestands überhaupt eine Webseite gelesen werden konnte.",
+    "wie_gemessen": "Jede Einrichtung hat einen von drei Zuständen: keine Webseite bekannt, Webseite nicht abrufbar, Webseite gelesen. Einrichtungen ohne diese Angabe bleiben außen vor und werden genannt.",
+    "formel": "Einrichtungen mit dem Zustand geteilt durch alle Einrichtungen mit Angabe",
+    "eingaben": [
+      "Einrichtungen des Bestands mit Zustand der Webseite"
+    ],
+    "wertebereich": "0 bis 1, also 0 bis 100 Prozent",
+    "lesehilfe": "0,2 bei „nicht abrufbar“ heißt: Bei jeder fünften Einrichtung sind keine Aussagen aus der Webseite möglich.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Eine Seite kann am Tag des Abrufs nur vorübergehend gestört sein.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Einordnung, wie weit Auswertungen von Webseiten tragen.",
+    "nicht_geeignet_fuer": "Bewertung einer Einrichtung; eine fehlende Webseite ist kein Nachteil in der Reihenfolge."
+  },
+  {
+    "key": "bestand_je_gebiet",
+    "name": "Bestand je Gebiet",
+    "version": "1.1",
+    "was_gemessen": "Wie viele Einrichtungen des bestätigten Bestands in einem Kreis liegen.",
+    "wie_gemessen": "Jede Einrichtung zählt je Kreis einmal. Hat sie belegte Standorte in zwei Kreisen, zählt sie in beiden. Die Gesamtzahl zählt jede Einrichtung nur einmal.",
+    "formel": "Zahl der verschiedenen Einrichtungen mit Status Bestand",
+    "eingaben": [
+      "Einrichtungen mit stabilem Schlüssel, Status und Gebietskennung (NUTS)"
+    ],
+    "wertebereich": "ganze Zahl ab 0",
+    "lesehilfe": "Die Summe der Kreise kann größer sein als die Gesamtzahl. Einrichtungen, für die nur das Land bekannt ist, stehen unter „ohne Kreisangabe“. Unter fünf Einrichtungen steht der Hinweis „kleine Fallzahl“.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Gezählt wird, was gefunden und bestätigt wurde. Das ist keine Vollerhebung und keine Hochrechnung. Der Sitz ist nicht immer die Betriebsstätte, in der gearbeitet wird.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Überblick, wo bestätigte Einrichtungen liegen.",
+    "nicht_geeignet_fuer": "Angabe der Gesamtzahl aller Unternehmen eines Kreises und Rangliste der Kreise."
+  },
+  {
+    "key": "kandidaten_je_gebiet",
+    "name": "Kandidaten je Gebiet",
+    "version": "1.1",
+    "was_gemessen": "Wie viele vorgeschlagene, noch nicht entschiedene Einrichtungen in einem Kreis liegen.",
+    "wie_gemessen": "Gezählt wird wie beim Bestand, aber nur Einrichtungen mit Status Kandidat.",
+    "formel": "Zahl der verschiedenen Einrichtungen mit Status Kandidat",
+    "eingaben": [
+      "Einrichtungen mit stabilem Schlüssel, Status und Gebietskennung (NUTS)"
+    ],
+    "wertebereich": "ganze Zahl ab 0",
+    "lesehilfe": "Die Zahl zeigt offene Arbeit und keinen Zuwachs der Branche.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Kandidaten sind ungeprüft. Sie dürfen nicht zum Bestand addiert werden. Der Sitz ist nicht immer die Betriebsstätte, in der gearbeitet wird.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Planung der offenen Durchsicht.",
+    "nicht_geeignet_fuer": "Aussagen über Bestand oder Wachstum."
+  },
+  {
+    "key": "dichte",
+    "name": "Dichte je 100.000 Einwohner",
+    "version": "1.2",
+    "was_gemessen": "Wie viele bestätigte Einrichtungen auf 100.000 Einwohner eines Kreises kommen.",
+    "wie_gemessen": "Der Bestand des Kreises wird durch die amtliche Einwohnerzahl geteilt und mit 100.000 malgenommen. Dazu kommt ein Vertrauensbereich: Er zeigt, wie stark die Zahl schon durch Zufall schwanken könnte. Auch Kreise mit Einwohnerzahl, aber ohne bestätigte Einrichtung, werden genannt. Ohne amtliche Zahl mit Stand und Quelle bleibt der Wert leer.",
+    "formel": "Bestand geteilt durch Einwohner mal 100.000; Vertrauensbereich exakt nach der Poisson-Verteilung (Garwood 1936), 95 Prozent",
+    "eingaben": [
+      "Bestand je Gebiet",
+      "amtliche Einwohnerzahl mit Stand und Quelle"
+    ],
+    "wertebereich": "ab 0 oder „nicht belegt“",
+    "lesehilfe": "1,5 heißt: Auf 100.000 Menschen kommen rechnerisch anderthalb Einrichtungen. Damit lassen sich große und kleine Kreise vergleichen. Überschneiden sich die Vertrauensbereiche zweier Kreise deutlich, lässt sich kein Unterschied behaupten. Die Kreise stehen nach Kennung geordnet und nicht als Rangliste.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Die Dichte ist nicht Wirtschaftskraft. Der Sitz ist nicht immer die Betriebsstätte. Der Vertrauensbereich erfasst nur den Zufall, nicht die Lücken des Bestands.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Vergleich großer und kleiner Kreise unter Beachtung des Vertrauensbereichs.",
+    "nicht_geeignet_fuer": "Aussagen über Wirtschaftskraft oder Beschäftigung und Rangliste der Kreise."
+  },
+  {
+    "key": "dichte_geglaettet",
+    "name": "Geglättete Dichte",
+    "version": "1.1",
+    "was_gemessen": "Wie hoch die Dichte eines Kreises vermutlich ist, wenn man zufällige Ausschläge kleiner Kreise dämpft.",
+    "wie_gemessen": "Werte aus Kreisen mit wenigen Einwohnern schwanken stark. Sie werden deshalb zum gemeinsamen Durchschnitt hin verschoben, umso mehr, je weniger Einwohner ein Kreis hat. Unterscheiden sich die Kreise nicht stärker, als der Zufall erwarten lässt, erhalten alle den Durchschnitt. Gibt es nur einen Kreis mit Einwohnerzahl, entfällt die Glättung; der Wert bleibt offen und der Hinweis nennt den Grund.",
+    "formel": "Durchschnitt + Gewicht × (eigener Wert − Durchschnitt); Gewicht = Streuung zwischen den Kreisen geteilt durch (diese Streuung + Durchschnitt je Einwohnerzahl des Kreises), nach Marshall 1991",
+    "eingaben": [
+      "Dichte je Kreis mit Bestand und Einwohnerzahl, mindestens zwei Kreise"
+    ],
+    "wertebereich": "ab 0 oder „nicht belegt“",
+    "lesehilfe": "Die Zahl ist eine zweite Ansicht neben der Dichte. Ein Gewicht von 0,8 heißt: Der eigene Wert zählt zu 80 Prozent, der Durchschnitt zu 20 Prozent.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Ein wirklich auffälliger kleiner Kreis wird ebenfalls gedämpft. Kreise ohne amtliche Einwohnerzahl fehlen. Die Dichte ist nicht Wirtschaftskraft, der Sitz nicht immer die Betriebsstätte.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Ruhigere Karte als Ergänzung zur Rohzahl.",
+    "nicht_geeignet_fuer": "Rangliste der Kreise und Ersatz für die gezählten Werte."
+  },
+  {
+    "key": "taetigkeitsfelder",
+    "name": "Tätigkeitsfelder",
+    "version": "1.1",
+    "was_gemessen": "Wie sich der bestätigte Bestand auf die Tätigkeitsfelder verteilt.",
+    "wie_gemessen": "Für jedes Feld werden die Einrichtungen gezählt, denen es zugeordnet ist, und durch den gesamten Bestand geteilt. Eine Einrichtung darf mehreren Feldern angehören.",
+    "formel": "Einrichtungen im Feld geteilt durch alle Einrichtungen des Bestands",
+    "eingaben": [
+      "Einrichtungen des Bestands mit zugeordneten Feldern"
+    ],
+    "wertebereich": "0 bis 1, also 0 bis 100 Prozent",
+    "lesehilfe": "Die Felder sind nicht addierbar, sobald eine Einrichtung mehreren angehört; der Hinweis sagt es dann. Die Anteile können zusammen mehr als 100 Prozent ergeben. Einrichtungen ohne Zuordnung stehen unter „ohne Angabe“.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Die Aussage ist nur so gut wie die Zuordnung der Felder. Größe und Umsatz spielen keine Rolle.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Überblick über die Schwerpunkte des Bestands.",
+    "nicht_geeignet_fuer": "Addition der Felder zu einer Gesamtzahl."
+  },
+  {
+    "key": "rollen",
+    "name": "Rollen im Bestand",
+    "version": "1.0",
+    "was_gemessen": "Welche Rolle die Einrichtungen des Bestands für das Fachgebiet haben.",
+    "wie_gemessen": "Jede Einrichtung hat genau eine Rolle: Kernunternehmen, Ausrüster oder Dienstleister, beides, Großunternehmen mit Teilbereich, Anwender, Finanzierung oder Beratung, unklar. Gezählt wird der Anteil am Bestand.",
+    "formel": "Einrichtungen mit der Rolle geteilt durch alle Einrichtungen des Bestands",
+    "eingaben": [
+      "Einrichtungen des Bestands mit zugeordneter Rolle"
+    ],
+    "wertebereich": "0 bis 1, also 0 bis 100 Prozent",
+    "lesehilfe": "Die Anteile ergeben zusammen 100 Prozent. „Unklar“ heißt: Die Rolle ist noch nicht entschieden.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Die Rolle wird bei der Durchsicht vergeben und nicht berechnet. Grenzfälle zwischen Kern und Ausrüster hängen vom Urteil ab.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Getrennte Darstellung von Kernunternehmen und ihrem Umfeld.",
+    "nicht_geeignet_fuer": "Abgrenzung nach der OECD-Schwelle von 75 Prozent; dafür fehlen Angaben zu Produktion und Forschungsausgaben."
+  },
+  {
+    "key": "eigene_forschung",
+    "name": "Eigene Forschung je Rolle",
+    "version": "1.0",
+    "was_gemessen": "Bei wie vielen Einrichtungen einer Rolle eigene Forschung belegt ist.",
+    "wie_gemessen": "Je Einrichtung steht getrennt von der Rolle, ob eigene Forschung belegt ist: ja, nein oder nicht belegt. Gezählt wird innerhalb jeder Rolle.",
+    "formel": "Einrichtungen mit der Angabe geteilt durch alle Einrichtungen derselben Rolle",
+    "eingaben": [
+      "Einrichtungen des Bestands mit Rolle und Angabe zur eigenen Forschung"
+    ],
+    "wertebereich": "0 bis 1, also 0 bis 100 Prozent",
+    "lesehilfe": "„Nicht belegt“ ist kein Nein. „Nein“ steht nur, wenn ein Beleg dagegen spricht.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Die Angabe sagt nichts über den Umfang der Forschung.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Überblick, welche Gruppen selbst forschen.",
+    "nicht_geeignet_fuer": "Aussagen über Forschungsausgaben oder die OECD-Schwelle von 75 Prozent."
+  },
+  {
+    "key": "verteilung",
+    "name": "Verteilung einer Kennzahl",
+    "version": "1.0",
+    "was_gemessen": "Wie sich die Werte einer Kennzahl über die Einrichtungen des Bestands verteilen.",
+    "wie_gemessen": "Die Werte werden der Größe nach geordnet. Angegeben werden der kleinste und der größte Wert, der mittlere Wert und die Werte bei einem Viertel und bei drei Vierteln der Reihe. Einrichtungen ohne Wert bleiben außen vor und werden genannt.",
+    "formel": "Median; daneben Kleinstwert, unteres Viertel, oberes Viertel und Größtwert (Zwischenwerte linear)",
+    "eingaben": [
+      "Kennzahlen der Einrichtungen des Bestands in derselben Methodenfassung"
+    ],
+    "wertebereich": "wie die zugrunde liegende Kennzahl",
+    "lesehilfe": "Der Median teilt die Reihe: Die Hälfte der Einrichtungen liegt darunter, die Hälfte darüber. Ein einzelner sehr hoher Wert verschiebt ihn kaum.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Fehlende Werte können das Bild verzerren, wenn sie gehäuft bei bestimmten Einrichtungen fehlen.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Einordnung eines Einzelwerts in den Bestand.",
+    "nicht_geeignet_fuer": "Vergleich von Werten aus verschiedenen Methodenfassungen."
+  },
+  {
+    "key": "quellenabdeckung",
+    "name": "Quellenabdeckung",
+    "version": "1.0",
+    "was_gemessen": "Welcher Teil des Bestands in einer Quelle vorkommt.",
+    "wie_gemessen": "Für jede abgefragte Quelle wird gezählt, wie viele Einrichtungen des Bestands dort mindestens einen Beleg haben. Ist eine Quelle ausgefallen oder unvollständig gelesen, bleibt der Wert leer.",
+    "formel": "Einrichtungen mit Beleg aus der Quelle geteilt durch alle Einrichtungen des Bestands",
+    "eingaben": [
+      "Einrichtungen des Bestands mit ihren Quellen",
+      "Liste der Quellen mit der Angabe, ob sie vollständig gelesen wurden"
+    ],
+    "wertebereich": "0 bis 1 oder „nicht belegt“",
+    "lesehilfe": "0,3 heißt: Drei von zehn bekannten Einrichtungen stehen in dieser Quelle. Der Rest wäre über sie nicht zu finden.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Der Vergleich gilt nur für den bekannten Bestand. Wie viele Einrichtungen insgesamt fehlen, zeigt er nicht.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Entscheidung, welche Quellen sich ergänzen.",
+    "nicht_geeignet_fuer": "Schätzung, wie viele Unternehmen insgesamt fehlen."
+  },
+  {
+    "key": "gemeinsame_vorhaben",
+    "name": "Gemeinsame Vorhaben",
+    "version": "1.0",
+    "was_gemessen": "Welche Einrichtungen an denselben geförderten Vorhaben beteiligt sind.",
+    "wie_gemessen": "Zwei Einrichtungen gelten als verbunden, wenn sie in derselben Quelle unter derselben Verbundkennung stehen. Jeder Verbund zählt je Paar einmal.",
+    "formel": "Zahl der verschiedenen gemeinsamen Verbünde je Paar",
+    "eingaben": [
+      "Beteiligungen mit Schlüssel der Einrichtung, Quellsystem und Verbundkennung"
+    ],
+    "wertebereich": "ganze Zahl ab 1",
+    "lesehilfe": "3 heißt: Die beiden Einrichtungen haben drei Verbünde gemeinsam. Paare ohne gemeinsamen Verbund erscheinen nicht.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "In großen Verbünden arbeiten nicht alle Beteiligten direkt zusammen. Zusammenarbeit ohne Förderung bleibt unsichtbar.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Hinweis auf Verbindungen über geförderte Verbünde.",
+    "nicht_geeignet_fuer": "Nachweis einer Geschäftsbeziehung."
+  },
+  {
+    "key": "webverweise",
+    "name": "Verweise zwischen Webseiten",
+    "version": "1.0",
+    "was_gemessen": "Welche Einrichtungen auf ihrer Webseite auf eine andere verlinken.",
+    "wie_gemessen": "Gezählt werden die gelesenen Seiten der einen Einrichtung, die mindestens einen Verweis auf die Webseite der anderen enthalten. Die Richtung bleibt erhalten.",
+    "formel": "Zahl der verschiedenen Seiten mit Verweis je Richtung",
+    "eingaben": [
+      "Verweise mit Schlüssel der Ausgangs- und der Zieleinrichtung und Adresse der Seite"
+    ],
+    "wertebereich": "ganze Zahl ab 1",
+    "lesehilfe": "Ein Verweis ist ein Hinweis auf eine Beziehung. Er wird nicht mit gemeinsamen Vorhaben zusammengezählt.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Ein Verweis kann auch Werbung, eine Mitgliedschaft oder eine alte Meldung sein. Nicht gelesene Seiten fehlen.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Hinweis auf mögliche Beziehungen zur weiteren Durchsicht.",
+    "nicht_geeignet_fuer": "Nachweis einer Zusammenarbeit oder Beteiligung."
+  },
+  {
+    "key": "zeitvergleich",
+    "name": "Zeitvergleich",
+    "version": "1.3",
+    "was_gemessen": "Wie sich der Bestand zwischen zwei Stichtagen verändert hat und wodurch.",
+    "wie_gemessen": "Beide Bestände werden über alle gespeicherten Schlüssel der Einrichtung verglichen. Jede Veränderung erhält genau einen Grund mit Nachweis und Datum zwischen den Stichtagen. Zugänge sind gegründet, zugezogen, neu im Fach, durch eine Regeländerung hinzugekommen oder neu entdeckt. Abgänge sind beendet, weggezogen, eine Fehlaufnahme oder durch eine Regeländerung entfallen. Liegen mehrere Nachweise vor, gilt der erste Grund in dieser Reihenfolge. Ohne Nachweis heißt ein Zugang „neu entdeckt“ und ein Abgang „nicht mehr gefunden“. Wurde ein Eintrag aufgeteilt oder wurden zwei zusammengeführt, steht das unter „Zuordnung geändert“.",
+    "formel": "Bestand neu = Bestand alt + alle Zugänge − alle Abgänge + Zuordnung geändert",
+    "eingaben": [
+      "zwei Bestände mit Stichtag und allen Schlüsseln je Einrichtung",
+      "je Einrichtung, soweit belegt: gegründet am, erstmals entdeckt am, fachlich seit, beendet am",
+      "weitere Ereignisse mit Datum und Nachweis",
+      "Fassung der Suchregeln beider Stände"
+    ],
+    "wertebereich": "ganze Zahl ab 0 je Zeile; nur „Zuordnung geändert“ kann negativ sein",
+    "lesehilfe": "„Neu entdeckt“ heißt: Die Einrichtung steht erstmals im Bestand, kann aber schon lange bestehen. Nur „gegründet“ und „zugezogen“ sprechen für Wachstum. „Nicht mehr gefunden“ ist keine Schließung.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Wurden zwischen den Stichtagen Suchregeln oder Quellen geändert, ist ein Teil der Veränderung dadurch erklärt. Der Hinweis nennt geänderte Suchregeln. Fehlt bei einem Ort das Land oder der Zusatz und kommen dadurch mehrere Einrichtungen in Frage, wird nicht zugeordnet; dann erscheinen ein Zugang und ein Abgang. Kommt nur eine Einrichtung in Frage, wird auch eine Angabe ohne genauen Ort zugeordnet, ohne dass der Vergleich darauf hinweist.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Erklärung, wodurch sich der Bestand zwischen zwei Stichtagen geändert hat.",
+    "nicht_geeignet_fuer": "Angabe von Gründungs- oder Schließungsraten der Branche."
+  },
+  {
+    "key": "trichter",
+    "name": "Trichter je Lauf",
+    "version": "1.0",
+    "was_gemessen": "Wie aus vielen gelesenen Zeilen wenige aufgenommene Einrichtungen werden.",
+    "wie_gemessen": "Je Lauf werden die Stufen gezählt: gelesen, passend, vorgeschlagen, aufgenommen. Ausgeschlossene Vorschläge stehen mit ihrem Grund daneben, unentschiedene unter „offen“.",
+    "formel": "offen = vorgeschlagen − aufgenommen − ausgeschlossen",
+    "eingaben": [
+      "Zahl der Zeilen und Einrichtungen je Stufe",
+      "Ausschlüsse je Grund"
+    ],
+    "wertebereich": "ganze Zahl ab 0 je Stufe",
+    "lesehilfe": "„Gelesen“ und „passend“ zählen Zeilen der Quellen, die übrigen Stufen Einrichtungen. Mehrere Zeilen können zu einer Einrichtung gehören, deshalb sind die ersten beiden Stufen nicht mit den übrigen zu verrechnen.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Der Trichter zeigt den Ablauf und nicht, ob richtig ausgewählt wurde. Dafür gibt es die Stichprobe.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Nachvollziehen eines Laufs und seiner Ausschlüsse.",
+    "nicht_geeignet_fuer": "Vergleich von Läufen mit verschiedenen Quellen als Erfolgsquote."
+  },
+  {
+    "key": "stichprobe",
+    "name": "Stichprobe aus Grenzfällen und Vorschlägen",
+    "version": "1.0",
+    "was_gemessen": "Wie viele Fehler in einer Liste höchstens stecken, obwohl nur ein Teil geprüft wurde.",
+    "wie_gemessen": "Aus einer festen Liste werden Fälle zufällig gezogen und von Hand beurteilt. Mit dem gespeicherten Startwert lässt sich dieselbe Ziehung wiederholen. Bei knapp verworfenen Fällen ist ein Fehler, was doch zum Fachgebiet gehört. Bei Vorschlägen ist ein Fehler, was nicht dazugehört. Daraus wird die größte Fehlerzahl berechnet, die noch zum Ergebnis passt.",
+    "formel": "größte Fehlerzahl in der Grundmenge, bei der höchstens so viele Fehler in der Stichprobe mit mehr als 5 Prozent Wahrscheinlichkeit vorkommen (hypergeometrische Verteilung, einseitig 95 Prozent)",
+    "eingaben": [
+      "Liste der Fälle mit Beschreibung der Auswahl",
+      "Startwert und Größe der Ziehung",
+      "Urteil zu jedem gezogenen Fall"
+    ],
+    "wertebereich": "ganze Zahl von 0 bis zur Größe der Liste oder „nicht belegt“",
+    "lesehilfe": "Beispiel: 0 Fehler in 50 geprüften von 400 Fällen und Obergrenze 21 heißt: Wahrscheinlich stecken höchstens 21 Fehler in den 400 Fällen. Die Zahl ist eine Obergrenze und kein erwarteter Wert.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Die Aussage gilt nur für die beschriebene Liste. Unternehmen, die in keiner Quelle stehen, sind nicht erfasst. Das Urteil der prüfenden Person gilt als richtig.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Entscheidung, ob eine Liste gut genug durchsucht ist.",
+    "nicht_geeignet_fuer": "Schätzung der Gesamtzahl der Unternehmen und Übertragung auf andere Listen."
+  },
+  {
+    "key": "guete_je_schritt",
+    "name": "Güte je Verarbeitungsschritt",
+    "version": "1.0",
+    "was_gemessen": "Wie oft ein Schritt der Verarbeitung ein richtiges Ergebnis liefert.",
+    "wie_gemessen": "Vier Schritte werden getrennt geprüft: Gehört die Webseite zur Einrichtung, war sie lesbar, stimmt die fachliche Einordnung, lieferte die Quelle den erwarteten Aufbau. Von Hand geprüfte Fälle werden gezählt. Der Vertrauensbereich zeigt, wie genau das Ergebnis bei dieser Zahl von Fällen ist.",
+    "formel": "richtige Fälle geteilt durch geprüfte Fälle; Vertrauensbereich nach Wilson, 95 Prozent",
+    "eingaben": [
+      "geprüfte Fälle je Schritt mit Urteil und Nachweis"
+    ],
+    "wertebereich": "0 bis 1 oder „noch nicht geprüft“",
+    "lesehilfe": "18 von 20 mit dem Bereich 0,70 bis 0,97 heißt: In der Prüfung stimmten 90 Prozent, der wahre Anteil liegt vermutlich zwischen 70 und 97 Prozent.",
+    "qualitaet": "noch nicht geprüft",
+    "grenzen": "Der Vertrauensbereich gilt nur, wenn die Fälle zufällig ausgewählt wurden. Die Güte kann sinken, wenn sich Webseiten und Quellen ändern.",
+    "geaendert_am": "2026-12-22",
+    "vorgesehener_zweck": "Erkennen, welcher Schritt verbessert werden muss.",
+    "nicht_geeignet_fuer": "Multiplikation der Schritte zu einer Gesamtgüte."
+  }
+]
