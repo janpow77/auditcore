@@ -7,10 +7,10 @@ from dataclasses import dataclass
 from hashlib import sha256
 
 from .core import _words
-from .decisions import KeyIndex, Mark, rank, read_decisions, strongest, verdict
+from .decisions import KeyIndex, Mark, key_gap, latest, rank, read_decisions, strongest, verdict
 from .names import company_key, entry_name, listed, name_notes, name_parts
 from .organisations import _key, field_text, organisation
-from .places import compatible, one_place, place_key, resolve
+from .places import compatible, gap_note, has_town, one_place, place_gap, place_key, resolve
 from .rules import PLACE_DIRECTORY, Hit, contributions
 
 _Row = Mapping[str, object]
@@ -256,12 +256,13 @@ def _place_notes(items: list[_Item], context: _Context) -> list[str]:
         place
         for name in {item.name_key for item in items}
         for place in context.shown[name]
-        if place and not any(compatible(place_key(place), key) for key in own if key)
+        if has_town(place_key(place))
+        and not any(compatible(place_key(place), key) for key in own if key)
     }
     notes = ["Gleicher Name an anderem Ort: " + listed(others)] if others else []
-    if any(not item.place for item in items):
-        notes.append("Ort in einzelnen Belegen offen" if any(own) else "Ort offen")
-    if any(item.place and item.place_key not in own for item in items):
+    if not all(has_town(item.place_key) for item in items):
+        notes.append("Ort in einzelnen Belegen offen" if any(map(has_town, own)) else "Ort offen")
+    if any(has_town(item.place_key) and item.place_key not in own for item in items):
         notes.append("Ort in einzelnen Belegen ohne Zusatz oder Land")
     return notes
 
@@ -275,15 +276,16 @@ def _shared(items: list[_Item], entry: _Stock, context: _Context) -> bool:
 def _stock_notes(
     items: list[_Item], keys: tuple[str, ...], stock: set[_Stock], context: _Context
 ) -> list[str]:
-    """Hinweis, wenn ohne Kennung der Ort fehlt oder zu mehreren Bestandseinträgen passt."""
+    """Hinweis, wenn ohne Kennung der Ort fehlt, ungenauer ist oder mehrfach passt."""
     if any(entry.code in keys for entry in stock):
         return []
     if not one_place(place_key(entry.place) for entry in stock):
         return ["Klären, mehrere gleichnamige Bestandseinträge kommen in Frage"]
     if any(_shared(items, entry, context) for entry in stock):
         return ["Klären, Bestandseintrag passt zu mehreren Einrichtungen gleichen Namens"]
-    if any(item.place_key for item in items):
-        return []
+    if any(has_town(item.place_key) for item in items):
+        places = {context.resolved[item.name_key][item.place_key] for item in items}
+        return gap_note("im Bestand", place_gap((place_key(e.place) for e in stock), places))
     entries = {(name_parts(e.name).legal_form, place_key(e.place), e.code) for e in stock}
     forms = {name_parts(item.original).legal_form for item in items}
     if len(entries) > 1:
@@ -298,11 +300,14 @@ def _status(
 ) -> tuple[str, list[str]]:
     found = [context.decisions[i] for i in context.decided.find(keys, context.places)]
     if not found:
-        return ("bekannt_offen" if context.seen.find(keys, context.places) else "neu"), []
+        seen = [context.seen.entries[i] for i in context.seen.find(keys, context.places)]
+        gap = min((key_gap(entry, keys) for entry in seen), default=0)
+        return ("bekannt_offen" if seen else "neu"), gap_note("im früheren Lauf", gap)
     status, note = verdict(found, marks)
     decided = {name for decision in found for name in decision.names}
     other = "" if decided & names else "Entscheidung betraf: " + listed(decided)
-    return status, [text for text in (note, other) if text]
+    vague = gap_note("in der Entscheidung", key_gap(latest(found).keys, keys))
+    return status, [text for text in (note, other, *vague) if text]
 
 
 def _common(values: Iterable[str]) -> str:

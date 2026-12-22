@@ -274,7 +274,8 @@ Frankfurt am Main und Frankfurt (Oder) sind zwei Orte, ebenso Friedberg in Hesse
 Verschiedene Länder werden nie vereint, ein fehlendes Land passt zu jedem. „Frankfurt am Main“
 und „Frankfurt, Hessen“ bleiben zwei Zeilen, weil das Paket keine Liste der Flüsse und Länder
 führt. Ein Ortsteil hinter dem Flussnamen gehört zum selben Ort; ohne Flussnamen gilt er als
-genauere Angabe, etwa Kassel (Nord). „Deutschland“ allein gilt als offener Ort. Eine ungenaue
+genauere Angabe, etwa Kassel (Nord). „Deutschland“ oder „Hessen“ allein gilt als
+offener Ort. Eine ungenaue
 Angabe wird nur zugeordnet, wenn genau ein Ort in Frage kommt, und gekennzeichnet; passt sie zu
 mehreren, bleibt sie eine eigene Zeile mit `clarify`. `similar_names`
 nennt ähnliche Bestandsnamen nur als Hinweis.
@@ -298,6 +299,11 @@ gelten als bekannt. Eine Entscheidung wirkt nicht auf denselben Namen an einem a
 Bestandszeilen dürfen `Quellsystem` und `Organisations_ID` tragen. `previous` ist eine Liste mit
 je einem Tupel `Candidate.keys`; derselbe Name und Ort mit anderer Kennung derselben Quelle gilt
 als neu. Passt ein Kandidat ohne Ort nur über den Namen zum Bestand, steht das als Hinweis da.
+Ist der gespeicherte Ort im Bestand, in einer Entscheidung oder in `previous` ungenauer als der
+heutige, nennt das ein Hinweis. Fehlt er ganz oder steht dort nur „Deutschland“ oder ein Land wie
+„Hessen“, ist auch `clarify` gesetzt. Bei gleicher Kennung entfällt der Hinweis. Reine Namen im
+Bestand sind deshalb zu klären, sobald der Kandidat einen Ort hat. Berlin, Hamburg, Bremen und
+Brandenburg gelten allein als Ort.
 Kommen mehrere gleichnamige Bestandseinträge in Frage, passt ein Eintrag zu mehreren
 Einrichtungen oder weicht ohne Ort die Rechtsform ab, ist `clarify` gesetzt.
 

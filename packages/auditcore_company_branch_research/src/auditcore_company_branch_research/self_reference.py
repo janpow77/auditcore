@@ -32,13 +32,28 @@ _MORE = (
 )
 
 
+_CAPITAL = re.compile(r"\s+[A-ZÄÖÜ]")
+# Reicht für jedes Fachwort und hält den Aufwand je Fundstelle klein.
+_LOOK_AHEAD = 200
+
+
 @lru_cache(maxsize=4096)
-def _patterns(name: str, terms: tuple[str, ...]) -> tuple[tuple[re.Pattern[str], str], ...]:
+def _name_words(name: str) -> tuple[list[str], list[str]]:
+    """Alle Wörter des Namens und die Wörter vor der Rechtsform."""
     words = re.findall(r"\w+", name)
     short = name_parts(name).spelling.split()
     head = words[: len(short)]
-    if _words(" ".join(head)).split() != short:
-        head = words
+    return words, head if _words(" ".join(head)).split() == short else words
+
+
+@lru_cache(maxsize=4096)
+def _needed(name: str) -> tuple[str, ...]:
+    return tuple(_words(" ".join(_name_words(name)[1])).split())
+
+
+@lru_cache(maxsize=4096)
+def _patterns(name: str) -> tuple[tuple[re.Pattern[str], str, bool], ...]:
+    words, head = _name_words(name)
     choices = [_joined(words)] if len(words) > len(head) else []
     # „Natur“ oder „Labor“ allein kann alles meinen; ein Wort braucht seine Rechtsform.
     if len(head) > 1:
@@ -46,22 +61,37 @@ def _patterns(name: str, terms: tuple[str, ...]) -> tuple[tuple[re.Pattern[str],
     if not choices:
         return ()
     own = rf"(?:{'|'.join(choices)}){_MORE}"
-    # Folgt ein großes Wort, gehört es zum Namen, außer hinter dem Verb als Fachwort.
+    # Folgt ein großes Wort, gehört es zum Namen. Hinter dem Verb darf es ein Fachwort sein,
+    # das prüft _subject, damit die Muster nicht von den Fachwörtern abhängen.
     closed = r"(?!(?-i:\s+[A-ZÄÖÜ]))"
-    subject = "|".join(_joined(term.split()) for term in terms)
-    object_ = rf"(?:{closed}|(?=\s+(?:{subject})\b))" if subject else closed
     rules = (
         (rf"\b(von|durch|bei)\s+(?:der\s+|dem\s+)?{own}{closed}", r"\1 uns"),
         (rf"\bby\s+(?:the\s+)?{own}{closed}", "by us"),
         (rf"(^\W*|[,;:]\s*)(?:(?:die|der|das|the)\s+)?{own}{closed}", r"\1unser Unternehmen"),
-        (rf"({_VERB})\s+(?:die\s+|der\s+|das\s+)?{own}{object_}", r"\1 unser Unternehmen"),
+        (rf"({_VERB})\s+(?:die\s+|der\s+|das\s+)?{own}", r"\1 unser Unternehmen"),
     )
-    return tuple((re.compile(pattern, re.IGNORECASE), text) for pattern, text in rules)
+    return tuple(
+        (re.compile(pattern, re.IGNORECASE), text, _VERB in pattern) for pattern, text in rules
+    )
+
+
+def _subject(sentence: str, end: int, starts: tuple[str, ...]) -> bool:
+    """Endet der Name hier? Dahinter steht kein großes Wort oder eines der Fachwörter."""
+    rest = sentence[end : end + _LOOK_AHEAD]
+    return not _CAPITAL.match(rest) or (" ".join(_words(rest).split()) + " ").startswith(starts)
 
 
 def replace_own_names(sentence: str, names: tuple[str, ...], terms: tuple[str, ...]) -> str:
     """Ersetzt den eigenen Namen dort, wo er handelt. „Kunden der Muster GmbH“ bleibt stehen."""
-    for name in sorted(names, key=lambda text: (-len(text), text)):
-        for pattern, text in _patterns(name, terms):
-            sentence = pattern.sub(text, sentence)
+    plain = _words(sentence)
+    # Muster entstehen nur für Namen, deren Wörter im Satz stehen; das spart fast alle Fälle.
+    present = (name for name in names if all(word in plain for word in _needed(name)))
+    for name in sorted(present, key=lambda text: (-len(text), text)):
+        for pattern, text, after_verb in _patterns(name):
+            found = list(pattern.finditer(sentence))
+            starts = tuple(f"{term} " for term in terms) if found and after_verb else ()
+            for match in reversed(found):
+                if not after_verb or _subject(sentence, match.end(), starts):
+                    head, tail = sentence[: match.start()], sentence[match.end() :]
+                    sentence = head + match.expand(text) + tail
     return sentence

@@ -2,7 +2,6 @@
 
 import re
 from dataclasses import dataclass
-from itertools import pairwise
 
 from .core import _words
 from .self_reference import replace_own_names
@@ -66,6 +65,7 @@ _BECOME = re.compile(r"w(?:e|u)rden?|wird|worden")
 _FILLING = re.compile(r",|und|sowie|oder|auch|selbst|heute|\d+|jahren|bereits|eigens")
 # Mittelwörter anderer Handlungen: verkauft, geliefert, eingesetzt, angeboten.
 _DONE = re.compile(r"(?:ge|ver|be|er|ent|ein|an|auf|aus|ab|zu|vor|unter)\w+(?:t|en)|\w+iert")
+_ONLY = re.compile(r"ausschliesslich|nur|direkt|vollstaendig|komplett|auch|heute|selbst")
 _MAKER = re.compile(
     r"(?P<research>entwickler|developers?)|hersteller|produzent(?:en)?|manufacturers?|producers?"
 )
@@ -135,9 +135,13 @@ def _verb_end(words: list[str], i: int) -> bool:
     tail = words[i + 1 :]
     if tail and not _JOIN.fullmatch(tail[0]) and tail[0] != "worden":
         return False
+    # Direkt mit „und“ verbunden handelt derselbe: „geprüft und hergestellt“.
     return not any(
-        _JOIN.fullmatch(after) and _DONE.fullmatch(word) and not _PARTICIPLE.fullmatch(word)
-        for word, after in pairwise(words[:i])
+        _JOIN.fullmatch(words[n + 1])
+        and _DONE.fullmatch(words[n])
+        and not _PARTICIPLE.fullmatch(words[n])
+        and words[n + 1 : i] != ["und"]
+        for n in range(i - 1)
     )
 
 
@@ -148,7 +152,10 @@ def _agent(words: list[str], k: int, i: int) -> bool:
     between = words[k + 2 : i]
     become = next((n for n, word in enumerate(between) if _BECOME.fullmatch(word)), None)
     leading = k == 0 and become is not None and become <= 3 and _plain(between[:become])
-    if leading or (k > 0 and _BECOME.fullmatch(words[k - 1])):
+    front = k - 1
+    while front > 0 and _ONLY.fullmatch(words[front]):
+        front -= 1
+    if leading or (front >= 0 and _BECOME.fullmatch(words[front])):
         others = {"von", "durch"} & {*words[:k], *words[k + 1 :]}
         return not others and _verb_end(words, i)
     ending = words[i + 1 :]
@@ -179,7 +186,11 @@ def _by_us(words: list[str], i: int) -> bool:
     if not any(_WE.fullmatch(word) for word in before) and not _SELF.search(" ".join(before[:2])):
         return False
     # „Wir haben Enzyme im Angebot, in Japan entwickelt“ meint einen anderen Hersteller.
-    if any(a == "," and b in ("in", "im", "aus", "von") for a, b in pairwise(before)):
+    # Der Einschub „haben wir, in Zusammenarbeit mit …, entwickelt“ steht direkt hinter „wir“.
+    if any(
+        a not in ("wir", "we") and comma == "," and b in ("in", "im", "aus", "von")
+        for a, comma, b in zip(before, before[1:], before[2:], strict=False)
+    ):
         return False
     # Deutsch steht das Partizip am Ende, Englisch unmittelbar hinter dem Hilfsverb.
     joined = any(_HAVE.fullmatch(word) for word in before[-2:])

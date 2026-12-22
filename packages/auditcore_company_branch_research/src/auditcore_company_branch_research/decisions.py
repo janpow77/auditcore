@@ -5,7 +5,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from .places import same_place
+from .places import compatible, place_gap, same_place
 from .rules import NO_ACTIVITY_KINDS, STRENGTHS, Hit
 
 _Row = Mapping[str, object]
@@ -158,6 +158,29 @@ class KeyIndex:
         return sorted(p for p in found if not _conflict(keys, self.entries[p]))
 
 
+def key_gap(entry: Iterable[str], keys: tuple[str, ...]) -> int:
+    """Wie place_gap für gespeicherte Schlüssel; ein gleicher Schlüssel ist immer genau."""
+    stored = set(entry)
+    if not stored.isdisjoint(keys):
+        return 0
+    names = [named for key in keys if (named := split_name(key))]
+    old = [named for key in stored if (named := split_name(key))]
+    return min(
+        (
+            place_gap([before], [place])
+            for name, place in names
+            for other, before in old
+            if name == other and compatible(place, before)
+        ),
+        default=0,
+    )
+
+
+def latest(decisions: Iterable[Decision]) -> Decision:
+    """Die jüngste Entscheidung gilt."""
+    return max(decisions, key=lambda d: (d.decided_at, d.keys))
+
+
 def verdict(decisions: list[Decision], marks: Iterable[Mark]) -> tuple[str, str]:
     """Stand und Hinweis. Die jüngste Entscheidung gilt, die Belege aller sind bekannt.
 
@@ -165,9 +188,9 @@ def verdict(decisions: list[Decision], marks: Iterable[Mark]) -> tuple[str, str]
     mindestens so stark ist wie der stärkste damals bekannte. Treffer im Namen und
     Verzeichniseinträge zählen nicht.
     """
-    latest = max(decisions, key=lambda d: (d.decided_at, d.keys))
-    if latest.status != "abgelehnt":
-        return latest.status, ""
+    last = latest(decisions)
+    if last.status != "abgelehnt":
+        return last.status, ""
     known: dict[str, list[Mark]] = defaultdict(list)
     for decision in decisions:
         for mark in decision.evidence:

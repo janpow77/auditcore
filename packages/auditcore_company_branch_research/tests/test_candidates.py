@@ -131,7 +131,8 @@ def test_inventory() -> None:
     found = one([row()], inventory=[{"Name": "Muster AG", "Ort": "Kassel"}, "Beispiel GmbH"])
     assert found.status == "im_bestand" and found.inventory == ("Muster AG",)
     assert found.notes == ("Abweichende Rechtsform",)
-    same = one([row()], inventory=["Muster GmbH"], decisions=decision(one([row()])))
+    stock = [{"Name": "Muster GmbH", "Ort": "Kassel"}]
+    same = one([row()], inventory=stock, decisions=decision(one([row()])))
     assert same.status == "im_bestand" and same.notes == ()
 
 
@@ -284,6 +285,13 @@ def test_unreadable_evidence_is_refused() -> None:
         ("Germany, Kassel", "Germany, Fulda", False),
         ("34117, Kassel", "36037, Fulda", False),
         ("Hessen, Friedberg", "Friedberg, Bayern", False),
+        ("Berlin", "Berlin, Berlin", True),
+        ("Freie und Hansestadt Hamburg", "Hamburg", True),
+        ("Hansestadt Bremen", "Bremen", True),
+        ("Berlin", "Hamburg", False),
+        ("Bremen", "Kassel", False),
+        ("Land Hessen", "Hessen", True),
+        ("Freistaat Bayern", "Friedberg, Hessen", False),
         # Ohne Liste der Flüsse und Länder nicht entscheidbar, deshalb zwei Zeilen.
         ("Frankfurt am Main", "Frankfurt, Hessen", False),
         ("Kassel (Nord)", "Kassel (Süd)", False),
@@ -333,7 +341,8 @@ def test_place_directory_alone_needs_clarification() -> None:
     assert alone.strength == "schwach" and alone.points == 1
     assert not one([row(Treffer=(place,)), row(number="2")]).clarify
     assert not one([row(Treffer=(device,))]).clarify
-    assert not one([row(Treffer=(place,))], inventory=["Muster GmbH"]).clarify
+    stock = [{"Name": "Muster GmbH", "Ort": "Kassel"}]
+    assert not one([row(Treffer=(place,))], inventory=stock).clarify
     assert one([row()], inventory=[{"Name": "Muster GmbH", "Ort": "Fulda"}]).clarify
     # Ein Verzeichniseintrag belegt keine Tätigkeit und legt eine Ablehnung nicht wieder vor.
     before = one([row(Treffer=(NAMED,))])
@@ -390,7 +399,62 @@ def test_state_separates_decisions_and_stock() -> None:
         opened_stock = [{"Name": "Muster GmbH", "Ort": place}]
         both_found = group_candidates(rows, inventory=opened_stock)
         assert [(c.status, c.clarify) for c in both_found] == [("im_bestand", True)] * 2
-        assert not one([row(Ort=HESSE)], inventory=opened_stock).clarify
+        assert one([row(Ort=HESSE)], inventory=opened_stock).clarify is (not place)
+
+
+OPEN = "Klären, Ort {} offen"
+VAGUE = "Ort {} ungenauer als heute"
+
+
+@pytest.mark.parametrize(
+    ("stored", "today", "note"),
+    [
+        ("", "Fulda", OPEN),
+        ("Deutschland", "Fulda", OPEN),
+        ("", HESSE, OPEN),
+        ("Hessen", HESSE, OPEN),
+        ("Friedberg", HESSE, VAGUE),
+        ("Frankfurt", "Frankfurt am Main", VAGUE),
+        ("Fulda", "Fulda", ""),
+        ("Berlin", "Berlin", ""),
+        ("Hamburg", "Hamburg, Deutschland", ""),
+        ("Bremen", "Bremen, Bremen", ""),
+        (HESSE, "Friedberg", ""),
+    ],
+)
+def test_vague_stored_place_is_never_silent(stored: str, today: str, note: str) -> None:
+    earlier = one([row(Ort=stored)])
+    found = {
+        "im Bestand": one([row(Ort=today)], inventory=[{"Name": "Muster GmbH", "Ort": stored}]),
+        "in der Entscheidung": one([row(Ort=today)], decisions=decision(earlier)),
+        "im früheren Lauf": one([row(Ort=today)], previous=[earlier.keys]),
+    }
+    states = [candidate.status for candidate in found.values()]
+    assert states == ["im_bestand", "abgelehnt", "bekannt_offen"]
+    for where, candidate in found.items():
+        assert candidate.clarify is (note == OPEN)
+        gaps = [
+            text for text in candidate.notes if text.endswith(("ungenauer als heute", " offen"))
+        ]
+        assert gaps == ([note.format(where)] if note else [])
+
+
+def test_plain_stock_name_or_same_code() -> None:
+    assert one([row(Ort="Fulda")], inventory=["Muster GmbH"]).clarify
+    coded = {"Quellsystem": "x", "Organisations_ID": "1"}
+    before = one([row(**{"Ort": "", **coded})])
+    today = [row(**{"Ort": "Fulda", **coded})]
+    assert not one(today, inventory=[{"Name": "Muster GmbH", **coded}]).clarify
+    assert not one(today, decisions=decision(before)).clarify
+    assert not one(today, previous=[before.keys]).clarify
+    # Ein genauer Eintrag genügt.
+    both = ["Muster GmbH", {"Name": "Muster GmbH", "Ort": "Fulda"}]
+    assert not one([row(Ort="Fulda")], inventory=both).clarify
+
+
+@pytest.mark.parametrize("place", ["Deutschland", "Hessen", ""])
+def test_country_or_state_is_an_open_place(place: str) -> None:
+    assert one([row(Ort=place)]).notes == ("Ort offen",)
 
 
 def test_nonprofit_form_is_named() -> None:

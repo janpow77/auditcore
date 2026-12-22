@@ -150,6 +150,9 @@ OWN = (
     "Bei uns werden Enzyme und Antikörper hergestellt und vertrieben.",
     "Diese Enzyme sind von uns entwickelt und hergestellt worden.",
     "Neue Enzyme, entwickelt von uns für Labore.",
+    "Bei uns werden Enzyme geprüft und hergestellt.",
+    "Alle Enzyme werden ausschließlich bei uns in Kassel hergestellt.",
+    "Seit 1990 haben wir, in enger Zusammenarbeit mit Hochschulen, Enzyme entwickelt.",
 )
 FOREIGN = (
     "Die Beispiel AG entwickelt und produziert Enzyme.",
@@ -181,6 +184,11 @@ FOREIGN = (
     "Enzyme werden von uns aus Japan importiert und dort hergestellt.",
     "Wir haben Enzyme im Angebot, in Japan entwickelt.",
     "Bei uns werden Enzyme zugekauft und Antikörper hergestellt.",
+    "Bei uns werden Enzyme eingekauft, geprüft und in Japan hergestellt.",
+    "Bei uns werden Enzyme geprüft und hergestellt in Japan.",
+    "Bei uns werden Enzyme zugekauft und Verbindungen hergestellt.",
+    "Enzyme werden ausschließlich bei uns verkauft und in Japan hergestellt.",
+    "Alle ausschließlich bei uns erhältlichen Enzyme werden in Japan hergestellt.",
     "Enzymes sold by us are manufactured in Japan.",
     "Enzyme von Muster werden in Japan hergestellt.",
     "Enzyme von der Muster GmbH werden in Japan hergestellt.",
@@ -214,6 +222,21 @@ def test_name_with_leading_legal_form_counts_only_in_full() -> None:
     assert classify(Paragraph(text, URL), BRANCH, ("GmbH Muster Bio",)).kind == "eigene_taetigkeit"
     text = "Die GmbH Muster entwickelt Enzyme für Labore."
     assert classify(Paragraph(text, URL), BRANCH, ("GmbH Muster Bio",)).kind == "erwaehnung"
+
+
+def test_many_terms_and_names_stay_fast() -> None:
+    branch = Branch(tuple(f"Fachwort{i}" for i in range(200)) + ("Enzyme",))
+    names = tuple(f"Muster {word} GmbH" for word in ("Nord", "Ost", "West", "Mitte", "Bio"))
+    text = "Seit 1990 entwickelt die Muster Bio GmbH Enzyme. " + "Weitere Angaben stehen hier. " * 5
+    started = process_time()
+    for number in range(300):
+        found = classify(Paragraph(f"{text}{number}", URL), branch, names)
+        assert found.kind == "eigene_taetigkeit"
+    # Viele Einrichtungen mit je eigenen Namen, die im Absatz nicht vorkommen.
+    for number in range(2000):
+        other = tuple(f"{name} {number}" for name in names)
+        assert classify(Paragraph(text, URL), BRANCH, other).kind == "erwaehnung"
+    assert process_time() - started < 4
 
 
 def test_own_name_is_optional() -> None:

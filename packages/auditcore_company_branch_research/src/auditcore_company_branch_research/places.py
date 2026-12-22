@@ -42,6 +42,7 @@ _STATES = {
 }
 # Diese Ländernamen sind allein stehend eine Stadt.
 _CITIES = frozenset({"berlin", "brandenburg", "bremen", "hamburg"})
+_TITLES = frozenset({"land", "bundesland", "freistaat", "freie", "und", "hansestadt", "stadt"})
 _Place = tuple[str, str, str]
 
 
@@ -60,6 +61,9 @@ def _strip_area(words: str) -> tuple[str, str]:
     for state in sorted(_STATES, key=len, reverse=True):
         if f" {words}".endswith(f" {state}"):
             rest = words.removesuffix(state).split()
+            if _TITLES.issuperset(rest):
+                # „Freie und Hansestadt Hamburg“ ist eine Stadt, „Land Hessen“ kein Ort.
+                return (state, "") if state in _CITIES else ("", _STATES[state])
             while rest and rest[-1] in _FILLER:
                 rest.pop()
             return " ".join(rest), _STATES[state]
@@ -90,6 +94,8 @@ def place_key(place: str) -> str:
         suffix, state = suffix or _suffix(rest), state or area
     if not base:
         return f"@{state}" if state else ""
+    if base == state:
+        state = ""
     return base + (f"/{suffix}" if suffix else "") + (f"@{state}" if state else "")
 
 
@@ -117,6 +123,33 @@ def compatible(left: str, right: str) -> bool:
     „Frankfurt am Main“ und „Frankfurt, Hessen“ sagen Verschiedenes und bleiben getrennt.
     """
     return _within(left, right) or _within(right, left)
+
+
+def has_town(key: str) -> bool:
+    """Nennt der Schlüssel einen Ort? „Hessen“ allein ist nur ein Land."""
+    return bool(_parts(key)[0])
+
+
+def place_gap(stored: Iterable[str], places: Iterable[str]) -> int:
+    """Wie viel ungenauer ist die beste gespeicherte Angabe als die heutige?
+
+    0 mindestens so genau, 1 ohne Zusatz oder Land, 2 ohne Ort.
+    """
+    now = list(places)
+    return min(
+        (
+            0 if _within(place, other) else 1 if has_town(other) else 2
+            for other in stored
+            for place in now
+            if compatible(place, other)
+        ),
+        default=0,
+    )
+
+
+def gap_note(where: str, gap: int) -> list[str]:
+    """Hinweis zu place_gap; ein fehlender Ort ist zu klären."""
+    return [[], [f"Ort {where} ungenauer als heute"], [f"Klären, Ort {where} offen"]][gap]
 
 
 def _detail(key: str) -> tuple[int, str]:
