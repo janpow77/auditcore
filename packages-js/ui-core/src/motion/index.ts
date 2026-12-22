@@ -56,9 +56,14 @@ export function bindGlide(container: HTMLElement, activeSelector = '[aria-presse
     // Relativ zum Container messen: Einträge dürfen verschachtelt sein (ul > li > button).
     const box = container.getBoundingClientRect()
     const target = active.getBoundingClientRect()
-    pill.style.width = `${target.width}px`
-    pill.style.height = `${target.height}px`
-    pill.style.transform = `translate(${target.left - box.left - container.clientLeft + container.scrollLeft}px, ${target.top - box.top - container.clientTop + container.scrollTop}px)`
+    // Ein Dialog, der gerade aufgeht, ist skaliert: auf Layoutmaße zurückrechnen.
+    const scaleX = box.width / container.offsetWidth || 1
+    const scaleY = box.height / container.offsetHeight || 1
+    const x = (target.left - box.left) / scaleX - container.clientLeft + container.scrollLeft
+    const y = (target.top - box.top) / scaleY - container.clientTop + container.scrollTop
+    pill.style.width = `${target.width / scaleX}px`
+    pill.style.height = `${target.height / scaleY}px`
+    pill.style.transform = `translate(${x}px, ${y}px)`
   }
   update()
   // Erst nach der ersten Lage animieren, sonst gleitet die Markierung beim Laden herein.

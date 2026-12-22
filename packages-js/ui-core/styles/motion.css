@@ -88,7 +88,7 @@
 .fa-drop-line[data-on] { transform: none; }
 
 /* 19 Prüfpunkt abhaken: <input type="checkbox" class="fa-tick"> */
-.fa-tick { appearance: none; flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; margin: 0; border: 2px solid var(--fa-color-text-muted, #64748b); border-radius: 6px; background: transparent; cursor: pointer; transition: background var(--fa-motion-fast), border-color var(--fa-motion-fast); }
+.fa-tick { appearance: none; flex: none; vertical-align: middle; display: inline-grid; place-items: center; width: 24px; height: 24px; margin: 0; border: 2px solid var(--fa-color-text-muted, #64748b); border-radius: 6px; background: transparent; cursor: pointer; transition: background var(--fa-motion-fast), border-color var(--fa-motion-fast); }
 .fa-tick::before { content: ''; width: 6px; height: 11px; margin-top: -3px; border: solid var(--fa-color-accent-contrast, #fff); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0); transition: transform var(--fa-motion-base) var(--fa-ease-spring); }
 .fa-tick:checked { border-color: var(--fa-color-accent, #4f46e5); background: var(--fa-color-accent, #4f46e5); }
 .fa-tick:checked::before { transform: rotate(45deg) scale(1); }

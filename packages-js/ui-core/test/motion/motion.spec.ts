@@ -147,6 +147,19 @@ it('bindGlide places the pill under the active entry and hides it without one', 
   glide.destroy()
 })
 
+it('bindGlide ignores a scale transform of an opening dialog', () => {
+  const container = document.body.appendChild(document.createElement('div'))
+  container.innerHTML = '<span class="fa-glide__pill"></span><button aria-pressed="true">A</button>'
+  Object.defineProperty(container, 'offsetWidth', { value: 200 })
+  Object.defineProperty(container, 'offsetHeight', { value: 40 })
+  vi.spyOn(container, 'getBoundingClientRect').mockReturnValue({ left: 10, top: 0, width: 100, height: 20 } as DOMRect)
+  vi.spyOn(container.querySelector('button')!, 'getBoundingClientRect').mockReturnValue({ left: 60, top: 0, width: 25, height: 20 } as DOMRect)
+  const glide = bindGlide(container)
+  const { width, height, transform } = container.querySelector<HTMLElement>('.fa-glide__pill')!.style
+  expect([width, height, transform]).toEqual(['50px', '40px', 'translate(100px, 0px)'])
+  glide.destroy()
+})
+
 it('motion.css honours reduced motion for durations and endless animations', () => {
   const reduced = css.slice(css.indexOf('prefers-reduced-motion'))
   expect(reduced).toContain('--fa-motion-speed: 0')

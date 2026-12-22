@@ -31,7 +31,7 @@ Helfer: `animateMove`, `bindGlide`, `holdToConfirm`, `shake`, `spotlight`, `moti
 
 - Schalter: `.fa-switch > .fa-switch__track > .fa-switch__thumb`, daneben der Text.
 - Fortschritt und Halten: `.fa-progress-button__bar` oder `.fa-hold__bar` als erstes Kind; beim Fortschritt der Text in `.fa-progress-button__label` und während der Arbeit `aria-busy="true"`.
-- Gleitende Markierung: `.fa-glide__pill` als direktes Kind; Einträge dürfen verschachtelt sein. Nach dem Hinzufügen von Einträgen `bindGlide` neu aufrufen.
+- Gleitende Markierung: `.fa-glide__pill` als direktes Kind; Einträge dürfen verschachtelt sein. Nach dem Hinzufügen von Einträgen erst `destroy()`, dann `bindGlide` neu aufrufen; `destroy()` auch beim Entfernen der Komponente.
 - Klappen: genau ein Kind ohne eigenen Innenabstand, Abstände gehören eine Ebene tiefer.
 - Haken und Ring: `pathLength="1"` am `path` oder `circle`, Ring mit Textwert daneben.
 - Symbolwechsel: beide Symbole mit `aria-hidden="true"`, den Zustand als Text angeben.
