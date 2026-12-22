@@ -1,6 +1,6 @@
 {
   "name": "@auditcore/sampling-templates-core",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "description": "Framework-freier Kern der Webfassung der Stichprobenvorlagen 2021–2027 nach DelVO (EU) 2023/67: Rechenkerne je Blatt mit den Zelladressen der Vorlage, Methodendefinitionen, Arbeitsstand mit Prüfsumme und Excel-Austausch (MIT)",
   "license": "MIT",
   "repository": {
@@ -46,7 +46,7 @@
     "docs:write": "SAMPLING_TEMPLATES_WRITE_DOCS=1 vitest run test/docs.spec.ts"
   },
   "dependencies": {
-    "@auditcore/common": "0.1.1",
+    "@auditcore/common": "0.1.2",
     "fflate": "^0.8.3"
   },
   "devDependencies": {

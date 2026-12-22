@@ -11,7 +11,7 @@ Die Bibliothek stellt Fachanwendungen reproduzierbare, format- und rechtsformerh
 Aus dem Paketindex von auditcore (PEP 503, jede Datei mit SHA-256 verlinkt):
 
 ```bash
-python -m pip install 'auditcore_privacy==0.1.0' \
+python -m pip install 'auditcore_privacy==0.1.1' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
@@ -97,7 +97,7 @@ Gegenüber früheren Altimplementierungen werden Klartextdaten niemals als Schl�
 
 ## Abhängigkeiten
 
-- Pflicht: `auditcore_common==0.2.1`, Python `>=3.11`
+- Pflicht: `auditcore_common==0.2.2`, Python `>=3.11`
 - Optional: `[dev]` – Test- und Prüfwerkzeuge (pytest, ruff, mypy, build).
 - Bewusst keine Abhängigkeit: kein SQLAlchemy, kein FastAPI/Starlette, keine Datenbanktreiber.
 

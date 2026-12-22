@@ -32,7 +32,7 @@ GitHub-Release von auditcore; dann gehört jedes Paket der Hülle ausdrücklich
 in die `package.json`:
 
 ```sh
-npm install @auditcore/sampling-templates-vue@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-sampling-templates-vue-0.1.19.tgz
+npm install @auditcore/sampling-templates-vue@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-sampling-templates-vue-0.1.20.tgz
 ```
 
 Anleitung mit Integritätsprüfung
@@ -556,9 +556,9 @@ fremde Hosts, Tokens einer Anwendung; je Blattart hell und dunkel, 1280 px und
 
 ## Abhängigkeiten
 
-`@auditcore/sampling-templates-core@0.1.16` (Rechenkerne, Arbeitsstand, Stile),
+`@auditcore/sampling-templates-core@0.1.17` (Rechenkerne, Arbeitsstand, Stile),
 `@auditcore/ui` ab 0.4.0 (`FaButton`, `FaBadge`, `FaDialog`, Sprache),
-`@auditcore/ui-core` ab 0.3.0 (Designtoken, Basisstile), `@auditcore/common@0.1.1`
+`@auditcore/ui-core` ab 0.3.0 (Designtoken, Basisstile), `@auditcore/common@0.1.2`
 (Download, Web Storage, Zeitsteuerung); Peer `vue@^3.5.0`. Verwendet werden nur
 Bausteine, die von `@auditcore/ui` 0.4.0 bis unter 0.8.0 bzw. `ui-core` 0.3.0
 bis unter 0.7.0 unverändert sind; deshalb ist diese ganze Spanne zugelassen.

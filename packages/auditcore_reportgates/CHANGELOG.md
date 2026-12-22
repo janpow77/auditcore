@@ -1,5 +1,12 @@
 # Changelog – auditcore_reportgates
 
+## 0.2.1 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_common==0.2.2`.
+
 ## 0.2.0 – 2026-11-04 – Parameter für bestehende Lesarten
 
 Additiv; ohne die neuen Parameter rechnet alles wie 0.1.0 – mit einer

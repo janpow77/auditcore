@@ -44,7 +44,7 @@ GitHub-Release von auditcore; dann gehört jedes Paket der Hülle ausdrücklich
 in die `package.json`:
 
 ```sh
-npm install @auditcore/sampling-templates-core@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-sampling-templates-core-0.1.16.tgz
+npm install @auditcore/sampling-templates-core@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-sampling-templates-core-0.1.17.tgz
 ```
 
 Version 0.1.16: Rechtefrage (§ 43 UrhG) geklärt, Veröffentlichung am 09.12.2026 freigegeben (siehe „Lizenz und
@@ -475,7 +475,7 @@ Vollständig:
 
 ## Abhängigkeiten
 
-`@auditcore/common@0.1.1` (Zahleneingabe und -ausgabe, Datum), `fflate@^0.8.3`
+`@auditcore/common@0.1.2` (Zahleneingabe und -ausgabe, Datum), `fflate@^0.8.3`
 (MIT, ohne eigene Abhängigkeiten; nur im Einstieg `./workbook`). Bewusst keine
 Tabellenkalkulationsbibliothek: ExcelJS besteht die Lizenzprüfung des
 Repositorys nicht und bringt 193 Pakete mit, die Community-Fassung von SheetJS

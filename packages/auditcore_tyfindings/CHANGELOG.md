@@ -1,5 +1,12 @@
 # Changelog – auditcore_tyfindings
 
+## 0.3.1 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_common==0.2.2`.
+
 ## 0.3.0 – 2026-10-20 – Regelwerk für den Abgleich der Übersicht über die Verwaltungsüberprüfungen
 
 - Neues Regelwerk `efre.uebersicht_vue` 2026.10.1 (Status `APPROVED`,
