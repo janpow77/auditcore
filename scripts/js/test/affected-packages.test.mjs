@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { describe, it } from 'node:test'
-import { lockChanges, readPackages, selectPackages } from '../affected-packages.mjs'
+import { EXTERNAL_INPUTS, lockChanges, readPackages, selectPackages } from '../affected-packages.mjs'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..')
 const packages = readPackages(ROOT)
@@ -73,5 +73,15 @@ describe('Betroffene npm-Pakete', () => {
     }
     assert.ok(checked > 100, `nur ${checked} Verweise gefunden`)
     assert.deepEqual([...missing], [])
+  })
+
+  it('gelesene Fremdpfade lösen den Workflow auch aus (PR-Filter und Push auf main)', () => {
+    const workflow = (name) => readFileSync(join(ROOT, '.github', 'workflows', name), 'utf8')
+    const gate = workflow('code-quality-gate.yml').split('affected js-packages')[1].split(/\n\s+affected /)[0]
+    const push = workflow('js-packages.yml').split('workflow_call:')[0]
+    for (const [prefix] of EXTERNAL_INPUTS) {
+      assert.ok(gate.includes(`':(top,glob)${prefix}**'`), `code-quality-gate.yml: ${prefix}`)
+      assert.ok(push.includes(`- '${prefix}**'`), `js-packages.yml: ${prefix}`)
+    }
   })
 })

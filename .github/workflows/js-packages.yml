@@ -5,6 +5,10 @@ on:
     paths:
       - 'packages-js/**'
       - 'packages/auditcore_runner/src/auditcore_runner/data/web/**'
+      - 'contracts/common-cases/**'
+      - 'packages/auditcore_bpmn/**'
+      - 'packages/auditcore_kanban/**'
+      - 'packages/auditcore_documents/**'
       - 'package.json'
       - 'package-lock.json'
       - 'tsconfig.base.json'
