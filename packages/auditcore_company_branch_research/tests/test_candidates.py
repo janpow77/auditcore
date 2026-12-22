@@ -1,6 +1,7 @@
 """Eine Zeile je Einrichtung, Stand der Entscheidung und Stabilität."""
 
 from itertools import permutations
+from time import process_time
 
 import pytest
 
@@ -134,7 +135,7 @@ def test_inventory() -> None:
 
 def test_previous_and_decisions() -> None:
     before = one([row()])
-    assert one([row()], previous=before.keys).status == "bekannt_offen"
+    assert one([row()], previous=[before.keys]).status == "bekannt_offen"
     assert one([row()], decisions=decision(before)).status == "abgelehnt"
     deferred = decision(before, "zurueckgestellt")
     assert one([row(), row(number="2")], decisions=deferred).status == "zurueckgestellt"
@@ -174,7 +175,7 @@ def test_rejection_does_not_spread_to_other_places() -> None:
     before = one([row()])
     found = one([row(number="2", Ort="Fulda")], decisions=decision(before))
     assert found.status == "neu"
-    assert one([row(number="2", Ort="Fulda")], previous=before.keys).status == "neu"
+    assert one([row(number="2", Ort="Fulda")], previous=[before.keys]).status == "neu"
     # Ohne Ort im Beleg gilt die Entscheidung, solange nur ein Ort in Frage kommt.
     assert one([row(Ort="")], decisions=decision(before)).status == "abgelehnt"
     both = {**decision(before), **decision(one([row(Ort="Fulda")]))}
@@ -258,6 +259,14 @@ def test_unreadable_evidence_is_refused() -> None:
         ("Frankfurt/M.", "60311 Frankfurt am Main", True),
         ("Neustadt (Hessen)", "Neustadt an der Weinstraße", False),
         ("Neustadt", "Neustadt (Hessen)", True),
+        ("Frankfurt am Main", "Frankfurt am Main, Hessen", True),
+        ("Frankfurt am Main", "Frankfurt am Main, Deutschland", True),
+        ("Frankfurt am Main", "Frankfurt am Main (Höchst)", True),
+        ("Frankfurt am Main (Höchst)", "Frankfurt/Main-Sachsenhausen", True),
+        ("Bad Homburg v. d. H.", "Bad Homburg v. d. Höhe", True),
+        ("Kassel, Hessen", "Kassel Deutschland", True),
+        ("Kassel", "Kassel (Nord)", True),
+        ("Kassel (Nord)", "Kassel (Süd)", False),
     ],
 )
 def test_place_suffix(left: str, right: str, same: bool) -> None:
@@ -293,7 +302,7 @@ def test_decision_survives_missing_source_and_later_place() -> None:
     assert one([bund], decisions=decision(before)).status == "abgelehnt"
     without_place = one([row(Ort="")])
     assert one([bund], decisions=decision(without_place)).status == "neuer_beleg"
-    assert one([row(Ort=""), cordis], previous=without_place.keys).status == "bekannt_offen"
+    assert one([row(Ort=""), cordis], previous=[without_place.keys]).status == "bekannt_offen"
 
 
 def test_place_directory_alone_needs_clarification() -> None:
@@ -310,6 +319,47 @@ def test_place_directory_alone_needs_clarification() -> None:
     before = one([row(Treffer=(NAMED,))])
     more = [row(Treffer=(NAMED,)), row(number="2", Treffer=(device,))]
     assert one(more, decisions=decision(before)).status == "abgelehnt"
+
+
+def test_rejection_survives_a_more_exact_place() -> None:
+    before = one([row(Ort="Frankfurt am Main")])
+    for place in ("Frankfurt am Main, Hessen", "Frankfurt am Main (Höchst)", "Frankfurt"):
+        assert one([row(Ort=place)], decisions=decision(before)).status == "abgelehnt"
+        assert one([row(Ort=place)], previous=[before.keys]).status == "bekannt_offen"
+
+
+def test_same_name_and_place_with_another_code_was_not_seen_before() -> None:
+    before = one([row(Quellsystem="cordis", Organisations_ID="1")])
+    other = row(number="2", Quellsystem="cordis", Organisations_ID="2")
+    assert one([other], previous=[before.keys]).status == "neu"
+    assert one([row()], previous=[before.keys]).status == "bekannt_offen"
+
+
+def test_stock_found_by_name_without_place() -> None:
+    def found(name: str, *stock: dict[str, object], **fields: object) -> tuple[str, bool, str]:
+        candidate = one([row(name, **{"Ort": "", **fields})], inventory=stock)
+        return candidate.status, candidate.clarify, " ".join(candidate.notes)
+
+    kassel: dict[str, object] = {"Name": "Muster GmbH", "Ort": "Kassel"}
+    status, clarify, notes = found("Muster GmbH", kassel)
+    assert (status, clarify) == ("im_bestand", False) and "Nur über den Namen" in notes
+    status, clarify, notes = found("Muster GmbH", kassel, {**kassel, "Ort": "Fulda"})
+    assert (status, clarify) == ("im_bestand", True) and "mehrere gleichnamige" in notes
+    status, clarify, notes = found("Muster AG", kassel)
+    assert (status, clarify) == ("im_bestand", True) and "andere Rechtsform" in notes
+    written_out = found("Muster Gesellschaft mit beschränkter Haftung", kassel)
+    assert not written_out[1] and "Rechtsform" not in written_out[2]
+    # Eine gemeinsame Kennung oder ein bekannter Ort braucht den Hinweis nicht.
+    coded = {**kassel, "Quellsystem": "bund", "Organisations_ID": "7"}
+    assert "Nur über" not in found("Muster GmbH", coded, Organisations_ID="7")[2]
+    assert "Nur über" not in found("Muster GmbH", kassel, Ort="Kassel")[2]
+
+
+def test_one_name_at_many_places_stays_fast() -> None:
+    rows = [row(number=str(i), Ort=f"Ort{i}") for i in range(500)]
+    started = process_time()
+    assert len(group_candidates(rows)) == 500
+    assert process_time() - started < 3
 
 
 def test_order_does_not_matter() -> None:
@@ -335,6 +385,6 @@ def test_invalid_input() -> None:
     with pytest.raises(TypeError, match="Bestand"):
         group_candidates([], inventory="Muster GmbH")
     with pytest.raises(TypeError, match="Schlüssel"):
-        group_candidates([], previous="name|muster|")
+        group_candidates([], previous=("name|muster|",))  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="Entscheidung"):
         group_candidates([], decisions={"name|muster|": {"status": "neu"}})

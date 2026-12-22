@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 from .clauses import own_activity
 from .core import Branch, Evidence, _term_key, _words, assess
-from .methods import Measure, Reference, share
+from .methods import NOT_PROVEN, Measure, Reference, measure, share
 
 CLASSES = ("eigene_taetigkeit", "vertrieb", "stellenanzeige", "erwaehnung", "ohne_bezug")
 # Nur eine gelesene Webseite erlaubt eine Aussage. Die anderen Zustände sind keine Null.
@@ -21,7 +21,7 @@ READ_WITHOUT_RESULT = "gelesen, nichts gefunden"
 _MIN_WORDS = 5
 # Überlange Absätze sind meist zusammengezogene Seiten; der Rest wird gemeldet.
 MAX_CHARS = 20_000
-_SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
+_SENTENCE = re.compile(r"(?<=[.!?])(?<!\bCo\.)\s+|\n+")
 _JOB_PAGE = re.compile(r"karriere|stellenangebot|stellenanzeige|career|vacanc|(?:^|/)jobs?(?:/|$)")
 _JOB = re.compile(
     r"\b(?:m w d|w m d|m f d|wir suchen|ihre aufgaben|ihr profil|bewerbung\w*|bewerben sie|"
@@ -60,12 +60,12 @@ def _is_job(paragraph: Paragraph, words: str) -> bool:
     return bool(_JOB_PAGE.search(path) or _JOB.search(words))
 
 
-def _own_sentences(text: str, terms: tuple[str, ...]) -> tuple[str, str]:
+def _own_sentences(text: str, terms: tuple[str, ...], names: tuple[str, ...]) -> tuple[str, str]:
     """Erster Satz über eigene Tätigkeit und erster über eigene Forschung oder Entwicklung."""
     keys = tuple(_term_key(term) for term in terms)
     own = ""
     for sentence in _SENTENCE.split(text):
-        active, develops = own_activity(sentence, keys)
+        active, develops = own_activity(sentence, keys, names)
         if active:
             own = own or sentence.strip()
         if develops:
@@ -73,8 +73,11 @@ def _own_sentences(text: str, terms: tuple[str, ...]) -> tuple[str, str]:
     return own, ""
 
 
-def classify(paragraph: Paragraph, branch: Branch) -> Finding:
-    """Ordnet einen Absatz genau einer Gruppe zu. Ein Vorschlag nach festen Regeln."""
+def classify(paragraph: Paragraph, branch: Branch, own_names: tuple[str, ...] = ()) -> Finding:
+    """Ordnet einen Absatz genau einer Gruppe zu. Ein Vorschlag nach festen Regeln.
+
+    Mit ``own_names`` zählt auch „Die Muster GmbH entwickelt …“, andere Firmen nie.
+    """
     text = paragraph.text[:MAX_CHARS]
     found = assess(branch, "webseite", [Evidence(paragraph.url, "Webseite", text)])
     if not found.matches:
@@ -82,20 +85,25 @@ def classify(paragraph: Paragraph, branch: Branch) -> Finding:
     words = _words(text)
     if _is_job(paragraph, words):
         return Finding(paragraph, "stellenanzeige", found.matches, warnings=found.warnings)
-    own, research = _own_sentences(text, found.matches)
+    own, research = _own_sentences(text, found.matches, own_names)
     other = "vertrieb" if _TRADE.search(words) else "erwaehnung"
     kind = "eigene_taetigkeit" if own else other
     return Finding(paragraph, kind, found.matches, own, research, found.warnings)
 
 
-def read_paragraphs(paragraphs: Iterable[Paragraph], branch: Branch) -> tuple[Finding, ...]:
+def read_paragraphs(
+    paragraphs: Iterable[Paragraph], branch: Branch, own_names: Iterable[str] = ()
+) -> tuple[Finding, ...]:
     """Ordnet alle Absätze ein. Gleiche Texte zählen einmal, Menüpunkte gar nicht."""
+    if isinstance(own_names, str):
+        raise TypeError("Eigene Namen als Liste übergeben.")
+    names = tuple(sorted(set(own_names)))
     unique: dict[str, Paragraph] = {}
     for paragraph in sorted(paragraphs, key=lambda p: (p.url, p.text)):
         words = _words(paragraph.text)
         if words.count(" ") + 1 >= _MIN_WORDS:
             unique.setdefault(words, paragraph)
-    return tuple(classify(paragraph, branch) for paragraph in unique.values())
+    return tuple(classify(paragraph, branch, names) for paragraph in unique.values())
 
 
 def reference(finding: Finding, sentence: str) -> Reference:
@@ -119,22 +127,30 @@ def website_note(website: str, found: tuple[Finding, ...]) -> str:
 
 
 def activity_intensity(
-    paragraphs: Iterable[Paragraph], branch: Branch, *, website: str = "gelesen"
+    paragraphs: Iterable[Paragraph],
+    branch: Branch,
+    *,
+    website: str = "gelesen",
+    own_names: Iterable[str] = (),
 ) -> Measure:
     """Anteil der gelesenen Absätze, die eine eigene Tätigkeit im Fachgebiet beschreiben.
 
-    ``website`` nennt den Zustand aus WEBSITE_STATES. Ohne gelesene Seite bleibt der Wert offen.
+    ``website`` nennt den Zustand aus WEBSITE_STATES. Ohne gelesene Seite bleibt der Wert
+    offen. ``own_names`` sind die Namen der Einrichtung, etwa Candidate.names.
     """
-    found = read_paragraphs(paragraphs, branch)
-    note = website_note(website, found)
+    key = "taetigkeitsintensitaet"
+    found = read_paragraphs(paragraphs, branch, own_names)
+    if note := website_note(website, found):
+        open_parts = [(name, None) for name in (*CLASSES, "gelesene_seiten")]
+        return measure(key, None, parts=open_parts, notes=[NOT_PROVEN, note])
     counts = Counter(finding.kind for finding in found)
     pages = len({finding.paragraph.url for finding in found})
-    nothing = bool(found) and counts["ohne_bezug"] == len(found)
+    nothing = counts["ohne_bezug"] == len(found)
     return share(
-        "taetigkeitsintensitaet",
+        key,
         counts["eigene_taetigkeit"],
         len(found),
         evidence=[reference(f, f.sentence) for f in found if f.sentence],
         parts=[*((kind, counts[kind]) for kind in CLASSES), ("gelesene_seiten", pages)],
-        notes=[note, READ_WITHOUT_RESULT if nothing else "", _shortened(found)],
+        notes=[READ_WITHOUT_RESULT if nothing else "", _shortened(found)],
     )

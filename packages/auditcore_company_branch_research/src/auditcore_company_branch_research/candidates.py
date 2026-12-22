@@ -206,7 +206,7 @@ class _Context:
         items: list[_Item],
         inventory: Iterable[str | _Row],
         decisions: Mapping[str, _Row],
-        previous: Iterable[str],
+        previous: Iterable[tuple[str, ...]],
     ) -> None:
         self.shown: dict[str, set[str]] = defaultdict(set)
         self.places: dict[str, set[str]] = defaultdict(set)
@@ -221,8 +221,8 @@ class _Context:
         self.decided, self.seen = KeyIndex(), KeyIndex()
         for decision in self.decisions:
             self.decided.add(decision.keys)
-        for key in previous:
-            self.seen.add((key,))
+        for keys in previous:
+            self.seen.add(keys)
 
     def _add_stock(self, entry: str | _Row) -> None:
         row: _Row = {"Name": entry} if isinstance(entry, str) else entry
@@ -270,8 +270,8 @@ def _place_notes(items: list[_Item], context: _Context) -> list[str]:
     own = {resolve(i.place_key, context.places[i.name_key]) for i in items}
     others = {
         place
-        for item in items
-        for place in context.shown[item.name_key]
+        for name in {item.name_key for item in items}
+        for place in context.shown[name]
         if place and not any(compatible(place_key(place), key) for key in own if key)
     }
     notes = ["Gleicher Name an anderem Ort: " + _listed(others)] if others else []
@@ -280,6 +280,20 @@ def _place_notes(items: list[_Item], context: _Context) -> list[str]:
     if any(item.place and item.place_key not in own for item in items):
         notes.append("Ort in einzelnen Belegen ohne Zusatz")
     return notes
+
+
+def _stock_notes(items: list[_Item], keys: tuple[str, ...], stock: set[_Stock]) -> list[str]:
+    """Hinweis, wenn ohne Ort und Kennung allein der Name zum Bestand passt."""
+    places = {named[1] for named in map(split_name, keys) if named}
+    if any(places) or any(i.place_key for i in items) or any(e.code in keys for e in stock):
+        return []
+    entries = {(name_parts(e.name).legal_form, place_key(e.place), e.code) for e in stock}
+    forms = {name_parts(item.original).legal_form for item in items}
+    if len(entries) > 1:
+        return ["Klären, Ort offen und mehrere gleichnamige Bestandseinträge"]
+    if forms != {form for form, _, _ in entries}:
+        return ["Klären, Ort offen und andere Rechtsform als im Bestand"]
+    return ["Nur über den Namen dem Bestand zugeordnet, Ort offen"]
 
 
 def _status(
@@ -307,7 +321,11 @@ def _candidate(items: list[_Item], keys: tuple[str, ...], context: _Context) -> 
     sources = tuple(sorted({item.source for item in items} - {""}))
     names = {item.original for item in items}
     stock, elsewhere = context.known(items, keys)
-    status, notes = ("im_bestand", []) if stock else _status(marks, names, keys, context)
+    status, notes = (
+        ("im_bestand", _stock_notes(items, keys, stock))
+        if stock
+        else _status(marks, names, keys, context)
+    )
     if elsewhere and not stock:
         found = (f"{entry.name} ({entry.place})" for entry in elsewhere)
         notes.append("Klären, gleicher Name im Bestand an anderem Ort: " + _listed(found))
@@ -348,7 +366,7 @@ def group_candidates(
     *,
     inventory: Iterable[str | _Row] = (),
     decisions: Mapping[str, _Row] | None = None,
-    previous: Iterable[str] = (),
+    previous: Iterable[tuple[str, ...]] = (),
 ) -> list[Candidate]:
     """Fasst Registerzeilen je Einrichtung zusammen und ordnet den Stand zu.
 
@@ -359,11 +377,12 @@ def group_candidates(
     ``inventory`` enthält Namen oder Zeilen mit Name, Ort und optional Quellsystem mit
     Organisations_ID. ``decisions`` ordnet Candidate.key die Angaben status (abgelehnt oder
     zurueckgestellt), decided_at (ISO-Zeitpunkt) sowie keys, names und evidence des Kandidaten
-    zu. ``previous`` nennt alle Schlüssel aus Candidate.keys früherer Läufe.
+    zu. ``previous`` enthält je Kandidat früherer Läufe das Tupel Candidate.keys.
     """
-    if isinstance(inventory, str) or isinstance(previous, str):
-        raise TypeError("Bestand und frühere Schlüssel als Liste übergeben.")
+    earlier = list(previous)
+    if isinstance(inventory, str) or any(isinstance(keys, str) for keys in earlier):
+        raise TypeError("Bestand als Liste, frühere Schlüssel je Kandidat als Tupel übergeben.")
     items = _items(rows)
-    context = _Context(items, inventory, decisions or {}, previous)
+    context = _Context(items, inventory, decisions or {}, earlier)
     result = [_candidate(found, keys, context) for keys, found in _groups(items, context.places)]
     return sorted(result, key=lambda c: (-c.points, -(c.last_year or 0), c.name, c.key))

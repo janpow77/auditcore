@@ -99,9 +99,11 @@ def _count(
     )
 
 
-def _development(paragraphs: Iterable[Paragraph] | None, branch: Branch, website: str) -> Measure:
+def _development(
+    paragraphs: Iterable[Paragraph] | None, branch: Branch, website: str, own_names: Iterable[str]
+) -> Measure:
     key = "eigene_entwicklung"
-    found = read_paragraphs(paragraphs or (), branch)
+    found = read_paragraphs(paragraphs or (), branch, own_names)
     note = website_note(website, found)
     if paragraphs is None and website == "gelesen":
         note = "keine Webseite gelesen"
@@ -126,15 +128,17 @@ def innovation_signals(
     patents: Iterable[_Row] | None = None,
     paragraphs: Iterable[Paragraph] | None = None,
     website: str = "gelesen",
+    own_names: Iterable[str] = (),
 ) -> tuple[Measure, ...]:
     """Drei einzelne Hinweise, bewusst ohne Gesamtwert und ohne Wahrscheinlichkeit.
 
     ``projects`` sind Zeilen geförderter Forschungsvorhaben mit Verbund oder Fundstelle,
     ``patents`` Zeilen mit Patentfamilie, beide mit Treffer aus match_row. None bedeutet,
-    dass die Quelle nicht ausgewertet wurde. ``website`` nennt den Zustand aus WEBSITE_STATES.
+    dass die Quelle nicht ausgewertet wurde. ``website`` nennt den Zustand aus WEBSITE_STATES,
+    ``own_names`` die Namen der Einrichtung.
     """
     return (
         _count("gefoerderte_vorhaben", projects, _project_codes, "Vorhaben"),
         _count("patentfamilien", patents, _patent_codes, "Patentfamilien"),
-        _development(paragraphs, branch, website),
+        _development(paragraphs, branch, website, own_names),
     )

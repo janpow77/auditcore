@@ -13,6 +13,7 @@ from auditcore_company_branch_research import (
 from auditcore_company_branch_research.activity import MAX_CHARS, WEBSITE_STATES, classify
 
 BRANCH = Branch(("Enzyme", "enzymes", "Antikörper"), ("Apotheke",))
+WITH_FORMS = Branch(("Enzyme", "Enzymen", "enzymes"))
 URL = "https://example.org/technologie"
 
 
@@ -101,6 +102,8 @@ def test_three_states_of_a_website() -> None:
     for state in ("keine_webseite_bekannt", "nicht_abrufbar"):
         found = activity_intensity([], BRANCH, website=state)
         assert found.wert is None and WEBSITE_STATES[state] in found.hinweis
+        assert found.zaehler is None and found.nenner is None
+        assert {value for _, value in found.einzelwerte} == {None}
         signal = innovation_signals(BRANCH, website=state)[2]
         assert signal.wert is None and WEBSITE_STATES[state] in signal.hinweis
     page = [Paragraph("Unsere Anfahrt führt über die Autobahn.", URL)]
@@ -121,3 +124,72 @@ def test_long_text_takes_linear_time() -> None:
     assert found.kind == "ohne_bezug"
     measured = activity_intensity([Paragraph("Enzyme " * MAX_CHARS, URL)], BRANCH)
     assert f"1 Absätze nur bis {MAX_CHARS} Zeichen gelesen" in measured.hinweis
+
+
+OWN = (
+    "Die Muster GmbH entwickelt und produziert Enzyme.",
+    "Muster entwickelt Enzyme für die Industrie.",
+    "Seit 1990 entwickelt die Muster GmbH Enzyme für Labore.",
+    "Muster GmbH stellt Enzyme in Kassel her.",
+    "Bei uns werden Enzyme entwickelt und hergestellt.",
+    "Bei uns in Kassel werden seit 1990 neue Enzyme entwickelt und hergestellt.",
+    "Enzyme, die bei uns entwickelt und hergestellt werden, sind rein.",
+    "Wir sind ein führender Hersteller von Enzymen.",
+    "Wir sind Hersteller von Enzymen für Labore.",
+    "Seit 1990 sind wir ein Hersteller von Enzymen.",
+    "We are a leading manufacturer of enzymes worldwide.",
+    "Die Muster GmbH ist ein führender Entwickler von Enzymen.",
+    "Diese Enzyme wurden von der Muster GmbH entwickelt.",
+    "Die Muster GmbH hat neue Enzyme entwickelt.",
+    "Enzyme werden bei der Muster GmbH in Kassel hergestellt.",
+    "Bei der Müller-Bio GmbH & Co. KG werden Enzyme hergestellt.",
+    "Enzymes are produced by Muster in Kassel.",
+)
+FOREIGN = (
+    "Die Beispiel AG entwickelt und produziert Enzyme.",
+    "Die Muster Pharma AG entwickelt Enzyme für Labore.",
+    "Muster AG entwickelt Enzyme für viele Labore.",
+    "Kunden der Muster GmbH entwickeln Enzyme für Labore.",
+    "Kunden von Muster haben neue Enzyme entwickelt.",
+    "Die Beispiel AG hat für die Muster GmbH Enzyme entwickelt.",
+    "Unser Partner Beispiel AG entwickelt Enzyme für Labore.",
+    "Wir sind Händler führender Hersteller von Enzymen.",
+    "Wir sind ein Partner führender Hersteller von Enzymen.",
+    "Wir vertreten einen führenden Hersteller von Enzymen.",
+    "Bei uns werden Enzyme vertrieben und Software entwickelt.",
+    "Bei uns finden Sie Enzyme, die in Japan hergestellt werden.",
+    "Bei uns werden Enzyme eingesetzt, die von Partnern entwickelt wurden.",
+    "Bei uns werden von Partnern entwickelte und hergestellte Enzyme genutzt.",
+    "Die Muster GmbH vertreibt Enzyme, die die Beispiel AG entwickelt.",
+    "Die Muster GmbH freut sich, dass die Beispiel AG Enzyme entwickelt.",
+    "Die Muster GmbH beliefert die Beispiel AG, die Enzyme entwickelt.",
+    "Die Muster GmbH entwickelt Software und vertreibt Enzyme.",
+    "Die Muster GmbH & Co. KG entwickelt Enzyme für Labore.",
+)
+NAMES = ("Muster GmbH", "MUELLER-BIO GmbH & Co. KG")
+
+
+@pytest.mark.parametrize("text", OWN)
+def test_own_activity_with_own_name(text: str) -> None:
+    assert classify(Paragraph(text, URL), WITH_FORMS, NAMES).kind == "eigene_taetigkeit"
+
+
+@pytest.mark.parametrize("text", FOREIGN)
+def test_other_companies_never_count(text: str) -> None:
+    assert classify(Paragraph(text, URL), WITH_FORMS, NAMES).kind != "eigene_taetigkeit"
+
+
+def test_own_name_is_optional() -> None:
+    page = [Paragraph("Die Muster GmbH entwickelt und produziert Enzyme.", URL)]
+    assert activity_intensity(page, BRANCH).wert == 0
+    assert activity_intensity(page, BRANCH, own_names=["Muster GmbH"]).wert == 1
+    assert innovation_signals(BRANCH, paragraphs=page, own_names=["Muster GmbH"])[2].wert == 1
+    with pytest.raises(TypeError, match="Liste"):
+        activity_intensity(page, BRANCH, own_names="Muster GmbH")
+
+
+def test_short_or_technical_name_needs_the_legal_form() -> None:
+    text = "Enzyme entwickelt AB für viele Zwecke."
+    assert classify(Paragraph(text, URL), BRANCH, ("AB",)).kind == "erwaehnung"
+    generic = "Enzyme produziert Enzyme in jeder lebenden Zelle."
+    assert classify(Paragraph(generic, URL), BRANCH, ("Enzyme GmbH",)).kind == "erwaehnung"

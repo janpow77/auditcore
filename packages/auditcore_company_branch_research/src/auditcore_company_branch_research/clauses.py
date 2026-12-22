@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 
 from .core import _words
+from .self_reference import replace_own_names
 
 # Längere Teilsätze werden zerlegt, damit der Aufwand nur linear mit der Textlänge wächst.
 MAX_CLAUSE_WORDS = 60
@@ -52,11 +53,26 @@ _PURSUE = re.compile(
     r"betreib\w*|spezialisiert|fokussier\w*|konzentrier\w*|focus\w*|speciali[sz]e\w*|engaged"
 )
 _ADVERB = re.compile(r"\w+ly|also|auch|selbst|heute|hier|zudem|now|both")
-_TRADE = re.compile(r"vertreib\w*|verkauf\w*|liefer\w*|handeln|sell|sells|distribut\w*|supply")
+_TRADE = re.compile(
+    r"vertreib\w*|vertrieben|verkauf\w*|liefer\w*|handeln|sell|sells|distribut\w*|supply"
+)
 _JOIN = re.compile(r"und|sowie|oder|sondern|auch|and|or|but|also")
 _OTHER = re.compile(
     r"kunde\w*|partner\w*|lieferant\w*|hersteller\w*|customers?|clients?|suppliers?|"
     r"manufacturers?|partners?"
+)
+_BECOME = re.compile(r"w(?:e|u)rden?|wird")
+_MAKER = re.compile(
+    r"(?P<research>entwickler|developers?)|hersteller|produzent(?:en)?|manufacturers?|producers?"
+)
+# Zwischen „wir sind“ und „Hersteller“ stehen nur diese Wörter. „Wir sind Händler führender
+# Hersteller“ zählt dadurch nicht.
+_DESCRIBING = re.compile(
+    r"ein|eine[rsmn]?|der|die|the|an?|one|of|seit|since|\d+|jahren|years|auch|also|heute|"
+    r"weltweit|global|world|(?:fuehrend|gross|groesst|klein|mittelstaendisch|international|"
+    r"unabhaengig|innovativ|deutsch|europaeisch|hessisch|spezialisiert|erfahren|renommiert|"
+    r"etabliert|bedeutend|jung|einzig)\w*|leading|largest|independent|international|german|"
+    r"european|innovative|speciali[sz]ed"
 )
 _NOT = re.compile(r"nicht|kein\w*|weder|not|no|never")
 
@@ -94,15 +110,25 @@ def clauses(sentence: str) -> list[Clause]:
     ]
 
 
+def _passive(words: list[str], i: int) -> bool:
+    """„von uns entwickelt“ und „bei uns werden … entwickelt“, nicht „Kunden von uns“."""
+    for k in range(1, len(words)):
+        if words[k] != "uns" or (k > 1 and _OTHER.fullmatch(words[k - 2])):
+            continue
+        if words[k - 1] in ("von", "durch") and -6 <= k - i <= 2:
+            return True
+        if words[k - 1] == "bei" and any(_BECOME.fullmatch(word) for word in words):
+            # Mit „von“ oder „durch“ wäre ein anderer als Handelnder genannt.
+            return not {"von", "durch"} & set(words)
+    return "by us" in " ".join(words[i : i + 4])
+
+
 def _by_us(words: list[str], i: int) -> bool:
     """„von uns entwickelt“, „wir haben … entwickelt“, „we are developing“."""
+    if _passive(words, i):
+        return True
     before = words[:i]
-    if words[max(0, i - 6) : i + 3].count("uns") and {"von", "durch"} & set(before[-7:]):
-        return True
-    if "by us" in " ".join(words[i : i + 4]):
-        return True
-    near = [w for w in before if _WE.fullmatch(w)]
-    if not near and not _SELF.search(" ".join(before[:2])):
+    if not any(_WE.fullmatch(word) for word in before) and not _SELF.search(" ".join(before[:2])):
         return False
     # Deutsch steht das Partizip am Ende, Englisch unmittelbar hinter dem Hilfsverb.
     joined = any(_HAVE.fullmatch(word) for word in before[-2:])
@@ -130,6 +156,8 @@ def _separable(words: list[str], i: int) -> bool:
 
 
 def _third(words: list[str], i: int) -> bool:
+    if words[i + 1 : i + 3] == ["unser", "unternehmen"]:
+        return True
     start = max(0, i - 4)
     return any(_SELF.search(" ".join(words[start:k])) for k in range(max(1, i - 2), i + 1))
 
@@ -143,6 +171,26 @@ def _noun(words: list[str], i: int) -> bool:
     return any(_PURSUE.fullmatch(w) for w in wide) and any(_WE.fullmatch(w) for w in words[:i])
 
 
+def _maker(words: list[str], i: int) -> bool:
+    """„Wir sind ein führender Hersteller von …“."""
+    k = i - 1
+    while k > 0 and _DESCRIBING.fullmatch(words[k]):
+        k -= 1
+    if k > 1 and words[k] == "wir":
+        return words[k - 1] == "sind"
+    if k < 1 or words[k] not in ("sind", "ist", "are", "is"):
+        return False
+    return bool(_WE.fullmatch(words[k - 1]) or _SELF.search(" ".join(words[max(0, k - 2) : k])))
+
+
+_CHECKS = (
+    (_FINITE_THIRD, _third),
+    (_PARTICIPLE, _by_us),
+    (_NOUN, _noun),
+    (_MAKER, _maker),
+)
+
+
 def _activity(clause: Clause, i: int) -> tuple[bool, bool]:
     """Beschreibt das Wort eine eigene Tätigkeit, und ist es Forschung oder Entwicklung?"""
     words = clause.words
@@ -150,7 +198,7 @@ def _activity(clause: Clause, i: int) -> tuple[bool, bool]:
     finite = _FINITE_WE.fullmatch(word)
     if finite and _finite(words, i, clause.subordinate):
         return True, bool(finite["research"])
-    for pattern, check in ((_FINITE_THIRD, _third), (_PARTICIPLE, _by_us), (_NOUN, _noun)):
+    for pattern, check in _CHECKS:
         match = pattern.fullmatch(word)
         if match and check(words, i):
             return True, bool(match["research"])
@@ -158,10 +206,17 @@ def _activity(clause: Clause, i: int) -> tuple[bool, bool]:
     return own, False
 
 
+def _after_trade(words: list[str], i: int) -> int:
+    """„Bei uns werden Enzyme vertrieben und Software entwickelt“ meint nur die Software."""
+    sold = max((k for k in range(i) if _TRADE.fullmatch(words[k])), default=-1)
+    return sold + 1 if any(not _JOIN.fullmatch(word) for word in words[sold + 1 : i]) else 0
+
+
 def _scope(clause: Clause, i: int) -> str:
     """Wovon die Tätigkeit handelt: das Folgende, bei Endstellung auch das Vorangehende."""
     words = clause.words
     fronted = i <= 2 and words[i + 1 : i + 2] == ["wir"]
+    start = _after_trade(words, i)
     whole = i == len(words) - 1 or fronted or _PARTICIPLE.fullmatch(words[i])
     end = len(words)
     joined = i + 1 < end and _JOIN.fullmatch(words[i + 1])
@@ -169,16 +224,19 @@ def _scope(clause: Clause, i: int) -> str:
     if not joined and not _NOUN.fullmatch(words[i]):
         end = next((k for k in range(i + 1, end) if _TRADE.fullmatch(words[k])), end)
     lead = clause.lead if clause.subordinate else ()
-    return " " + " ".join([*lead, *words[0 if whole else i : end]]) + " "
+    return " " + " ".join([*lead, *words[start if whole else i : end]]) + " "
 
 
-def own_activity(sentence: str, terms: tuple[str, ...]) -> tuple[bool, bool]:
+def own_activity(
+    sentence: str, terms: tuple[str, ...], names: tuple[str, ...] = ()
+) -> tuple[bool, bool]:
     """Eigene Tätigkeit im Fachgebiet und ob es Forschung oder Entwicklung ist.
 
-    ``terms`` sind Fachwörter in Vergleichsform. Verneinte Teilsätze zählen nicht.
+    ``terms`` sind Fachwörter in Vergleichsform, ``names`` die eigenen Namen.
+    Verneinte Teilsätze zählen nicht.
     """
     own = develops = False
-    for clause in clauses(sentence):
+    for clause in clauses(replace_own_names(sentence, names, terms)):
         if any(_NOT.fullmatch(word) for word in clause.words):
             continue
         for i in range(len(clause.words)):

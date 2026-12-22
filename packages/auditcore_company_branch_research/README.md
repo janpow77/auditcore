@@ -126,6 +126,7 @@ assert review.matches and review.warnings
 | `auditcore_company_branch_research.quality` | Prüfbare Güte: Stichproben mit Obergrenze, Güte je Schritt und Trichter je Lauf. |
 | `auditcore_company_branch_research.regions` | Kreiswerte je Einwohner: Rohwert mit Vertrauensbereich und geglättete zweite Ansicht. |
 | `auditcore_company_branch_research.rules` | Trefferregeln eines Branchenprofils. Jeder Treffer ist ein Hinweis, keine Aufnahme. |
+| `auditcore_company_branch_research.self_reference` | Eigenen Namen im Satz erkennen und durch eine feste Selbstbezeichnung ersetzen. |
 | `auditcore_company_branch_research.sheet` | Steckbrief einer Einrichtung. Jede Angabe ist belegt oder ausdrücklich nicht belegt. |
 | `auditcore_company_branch_research.state_aid` | Lokaler Abgleich öffentlicher eCohesion-Beihilfemeldungen, ohne Betragsaggregation. |
 | `auditcore_company_branch_research.summary` | Auswertungen für Branche und Region aus Einrichtungen, Quellen und Verbindungen. |
@@ -269,7 +270,9 @@ und keinen Zusatz nach der Rechtsform. Alle Originalnamen stehen in `names`. Abw
 Rechtsformen und Schreibweisen (ü, ue und u) sowie weggelassene Zusätze stehen in `notes`.
 „AG“ am Anfang eines Namens oder in einem Institut gilt als Arbeitsgruppe. Gleiche Namen an
 verschiedenen Orten bleiben getrennt und verweisen aufeinander. Ortszusätze unterscheiden:
-Frankfurt am Main und Frankfurt (Oder) sind zwei Orte. Eine Angabe ohne Ort oder ohne Zusatz
+Frankfurt am Main und Frankfurt (Oder) sind zwei Orte. Staat und angehängtes Land zählen nicht,
+ein Ortsteil hinter dem Flussnamen gehört zum selben Ort; ohne Flussnamen gilt er als genauere
+Angabe, etwa Kassel (Nord). Eine Angabe ohne Ort oder ohne Zusatz
 wird nur zugeordnet, wenn genau ein Ort in Frage kommt, und gekennzeichnet. `similar_names`
 nennt ähnliche Bestandsnamen nur als Hinweis.
 
@@ -289,7 +292,10 @@ Entscheidung braucht `status`, `decided_at` (ISO-Zeitpunkt, ohne Zone gilt UTC),
 `names` und `evidence`, alles unverändert aus dem Kandidaten. Fehlt etwas, bricht der Aufruf
 mit ValueError ab. Treffen mehrere Entscheidungen zu, gilt die jüngste, und die Belege aller
 gelten als bekannt. Eine Entscheidung wirkt nicht auf denselben Namen an einem anderen Ort.
-Bestandszeilen dürfen `Quellsystem` und `Organisations_ID` tragen.
+Bestandszeilen dürfen `Quellsystem` und `Organisations_ID` tragen. `previous` ist eine Liste mit
+je einem Tupel `Candidate.keys`; derselbe Name und Ort mit anderer Kennung derselben Quelle gilt
+als neu. Passt ein Kandidat ohne Ort nur über den Namen zum Bestand, steht das als Hinweis da.
+Bei mehreren gleichnamigen Bestandseinträgen oder anderer Rechtsform ist `clarify` gesetzt.
 
 Ein Beleg wird über Quellsystem und Fundstelle erkannt, ohne Fundstelle über seinen Inhalt.
 Beide Angaben müssen deshalb zwischen den Läufen gleich bleiben. Eine Ablehnung wird wieder
@@ -333,6 +339,10 @@ nennt `method_key` und `method_version`. Ohne Eintrag im Verzeichnis entsteht ke
 | `run_funnel(read=, matched=, proposed=, accepted=, excluded=)` | Trichter eines Laufs mit Ausschlussgründen | `trichter` |
 | `sample_result(stichprobe, fehler, group=, base=)` | Obergrenze der Fehler in der Liste, aus der `review_sample` gezogen hat | `stichprobe` |
 | `step_quality(prüfungen)` | Anteil richtiger Ergebnisse je Verarbeitungsschritt mit Vertrauensbereich | `guete_je_schritt` |
+
+`own_names` nimmt bei `activity_intensity` und `innovation_signals` die Namen der Einrichtung
+auf, etwa `Candidate.names`. Nur dann zählt „Die Muster GmbH entwickelt Enzyme“ als eigene
+Tätigkeit; andere Firmennamen zählen nicht.
 
 `website` ist `keine_webseite_bekannt`, `nicht_abrufbar` oder `gelesen`. Nur nach dem Lesen
 entsteht ein Wert. `Unit` nimmt dazu `role` (`kern`, `ausruester`, `kern_und_ausruester`,

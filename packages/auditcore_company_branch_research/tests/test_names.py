@@ -60,6 +60,25 @@ def test_name_parts() -> None:
     assert name_parts("Muster").legal_form == ""
 
 
+@pytest.mark.parametrize(
+    "name,form",
+    [
+        ("Muster Aktiengesellschaft", "ag"),
+        ("Muster Gesellschaft mit beschränkter Haftung", "gmbh"),
+        ("Muster gGmbH", "gmbh"),
+        ("Muster G.m.b.H.", "gmbh"),
+        ("Muster UG (haftungsbeschränkt)", "ug"),
+        ("Muster Kommanditgesellschaft auf Aktien", "kgaa"),
+        ("Muster Gesellschaft bürgerlichen Rechts", "gbr"),
+        ("Muster SE & Co. KGaA", "se kgaa"),
+        ("Muster Limited", "ltd"),
+        ("Muster Kommanditgesellschaft", "kg"),
+    ],
+)
+def test_legal_form_written_out_or_short(name: str, form: str) -> None:
+    assert name_parts(name).legal_form == form
+
+
 def test_similar_names() -> None:
     stock = [
         "Musterzym GmbH",

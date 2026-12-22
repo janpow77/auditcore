@@ -17,6 +17,17 @@ _FORM = re.compile(
     r"aktiengesellschaft|kommanditgesellschaft|g ?gmbh|g m b h|m b h|gmbh|mbh|kgaa|ag|kg|se|gbr|"
     r"ug|ohg|ltd|limited|inc|llc|sarl|e k|e v|(?:ev|eg)$)\b"
 )
+# Ausgeschriebene und abgekürzte Rechtsformen sind dieselbe; der erste Treffer gilt.
+_SHORT_FORMS = (
+    ("kgaa", re.compile(r"kgaa|.*auf aktien")),
+    ("gbr", re.compile(r"gbr|.*rechts")),
+    ("ohg", re.compile(r"ohg|offene.*")),
+    ("ug", re.compile(r"ug|unternehmergesellschaft|haftungsbeschr\w*")),
+    ("gmbh", re.compile(r".*(?:gmbh|mbh|m b h)|.*haftung")),
+    ("ag", re.compile(r"aktiengesellschaft")),
+    ("kg", re.compile(r"kommanditgesellschaft")),
+    ("ltd", re.compile(r"limited")),
+)
 _COMPANY = re.compile(r"(?: und)? co$")
 _BREAK = re.compile(r"\s[-–—]\s|[,;]|\s/\s")
 # „AG“ am Anfang eines Namensteils oder in Instituten ist eine Arbeitsgruppe.
@@ -54,6 +65,10 @@ def fold(words: str) -> str:
     return re.sub(r"(?<![aeoq])ue", "u", words).replace("ae", "a").replace("oe", "o")
 
 
+def _short_form(form: str) -> str:
+    return next((short for short, pattern in _SHORT_FORMS if pattern.fullmatch(form)), form)
+
+
 def _without_teams(name: str) -> str:
     name = _TEAM.sub(r"\1Arbeitsgruppe", name)
     return _TEAM_INSIDE.sub("Arbeitsgruppe", name) if _INSTITUTE.search(name) else name
@@ -78,7 +93,8 @@ def name_parts(name: str) -> NameParts:
     text = full[: unit.start()] if unit else full
     extra = " ".join(part for part in (full[unit.start() + 1 :] if unit else "", tail) if part)
     short = _COMPANY.sub("", " ".join(_FORM.sub(" ", text).split())) or full
-    return NameParts(fold(short), short, " ".join(m.group() for m in forms), extra)
+    legal = dict.fromkeys(_short_form(match.group()) for match in forms)
+    return NameParts(fold(short), short, " ".join(legal), extra)
 
 
 def company_key(name: str) -> str:

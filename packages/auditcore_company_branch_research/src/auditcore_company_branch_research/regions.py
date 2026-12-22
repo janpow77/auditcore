@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from typing import TypeVar
 
 from .intervals import poisson_interval
 from .methods import NOT_PROVEN, Measure, Reference, measure, small_count
@@ -25,9 +26,21 @@ class Population:
             raise ValueError("Einwohnerzahl braucht einen Wert über 0, Stand und Quelle.")
 
 
+_Value = TypeVar("_Value")
+
+
+def _by_area(values: Mapping[str, _Value]) -> dict[str, _Value]:
+    """Kennungen einheitlich in Großbuchstaben ohne Leerzeichen."""
+    found = {"".join(key.split()).upper(): value for key, value in values.items()}
+    if len(found) != len(values):
+        raise ValueError("Ein Kreis kommt mehrfach vor.")
+    return found
+
+
 def density(counts: Mapping[str, int], population: Mapping[str, Population]) -> list[Measure]:
     """Bestand je 100.000 Einwohner nach Kreiskennung geordnet, nicht nach Größe."""
     result = []
+    counts, population = _by_area(counts), _by_area(population)
     for area in sorted({*counts, *(key for key in population if len(key) == 5)}):
         count, base = counts.get(area, 0), population.get(area)
         if base is None:
@@ -55,7 +68,11 @@ def smoothed(rates: Iterable[Measure]) -> list[Measure]:
     """Zieht Kreiswerte mit wenig Einwohnern zum gemeinsamen Durchschnitt (Marshall 1991)."""
     rows = [(m, m.zaehler or 0, m.nenner) for m in rates if m.nenner]
     if len(rows) < _MIN_AREAS:
-        return []
+        note = "Glättung entfällt, nur ein Kreis mit Einwohnerzahl"
+        return [
+            measure("dichte_geglaettet", None, subject=m.bezug, notes=[NOT_PROVEN, note])
+            for m, _, _ in rows
+        ]
     people = sum(total for _, _, total in rows)
     mean = sum(count for _, count, _ in rows) / people
     spread = sum(total * (count / total - mean) ** 2 for _, count, total in rows) / people

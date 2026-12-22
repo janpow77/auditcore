@@ -42,6 +42,7 @@ from auditcore_company_branch_research import (
     run_funnel,
     sample_result,
     sector_summary,
+    self_reference,
     step_quality,
     summary,
 )
@@ -61,6 +62,9 @@ SENTENCES = (
     "Die Enzyme wurden von uns in Kassel entwickelt.",
     "Unsere eigene Forschung gilt neuen Enzymen und Enzyme sind unser Thema.",
     "We are developing enzymes and Enzyme for textiles.",
+    "Die Muster GmbH entwickelt Enzyme für Labore.",
+    "Wir sind ein führender Hersteller für Enzyme.",
+    "Bei uns werden Enzyme hergestellt.",
     "Unsere Anfahrt führt über die Autobahn nach Norden.",
 )
 
@@ -93,7 +97,7 @@ def _all_measures() -> list[Measure]:
     links = [{**link, "Art": "vorhaben", "Schlüssel": key} for key in "abc"]
     links.append({**link, "Art": "webverweis", "Schlüssel": "a"})
     return [
-        activity_intensity(pages, BRANCH),
+        activity_intensity(pages, BRANCH, own_names=["Muster GmbH"]),
         *strengths,
         *innovation_signals(
             BRANCH, projects=[signal, other], patents=[signal, other], paragraphs=pages
@@ -125,8 +129,8 @@ def _all_measures() -> list[Measure]:
 
 # Module, deren feste Werte und Regelmuster zur Berechnung der Methode gehören.
 CONSTANTS: dict[str, tuple[ModuleType, ...]] = {
-    "taetigkeitsintensitaet": (activity, clauses, package_methods),
-    "eigene_entwicklung": (activity, clauses, indicators),
+    "taetigkeitsintensitaet": (activity, clauses, self_reference, package_methods),
+    "eigene_entwicklung": (activity, clauses, self_reference, indicators),
     "gefoerderte_vorhaben": (indicators,),
     "patentfamilien": (indicators,),
     "belegstaerke": (rules,),
@@ -148,6 +152,10 @@ def _plain(value: object) -> object:
         return value.pattern, value.flags
     if isinstance(value, (set, frozenset)):
         return sorted(map(repr, value))
+    if isinstance(value, tuple):
+        return tuple(map(_plain, value))
+    if callable(value):
+        return getattr(value, "__qualname__", "")
     if isinstance(value, dict):
         return sorted((repr(key), repr(_plain(entry))) for key, entry in value.items())
     return value

@@ -99,7 +99,16 @@ def test_smoothing_without_real_differences() -> None:
     assert [m.wert for m in found] == pytest.approx([2.5, 2.5])
     assert "zufälliger Streuung" in found[0].hinweis
     assert [m.wert for m in smoothed(density({}, people))] == [0, 0]
-    assert smoothed(density({"DE711": 3}, {"DE711": people["DE711"]})) == []
+    single = smoothed(density({"DE711": 3}, {"DE711": people["DE711"]}))
+    assert single[0].wert is None and "nur ein Kreis" in single[0].hinweis
+
+
+def test_area_codes_are_unified() -> None:
+    people = {" de711 ": Population(100_000, "2025", "Amt")}
+    assert [(m.bezug, m.wert) for m in density({"DE711": 3}, people)] == [(("DE711",), 3)]
+    twice = {**people, "DE711": Population(100_000, "2025", "Amt")}
+    with pytest.raises(ValueError, match="mehrfach"):
+        density({}, twice)
 
 
 def test_sample_result() -> None:
