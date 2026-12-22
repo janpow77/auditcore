@@ -152,10 +152,10 @@ Das ergibt in `package.json` (Versionen je nach Release):
 ```json
 {
   "dependencies": {
-    "@auditcore/common": "https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-common-0.1.1.tgz",
+    "@auditcore/common": "https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-common-0.1.2.tgz",
     "@auditcore/kanban-core": "https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-kanban-core-0.2.1.tgz",
-    "@auditcore/ui": "https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-0.8.0.tgz",
-    "@auditcore/ui-core": "https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-core-0.7.0.tgz",
+    "@auditcore/ui": "https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-0.8.1.tgz",
+    "@auditcore/ui-core": "https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-ui-core-0.7.1.tgz",
     "vue": "^3.5.0"
   }
 }
@@ -169,15 +169,15 @@ auf GitHub hat, legt die Tarballs ins Anwendungsrepository, wie regulierung es
 für `@auditcore/common` tut:
 
 ```text
-frontend/vendor/auditcore-ui-0.8.0.tgz
+frontend/vendor/auditcore-ui-0.8.1.tgz
 frontend/vendor/auditcore-ui-0.3.0.provenance.json
 ```
 
 ```json
 {
   "package": "@auditcore/ui",
-  "version": "0.3.0",
-  "file": "auditcore-ui-0.8.0.tgz",
+  "version": "0.8.1",
+  "file": "auditcore-ui-0.8.1.tgz",
   "source_repository": "https://github.com/janpow77/auditcore",
   "release": "v<release>",
   "source_commit": "<source_commit aus npm-packages.json>",
@@ -187,7 +187,7 @@ frontend/vendor/auditcore-ui-0.3.0.provenance.json
 }
 ```
 
-In `package.json` steht dann `"@auditcore/ui": "file:vendor/auditcore-ui-0.8.0.tgz"`
+In `package.json` steht dann `"@auditcore/ui": "file:vendor/auditcore-ui-0.8.1.tgz"`
 (ebenso für jedes Paket der Hülle). npm schreibt die Integrität auch hier in
 `package-lock.json`; sie muss mit der Herkunftsdatei übereinstimmen.
 

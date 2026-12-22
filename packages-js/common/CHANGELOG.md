@@ -1,9 +1,8 @@
 # Changelog @auditcore/common
 
-## Unveröffentlicht
+## 0.1.2 – 2026-12-22 – Release v0.22.0
 
-Vor dem nächsten Release als 0.1.2 veröffentlichen (siehe Root-`CHANGELOG.md`,
-„Unreleased“). Ausgaben aller Formatierer unverändert.
+Ausgaben aller Formatierer unverändert.
 
 - `parseTable` liest große Dateien: Die Spaltenbreite wird in einer Schleife
   bestimmt statt mit `Math.max(0, ...zeilen)`. Bisher brach das Einlesen ab

@@ -1,5 +1,12 @@
 # Changelog @auditcore/sampling-templates-core
 
+## 0.1.17 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `@auditcore/common@0.1.2`.
+
 ## 0.1.16 – 2026-12-09
 
 Rechtefrage (§ 43 UrhG) geklärt, Veröffentlichung am 09.12.2026 freigegeben.

@@ -1,5 +1,12 @@
 # Changelog auditcore_entity_matching
 
+## 0.2.6 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_common==0.2.2`.
+
 ## 0.2.5 – 2026-10-03
 
 - Unicode-Grenze von I2/I3 präzisiert und feste Regressionen für `ℬ`, `𝔅`

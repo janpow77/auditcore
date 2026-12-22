@@ -19,8 +19,8 @@ from auditcore_tyfindings import (
 def main() -> None:
     """Catalogue, error-code mapping, keyword rules and profile fingerprint."""
     package = distribution("auditcore_tyfindings")
-    assert package.version == "0.3.0"
-    assert [r for r in package.requires or [] if "extra ==" not in r] == ["auditcore_common==0.2.1"]
+    assert package.version == "0.3.1"
+    assert [r for r in package.requires or [] if "extra ==" not in r] == ["auditcore_common==0.2.2"]
     assert find_spec("auditcore") is None
     assert len(katalog()) == 86
     profil = load_profile(*STANDARDPROFIL)

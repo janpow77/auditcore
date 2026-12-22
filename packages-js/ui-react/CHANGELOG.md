@@ -1,5 +1,13 @@
 # Changelog @auditcore/ui-react
 
+## 1.6.1 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `@auditcore/common@0.1.2`,
+  `@auditcore/ui-core@0.7.1`.
+
 ## 1.6.0 – 2026-11-29
 
 - Abhängigkeit `@auditcore/ui-core` auf 0.7.0 angehoben (Paritätstests gegen `@auditcore/ui` 0.8.0).

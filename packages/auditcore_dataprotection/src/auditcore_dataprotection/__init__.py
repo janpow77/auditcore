@@ -61,7 +61,7 @@ from .status import StatusAxes
 from .wizard_catalog import WizardCatalog, catalog_for, load_catalog
 from .workspace import ActivityWorkspace
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"
 
 __all__ = [
     "ActivityWorkspace",

@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "auditcore_extrapolation"
-version = "0.3.1"
+version = "0.3.2"
 description = "Projected errors, precision, TER and RER for audit authorities along the Commission sampling guidance"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
-dependencies = ["auditcore_common==0.2.1"]
+dependencies = ["auditcore_common==0.2.2"]
 
 [project.optional-dependencies]
 web = ["starlette>=0.26"]
@@ -26,7 +26,7 @@ dev = [
     "starlette>=0.26",
     "fastapi>=0.100",
     "httpx>=0.24",
-    "auditcore_sampling==0.2.5",
+    "auditcore_sampling==0.2.6",
 ]
 
 [tool.setuptools.packages.find]

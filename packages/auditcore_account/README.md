@@ -10,19 +10,19 @@ werden in einem späteren Schritt migriert. PDF-Bearbeitung gehört nicht dazu.
 
 ## Installation
 
-Version 0.1.1 ist im Arbeitsstand angelegt, noch nicht veröffentlicht.
+Version 0.1.2 (zuletzt veröffentlicht: 0.1.1 im Release v0.21.0).
 Lokal nach `auditcore_auth` installieren: `pip install -e packages/auditcore_account`.
 Nach Veröffentlichung über den Paketindex:
 
 ```bash
-python -m pip install 'auditcore_account==0.1.1' \
+python -m pip install 'auditcore_account==0.1.2' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
 Hashgebundene Direkt-URL nach Veröffentlichung (Release und SHA-256 aus dem Index):
 
 ```text
-auditcore_account @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_account-0.1.1-py3-none-any.whl#sha256=<sha256>
+auditcore_account @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_account-0.1.2-py3-none-any.whl#sha256=<sha256>
 ```
 
 Das vorgesehene APT-Paket heißt `python3-auditcore-account`; APT-Lebenszyklus und
@@ -123,7 +123,7 @@ Corporate Design und Fach-Erweiterungen werden unabhängig gespeichert.
 
 ## Abhängigkeiten
 
-Python ≥ 3.11; Pflichtabhängigkeit `auditcore_auth==0.1.2`.
+Python ≥ 3.11; Pflichtabhängigkeit `auditcore_auth==0.1.3`.
 Optional `Pillow>=12.1` für Bilder und `argon2-cffi>=21.1` für Passwörter.
 Keine Web-Frameworks, ORM-, PDF- oder Plattformwerkzeuge im Fachkern.
 

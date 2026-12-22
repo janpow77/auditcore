@@ -2,18 +2,39 @@
 
 ## Unreleased
 
-- Vor dem nächsten Release, der aus `main` gebaut wird, Versionen anheben:
-  `auditcore_extrapolation` auf 0.3.2 (#374) und jedes Paket, dessen README
-  seit v0.20.0 geändert wurde (#362: fast alle Python-Bibliotheken sowie
-  `@auditcore/bpmn-editor`, `bpmn-flowaudit`, `bpmn-react`, `bpmn-vue`,
-  `ui-core`, `ui`, `ui-react`). Sonst entstehen andere Dateien unter alten
-  Versionsnummern, und `npm-publish` färbt sich rot.
-- `@auditcore/common` auf 0.1.2 anheben (`parseTable` ohne `RangeError` bei
-  großen Dateien, Option `maxRows`, zwischengespeicherte `Intl`-Formatierer;
-  Paket-CHANGELOG „Unveröffentlicht“). Wegen der exakten Bindung
-  `"@auditcore/common": "0.1.1"` zugleich `ui-core`, `ui`, `ui-react`,
-  `sampling-templates-core` und `sampling-templates-vue` auf die neue Fassung
-  binden und anheben.
+## v0.22.0 – 2026-12-22
+
+Erster Release seit v0.20.0, der wieder vollständig aus `main` gebaut wird.
+Die README-Installationszeilen (#362) stecken in Wheels und npm-Tarballs;
+deshalb erhält jedes Paket mit geänderter README eine neue Version, und mit
+ihm jedes Paket, das ein angehobenes Paket exakt bindet. Unverändert bleiben
+`auditcore_compute` 0.1.0, `auditcore_officebank` 0.1.0 und
+`@auditcore/kanban-core` 0.2.1.
+
+- `@auditcore/common` 0.1.2 (#398): `parseTable` liest große Dateien ohne
+  `RangeError` (bisher Abbruch ab etwa 130 000 Zeilen, in Safari ab 65 536);
+  neue Option `maxRows` mit `totalRows`/`truncated`; `Intl`-Formatierer werden
+  zwischengespeichert (Zahlen, Beträge, Prozent, Datum rund vier- bis
+  elfmal schneller), Ausgaben unverändert. Wegen der exakten Bindung folgen
+  `@auditcore/ui-core` 0.7.1, `@auditcore/ui` 0.8.1, `@auditcore/ui-react`
+  1.6.1, `@auditcore/sampling-templates-core` 0.1.17 und
+  `@auditcore/sampling-templates-vue` 0.1.20, über `ui`/`ui-core` außerdem
+  `@auditcore/layout` 0.1.6, `@auditcore/bpmn-vue` 0.5.6 und
+  `@auditcore/bpmn-react` 0.5.6.
+- `@auditcore/bpmn-editor` 0.1.3 und `@auditcore/bpmn-flowaudit` 0.5.1: nur
+  README (#362).
+- `auditcore_extrapolation` 0.3.2 (#374): Die Erläuterung der Auswertung
+  verwendet die amtlichen Begriffe der DelVO (EU) 2023/67 („extrapolierter
+  Fehler“, „Genauigkeit der Stichprobe“, „obere Fehlergrenze“); Feldnamen und
+  Zahlen unverändert.
+- `auditcore_runner` 0.1.20: Platzvergabe zieht lange wartende Jobs vor (0.1.19,
+  #380) und das Runner-Image enthält die Buildabhängigkeiten für
+  GTK4-/libadwaita-Apps (#385).
+- Alle übrigen Python-Bibliotheken als Patch-Version ohne Verhaltensänderung:
+  README (#362) und angehobene exakte Bindungen, insbesondere
+  `auditcore_common==0.2.2`. `auditcore_dummybundle`, `auditcore_market_indicators`,
+  `auditcore_price_sources`, `auditcore_risk`, `auditcore_sampling` und
+  `auditcore_statistics` geben dabei ihre neue Versionskennung aus.
 
 ## v0.21.0 – 2026-12-10
 
