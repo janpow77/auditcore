@@ -30,7 +30,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 0
+          # PR: Merge-Commit und Eltern genügen (Vergleich mit HEAD^1). Push: ganze Historie.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
@@ -178,6 +179,10 @@ jobs:
             ':(top,glob)packages-js/**' \
             ':(top,glob)packages/auditcore_runner/src/auditcore_runner/data/web/**' \
             ':(top,glob)packages/auditcore_flowstat_catalog/**' \
+            ':(top,glob)contracts/common-cases/**' \
+            ':(top,glob)packages/auditcore_bpmn/**' \
+            ':(top,glob)packages/auditcore_kanban/**' \
+            ':(top,glob)packages/auditcore_documents/**' \
             ':(top,glob)package.json' \
             ':(top,glob)package-lock.json' \
             ':(top,glob)tsconfig.base.json' \
@@ -188,6 +193,7 @@ jobs:
             ':(top,glob)examples/**' \
             ':(top,glob)quality/ui-parity-exceptions.json' \
             ':(top,glob)docs/ui/**' \
+            ':(top,glob).github/workflows/code-quality-gate.yml' \
             ':(top,glob).github/workflows/js-packages.yml'
           affected donut-train-image \
             ':(top,glob)packages/auditcore_invoicesynth/**' \

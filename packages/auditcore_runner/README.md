@@ -23,12 +23,12 @@ python -m pip install auditcore_runner \
 uv tool install auditcore_runner --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
-Hashgebunden in einer `requirements.txt` (0.1.0 ist noch nicht veröffentlicht;
-Direkt-URL und `sha256` stehen nach dem Release im Index unter
+Hashgebunden in einer `requirements.txt` (Direkt-URL und `sha256` stehen im
+Index unter
 `https://janpow77.github.io/auditcore/simple/auditcore-runner/`):
 
 ```text
-auditcore_runner @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_runner-0.1.19-py3-none-any.whl#sha256=<sha256>
+auditcore_runner @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_runner-0.1.30-py3-none-any.whl#sha256=<sha256>
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle eines Releases
@@ -122,9 +122,11 @@ JSON-API der lokalen Oberfläche, Status-Datei und Exit-Codes:
 | `auditcore_runner.image` | Runner image: version check against GitHub's runner releases and rebuild. |
 | `auditcore_runner.install` | Turn a profile into systemd user units, Docker network/image and root scripts. |
 | `auditcore_runner.install_buildkit` | Installationsteile des BuildKit-Dienstes: Werte für die Netzsperre, Hinweise, Startreihenfolge. |
+| `auditcore_runner.install_netz` | Paketgröße eines schon vorhandenen Runner-Netzes prüfen; Docker ändert sie nachträglich nicht. |
 | `auditcore_runner.job_checks` | Single-job checks for webhook jobs the queue scan no longer shows. |
 | `auditcore_runner.measure` | Repeatable baseline measurement: CI durations (via ``gh``) and LLM token usage. |
 | `auditcore_runner.nachfrage` | Demand file: jobs waiting per class, written by the scale set listener or the local regulator. |
+| `auditcore_runner.pip_relay` | Entrypoint for the optional, container-local FlowAgent pip relay. |
 | `auditcore_runner.pool` | Target instance counts per class – the contract with an external regulator. |
 | `auditcore_runner.profile` | Runner profile of one machine: classes, limits, target source and scaling rules. |
 | `auditcore_runner.profile_io` | Profile file format (JSON, German keys) with schema versions and migration. |

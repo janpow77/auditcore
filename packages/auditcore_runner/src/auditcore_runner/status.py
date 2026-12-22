@@ -8,10 +8,22 @@ from __future__ import annotations
 import json
 import subprocess
 import time
+from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 
-from . import github, install, nachfrage, pool, routing, webhook
+from . import (
+    _orphan_cleanup,
+    _queue_refresh,
+    _queue_scan,
+    _runner_registry,
+    github,
+    install,
+    nachfrage,
+    pool,
+    routing,
+    webhook,
+)
 from .hardware import HostFacts
 from .profile import Profile, state_dir
 from .profile_io import CURRENT_SCHEMA, content_hash, write_atomic
@@ -43,18 +55,6 @@ def active_instances(runner_class: str) -> int:
     except (OSError, subprocess.TimeoutExpired):
         return 0
     return sum(1 for line in result.stdout.splitlines() if line.strip())
-
-
-def _runner_counts(profile: Profile, runners: list[github.RunnerInfo]) -> dict[str, dict[str, int]]:
-    counts: dict[str, dict[str, int]] = {name: {"registriert": 0, "belegt": 0} for name in profile.classes}
-    for runner in runners:
-        if not runner.name.startswith(profile.runner_prefix()):
-            continue
-        name = github.class_of(runner.labels, profile)
-        if name in counts:
-            counts[name]["registriert"] += 1
-            counts[name]["belegt"] += int(runner.busy)
-    return counts
 
 
 def unknown_runners(profile: Profile, runners: list[github.RunnerInfo]) -> list[str]:
@@ -111,13 +111,47 @@ def _queue(demand: nachfrage.Demand | None, name: str) -> dict[str, object]:
     return result
 
 
+# Lesezeit je Lauf des Status-Dienstes; ein langer Abgleich setzt sich über mehrere Läufe fort.
+REFRESH_SECONDS = 30
+
+
+def _asks_github(profile: Profile) -> bool:
+    return profile.backend == "jit" and profile.source.kind == "datei" and bool(profile.target.queue_repos)
+
+
+def follow_up(profile: Profile, client: github.Client | None) -> None:
+    """After the status file is written: queue scan, then deletion of own orphaned registrations."""
+    refresh_demand(profile)
+    if client is not None:
+        _orphan_cleanup.run(client, profile)
+
+
+def refresh_demand(profile: Profile) -> None:
+    """Keep the queue current even when every slot is busy; waits for the scan (hard limit)."""
+    if _asks_github(profile) and routing.refresh_due(profile):
+        _queue_refresh.run(profile, REFRESH_SECONDS)
+
+
+def scan_summary(profile: Profile) -> dict[str, object] | None:
+    """Why the last queue scan stayed unfinished and which repositories GitHub does not show."""
+    note = _queue_scan.load_note(routing._cache_path(profile))
+    if not note.reason and not note.missing:
+        return None
+    return {
+        "grund": note.reason or None,
+        "vor_s": int(time.time() - note.written),
+        "versuche_ohne_fortschritt": note.failures,
+        "repos_ohne_zugriff": note.missing,
+    }
+
+
 def _capacity_demand(profile: Profile, client: github.Client | None) -> nachfrage.Demand | None:
     if profile.backend != "jit" or profile.source.kind != "datei":
         return nachfrage.load()
-    if client is None or not profile.target.queue_repos:
+    if client is None or not _asks_github(profile):
         return None
     try:
-        queues = routing.cached_queued_by_repo(client, profile)
+        queues = routing.known_queue(profile)
     except github.GitHubError:
         return None
     return nachfrage.Demand(
@@ -130,15 +164,34 @@ def _capacity_demand(profile: Profile, client: github.Client | None) -> nachfrag
     )
 
 
+def _registered(profile: Profile, client: github.Client | None) -> dict[str, object]:
+    """Foreign and orphaned registrations; null while unknown, an empty list only after a full round."""
+    if client is None:
+        return {"unbekannte_runner": None, "unbekannte_runner_details": None, "verwaiste_runner": None}
+    local = _runner_registry.local_runners()
+    runners, complete = _runner_registry.search(client, profile, local)
+    unknown = unknown_runners(profile, runners)
+    orphaned = _runner_registry.orphans(profile, runners, local)
+    return {
+        "unbekannte_runner": unknown if unknown or complete else None,
+        "unbekannte_runner_details": unknown_details(profile, runners) if unknown or complete else None,
+        "verwaiste_runner": orphaned if orphaned or (complete and local is not None) else None,
+    }
+
+
+def _remaining(client: github.Client | None) -> int | None:
+    """REST budget; asking for it is free when this run needed no other request."""
+    if client is not None and client.remaining is None:
+        with suppress(github.GitHubError, OSError, ValueError):
+            client.get("rate_limit")
+    return client.remaining if client else None
+
+
 def collect(profile: Profile, facts: HostFacts, client: github.Client | None) -> dict[str, object]:
-    """Full status; GitHub numbers are omitted (null) when unreachable."""
-    runners: list[github.RunnerInfo] | None = None
-    if client is not None:
-        try:
-            runners = github.list_runners(client, profile.target)
-        except github.GitHubError:
-            runners = None
-    counts = _runner_counts(profile, runners) if runners is not None else {}
+    """Full status; unknown numbers are null, never 0."""
+    # Die Suche kann dauern: erst suchen, dann zählen, damit die Zahlen zu „zeit“ passen.
+    registered = _registered(profile, client)
+    counts = _runner_registry.local_counts(profile, _runner_registry.local_runners())
     current = pool.load(profile.pool_path())
     demand = _capacity_demand(profile, client)
     classes: dict[str, object] = {}
@@ -149,7 +202,7 @@ def collect(profile: Profile, facts: HostFacts, client: github.Client | None) ->
             "soll": current.targets.get(name) if current else None,
             "gruende": current.reasons.get(name, []) if current else [],
             "instanzen_aktiv": active_instances(name),
-            **(counts.get(name) or {"registriert": None, "belegt": None}),
+            **counts[name],
             **_queue(demand, name),
         }
     return {
@@ -170,9 +223,10 @@ def collect(profile: Profile, facts: HostFacts, client: github.Client | None) ->
         "image_vorhanden": install.image_present(profile.image),
         "netz_vorhanden": install.network_present(profile.network.name) if profile.network.enabled else None,
         "netzsperre_aktiv": install.FIREWALL_MARKER.exists() if profile.network.enabled else None,
-        "unbekannte_runner": unknown_runners(profile, runners) if runners is not None else None,
-        "unbekannte_runner_details": unknown_details(profile, runners) if runners is not None else None,
-        "github_rest_kontingent": client.remaining if client else None,
+        **registered,
+        "verwaiste_geloescht": _orphan_cleanup.summary(),
+        "github_rest_kontingent": _remaining(client),
+        "abgleich": scan_summary(profile),
         "webhook": webhook.summary() if webhook.configured() else None,
     }
 
@@ -212,6 +266,9 @@ def prometheus(status: dict[str, object]) -> str:
     _metric(lines, "auditcore_runner_image_present", status.get("image_vorhanden"), {"rechner": host})
     _metric(lines, "auditcore_runner_firewall_active", status.get("netzsperre_aktiv"), {"rechner": host})
     _metric(lines, "auditcore_runner_github_rate_remaining", status.get("github_rest_kontingent"), {"rechner": host})
+    orphaned = status.get("verwaiste_runner")
+    if isinstance(orphaned, list):
+        _metric(lines, "auditcore_runner_orphaned_registered", len(orphaned), {"rechner": host})
     unknown = status.get("unbekannte_runner")
     if isinstance(unknown, list):
         _metric(lines, "auditcore_runner_unknown_registered", len(unknown), {"rechner": host})

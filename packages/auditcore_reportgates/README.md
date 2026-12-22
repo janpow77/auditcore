@@ -13,7 +13,7 @@ Tabellenzahl kommt aus der Spaltenüberschrift, nicht aus der Größe der Zahl.
 Aus dem Paketindex von auditcore (PEP 503, jede Datei mit SHA-256 verlinkt):
 
 ```bash
-python -m pip install 'auditcore_reportgates==0.2.0' \
+python -m pip install 'auditcore_reportgates==0.2.1' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
@@ -21,7 +21,7 @@ Hashgebunden in einer `requirements.txt` (Direkt-URL und `sha256` stehen im
 Index unter `https://janpow77.github.io/auditcore/simple/auditcore-reportgates/`):
 
 ```text
-auditcore_reportgates @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_reportgates-0.2.0-py3-none-any.whl#sha256=<sha256>
+auditcore_reportgates @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_reportgates-0.2.1-py3-none-any.whl#sha256=<sha256>
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle des Releases
@@ -187,7 +187,7 @@ Abweichungen gegenüber der Quelle stehen in
 
 ## Abhängigkeiten
 
-- Pflicht: `auditcore_common==0.2.1`, Python `>=3.11`
+- Pflicht: `auditcore_common==0.2.2`, Python `>=3.11`
 - Optional: `[dev]` – Test- und Prüfwerkzeuge (pytest, hypothesis, ruff, mypy, build).
 - Bewusst keine Abhängigkeit: kein Web-Framework, keine Datenbank, kein Sprachmodell.
 

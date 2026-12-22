@@ -241,9 +241,7 @@ def _write_state(profile: Profile, jobs: dict[int, str], last_event: float, age:
 
 
 def _write_routing_cache(profile: Profile, counts: dict[str, dict[str, int]], age: float) -> Path:
-    from auditcore_runner.profile import state_dir
-
-    cache = state_dir() / "routing" / f"{profile_io.content_hash(profile)}.json"
+    cache = routing._cache_path(profile)
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps(counts), encoding="utf-8")
     stamp = time.time() - age
@@ -293,13 +291,18 @@ def _scan_fetch(calls: list[str]) -> github.Fetch:
     return fetch
 
 
-def test_stale_scan_in_webhook_mode_runs_and_corrects_the_state(profile: Profile) -> None:
+def test_stale_scan_in_webhook_mode_runs_and_corrects_the_state(profile: Profile, refreshes: list[Profile]) -> None:
     _write_routing_cache(profile, QUIET, age=1000)  # älter als abgleich_s
     # 11 fehlte schon im letzten Abgleich und kam vor langer Zeit: jetzt Phantom.
     _write_state(profile, {11: "owner/audit_designer"}, last_event=time.time() - 60, age=3600, misses=1)
     calls: list[str] = []
     client = github.Client("", _scan_fetch(calls), token_source=lambda: "t")
 
+    # Der Platz bekommt sein Ziel sofort, der Abgleich läuft getrennt davon.
+    assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/audit_designer"
+    assert not calls and refreshes == [profile]
+    routing.refresh_queue(client, profile)
+    assert not routing._cache_path(profile).with_suffix(".fehler").exists()
     selected = routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1")
 
     assert calls, "Abgleich hätte GitHub abfragen müssen"
@@ -309,7 +312,7 @@ def test_stale_scan_in_webhook_mode_runs_and_corrects_the_state(profile: Profile
     assert selected == "repos/owner/office"
 
 
-def test_failing_reconciliation_keeps_using_the_webhook_state(profile: Profile) -> None:
+def test_failing_reconciliation_keeps_using_the_webhook_state(profile: Profile, refreshes: list[Profile]) -> None:
     _write_routing_cache(profile, QUIET, age=1000)
     _write_state(profile, {11: "owner/audit_designer"}, last_event=time.time() - 60)
     calls: list[str] = []
@@ -323,10 +326,12 @@ def test_failing_reconciliation_keeps_using_the_webhook_state(profile: Profile) 
     client = github.Client("t", failing)
 
     assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-1") == "repos/owner/audit_designer"
-    assert len(calls) == 1
+    with pytest.raises(github.GitHubError, match="3 von 3 Repos nicht gelesen"):
+        routing.refresh_queue(client, profile)
+    assert len(calls) == 3
     # Kein erneuter Scan-Versuch bei jedem Aufruf, solange die Sperrfrist läuft.
     assert routing.cached_registration_base(client, profile, "cpu-gross", "cpu-gross-2") == "repos/owner/audit_designer"
-    assert len(calls) == 1
+    assert len(calls) == 3 and len(refreshes) == 1
 
 
 def test_without_receiver_the_scan_never_writes_a_webhook_state(profile: Profile) -> None:
@@ -528,17 +533,15 @@ def test_install_adds_the_receiver_unit_once_a_secret_exists(profile: Profile, t
     assert any("enable --now auditcore-runner-webhook.service" in step for step in steps)
 
 
-def test_supervisor_watcher_wakes_up_on_trigger(tmp_path: Path) -> None:
-    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
-    watcher = "watch_allowed() {" + script.split("\nwatch_allowed() {", 1)[1].split("\n}", 1)[0] + "\n}"
+def test_supervisor_watcher_wakes_up_on_trigger(tmp_path: Path, watcher: str) -> None:
     harness = (
         watcher
         + r"""
 GPU=""
 TRIGGER_FILE=ausloeser
 echo alt > ausloeser
-sleep() { echo s >> schlaf; echo neu > ausloeser; }
-docker() { if [[ "$1" == stop ]]; then touch stopped; fi; return 0; }
+sleep() { echo "$1" >> schlaf; echo neu > ausloeser; CLOCK=$((CLOCK + $1)); }
+docker() { case "$1" in top) echo Runner.Listener ;; stop) touch stopped ;; esac; }
 gh() { echo false; }
 cfg() { echo repo; }
 refresh_token() { :; }
@@ -550,7 +553,8 @@ watch_allowed 42 runner repos/example/old "$$"
     )
     subprocess.run(["bash", "-ec", harness], cwd=tmp_path, timeout=5, check=True)
     assert (tmp_path / "stopped").exists()
-    assert (tmp_path / "schlaf").read_text().count("s") == 1
+    # Eine Runde statt zehn, dann die Pause vor dem Stopp.
+    assert (tmp_path / "schlaf").read_text().split() == ["2", "5"]
 
 
 # --- Befunde der Gegenprüfung -------------------------------------------------------
@@ -664,17 +668,22 @@ def test_m2_server_limits_body_connections_and_total_time(
     assert all(limit in unit for limit in ("LimitNOFILE=", "MemoryMax=", "TasksMax="))
 
 
-def test_m3_short_freshness_and_missed_jobs_switch_back_to_polling(profile: Profile) -> None:
+def test_m3_short_freshness_and_missed_jobs_shorten_the_interval(profile: Profile) -> None:
     settings = webhook.Settings()
     assert settings.fresh_seconds == 1800
     state = webhook.State(last_event=1000.0)
     assert webhook.active(state, settings, 1000.0 + 1700) and not webhook.active(state, settings, 1000.0 + 1900)
     # Der Abgleich findet einen Job, den der Webhook längst hätte melden müssen.
     webhook.reconcile(state, {9: webhook.Job("owner/office", "cpu-gross", 100.0, 1000.0)}, 1000.0, now=1001.0)
-    assert state.missed == 1 and not webhook.active(state, settings, 1002.0)
-    # Nächster Abgleich ohne Lücke: Webhook gilt wieder.
+    assert state.missed == 1 and webhook.active(state, settings, 1002.0)
+    with webhook.locked_state() as stored:
+        stored.last_event, stored.missed = time.time(), state.missed
+    assert routing._scan_interval(profile) == 30
+    # Nächster Abgleich ohne Lücke: wieder der lange Abstand.
     webhook.reconcile(state, {9: webhook.Job("owner/office", "cpu-gross", 100.0, 1100.0)}, 1100.0, now=1101.0)
-    assert state.missed == 0 and webhook.active(state, settings, 1102.0)
+    with webhook.locked_state() as stored:
+        stored.missed = state.missed
+    assert state.missed == 0 and routing._scan_interval(profile) == settings.scan_seconds
 
 
 def test_m4_free_slots_with_demand_do_not_swap_repositories(profile: Profile) -> None:
@@ -769,7 +778,7 @@ def test_n5_failed_reconciliation_does_not_scan_twice(profile: Profile, monkeypa
     _write_state(profile, {}, last_event=0.0)
     calls: list[str] = []
 
-    def boom(client: github.Client, jobs: list[github.QueuedJob], started: float) -> None:
+    def boom(*args: object) -> None:
         raise OSError("voll")
 
     monkeypatch.setattr(routing, "_reconcile_webhook", boom)
@@ -801,9 +810,8 @@ def test_m4_busy_slot_with_fresh_file_no_longer_covers_demand(profile: Profile) 
     ) == ("repos/owner/office")
 
 
-def test_m4_supervisor_releases_its_placement_when_busy_or_switch_fails(tmp_path: Path) -> None:
+def test_m4_supervisor_releases_its_placement_when_busy_or_switch_fails(tmp_path: Path, watcher: str) -> None:
     script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text(encoding="utf-8")
-    watcher = "watch_allowed() {" + script.split("\nwatch_allowed() {", 1)[1].split("\n}", 1)[0] + "\n}"
     release = "release_placement() {" + script.split("\nrelease_placement() {", 1)[1].split("\n}", 1)[0] + "\n}\n"
     common = r"""
 GPU=""
@@ -819,7 +827,6 @@ SLOT=cpu-1
 """
     # Belegt: genau einmal abmelden, auch über mehrere Runden.
     busy = r"""
-sleep() { :; }
 docker() { :; }
 gh() { echo r >> runden; [[ "$(wc -l < runden)" -lt 4 ]] || touch fertig; echo true; }
 kill() { [[ ! -e fertig ]]; }
@@ -833,7 +840,6 @@ watch_allowed 42 runner repos/example/old 1
     (tmp_path / "fertig").unlink()
     # Frei, Wechsel gewünscht, Abmeldung scheitert (inzwischen belegt): Platz abmelden.
     failed = r"""
-sleep() { :; }
 docker() { :; }
 gh() { touch fertig; echo false; }
 kill() { [[ ! -e fertig ]]; }
@@ -936,6 +942,37 @@ def test_young_foreign_and_other_class_jobs_do_not_change_order(profile: Profile
         routing._registration_base(profile.target, counts, "cpu-gross", "cpu-gross-1", arrivals=arrivals)
         == "repos/owner/audit_designer"
     )
+
+
+def test_other_scan_never_blocks_current_webhook(profile: Profile) -> None:
+    fcntl = pytest.importorskip("fcntl")
+    _write_state(profile, {18: "owner/office"}, last_event=time.time())
+    cache = routing._cache_path(profile)
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    with cache.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        client = github.Client("", _no_github, token_source=_no_github)
+        assert routing.cached_registration_base(client, profile, "cpu-gross", "slot") == "repos/owner/office"
+
+
+def test_other_scan_uses_only_complete_recent_cache(profile: Profile) -> None:
+    fcntl = pytest.importorskip("fcntl")
+    snapshot = {**QUIET, "owner/office": {"cpu-gross": 1}}
+    cache = _write_routing_cache(profile, snapshot, age=50)
+    stamp = time.time() - 1500
+    cache.with_suffix(".zeiten").write_text(
+        json.dumps([cache.stat().st_mtime_ns, [[stamp, "owner/office", "cpu-gross"]]])
+    )
+    with cache.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        client = github.Client("t", _no_github)
+        arrivals: list[routing.Arrival] = []
+        assert routing.cached_queued_by_repo(client, profile, arrivals) == snapshot
+        assert arrivals == [(stamp, "owner/office", "cpu-gross")]
+        for counts, age in [(snapshot, 400), (snapshot, -20), ({}, 0), ({**QUIET, "owner/office": {"cpu": -1}}, 0)]:
+            _write_routing_cache(profile, counts, age)
+            with pytest.raises(github.GitHubError, match="Zwischenstand"):
+                routing.cached_queued_by_repo(client, profile)
 
 
 # --- Verlorene Fertigmeldungen (22.12.2026) -----------------------------------------

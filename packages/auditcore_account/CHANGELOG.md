@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.2 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_auth==0.1.3`.
+
 ## 0.1.1 – 2026-09-30
 
 Zugangsformulare prüfen die beim Öffnen gelesene Kontorevision atomar in derselben

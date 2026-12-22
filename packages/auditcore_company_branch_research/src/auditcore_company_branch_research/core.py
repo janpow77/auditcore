@@ -3,6 +3,7 @@
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from functools import lru_cache
 from hashlib import sha256
 from unicodedata import normalize
 from urllib.parse import urlsplit
@@ -20,6 +21,12 @@ def _word(value: str) -> str:
 
 def _words(value: str) -> str:
     return " ".join(_word(m.group()) for m in _TOKEN.finditer(value))
+
+
+@lru_cache(maxsize=4096)
+def _term_key(term: str) -> str:
+    """Vergleichsform eines Suchbegriffs. Begriffe wiederholen sich je Zeile, Texte nicht."""
+    return _words(term)
 
 
 def matches_term(term: str, text: str) -> bool:
@@ -176,7 +183,7 @@ class Assessment:
 
 
 def _excerpt(body: str, tokens: list[re.Match[str]], words: str, term: str) -> str | None:
-    key = _words(term)
+    key = _term_key(term)
     start = words.find(" " + key + " ")
     if start < 0:
         return None

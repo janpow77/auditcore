@@ -1,5 +1,13 @@
 # Changelog auditcore_procurement
 
+## 0.4.1 – 2026-12-22 – Release v0.22.0
+
+Keine Verhaltensänderung; neue Version, weil sich Paketinhalte geändert haben.
+
+- README: Installationszeilen auf den veröffentlichten Stand gebracht (#362).
+- Exakte Bindungen angehoben: `auditcore_common==0.2.2`,
+  `auditcore_harvest==0.1.6`.
+
 ## 0.4.0 – 2026-11-24
 
 Neues Profil `procurement.hvtg 2026.11.1` (`CURRENT_PROFILE`) und Abfragen
