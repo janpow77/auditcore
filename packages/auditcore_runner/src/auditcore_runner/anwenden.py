@@ -14,6 +14,7 @@ from pathlib import Path
 
 from . import install, profile_io
 from .hardware import HostFacts
+from .install_netz import mtu_hints
 from .profile import Change, Profile
 from .validation import validate
 
@@ -37,6 +38,8 @@ def evaluate(raw: object, path: Path, facts: HostFacts) -> tuple[Profile, dict[s
         "schritte": [s.text() for s in install.instance_steps(candidate)],
         "netzsperre_befehl": install.firewall_command() if candidate.network.enabled else None,
     }
+    if notes := mtu_hints(candidate):
+        result["hinweise"] = notes
     return candidate, result
 
 
