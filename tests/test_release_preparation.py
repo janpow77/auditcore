@@ -3,6 +3,8 @@
 import importlib.util
 import io
 import json
+import os
+import subprocess
 import tarfile
 import zipfile
 from pathlib import Path
@@ -332,6 +334,28 @@ def test_npm_tarballs_fail_closed(tmp_path, change):
 )
 def test_internal_npm_ranges(version, spec, expected):
     assert release._npm_version_satisfies(version, spec) is expected
+
+
+@pytest.mark.parametrize("changed", ["packages-js/demo/src.ts", release.NPM_SOURCES[1]])
+def test_npm_assets_reject_uncommitted_sources(tmp_path, changed):
+    environment = {
+        **{key: value for key, value in os.environ.items() if not key.startswith("GIT_")},
+        "GIT_CONFIG_GLOBAL": os.devnull,
+    }
+    for name in ("packages-js/demo/src.ts", release.NPM_SOURCES[1]):
+        (tmp_path / name).parent.mkdir(parents=True)
+        (tmp_path / name).write_text("{}\n")
+    identity = ["-c", "user.name=Test", "-c", "user.email=test@example.org"]
+    for command in (["init", "-q"], ["add", "."], [*identity, "commit", "-qm", "Stand"]):
+        subprocess.run(["git", *command], cwd=tmp_path, env=environment, check=True)
+    (tmp_path / changed).write_text("geändert\n")
+    with pytest.raises(ValueError, match="committed sources"):
+        release.npm_assets(tmp_path, tmp_path / "scratch", "0.4.2", environment)
+
+
+def test_npm_sources_exist():
+    root = Path(release.__file__).resolve().parents[1]
+    assert [name for name in release.NPM_SOURCES if not (root / name).exists()] == []
 
 
 @pytest.mark.parametrize("spec", ["~0.1.0", "0.x", ">=0.1.0 || <0.3.0", "", ">=0.1"])
