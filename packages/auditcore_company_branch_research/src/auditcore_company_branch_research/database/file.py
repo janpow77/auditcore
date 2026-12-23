@@ -123,6 +123,13 @@ class LocalFile:
             )
         if link.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok":
             raise self._error(*self._sentence(sqlite3.SQLITE_CORRUPT))
+        if not _expected_columns(version) <= _columns(link):
+            raise self._error(
+                "zwischenstand",
+                "stammt aus einem älteren Zwischenstand des Bausteins und passt nicht zu dieser "
+                f"Fassung. {_KEPT} Bitte die Datei umbenennen oder einen anderen Pfad angeben, "
+                "dann entsteht eine neue.",
+            )
         return version
 
     def _save_copy(self, version: int) -> Path:
@@ -188,6 +195,24 @@ def _age(path: Path) -> str:
 
 def _number(link: sqlite3.Connection, name: str) -> int:
     return int(link.execute(f"PRAGMA {name}").fetchone()[0])
+
+
+def _columns(link: sqlite3.Connection) -> set[tuple[str, str]]:
+    return set(
+        link.execute(
+            "SELECT t.name, c.name FROM sqlite_master t, pragma_table_info(t.name) c "
+            "WHERE t.type = 'table'"
+        )
+    )
+
+
+def _expected_columns(version: int) -> set[tuple[str, str]]:
+    """Spalten, die eine Datei dieser Fassung mindestens hat."""
+    with closing(sqlite3.connect(":memory:", isolation_level=None)) as link:
+        for statements in schema.STEPS[:version]:
+            for statement in statements:
+                link.execute(statement)
+        return _columns(link)
 
 
 @contextmanager

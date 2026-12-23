@@ -476,7 +476,8 @@ der Baustein mit eigenen Funden und direktem Abruf weiter und nennt den Grund in
 **Lokale Datei.** Sie entsteht beim ersten Gebrauch und ist nur für den angemeldeten Benutzer
 lesbar. Vor einer Aktualisierung entsteht daneben eine geprüfte Kopie
 `<Name>.sicherung-v<Fassung>-<Zeit>.sqlite`; ältere Kopien löscht das Paket nicht. Beschädigte,
-fremde und neuere Dateien bleiben unverändert und ergeben einen `LocalDatabaseError`. Fehlt die
+fremde und neuere Dateien sowie solche aus einem Zwischenstand vor der Veröffentlichung bleiben
+unverändert und ergeben einen `LocalDatabaseError`. Fehlt die
 Datei, obwohl Kopien vorhanden sind, wird das ebenfalls gemeldet. Wer Funde je Projekt trennen
 will, übergibt je Projekt einen eigenen Pfad. SQLite-Dateien gehören nicht auf Netzlaufwerke.
 
@@ -489,7 +490,8 @@ gleichrangige Angaben mit gleichem Stand, ist kein Wert gesichert und alle bleib
 Anmeldung. `send(local, remote, shown)` überträgt genau das: Name, Ort und Gebiet sowie je Beleg Quelle,
 Rechnername und Datenstand. Fundstelle und vollständiger Link gehen nur bei Quellen hinaus, die
 `record_sources` als feste Datensatzadressen nennt, und nur ohne frühere Suchangaben. Steckt eine
-Suchangabe im Rechnernamen, geht nur die Quelle hinaus.
+Suchangabe im Rechnernamen, geht nur die Quelle hinaus. Eine Adresse im Feld `Quellsystem` wird auf
+den Rechnernamen gekürzt.
 
 Lehnt die Firmendatenbank einen Vorschlag ab, erscheint er in der nächsten Vorschau erneut und ist
 dort als früher abgelehnt gezählt. In der eigenen Sichtung abgelehnte und zurückgestellte Firmen
@@ -500,6 +502,7 @@ Firmendatenbank die Suchangaben im Rumpf der Anfrage, aber keine Projektangaben.
 `data/company_database_contract.json` mit allen Endpunkten. Gleiche Hauptnummer der Fassung heißt
 verträglich. Antworten werden vor der Verwendung auf Größe, Aufbau und Schreibweise geprüft;
 Weiterleitungen folgt der Baustein nicht, und die Zertifikatsprüfung lässt sich nicht abschalten.
+Hinweise des Betreibers erscheinen gekürzt und als „Hinweis des Betreibers“ gekennzeichnet.
 
 ## Lokale Prüfung
 

@@ -1,13 +1,15 @@
 """Befunde der unabhängigen Gegenprüfung: Belege, Geheimnis, Adressen, Zeichen, Vorschläge."""
 
 import json
+import sqlite3
 from collections.abc import Iterator
+from contextlib import closing
 from http.client import InvalidURL
 from pathlib import Path
 from urllib.parse import quote
 
 import pytest
-from company_database_server import CompanyServer, company_server
+from company_database_server import SECRET, CompanyServer, company_server
 from test_database_local import row
 
 from auditcore_company_branch_research import Hit
@@ -17,6 +19,7 @@ from auditcore_company_branch_research.database import (
     Connection,
     DirectResult,
     LocalDatabase,
+    LocalDatabaseError,
     RemoteDatabase,
     Secret,
     Settings,
@@ -394,14 +397,95 @@ def test_versions_are_marked_without_local_file(tmp_path: Path) -> None:
     assert VARIANT in search.search(QUERY).data[0].notes
 
 
-# M1: Hinweise der Firmendatenbank erscheinen mit eigenem Text.
-def test_raw_server_hints_are_not_repeated(server: CompanyServer, path: Path) -> None:
-    server.notes = [{"text": "Rohtext", "mindert": False}, {"text": "Rohtext 2"}]
-    server.firms[0]["hinweise"] = ["Rohtext 3"]
+# Hinweise des Betreibers erscheinen als gekennzeichneter Fremdtext.
+def test_operator_hints_are_shown_as_foreign_text(server: CompanyServer, path: Path) -> None:
+    server.notes = [
+        {"text": "Lizenz von\r\nQuelle A \x9b[31mfehlt\u202e", "mindert": False},
+        {"text": "L" * 300},
+        {"text": "\u200b\n"},
+    ]
+    server.firms[0]["hinweise"] = ["Name ohne Freigabe\x85", "Zweiter Hinweis"]
     found = CompanySearch(Settings(path, "lokal", server.connection())).search(QUERY)
-    assert "Rohtext" not in str(found)
     hints = [entry for entry in found.limitations if entry.code == "hinweis_firmendatenbank"]
-    assert [entry.reduces for entry in hints] == [False, True]
+    assert [entry.reduces for entry in hints] == [False, True, True]
+    assert hints[0].text == "Hinweis des Betreibers: „Lizenz von Quelle A [31mfehlt“"
+    assert hints[1].text.endswith("L…“") and len(hints[1].text) < 230
+    assert hints[2].text == "Hinweis des Betreibers ohne lesbaren Text"
+    assert found.data[0].notes[:2] == (
+        "Hinweis des Betreibers: „Name ohne Freigabe“",
+        "Hinweis des Betreibers: „Zweiter Hinweis“",
+    )
+
+
+def test_foreign_text_cannot_close_its_own_quotes(server: CompanyServer) -> None:
+    server.notes = [{"text": "a“ Eigene Meldung: „b"}]
+    text = RemoteDatabase(server.connection()).search(QUERY).limitations[0].text
+    assert text == "Hinweis des Betreibers: „a' Eigene Meldung: 'b“"
+
+
+def test_control_characters_do_not_hide_the_secret(server: CompanyServer, path: Path) -> None:
+    server.notes = [{"text": "Zugang " + "\u200b".join(SECRET)}]
+    found = CompanySearch(Settings(path, "lokal", server.connection())).search(QUERY)
+    assert "0815" not in str(found)
+    assert found.limitations[0].code == "antwort_ungueltig"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "https://x.example/liste?projekt=42",
+        "x.example/liste?projekt=42",
+        "//x.example/liste",
+        "www.x.example",
+        "http://nutzer:wort@x.example:8443/#a",
+        "x.example:8443/liste",
+        "x.example?projekt=42",
+        " HTTPS://X.example/liste ",
+    ],
+)
+def test_address_as_source_name_is_cut_to_the_host(
+    server: CompanyServer, path: Path, name: str
+) -> None:
+    host = "www.x.example" if name.startswith("www.") else "x.example"
+    store, remote = LocalDatabase(path), RemoteDatabase(server.connection())
+    store.save_rows([row(Quellsystem=name)])
+    shown = preview(store, remote, sources={name}, record_sources={name})
+    assert shown.sources == ((host, 1),)
+
+
+@pytest.mark.parametrize(
+    ("name", "sent"),
+    [
+        ("BAnz.AT/2024", "BAnz.AT/2024"),
+        ("Liste A/B 2.0", "Liste A/B 2.0"),
+        ("Förderkatalog", "Förderkatalog"),
+        ("https://rechner.lan/liste?projekt=42", "example.org"),
+        ("rechner.lan/liste?projekt=42", "example.org"),
+        ("file:///home/a", "example.org"),
+        ("Liste https://x.example/a?projekt=42", "example.org"),
+    ],
+)
+def test_other_source_names(server: CompanyServer, path: Path, name: str, sent: str) -> None:
+    store = LocalDatabase(path)
+    store.save_rows([row(Quellsystem=name)])
+    assert preview(store, RemoteDatabase(server.connection())).sources == ((sent, 1),)
+
+
+# Lokale Dateien aus Zwischenständen vor der ersten Veröffentlichung.
+def test_file_of_an_interim_state_is_explained(path: Path) -> None:
+    LocalDatabase(path)
+    with closing(sqlite3.connect(path)) as link:
+        link.execute("DROP INDEX finding_origin")
+        link.execute("ALTER TABLE finding DROP COLUMN origin_key")
+        link.commit()
+    before = path.read_bytes()
+    with pytest.raises(LocalDatabaseError) as caught:
+        LocalDatabase(path)
+    assert caught.value.code == "zwischenstand"
+    assert "älteren Zwischenstand" in caught.value.text and "Error" not in caught.value.text
+    assert "anderen Pfad" in caught.value.text and path.read_bytes() == before
+    found = CompanySearch(Settings(path), lambda query: DirectResult([row()], OK)).search(QUERY)
+    assert len(found.data) == 1 and not found.complete
 
 
 @pytest.mark.parametrize(

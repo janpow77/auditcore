@@ -33,6 +33,8 @@ _PRIVATE = (
 # Nur Kennungen mit Ziffern: Längere Wörter könnten Suchbegriffe sein.
 _NUMBER = re.compile(r"(?=.*\d)[\w ./:()\-]{1,64}")
 _LETTERS = re.compile(r"[^\W\d_]{5}")
+# Adresse mit oder ohne http davor. „BAnz.AT/2024“ ist keine: Das Länderkürzel ist groß.
+_ADDRESS = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://|(?://)?(?:[\w-]+\.)+[a-z]{2,}(?:[:/?#]|$)")
 _HELD = ("abgelehnt", "zurueckgestellt", "neuer_beleg")
 REJECTED = "abgelehnt oder zurückgestellt"
 NOT_PUBLIC = "ohne öffentlichen Link"
@@ -97,6 +99,16 @@ def public_link(text: str) -> str:
     return ""
 
 
+def _source_name(text: str) -> str:
+    """Name der Quelle; eine Adresse an dieser Stelle wird auf den Rechnernamen gekürzt."""
+    name = text.strip()
+    if _ADDRESS.match(name):
+        link = name if "://" in name else "https://" + name.removeprefix("//")
+        return urlsplit(public_link(link)).hostname or ""
+    # Reste einer Adresse, etwa Parameter, gehören zu keinem Namen.
+    return "" if any(sign in name for sign in ("://", "?", "&", "=")) else name
+
+
 def _safe_reference(text: str, terms: Terms) -> str:
     """Fundstelle als kurze Kennung oder öffentlicher Link, sonst leer."""
     if "://" in text:
@@ -121,12 +133,14 @@ class _Rules:
         terms, parts = self.terms.plus(hits), urlsplit(link)
         host, name = str(parts.hostname), str(row.get("Quellsystem") or "")
         hidden, reference = terms.within_host(host), ""
-        if name in self.record_sources:
+        full = name in self.record_sources
+        if full:
             reference = _safe_reference(str(row.get("Fundstelle") or "").strip(), terms)
         if hidden:
             link = ""
-        elif name not in self.record_sources or terms.within(parts.path):
+        elif not full or terms.within(parts.path):
             link = urlunsplit((parts.scheme, parts.netloc, "/", "", ""))
+        name = _source_name(name)
         if not name or self.source_terms.plus(hits).within(name):
             name = "" if hidden else host
         stand = finding.data_as_of[:10] if len(finding.data_as_of) >= 10 else ""

@@ -11,6 +11,8 @@ _SURROGATE = re.compile("[\ud800-\udfff]")
 _LABEL = re.compile(r"[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?")
 # Endet ein Name so, lesen Betriebssysteme ihn als IP-Adresse, etwa 127.1 oder 0x7f.1.
 _NUMBER = re.compile(r"\d+|0x[0-9a-f]*")
+_QUOTES = str.maketrans(dict.fromkeys('„“”‟«»"', "'"))
+_SHOWN = 200
 T = TypeVar("T")
 
 
@@ -44,6 +46,22 @@ def storable(value: T) -> T:
     cleaned = _clean(value)
     # Der Aufbau bleibt gleich, nur Texte ändern sich.
     return cleaned  # type: ignore[return-value]
+
+
+def visible(text: str) -> str:
+    """Text ohne Steuerzeichen und ohne unsichtbare Formatzeichen."""
+    return text if text.isprintable() else "".join(char for char in text if char.isprintable())
+
+
+def foreign(text: str) -> str:
+    """Fremdtext für eine Meldung: einzeilig, begrenzt und als Hinweis des Betreibers erkennbar."""
+    line = " ".join(visible(part) for part in text.split())
+    # Anführungszeichen im Text könnten sein Ende vortäuschen.
+    line = " ".join(line.translate(_QUOTES).split())
+    if not line:
+        return "Hinweis des Betreibers ohne lesbaren Text"
+    shown = line if len(line) <= _SHOWN else line[: _SHOWN - 1].rstrip() + "…"
+    return f"Hinweis des Betreibers: „{shown}“"
 
 
 def _label(text: str) -> str:

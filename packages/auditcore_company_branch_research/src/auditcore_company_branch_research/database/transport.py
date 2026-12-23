@@ -22,7 +22,7 @@ from typing import NoReturn
 from urllib.parse import unquote, urlsplit
 
 from .model import SourceError
-from .text import host_name
+from .text import host_name, visible
 
 _SECRET = re.compile(r"[!-~]{8,4096}")
 _CHUNK = 64 * 1024
@@ -193,7 +193,7 @@ def _reveals(texts: list[str], secret: str) -> bool:
     """Enthält ein Text der gelesenen Antwort das Geheimnis, auch maskiert?"""
     for entry in texts:
         for _ in range(_ROUNDS):
-            if secret in entry:
+            if secret in entry or secret in visible(entry):
                 return True
             entry, before = _unmasked(entry), entry
             if entry == before:
