@@ -1,66 +1,79 @@
 # Öffentliche Preview-Paketquelle verwenden
 
-**Aktuell: [Pre-release v0.21.0](https://github.com/janpow77/auditcore/releases/tag/v0.21.0)**
-mit 38 Python-Bibliotheken, 12 npm-Paketen und 254 Release-Dateien mit signierten Prüfsummen.
-Neu ist der überarbeitete Stichprobenrechner: `@auditcore/sampling-templates-core`
-0.1.12 → 0.1.16 und `@auditcore/sampling-templates-vue` 0.1.15 → 0.1.19. Er
-verwendet die Begriffe der DelVO (EU) 2023/67 und der VO (EU) 2021/1060 (mit
-Begriffsverzeichnis), führt ein durchgehendes Beispiel bis in den Bericht, lässt
-bei unplausiblen Eingaben die abhängigen Werte offen und benennt die verletzte
-Regel. Das Formular führt Schritt für Schritt; ungültige Eingaben blockieren den
-Schrittwechsel, statt still verloren zu gehen. Blattnummern und Zellbezüge
-stehen nur noch im Excel-Export. Rechenwege, Excel-Golden- und KOM-Sollwerte
-sind unverändert. Die Rechtefrage ist geklärt, die Veröffentlichung auf npm
-wurde am 09.12.2026 freigegeben.
-`auditcore_runner` 0.1.13 → 0.1.18 bringt eine sparsamere Warteschlangenabfrage,
-eine Datenbank im Runner-Image, die Erneuerung des GitHub-Tokens wartender
-Runner, die Webhook-Zuteilung für den Repo-Pool und einen rootless
-BuildKit-Dienst für Docker-Builds ohne Docker-Socket.
+**Aktuell: [Pre-release v0.22.0](https://github.com/janpow77/auditcore/releases/tag/v0.22.0)**
+mit 39 Python-Bibliotheken, 12 npm-Paketen und 260 Release-Dateien mit signierten Prüfsummen.
+Der Release ist erstmals seit v0.20.0 wieder vollständig aus `main` gebaut
+(Tag auf `50f793d3`, Release-PR #421).
 
-Alle übrigen Python-Bibliotheken und npm-Pakete sind gegenüber v0.20.0
-unverändert; ihre Wheels, Debian-Pakete und npm-Tarballs sind bytegleich, die
-SDists nur inhaltsgleich (Zeitstempel abweichend). Requirements-Dateien,
-APT-Index und Manifeste sind neu. Seit v0.20.0 haben sich bei diesen Paketen
-nur README-Installationszeilen und Tests geändert, nicht die Versionen;
-gebaut wurden sie daher aus dem Stand von v0.20.0, wie bei den Vorgängern mit
-setuptools 84.0.0. Diesen Quellstand hält der Commit `a85ed4b8` fest
-(`source_commit` in `npm-packages.json`). Der Tag v0.21.0 liegt bewusst auf
-diesem Commit außerhalb von `main`; der Branch `release/v0.21.0-quellstand`
-hält ihn erreichbar und darf nicht gelöscht werden. Die neuen Texte der
-Auswertungserläuterung in `auditcore_extrapolation` (#374) sind noch nicht
-enthalten; sie erscheinen mit einer eigenen Version 0.3.2. Vor dem nächsten
-Release aus `main` müssen deshalb `auditcore_extrapolation` (0.3.2) und alle
-Pakete mit geänderter README eine neue Version bekommen.
+`@auditcore/common` 0.1.1 → 0.1.2 liest große Tabellen ohne Absturz:
+`parseTable` bricht nicht mehr mit `RangeError` ab (bisher ab etwa 130 000
+Zeilen, in Safari ab 65 536), `maxRows` begrenzt die Zeilen und meldet die
+Kürzung über `totalRows` und `truncated`. Die `Intl`-Formatierer werden
+zwischengespeichert; Zahlen, Beträge, Prozent und Datum sind unter Node 20 rund
+vier- bis elfmal schneller bei unveränderter Ausgabe (#398).
+`@auditcore/ui-core` 0.7.0 → 0.8.0 bringt die Standardbewegungen
+`styles/motion.css` mit `animateMove`, `bindGlide`, `holdToConfirm`, `shake`,
+`spotlight` und `motionSpeed`, die `prefers-reduced-motion` beachten (#399).
+`@auditcore/ui` 0.9.0 bündelt diese Stile in `style.css`; Anwendungen mit
+gleichnamigen eigenen Klassen (etwa `.fa-switch`, `.fa-progress-button`) prüfen
+ihre Darstellung. Wegen der exakten Bindungen folgen `ui-react` 1.6.1,
+`sampling-templates-core` 0.1.17, `sampling-templates-vue` 0.1.20, `layout`
+0.1.6, `bpmn-vue` 0.5.6 und `bpmn-react` 0.5.6; `bpmn-editor` 0.1.3 und
+`bpmn-flowaudit` 0.5.1 ändern nur die README.
+
+Bei den Python-Paketen verwendet `auditcore_extrapolation` 0.3.2 die amtlichen
+Begriffe der DelVO (EU) 2023/67 in der Erläuterung der Auswertung (#374), neu
+ist `auditcore_company_branch_research` 0.2.0 (#401, #430), und
+`auditcore_runner` 0.1.18 → 0.1.30 ändert Platzvergabe, Nachfrage verlorener
+Jobs und Runner-Image (#380, #385, #411, #428, #433). Beim Umstieg von 0.1.18
+laufende Plätze einmalig von Hand neu starten und GPU-Aufträge vorher auslaufen
+lassen ([`packages/auditcore_runner/docs/webhook.md`](../../packages/auditcore_runner/docs/webhook.md),
+Abschnitt „Neue Fassung auf laufende Plätze bringen“). Alle übrigen Python-Bibliotheken erscheinen als
+Patch-Version ohne Verhaltensänderung (README, Bindung an
+`auditcore_common==0.2.2`). Unverändert sind `auditcore_compute` 0.1.0,
+`auditcore_officebank` 0.1.0 und `@auditcore/kanban-core` 0.2.1; ihre Wheels,
+Debian-Pakete und npm-Tarballs sind bytegleich zu v0.21.0, die SDists nur
+inhaltsgleich (Zeitstempel abweichend).
 
 Die Versionen und Prüfsummen stehen im
-[Release-Manifest](https://github.com/janpow77/auditcore/releases/download/v0.21.0/preview-manifest.json)
+[Release-Manifest](https://github.com/janpow77/auditcore/releases/download/v0.22.0/preview-manifest.json)
 und in den signierten
-[SHA256SUMS](https://github.com/janpow77/auditcore/releases/download/v0.21.0/SHA256SUMS).
+[SHA256SUMS](https://github.com/janpow77/auditcore/releases/download/v0.22.0/SHA256SUMS).
 Der bestehende Signaturschlüssel bleibt unverändert:
 `E427F95CC37CBFD0876314CA0D1580A6CAE37327`.
 
 ```bash
-npm install @auditcore/sampling-templates-vue@0.1.19
-python -m pip install -r https://github.com/janpow77/auditcore/releases/download/v0.21.0/requirements-auditcore_runner.txt
+npm install @auditcore/common@0.1.2
+python -m pip install -r https://github.com/janpow77/auditcore/releases/download/v0.22.0/requirements-auditcore_runner.txt
 ```
 
-Vor der Veröffentlichung bestanden am 09.12.2026 Paketbau, selektive
-pip-Installation mit Funktionsprüfung und Entfernung, APT-Installation, Upgrade
-und Entfernung (zusammen 283 Prüfschritte) sowie die PDF-/Excel-Ausgabe.
-Die 252 in den signierten SHA256SUMS geführten Prüfsummen passen; 159 Dateien
-sind bytegleich zu v0.20.0, die 37 SDists der unveränderten Pakete
-inhaltsgleich. Der Probelauf von `scripts/npm_publish.py` plant
-`sampling-templates-core` 0.1.16 und `sampling-templates-vue` 0.1.19 zur
-Veröffentlichung; die übrigen zehn npm-Pakete sind mit gleicher Integrität
-bereits vorhanden. Veröffentlicht am 10.12.2026: Alle 254 hochgeladenen
-Dateien stimmen mit den lokalen überein, die Signatur ist gültig. Die Workflows
-`package-index` und `npm-publish` liefen grün; veröffentlicht wurden
-`sampling-templates-core` 0.1.16 und `sampling-templates-vue` 0.1.19 (beide
-`latest`, Integrität wie in `npm-packages.json`), die übrigen zehn waren bereits
-vorhanden.
-Ein anonymer Installationsnachweis gegen den öffentlichen Pfad liegt für
-v0.21.0 nicht vor. Der Bibliotheksrelease stellt produktive Anwendungen nicht
-automatisch um.
+Vor der Veröffentlichung bestand in der Nacht zum 23.12.2026 die
+Installationsprüfung der 39 Pakete: Paketbau, selektive pip-Installation mit
+Funktionsprüfung und Entfernung, APT-Installation, Upgrade und Entfernung
+(zusammen 290 Prüfschritte). Die Signatur der hochgeladenen SHA256SUMS mit dem
+Release-Schlüssel ist gültig, alle Prüfsummen passen. Veröffentlicht
+am 23.12.2026: Die Workflows `package-index` und `npm-publish` liefen grün; alle
+zwölf npm-Pakete stehen als `latest` mit der Integrität aus `npm-packages.json`
+im Register. Ein anonymer Installationsnachweis gegen den öffentlichen Pfad
+liegt für v0.22.0 nicht vor. Der Bibliotheksrelease stellt produktive
+Anwendungen nicht automatisch um.
+
+## Historischer Stand v0.21.0
+
+**[Pre-release v0.21.0](https://github.com/janpow77/auditcore/releases/tag/v0.21.0)** (10.12.2026)
+mit 38 Python-Bibliotheken, 12 npm-Paketen und 254 Release-Dateien; neu war der
+überarbeitete Stichprobenrechner: `@auditcore/sampling-templates-core`
+0.1.16 und `@auditcore/sampling-templates-vue` 0.1.19 mit den Begriffen der
+DelVO (EU) 2023/67 und der VO (EU) 2021/1060, schrittweiser Führung und
+offenen Folgewerten bei unplausiblen Eingaben; Rechenwege unverändert. Dazu
+`auditcore_runner` 0.1.18. Gebaut aus dem Quellstand von v0.20.0 (Commit
+`a85ed4b8`); der Tag liegt außerhalb von `main`, der Branch
+`release/v0.21.0-quellstand` hält ihn erreichbar und darf nicht gelöscht
+werden. Der Vorlauf vom 09.12.2026 bestand 283 Prüfschritte; 159 Dateien waren
+bytegleich zu v0.20.0. Die npm-Veröffentlichung wurde am 09.12.2026
+freigegeben, die Workflows `package-index` und `npm-publish` liefen grün. Ein
+anonymer Installationsnachweis gegen den öffentlichen Pfad liegt für v0.21.0
+nicht vor.
 
 ## Historischer Stand v0.20.0
 
