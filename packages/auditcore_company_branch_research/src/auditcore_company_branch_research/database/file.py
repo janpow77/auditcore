@@ -13,6 +13,9 @@ from .model import LocalDatabaseError
 
 _BACKUP = ".sicherung-"
 _FULL = (errno.ENOSPC, errno.EDQUOT)
+# Schreiben scheitert, Lesen kann gelingen.
+_UNWRITABLE = ("nur_lesbar", "platte_voll", "schreibfehler")
+_PROTECTED = (errno.EACCES, errno.EPERM, errno.EROFS)
 _CODES = {
     sqlite3.SQLITE_BUSY: ("gesperrt", "ist durch ein anderes Programm gesperrt"),
     sqlite3.SQLITE_LOCKED: ("gesperrt", "ist durch ein anderes Programm gesperrt"),
@@ -95,6 +98,9 @@ class LocalFile:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             os.close(os.open(self.path, os.O_CREAT | os.O_RDWR, 0o600))
         except OSError as exc:
+            if exc.errno in _PROTECTED and os.path.isfile(self.path):
+                # Lesen kann noch gehen, das klärt _prepare.
+                return
             raise self._explain(exc) from exc
 
     def _connect(self) -> sqlite3.Connection:
@@ -116,6 +122,16 @@ class LocalFile:
                 self._upgrade(link, version)
                 self.created = version == 0
         except (sqlite3.Error, OSError) as exc:
+            failure = self._explain(exc)
+            if failure.code not in _UNWRITABLE or not self._readable():
+                raise failure from exc
+
+    def _readable(self) -> bool:
+        """Eine nicht beschreibbare Datei passender Fassung lässt sich weiter durchsuchen."""
+        try:
+            with closing(self._connect()) as link, _transaction(link, "DEFERRED"):
+                return self._recognise(link) == len(schema.STEPS)
+        except sqlite3.Error as exc:
             raise self._explain(exc) from exc
 
     def _recognise(self, link: sqlite3.Connection) -> int:

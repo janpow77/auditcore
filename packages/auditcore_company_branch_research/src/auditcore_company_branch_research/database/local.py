@@ -1,15 +1,25 @@
 """Eigene Funde, Suchläufe und Entscheidungen in der lokalen Datenbank."""
 
 import json
-from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
+from contextlib import nullcontext
 from dataclasses import asdict
 from pathlib import Path
 
 from ..decisions import KeyIndex, Mark, split_name
 from .file import LocalFile, now
-from .findings import Finding, Group, Row, field_values, matching, pack, stands, to_hit
+from .findings import (
+    Finding,
+    Group,
+    Row,
+    field_values,
+    matching,
+    pack,
+    stands,
+    to_hit,
+)
 from .model import (
+    DIRECT,
     LOCAL,
     Answer,
     CheckStep,
@@ -29,11 +39,11 @@ from .tables import (
     conditions,
     decisions,
     groups,
+    in_memory,
     load,
     load_by,
     related,
-    replace_earlier,
-    save_finding,
+    save_delivery,
     stored_keys,
     without_words,
 )
@@ -96,15 +106,10 @@ class LocalDatabase:
         frühere bleibt gespeichert. Fehlt eine Zeile in einer Lieferung, bleibt sie gültig.
         """
         entries = {entry.digest: entry for entry in findings}
-        # Mehrere Fassungen in einer Lieferung: Die Kennung ist nicht eindeutig, alles bleibt.
-        slots = Counter(entry.slot for entry in entries.values())
         with self.file.write() as link:
             # Erst mit der Sperre, damit die Zeiten der Reihenfolge des Schreibens folgen.
             at = now()
-            for entry in entries.values():
-                save_finding(link, entry, at)
-                if entry.slot and slots[entry.slot] == 1:
-                    replace_earlier(link, entry, at)
+            save_delivery(link, entries.values(), at)
             link.executemany(
                 "INSERT INTO source_state (recorded_at, key, name, state, data_as_of, "
                 "retrieved_at, rows, usage, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -201,17 +206,24 @@ class LocalDatabase:
         include: Iterable[str] = (),
         previous: tuple[tuple[str, ...], ...] | None = None,
         fetched: Iterable[Finding] = (),
+        unsaved: bool = False,
     ) -> Answer[tuple[CompanyHit, ...]]:
         """Sucht in eigenen Funden.
 
         ``include`` nennt Zeilen aus save_rows, die unabhängig vom Suchtext dazugehören.
         ``previous`` ersetzt die Schlüssel früherer Läufe. ``fetched`` sind eben gespeicherte
         Zeilen; sie gehören dazu und werden nicht noch einmal ausgelesen.
+        Mit ``unsaved`` ließen sie sich nicht speichern. Dann gilt für diese Antwort eine Kopie
+        im Arbeitsspeicher, die sie nach denselben Regeln aufnimmt.
         """
         query = storable(query)
         known = {entry.digest: entry for entry in fetched}
         where, values = conditions(query)
-        with self.file.read() as link:
+        at = now()
+        with (
+            self.file.read() as stored,
+            in_memory(stored, known.values(), at) if unsaved else nullcontext(stored) as link,
+        ):
             found = load(link, where, values) + load_by(link, "digest", {*include, *known})
             wanted = {entry.digest for entry in found}
             rows = related(link, found)
@@ -223,7 +235,8 @@ class LocalDatabase:
             matched = groups(link, rows, previous)
         hits = []
         for entry in matched:
-            hit = matching(to_hit(entry, LOCAL), query)
+            new = unsaved and all(f.first_at == at for f in entry.findings)
+            hit = matching(to_hit(entry, DIRECT if new else LOCAL), query)
             if hit and not wanted.isdisjoint(f.digest for f in entry.findings):
                 hits.append(hit)
         limits = [_NOT_CHECKED, *((_WITHOUT_WORDS,) if without_words(query) else ())]

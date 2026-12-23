@@ -1,6 +1,7 @@
 """Befunde der unabhängigen Gegenprüfung: Belege, Geheimnis, Adressen, Zeichen, Vorschläge."""
 
 import json
+import os
 import sqlite3
 import subprocess
 import sys
@@ -593,3 +594,122 @@ def test_full_disk_restores_the_file_at_once(path: Path) -> None:
     failure.sqlite_errorcode = sqlite3.SQLITE_FULL
     assert store.file._explain(failure).code == "platte_voll"
     assert not journal.exists() and path.read_bytes() == before
+
+
+def _read_only(path: Path, monkeypatch: pytest.MonkeyPatch, locked: bool) -> None:
+    """Schreibschutz der Datei; für root zählt er nicht, dort sperrt SQLite selbst."""
+    path.chmod(0o400 if locked else 0o600)
+    if os.geteuid() == 0:  # pragma: no cover
+        connect = sqlite3.connect
+        mode = "mode=ro" if locked else "mode=rw"
+        monkeypatch.setattr(
+            file.sqlite3, "connect", lambda t, **o: connect(t.replace("mode=rw", mode), **o)
+        )
+
+
+@pytest.mark.parametrize("restarted", [False, True])
+def test_read_only_file_is_still_read(
+    path: Path, monkeypatch: pytest.MonkeyPatch, restarted: bool
+) -> None:
+    rows = [row(), row("Zweite Enzyme GmbH", Fundstelle="T-2")]
+    search = CompanySearch(Settings(path), lambda query: DirectResult(rows, OK))
+    first = search.search(QUERY)
+    for hit in first.data:
+        search.decide(hit, "abgelehnt", reason="nur Handel")
+    own = row("Nur Lokal Enzyme GmbH", Fundstelle="T-3")
+    search.local().save_rows([own])
+    before = path.read_bytes()
+    rows += [row("Neue Enzyme GmbH", Fundstelle="T-4"), row(Projekt="Andere Enzyme")]
+    _read_only(path, monkeypatch, True)
+    if restarted:
+        search = CompanySearch(Settings(path), lambda query: DirectResult(rows, OK))
+    found = search.search(QUERY)
+    status = {hit.name: hit.status for hit in found.data}
+    assert status.keys() == {
+        *("Muster Enzyme GmbH", "Zweite Enzyme GmbH"),
+        *("Nur Lokal Enzyme GmbH", "Neue Enzyme GmbH"),
+    }
+    assert status["Zweite Enzyme GmbH"] == "abgelehnt"
+    kinds = {hit.name: hit.origin.kind for hit in found.data}
+    assert kinds["Neue Enzyme GmbH"] == "direkter_abruf"
+    assert kinds["Nur Lokal Enzyme GmbH"] == "lokale_datenbank"
+    assert VARIANT in next(hit for hit in found.data if hit.name == "Muster Enzyme GmbH").notes
+    assert [e.code for e in found.limitations if e.reduces] == ["nur_lesbar", "nicht_gespeichert"]
+    assert "Neue Funde und dieser Suchlauf sind nicht gespeichert" in found.summary()
+    with pytest.raises(LocalDatabaseError) as caught:
+        search.decide(found.data[0], "zurueckgestellt")
+    assert caught.value.code == "nur_lesbar" and path.read_bytes() == before
+    # Ohne Neustart zurück in den Normalbetrieb.
+    _read_only(path, monkeypatch, False)
+    again = search.search(QUERY)
+    assert again.complete and len(again.data) == 4
+    # Gelesen galt schon dasselbe wie gespeichert.
+    assert {(h.key, h.status, h.notes) for h in again.data} == {
+        (h.key, h.status, h.notes) for h in found.data
+    }
+    assert len(LocalDatabase(path).groups()) == 4
+
+
+def test_unsaved_version_replaces_the_stored_one(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rows = [row(Satz_ID="7", Quelle="https://example.org/alt")]
+    search = CompanySearch(Settings(path), lambda query: DirectResult(rows, OK))
+    search.search(QUERY)
+    rows[:] = [row(Satz_ID="7", Quelle="https://example.org/neu")]
+    _read_only(path, monkeypatch, True)
+    unsaved = search.search(QUERY).data
+    _read_only(path, monkeypatch, False)
+    saved = search.search(QUERY).data
+    assert [len(hits[0].evidence) for hits in (unsaved, saved)] == [1, 1]
+    assert unsaved[0].evidence == saved[0].evidence and unsaved[0].notes == saved[0].notes
+
+
+def test_read_only_file_of_an_older_version_is_refused(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    LocalDatabase(path)
+    _read_only(path, monkeypatch, True)
+    monkeypatch.setattr(schema, "STEPS", (*schema.STEPS, ("CREATE TABLE neu (a)",)))
+    with pytest.raises(LocalDatabaseError) as caught:
+        LocalDatabase(path)
+    assert caught.value.code == "nur_lesbar"
+
+
+def test_unusable_read_only_file_is_reported(path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path.write_bytes(b"kein SQLite, aber lang genug" * 40)
+    _read_only(path, monkeypatch, True)
+    with pytest.raises(LocalDatabaseError) as caught:
+        LocalDatabase(path)
+    assert caught.value.code == "beschaedigt"
+
+
+def test_open_rollback_in_read_only_file_is_reported(
+    path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "abbruch.sqlite"
+    LocalDatabase(source).save_rows([row(Projekt="Enzyme " + "x" * 200000)])
+    with closing(sqlite3.connect(source, isolation_level=None)) as link:
+        # Kleiner Zwischenspeicher: Die Änderung steht schon vor dem Abschluss in der Datei.
+        link.execute("PRAGMA cache_size = 1")
+        link.execute("BEGIN")
+        link.execute("DELETE FROM finding")
+        path.write_bytes(source.read_bytes())
+        journal = Path(f"{source}-journal").read_bytes()
+        Path(f"{path}-journal").write_bytes(journal)
+    _read_only(path, monkeypatch, True)
+    # Ohne Rücknahme wäre der Inhalt ein halber Stand; er wird nicht gelesen.
+    found = CompanySearch(Settings(path), lambda query: DirectResult([row()], OK)).search(QUERY)
+    assert len(found.data) == 1 and "Eigene Funde und Entscheidungen fehlen" in found.summary()
+    _read_only(path, monkeypatch, False)
+    assert len(LocalDatabase(path).groups()) == 1
+
+
+def test_nothing_new_needs_no_writing(
+    server: CompanyServer, path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    search = CompanySearch(Settings(path, "lokal", server.connection()))
+    search.search(QUERY)
+    _read_only(path, monkeypatch, True)
+    found = search.search(QUERY)
+    assert found.complete and found.limitations[-1].code == "nicht_gespeichert"

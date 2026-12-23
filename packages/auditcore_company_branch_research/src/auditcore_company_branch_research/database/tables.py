@@ -2,7 +2,9 @@
 
 import json
 import sqlite3
-from collections.abc import Iterable, Sequence
+from collections import Counter
+from collections.abc import Collection, Iterable, Iterator, Sequence
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 
 from ..core import _words
@@ -221,3 +223,24 @@ def replace_earlier(link: sqlite3.Connection, entry: Finding, at: str) -> None:
         link.execute(
             f"UPDATE finding SET replaced_at = ? WHERE {others}", (at, entry.slot, entry.digest)
         )
+
+
+def save_delivery(link: sqlite3.Connection, entries: Collection[Finding], at: str) -> None:
+    """Speichert die Zeilen einer Lieferung und blendet frühere Fassungen aus."""
+    # Mehrere Fassungen in einer Lieferung: Die Kennung ist nicht eindeutig, alles bleibt.
+    slots = Counter(entry.slot for entry in entries)
+    for entry in entries:
+        save_finding(link, entry, at)
+        if entry.slot and slots[entry.slot] == 1:
+            replace_earlier(link, entry, at)
+
+
+@contextmanager
+def in_memory(
+    link: sqlite3.Connection, entries: Collection[Finding], at: str
+) -> Iterator[sqlite3.Connection]:
+    """Kopie im Arbeitsspeicher mit der Lieferung, falls die Datei sie nicht aufnimmt."""
+    with closing(sqlite3.connect(":memory:", isolation_level=None)) as copy:
+        link.backup(copy)
+        save_delivery(copy, entries, at)
+        yield copy

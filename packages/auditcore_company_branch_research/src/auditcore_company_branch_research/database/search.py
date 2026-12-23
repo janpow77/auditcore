@@ -1,7 +1,6 @@
 """Suche in allen Betriebsarten: Firmendatenbank, eigene Funde und direkter Abruf."""
 
 import json
-from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
@@ -9,8 +8,6 @@ from importlib.resources import files
 from pathlib import Path
 from typing import TypeVar
 
-from ..names import name_parts
-from ..places import has_town, place_key
 from .file import now
 from .findings import Finding, Row, group, marked, read_rows, same_reference, to_hit
 from .local import LocalDatabase
@@ -33,6 +30,7 @@ from .model import (
     SourceState,
 )
 from .remote import RemoteDatabase
+from .report import Report
 from .tables import Decision
 from .text import storable
 from .transport import Connection, Secret
@@ -131,64 +129,6 @@ def _version() -> str:
     return str(json.loads(path.read_text(encoding="utf-8"))["version"])
 
 
-class _Report:
-    """Sammelt Treffer, Herkunft und Einschränkungen eines Suchlaufs."""
-
-    def __init__(self) -> None:
-        self.hits: list[CompanyHit] = []
-        self.origins: dict[Origin, None] = {}
-        self.limitations: dict[Limitation, None] = {}
-
-    def add(self, answer: Answer[tuple[CompanyHit, ...]]) -> None:
-        self.origins.update(dict.fromkeys(answer.origins))
-        self.limitations.update(dict.fromkeys(answer.limitations))
-        self.hits = _merged(self.hits, answer.data)
-
-    def note(self, code: str, text: str, *, reduces: bool = True) -> None:
-        self.limitations[Limitation(code, text, reduces)] = None
-
-    def answer(self, limit: int) -> Answer[tuple[CompanyHit, ...]]:
-        if len(self.hits) > limit:
-            self.note("treffer_begrenzt", f"{len(self.hits)} Treffer, Höchstzahl erreicht.")
-        return Answer(tuple(self.hits[:limit]), tuple(self.origins), tuple(self.limitations))
-
-
-_Identity = tuple[str, str, frozenset[str]]
-
-
-def _identity(hit: CompanyHit) -> _Identity | None:
-    """Name, Rechtsform und Orte als Vergleichsform; ohne Ort bleibt ein Treffer für sich."""
-    towns = frozenset(key for place in hit.places if has_town(key := place_key(place)))
-    parts = name_parts(hit.name)
-    return (parts.key, parts.legal_form, towns) if towns else None
-
-
-def _combined(target: CompanyHit, own: CompanyHit) -> CompanyHit:
-    return replace(
-        target,
-        keys=tuple(dict.fromkeys((*target.keys, *own.keys))),
-        evidence=own.evidence,
-        notes=(*target.notes, "Auch in eigenen Funden"),
-    )
-
-
-def _merged(shared: list[CompanyHit], own: Sequence[CompanyHit]) -> list[CompanyHit]:
-    """Ein eigener Fund geht nur bei eindeutiger Entsprechung auf, sonst bleibt er getrennt."""
-    positions: dict[_Identity | None, list[int]] = defaultdict(list)
-    for position, hit in enumerate(shared):
-        positions[_identity(hit)].append(position)
-    counts = Counter(map(_identity, own))
-    result = list(shared)
-    for hit in own:
-        same = _identity(hit)
-        found = positions.get(same, []) if same and counts[same] == 1 else []
-        if len(found) == 1:
-            result[found[0]] = _combined(result[found[0]], hit)
-        else:
-            result.append(hit)
-    return result
-
-
 class CompanySearch:
     """Eine Schnittstelle für alle Betriebsarten.
 
@@ -210,7 +150,7 @@ class CompanySearch:
 
     def search(self, query: CompanyQuery) -> Answer[tuple[CompanyHit, ...]]:
         """Sucht, speichert Gefundenes lokal und hält den Suchlauf fest."""
-        report, given = _Report(), query
+        report, given = Report(), query
         query = storable(given)
         if query is not given:
             report.note(
@@ -238,7 +178,7 @@ class CompanySearch:
             return replace(answer, limitations=(*answer.limitations, note))
         return answer
 
-    def _from_database(self, query: CompanyQuery, report: _Report) -> bool:
+    def _from_database(self, query: CompanyQuery, report: Report) -> bool:
         """Fragt die Firmendatenbank. Falsch heißt: zusätzlich direkt abrufen."""
         if self.remote is None:
             return False
@@ -253,7 +193,7 @@ class CompanySearch:
         return all(entry.code in usual for entry in answer.limitations)
 
     def _from_sources(
-        self, query: CompanyQuery, report: _Report
+        self, query: CompanyQuery, report: Report
     ) -> tuple[Sequence[Finding], Sequence[SourceState]]:
         if self._direct is None:
             report.note("direkter_abruf_fehlt", "Ein direkter Abruf ist nicht eingerichtet.")
@@ -295,7 +235,7 @@ class CompanySearch:
         query: CompanyQuery,
         findings: Sequence[Finding],
         states: Sequence[SourceState],
-        report: _Report,
+        report: Report,
     ) -> None:
         store = self.local()
         if store.file.created:
@@ -312,9 +252,24 @@ class CompanySearch:
                 reduces=False,
             )
             store.file.backup = None
-        previous = store.known_keys()
-        store.save_findings(findings, states)
-        report.add(store.search(query, fetched=findings, previous=previous))
+        previous, failure = store.known_keys(), None
+        if findings or states:
+            try:
+                store.save_findings(findings, states)
+            except LocalDatabaseError as exc:
+                failure = exc
+        # Lesen geht oft weiter, etwa bei voller Platte; sonst gälten Entscheidungen nicht mehr.
+        found = store.search(
+            query, fetched=findings, previous=previous, unsaved=failure is not None
+        )
+        if failure is not None:
+            report.note(failure.code, failure.text)
+            report.note(
+                "nicht_gespeichert",
+                "Neue Funde und dieser Suchlauf sind nicht gespeichert. "
+                "Bisherige Funde und Entscheidungen gelten weiter.",
+            )
+        report.add(found)
         decided = _by_key(store.decisions().values())
         report.hits = [_with_decision(hit, decided) for hit in report.hits]
 

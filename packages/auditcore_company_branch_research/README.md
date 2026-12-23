@@ -467,6 +467,10 @@ settings = Settings.read(
 assert "geheimnisspeicher" not in repr(settings)
 ```
 
+**Lokale Datei nicht beschreibbar.** Ist die Platte voll oder die Datei schreibgeschützt, liest die
+Suche sie weiter. Eigene Funde und Entscheidungen gelten also auch dann, und die Antwort meldet
+`nicht_gespeichert`. Sobald Schreiben wieder geht, speichert der nächste Suchlauf ohne Neustart.
+
 **Vollständigkeit.** Nur wenn `Answer.complete` wahr ist, bedeutet eine leere Trefferliste, dass
 nichts gefunden wurde. `Answer.summary()` liefert den passenden Satz für die Oberfläche. Ist die
 Firmendatenbank nicht erreichbar, lehnt sie die Anmeldung ab oder passt ihre Fassung nicht, sucht
