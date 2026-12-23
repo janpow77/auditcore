@@ -77,3 +77,22 @@ echo "${args[*]}"
     assert "--volume auditcore-runner-npm-cpu-1:/home/runner/.npm " in calls
     assert "--volume npm-gemeinsam:/vorrat:nocopy" in calls and "--network none" in calls
     assert "chown -h runner:runner" in calls and "volume rm" not in calls
+
+
+def test_mount_point_script(tmp_path: Path) -> None:
+    """Der Befehl des Hilfscontainers: Modus herstellen, Verknüpfung ablehnen."""
+    script = files("auditcore_runner").joinpath("data", "supervisor.sh").read_text()
+    command = script.split("    -c '", 1)[1].split("' _ /home/runner", 1)[0]
+    shared = tmp_path / "vorrat"
+    shared.mkdir(mode=0o000)
+    command = command.replace("chown -h runner:runner", "true").replace("/vorrat", str(shared))
+
+    def run(target: Path) -> int:
+        return subprocess.run(["sh", "-c", command, "_", str(target)], timeout=5, check=False).returncode
+
+    own = tmp_path / "eigen"
+    assert run(own) == 0
+    assert own.stat().st_mode & 0o777 == shared.stat().st_mode & 0o777 == 0o755
+    link = tmp_path / "verknuepfung"
+    link.symlink_to(own)
+    assert run(link) != 0

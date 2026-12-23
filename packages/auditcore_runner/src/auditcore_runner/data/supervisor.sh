@@ -433,15 +433,17 @@ pip_cache_args() {
 # Prüfung und bleiben je Platz. Docker legt neue Volumes und Einhängepunkte als root an;
 # deshalb stellt ein Hilfscontainer die Rechte beider Seiten vor jedem Auftrag her. So
 # bleibt auch der eigene Vorrat des Platzes beschreibbar, auf den ein Auftrag ausweicht.
+# Eine Verknüpfung als Einhängepunkt lehnt er ab: Docker folgte ihr, und der gemeinsame
+# Vorrat läge dann über einem Systemordner des Containers.
 npm_cache_args() {
   local volume
   volume="$(cfg '.klassen[$c].npm_cache_volume // ""')"
   [[ -n "$volume" ]] || return 0
   if timeout -k 5 30 docker run --rm --user 0 --network none --security-opt no-new-privileges \
-    --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE \
+    --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER \
     --volume "auditcore-runner-npm-$CLASS-$INSTANCE:/home/runner/.npm" --volume "$volume:/vorrat:nocopy" \
     --entrypoint /bin/sh "$(cfg '.image')" \
-    -c 'mkdir -p "$1" && chown -h runner:runner "$1" /vorrat' _ /home/runner/.npm/_cacache >/dev/null 2>&1; then
+    -c '[ ! -L "$1" ] && mkdir -p "$1" && chown -h runner:runner "$1" /vorrat && chmod 755 "$1" /vorrat' _ /home/runner/.npm/_cacache >/dev/null 2>&1; then
     args+=(--volume "$volume:/home/runner/.npm/_cacache")
   else
     log "gemeinsamer npm-Vorrat $volume nicht verfügbar, verwende den eigenen"

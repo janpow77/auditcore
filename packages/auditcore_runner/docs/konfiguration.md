@@ -65,7 +65,7 @@ CPU-Quote von Docker und beträgt mindestens eins. Eine explizite Workerzahl
 im Testbefehl bleibt wirksam.
 
 
-### Gemeinsamer npm-Vorrat
+## Gemeinsamer npm-Vorrat
 
 Mit `"npm_cache_volume": "auditcore-runner-npm"` teilen sich alle Plätze einer Klasse
 den npm-Paketvorrat (`~/.npm/_cacache`); Klassen mit demselben Namen teilen ihn
