@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from . import schema
-from .model import LocalDatabaseError
+from .model import Limitation, LocalDatabaseError
 
 _BACKUP = ".sicherung-"
 _FULL = (errno.ENOSPC, errno.EDQUOT)
@@ -78,7 +78,39 @@ class LocalFile:
     def _sentence(self, code: int) -> tuple[str, str]:
         name, text = _CODES[code]
         advice = f" {self._advice()}" if name == "beschaedigt" else ""
+        if name in ("nicht_lesbar", "nur_lesbar"):
+            advice = self._journal_advice()
         return name, f"{text}. {_KEPT}{advice}"
+
+    def _journal_advice(self) -> str:
+        """Ausweg, wenn eine unvollendete Änderung wegen fehlender Rechte liegen blieb."""
+        journal = Path(f"{self.path}-journal")
+        if not os.path.isfile(journal) or os.access(journal, os.W_OK):
+            return ""
+        return (
+            f" Daneben liegt {journal} mit einer unvollendeten Änderung und ist schreibgeschützt. "
+            "Bitte dieser Datei und der Datenbank Schreibrecht geben, dann stellt der nächste "
+            "Aufruf den letzten vollständigen Stand her. Die Journaldatei nicht löschen, sonst "
+            "kann die Datenbank unbrauchbar werden."
+        )
+
+    def obstacle(self) -> tuple[Limitation, ...]:
+        """Nennt den Grund, falls die Datei gerade nichts aufnimmt; ändert ihren Inhalt nicht.
+
+        Erst eine Schreibprobe mit Rücknahme zeigt volle Platten und geschützte Ordner. Eine
+        Sperre durch ein anderes Programm ist kein Hindernis: Dort wird gerade geschrieben.
+        """
+        try:
+            with closing(self._connect(0)) as link:
+                link.execute("BEGIN IMMEDIATE")
+                link.execute(f"PRAGMA user_version = {len(schema.STEPS)}")
+                link.execute("ROLLBACK")
+        except (sqlite3.Error, OSError) as exc:
+            failure = self._explain(exc)
+            if failure.code != "gesperrt":
+                text = f"{failure.text} Neue Funde können deshalb fehlen."
+                return (Limitation(failure.code, text),)
+        return ()
 
     def backups(self) -> tuple[Path, ...]:
         """Vorhandene Sicherungskopien, die jüngste zuletzt."""
@@ -103,10 +135,13 @@ class LocalFile:
                 return
             raise self._explain(exc) from exc
 
-    def _connect(self) -> sqlite3.Connection:
+    def _connect(self, timeout: float | None = None) -> sqlite3.Connection:
         # mode=rw: Eine inzwischen gelöschte Datei wird nicht unbemerkt neu angelegt.
         link = sqlite3.connect(
-            f"{self.path.as_uri()}?mode=rw", uri=True, timeout=self._timeout, isolation_level=None
+            f"{self.path.as_uri()}?mode=rw",
+            uri=True,
+            timeout=self._timeout if timeout is None else timeout,
+            isolation_level=None,
         )
         link.execute("PRAGMA foreign_keys = ON")
         return link
@@ -118,7 +153,7 @@ class LocalFile:
                 if version == len(schema.STEPS):
                     return
                 if version:
-                    self.backup = self._save_copy(version)
+                    self.backup = self._same_copy(link, version) or self._save_copy(version)
                 self._upgrade(link, version)
                 self.created = version == 0
         except (sqlite3.Error, OSError) as exc:
@@ -157,6 +192,22 @@ class LocalFile:
                 "dann entsteht eine neue.",
             )
         return version
+
+    def _same_copy(self, link: sqlite3.Connection, version: int) -> Path | None:
+        """Vorhandene Sicherung genau dieses Stands, etwa nach gescheiterter Aktualisierung."""
+        copies = [p for p in self.backups() if f"{_BACKUP}v{version}-" in p.name]
+        if not copies:
+            return None
+        # Über SQLite gelesen: Schließen der Datei daneben würde die eigene Sperre aufheben.
+        content = link.serialize()
+        for path in reversed(copies):
+            # Eine unlesbare Kopie zählt nicht und hält die Aktualisierung nicht auf.
+            with suppress(OSError):
+                if path.stat().st_size == len(content) and _comparable(
+                    path.read_bytes()
+                ) == _comparable(content):
+                    return path
+        return None
 
     def _save_copy(self, version: int) -> Path:
         """Sichert den Stand vor der Aktualisierung; erst die geprüfte Kopie erhält den Namen."""
@@ -213,6 +264,14 @@ class LocalFile:
 
 def _escape(name: str) -> str:
     return "".join(f"[{char}]" if char in "*?[" else char for char in name)
+
+
+def _comparable(content: bytes) -> bytes:
+    """Inhalt ohne die Kopffelder, die nur Schreibart und Zahl der Änderungen nennen.
+
+    Auch der Zähler für Änderungen am Aufbau gehört dazu: Das Sichern erhöht ihn.
+    """
+    return content[:18] + content[20:24] + content[28:40] + content[44:92] + content[100:]
 
 
 def _age(path: Path) -> str:

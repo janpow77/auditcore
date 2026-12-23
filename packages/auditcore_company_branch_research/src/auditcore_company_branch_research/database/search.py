@@ -10,6 +10,7 @@ from typing import TypeVar
 
 from .file import now
 from .findings import Finding, Row, group, marked, read_rows, same_reference, to_hit
+from .gaps import Unsaved
 from .local import LocalDatabase
 from .messages import is_database_key
 from .model import (
@@ -36,6 +37,8 @@ from .text import storable
 from .transport import Connection, Secret
 
 WITHOUT, ON_THIS_MACHINE, IN_NETWORK = "ohne", "lokal", "netz"
+# Stand eines Treffers, wenn eigene Entscheidungen nicht lesbar sind.
+UNCHECKED = "nicht_geprueft"
 MODES = (WITHOUT, ON_THIS_MACHINE, IN_NETWORK)
 _CONNECTION_KEYS = {
     "adresse": "address",
@@ -140,12 +143,15 @@ class CompanySearch:
         self._settings = settings
         self._direct = direct
         self._stored: LocalDatabase | None = None
+        # Gilt auch für Funde, bei denen sich die lokale Datei gar nicht öffnen ließ.
+        self._unsaved = Unsaved()
         self.remote = RemoteDatabase(settings.connection) if settings.connection else None
 
     def local(self) -> LocalDatabase:
         """Lokale Datenbank; legt sie beim ersten Gebrauch an oder wirft LocalDatabaseError."""
         if self._stored is None:
             self._stored = LocalDatabase(self._settings.local_path, ranking=self._settings.ranking)
+            self._stored.unsaved = self._unsaved
         return self._stored
 
     def search(self, query: CompanyQuery) -> Answer[tuple[CompanyHit, ...]]:
@@ -160,6 +166,7 @@ class CompanySearch:
         states: Sequence[SourceState] = ()
         if not self._from_database(query, report):
             findings, states = self._from_sources(query, report)
+            self._unsaved.expect(findings, states)
         try:
             self._from_local(query, findings, states, report)
         except LocalDatabaseError as exc:
@@ -328,7 +335,11 @@ class CompanySearch:
 def _unsaved(findings: Sequence[Finding]) -> Answer[tuple[CompanyHit, ...]]:
     """Treffer eines direkten Abrufs, wenn die lokale Datenbank nicht nutzbar ist."""
     return Answer(
-        tuple(to_hit(entry, DIRECT) for entry in marked(group(findings), same_reference(findings))),
+        tuple(
+            # Ohne eigene Entscheidungen und frühere Läufe ist „neu“ nicht belegt.
+            replace(to_hit(entry, DIRECT), status=UNCHECKED)
+            for entry in marked(group(findings), same_reference(findings))
+        ),
         (),
     )
 

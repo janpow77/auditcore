@@ -119,7 +119,8 @@ class CompanyHit:
     places: tuple[str, ...] = ()
     regions: tuple[str, ...] = ()
     kind: str = ""
-    # Stand der Sichtung wie Candidate.status, bei der Firmendatenbank siehe IN_DATABASE.
+    # Stand der Sichtung wie Candidate.status, bei der Firmendatenbank siehe IN_DATABASE;
+    # nicht_geprueft, wenn eigene Entscheidungen nicht lesbar waren.
     status: str = ""
     evidence_count: int = 0
     notes: tuple[str, ...] = ()

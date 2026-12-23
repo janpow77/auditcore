@@ -470,6 +470,10 @@ assert "geheimnisspeicher" not in repr(settings)
 **Lokale Datei nicht beschreibbar.** Ist die Platte voll oder die Datei schreibgeschützt, liest die
 Suche sie weiter. Eigene Funde und Entscheidungen gelten also auch dann, und die Antwort meldet
 `nicht_gespeichert`. Sobald Schreiben wieder geht, speichert der nächste Suchlauf ohne Neustart.
+Solange nichts gespeichert wird, ist auch jede andere Auskunft aus der lokalen Datei unvollständig
+(`complete` ist falsch). Ein Schlüssel ohne gespeicherten Fund ergibt `fund_nicht_gespeichert`, nie
+„Nichts gefunden“. Lässt sich die Datei gar nicht lesen, tragen Treffer den Stand `nicht_geprueft`
+statt `neu`, weil frühere Ablehnungen dann unbekannt sind.
 
 **Vollständigkeit.** Nur wenn `Answer.complete` wahr ist, bedeutet eine leere Trefferliste, dass
 nichts gefunden wurde. `Answer.summary()` liefert den passenden Satz für die Oberfläche. Ist die
@@ -479,7 +483,8 @@ der Baustein mit eigenen Funden und direktem Abruf weiter und nennt den Grund in
 
 **Lokale Datei.** Sie entsteht beim ersten Gebrauch und ist nur für den angemeldeten Benutzer
 lesbar. Vor einer Aktualisierung entsteht daneben eine geprüfte Kopie
-`<Name>.sicherung-v<Fassung>-<Zeit>.sqlite`; ältere Kopien löscht das Paket nicht. Beschädigte,
+`<Name>.sicherung-v<Fassung>-<Zeit>.sqlite`; scheitert die Aktualisierung,
+nutzt der nächste Versuch dieselbe Kopie. Kopien löscht das Paket nicht. Beschädigte,
 fremde und neuere Dateien sowie solche aus einem Zwischenstand vor der Veröffentlichung bleiben
 unverändert und ergeben einen `LocalDatabaseError`. Fehlt die
 Datei, obwohl Kopien vorhanden sind, wird das ebenfalls gemeldet. Wer Funde je Projekt trennen

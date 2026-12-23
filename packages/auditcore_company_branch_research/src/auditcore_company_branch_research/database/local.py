@@ -18,6 +18,7 @@ from .findings import (
     stands,
     to_hit,
 )
+from .gaps import NOT_STORED, Unsaved
 from .model import (
     DIRECT,
     LOCAL,
@@ -33,6 +34,7 @@ from .model import (
     SourceRecord,
     SourceState,
 )
+from .records import proposal_rows, record
 from .tables import (
     DECISIONS,
     Decision,
@@ -60,11 +62,6 @@ _WITHOUT_WORDS = Limitation(
 )
 
 
-def _limits(entry: Group | None) -> tuple[Limitation, ...]:
-    notes = entry.notes if entry else ()
-    return _NOT_CHECKED, *(Limitation("andere_fassung", f"{n}.", reduces=False) for n in notes)
-
-
 def _origin(findings: Iterable[Finding]) -> Origin:
     return Origin(LOCAL, retrieved_at=max((f.last_at for f in findings), default=""))
 
@@ -85,6 +82,7 @@ class LocalDatabase:
     ) -> None:
         self.file = LocalFile(path, timeout=timeout)
         self._ranking = dict(ranking or {})
+        self.unsaved = Unsaved()
 
     def save_rows(self, rows: Iterable[Row], states: Iterable[SourceState] = ()) -> tuple[str, ...]:
         """Speichert Registerzeilen und Quellenstände; liefert die Kennungen der Zeilen.
@@ -106,6 +104,7 @@ class LocalDatabase:
         frühere bleibt gespeichert. Fehlt eine Zeile in einer Lieferung, bleibt sie gültig.
         """
         entries = {entry.digest: entry for entry in findings}
+        self.unsaved.expect(entries.values(), states)
         with self.file.write() as link:
             # Erst mit der Sperre, damit die Zeiten der Reihenfolge des Schreibens folgen.
             at = now()
@@ -115,6 +114,7 @@ class LocalDatabase:
                 "retrieved_at, rows, usage, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [(at, *asdict(storable(state)).values()) for state in states],
             )
+        self.unsaved.saved(entries, states)
         return tuple(entries)
 
     def save_run(
@@ -240,6 +240,8 @@ class LocalDatabase:
             if hit and not wanted.isdisjoint(f.digest for f in entry.findings):
                 hits.append(hit)
         limits = [_NOT_CHECKED, *((_WITHOUT_WORDS,) if without_words(query) else ())]
+        if not unsaved:
+            limits += [*self.file.obstacle(), *self.unsaved.matching(query.text)]
         if len(hits) > query.limit:
             limits.append(
                 Limitation("treffer_begrenzt", f"{len(hits)} eigene Funde, Höchstzahl erreicht.")
@@ -267,20 +269,28 @@ class LocalDatabase:
         # Kommen mehrere in Frage, wird keine geraten.
         return known[found[0]] if len(found) == 1 else None
 
+    def _limits(self, key: str, entry: Group | None) -> tuple[Limitation, ...]:
+        """Ein unbekannter Schlüssel heißt nie „keine Firma“: Er stammt aus einem Treffer."""
+        limits = (_NOT_CHECKED, *self.file.obstacle())
+        if entry is None:
+            return *limits, *(self.unsaved.about(key) or (NOT_STORED,))
+        notes = (Limitation("andere_fassung", f"{n}.", reduces=False) for n in entry.notes)
+        return *limits, *notes, *self.unsaved.about(key, entry.findings)
+
     def company(self, key: str) -> Answer[Company | None]:
         """Firma mit den Werten aus eigenen Funden."""
         entry = self._group(key)
         if entry is None:
-            return Answer(None, (_origin(()),), (_NOT_CHECKED,))
+            return Answer(None, (_origin(()),), self._limits(key, None))
         fields = field_values(entry.findings, self._ranking)
         found = Company(entry.candidate.key, entry.candidate.name, fields, candidate_only=True)
-        return Answer(found, (_origin(entry.findings),), _limits(entry))
+        return Answer(found, (_origin(entry.findings),), self._limits(key, entry))
 
     def records(self, key: str) -> Answer[tuple[SourceRecord, ...]]:
         """Belege aus eigenen Funden. Beträge stehen nur in der Originalzeile."""
         entry = self._group(key)
         findings = entry.findings if entry else ()
-        return Answer(tuple(map(_record, findings)), (_origin(findings),), _limits(entry))
+        return Answer(tuple(map(record, findings)), (_origin(findings),), self._limits(key, entry))
 
     def rows(self, key: str) -> tuple[dict[str, object], ...]:
         """Vollständige Originalzeilen einer Einrichtung."""
@@ -299,7 +309,8 @@ class LocalDatabase:
             for status, reason, at, keys in rows
             if key in json.loads(keys)
         ]
-        return Answer(tuple(steps), (_origin(()),), (_NOT_CHECKED,))
+        limits = (_NOT_CHECKED, *self.file.obstacle(), *self.unsaved.about(key))
+        return Answer(tuple(steps), (_origin(()),), limits)
 
     def source_states(self) -> Answer[tuple[SourceState, ...]]:
         """Letzter bekannter Stand je direkt abgerufener Quelle."""
@@ -309,11 +320,12 @@ class LocalDatabase:
                 "FROM source_state WHERE id IN (SELECT max(id) FROM source_state GROUP BY key) "
                 "ORDER BY key"
             ).fetchall()
-        return Answer(tuple(SourceState(*row) for row in found), (_origin(()),))
+        limits = (*self.file.obstacle(), *self.unsaved.states())
+        return Answer(tuple(SourceState(*row) for row in found), (_origin(()),), limits)
 
     def propose(self, proposals: Sequence[Proposal]) -> Answer[tuple[Receipt, ...]]:
         """Nimmt Vorschläge als eigene Funde auf; nichts verlässt den Rechner."""
-        rows = {proposal.key: _proposal_rows(proposal) for proposal in proposals}
+        rows = {proposal.key: proposal_rows(proposal) for proposal in proposals}
         digests = {key: {Finding.of(row).digest for row in own} for key, own in rows.items()}
         with self.file.read() as link:
             known = {e.digest for e in load_by(link, "digest", set().union(*digests.values()))}
@@ -359,37 +371,3 @@ class LocalDatabase:
                     for digest in digests
                 ],
             )
-
-
-def _record(finding: Finding) -> SourceRecord:
-    row = finding.row()
-
-    def text(key: str) -> str:
-        value = row.get(key)
-        return value.strip() if isinstance(value, str) else str(value or "")
-
-    return SourceRecord(
-        key=finding.digest,
-        source=text("Quellsystem") or text("Quelle"),
-        reference=text("Fundstelle"),
-        name=text("Name"),
-        title=text("Projekt"),
-        url=text("Quelle"),
-        data_as_of=finding.data_as_of,
-        retrieved_at=finding.last_at,
-    )
-
-
-def _proposal_rows(proposal: Proposal) -> list[Row]:
-    return [
-        {
-            "Name": proposal.name,
-            "Ort": proposal.place,
-            "NUTS": proposal.region,
-            "Quellsystem": evidence.source,
-            "Fundstelle": evidence.reference,
-            "Quelle": evidence.url,
-            "Datenstand": evidence.data_as_of,
-        }
-        for evidence in proposal.evidence
-    ]

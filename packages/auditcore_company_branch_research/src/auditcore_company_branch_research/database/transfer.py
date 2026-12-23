@@ -19,7 +19,7 @@ from .contract import ContractError, check
 from .findings import Finding, Group
 from .local import LocalDatabase
 from .messages import proposal_message
-from .model import Proposal, ProposalEvidence, Receipt, SourceError
+from .model import Limitation, Proposal, ProposalEvidence, Receipt, SourceError
 from .remote import DatabaseInfo, RemoteDatabase
 from .terms import Terms
 from .text import host_name
@@ -65,6 +65,8 @@ class Preview:
     kept: tuple[tuple[str, int], ...]
     # Vorschläge, die diese Firmendatenbank früher abgelehnt hat und die erneut dabei sind.
     declined: int = 0
+    # Warum eigene Funde in der Vorschau fehlen können.
+    limitations: tuple[Limitation, ...] = ()
 
     def summary(self) -> str:
         """Satz für die Rückfrage vor der Übertragung."""
@@ -74,6 +76,7 @@ class Preview:
         return (
             f"{len(self.items)} Firmen mit {count} Belegen an „{self.target.name}“ vorschlagen. "
             f"{again}Lokal bleiben: {kept or 'keine Belege'}."
+            + "".join(f" {entry.text}" for entry in self.limitations)
         )
 
 
@@ -239,6 +242,7 @@ def preview(
         tuple(sorted(collector.sources.items())),
         tuple(sorted(collector.kept.items())),
         sum(not declined.isdisjoint(item.findings) for item in collector.items),
+        (*local.file.obstacle(), *local.unsaved.matching("")),
     )
 
 

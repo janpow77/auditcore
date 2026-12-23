@@ -705,11 +705,124 @@ def test_open_rollback_in_read_only_file_is_reported(
     assert len(LocalDatabase(path).groups()) == 1
 
 
-def test_nothing_new_needs_no_writing(
+def _unsaved_search(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[CompanySearch, list[dict[str, object]], str]:
+    """Bestand mit einer Firma, danach schreibgeschützt eine weitere gefunden."""
+    rows: list[dict[str, object]] = [row()]
+    search = CompanySearch(Settings(path), lambda query: DirectResult(rows, OK))
+    search.search(QUERY)
+    rows[:] = [row("Neu Enzyme GmbH", Fundstelle="T-9"), row(Projekt="Weitere Enzyme")]
+    _read_only(path, monkeypatch, True)
+    found = {hit.name: hit.key for hit in search.search(QUERY).data}
+    return search, rows, found["Neu Enzyme GmbH"]
+
+
+def test_details_of_an_unsaved_find_are_incomplete(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    search, _, key = _unsaved_search(path, monkeypatch)
+    for answer in (search.company(key), search.records(key), search.checks(key)):
+        assert not answer.complete
+        assert "fund_nicht_gespeichert" in [entry.code for entry in answer.limitations]
+    assert "nicht gespeichert" in search.records(key).summary()
+    stored = "name|muster enzyme|musterstadt"
+    assert not search.records(stored).complete and not search.source_states().complete
+    # Auch ein neuer Prozess kennt den Fund nicht und darf das nicht verschweigen.
+    fresh = CompanySearch(Settings(path))
+    for later in (fresh.company(key), fresh.records(key), fresh.records(stored)):
+        assert not later.complete
+    assert not fresh.checks(key).complete and not fresh.source_states().complete
+    assert not LocalDatabase(path).search(QUERY).complete
+
+
+def test_gap_ends_when_the_find_is_saved(path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    search, rows, key = _unsaved_search(path, monkeypatch)
+    delivered = list(rows)
+    _read_only(path, monkeypatch, False)
+    # Schreiben geht wieder, der frühere Fund fehlt aber noch.
+    rows[:] = []
+    stored = "name|muster enzyme|musterstadt"
+    assert not search.company(key).complete and not search.records(stored).complete
+    assert not search.source_states().complete
+    assert not search.search(QUERY).complete
+    assert search.search(CompanyQuery("Backwaren")).complete
+    assert not CompanySearch(Settings(path)).company(key).complete
+    rows[:] = delivered
+    assert search.search(QUERY).complete
+    assert search.company(key).complete and search.company(key).data
+    assert search.records(stored).complete and len(search.records(stored).data) == 2
+    assert search.checks(key).complete and search.source_states().complete
+
+
+def test_database_answer_with_read_only_file_is_incomplete(
     server: CompanyServer, path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     search = CompanySearch(Settings(path, "lokal", server.connection()))
-    search.search(QUERY)
+    assert search.search(QUERY).complete
     _read_only(path, monkeypatch, True)
     found = search.search(QUERY)
-    assert found.complete and found.limitations[-1].code == "nicht_gespeichert"
+    assert not found.complete and found.limitations[-1].code == "nicht_gespeichert"
+    shown = preview(search.local(), search.remote)
+    assert [entry.code for entry in shown.limitations] == ["nur_lesbar"]
+    assert "schreibgeschützt" in shown.summary()
+
+
+def test_busy_file_is_no_gap(path: Path) -> None:
+    store = LocalDatabase(path)
+    store.save_rows([row()], OK)
+    with store.file.write():
+        assert store.source_states().complete
+
+
+def test_failed_upgrade_reuses_the_backup(path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    store = LocalDatabase(path)
+    store.save_rows([row()])
+    good = schema.STEPS
+    broken = (*good, ("CREATE TABLE neu (a)", "INSERT INTO fehlt VALUES (1)"))
+    monkeypatch.setattr(schema, "STEPS", broken)
+    for _ in range(3):
+        with pytest.raises(LocalDatabaseError):
+            LocalDatabase(path)
+    first = store.file.backups()
+    assert len(first) == 1
+    # Eine Kopie mit anderem Inhalt ersetzt keine Sicherung und bleibt liegen.
+    monkeypatch.setattr(schema, "STEPS", good)
+    store.save_rows([row("Zweite Enzyme GmbH", Fundstelle="T-2")])
+    kept = first[0].read_bytes()
+    monkeypatch.setattr(schema, "STEPS", broken)
+    for _ in range(2):
+        with pytest.raises(LocalDatabaseError):
+            LocalDatabase(path)
+    assert len(store.file.backups()) == 2 and first[0].read_bytes() == kept
+    monkeypatch.setattr(schema, "STEPS", (*good, ("CREATE TABLE neu (a)",)))
+    assert LocalDatabase(path).file.backup == store.file.backups()[-1]
+    assert len(store.file.backups()) == 2
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="Für root gelten Dateirechte nicht.")
+def test_protected_journal_is_named(path: Path, tmp_path: Path) -> None:
+    source = tmp_path / "abbruch.sqlite"
+    LocalDatabase(source).save_rows([row(Projekt="Enzyme " + "x" * 200000)])
+    journal = Path(f"{path}-journal")
+    with closing(sqlite3.connect(source, isolation_level=None)) as link:
+        link.execute("PRAGMA cache_size = 1")
+        link.execute("BEGIN")
+        link.execute("DELETE FROM finding")
+        path.write_bytes(source.read_bytes())
+        journal.write_bytes(Path(f"{source}-journal").read_bytes())
+    journal.chmod(0o444)
+    before = journal.read_bytes()
+    with pytest.raises(LocalDatabaseError) as caught:
+        LocalDatabase(path)
+    assert str(journal) in caught.value.text and "Schreibrecht" in caught.value.text
+    assert "nicht löschen" in caught.value.text
+    assert journal.read_bytes() == before and journal.stat().st_mode & 0o777 == 0o444
+    journal.chmod(0o600)
+    assert len(LocalDatabase(path).groups()) == 1
+
+
+def test_unknown_decisions_are_not_new(path: Path) -> None:
+    path.write_bytes(b"kein SQLite, aber lang genug" * 40)
+    found = CompanySearch(Settings(path), lambda query: DirectResult([row()], OK)).search(QUERY)
+    assert [hit.status for hit in found.data] == ["nicht_geprueft"]
