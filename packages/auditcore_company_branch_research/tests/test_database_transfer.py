@@ -62,7 +62,7 @@ def test_repetition_creates_no_doubles(server: CompanyServer, store: LocalDataba
     assert again.items == () and again.kept == (("schon übertragen", 1),)
     # Nur der neue Beleg geht beim nächsten Mal mit.
     store.save_rows([row(Fundstelle="T-2")])
-    later = preview(store, remote)
+    later = preview(store, remote, record_sources={"Testliste"})
     assert [e.reference for item in later.items for e in item.proposal.evidence] == ["T-2"]
 
 
@@ -84,7 +84,7 @@ def test_search_terms_and_project_data_stay_local(
     query = CompanyQuery("GEHEIMBEGRIFF")
     store.save_run(query, "ohne", "0.0", store.search(query))
     remote = RemoteDatabase(server.connection())
-    send(store, remote, preview(store, remote))
+    send(store, remote, preview(store, remote, record_sources={"Testliste"}))
     sent = json.dumps(server.requests)
     assert "GEHEIMBEGRIFF" not in sent and "wort" not in sent
     assert server.requests[-1][1][0]["belege"] == [

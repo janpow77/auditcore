@@ -13,8 +13,10 @@ _VERSION_1 = (
         id INTEGER PRIMARY KEY AUTOINCREMENT, digest TEXT NOT NULL UNIQUE, slot TEXT NOT NULL,
         name_key TEXT NOT NULL, organisation_key TEXT NOT NULL, search_text TEXT NOT NULL,
         content TEXT NOT NULL, hits TEXT NOT NULL, data_as_of TEXT NOT NULL,
-        first_at TEXT NOT NULL, last_at TEXT NOT NULL, replaced_at TEXT NOT NULL DEFAULT '')""",
+        origin_key TEXT NOT NULL, first_at TEXT NOT NULL, last_at TEXT NOT NULL,
+        replaced_at TEXT NOT NULL DEFAULT '')""",
     "CREATE INDEX finding_slot ON finding (slot)",
+    "CREATE INDEX finding_origin ON finding (origin_key)",
     "CREATE INDEX finding_name ON finding (name_key)",
     "CREATE INDEX finding_organisation ON finding (organisation_key)",
     """CREATE TABLE run_hit (

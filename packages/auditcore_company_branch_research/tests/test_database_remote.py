@@ -45,7 +45,9 @@ def test_search_reads_all_pages_with_origin_and_version(server: CompanyServer) -
     answer = RemoteDatabase(server.connection()).search(QUERY)
     assert [hit.key for hit in answer.data] == [f"db|testbestand|f{n}" for n in (1, 2, 3)]
     assert answer.complete and answer.interface_version == "1.0"
-    assert [entry.text for entry in answer.limitations] == ["Testliste ist veraltet"]
+    assert [entry.text for entry in answer.limitations] == [
+        "Die Firmendatenbank meldet einen Hinweis."
+    ]
     assert answer.data[0].origin.label() == "Firmendatenbank, Stand 2026-11-30"
     assert len(server.requests) == 2
 

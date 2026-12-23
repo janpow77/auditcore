@@ -221,7 +221,7 @@ class SourceState:
 
 @dataclass(frozen=True)
 class ProposalEvidence:
-    """Öffentliche Fundstelle eines Vorschlags."""
+    """Öffentliche Fundstelle eines Vorschlags; ``url`` nennt meist nur den Rechnernamen."""
 
     source: str
     url: str

@@ -12,7 +12,7 @@ from typing import TypeVar
 from ..names import name_parts
 from ..places import has_town, place_key
 from .file import now
-from .findings import Finding, Row, group, read_rows, to_hit
+from .findings import Finding, Row, group, marked, read_rows, same_reference, to_hit
 from .local import LocalDatabase
 from .messages import is_database_key
 from .model import (
@@ -372,7 +372,10 @@ class CompanySearch:
 
 def _unsaved(findings: Sequence[Finding]) -> Answer[tuple[CompanyHit, ...]]:
     """Treffer eines direkten Abrufs, wenn die lokale Datenbank nicht nutzbar ist."""
-    return Answer(tuple(to_hit(entry, DIRECT) for entry in group(findings)), ())
+    return Answer(
+        tuple(to_hit(entry, DIRECT) for entry in marked(group(findings), same_reference(findings))),
+        (),
+    )
 
 
 def _by_key(decisions: Iterable[Decision]) -> dict[str, str]:

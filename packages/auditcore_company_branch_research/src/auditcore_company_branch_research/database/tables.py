@@ -7,14 +7,14 @@ from dataclasses import dataclass
 
 from ..core import _words
 from ..decisions import DECIDED
-from .findings import Finding, Group, Row, group
+from .findings import Finding, Group, Row, group, marked
 from .model import CompanyQuery
 
 ACCEPTED, OPEN = "aufgenommen", "offen"
 DECISIONS = (*DECIDED, ACCEPTED, OPEN)
 _COLUMNS = (
     "digest, slot, name_key, organisation_key, search_text, content, hits, data_as_of, "
-    "first_at, last_at"
+    "origin_key, first_at, last_at"
 )
 _PLACEHOLDERS = 500
 
@@ -158,19 +158,36 @@ def groups(
 ) -> list[Group]:
     """Einrichtungen mit Stand nach Bestand, Entscheidungen und früheren Läufen."""
     known = decisions(link).values()
-    return group(
+    found = group(
         findings,
         inventory=_stock(known),
         decisions=_rejections(known),
         previous=stored_keys(link) if previous is None else previous,
     )
+    return marked(found, _variants(link))
+
+
+def _variants(link: sqlite3.Connection) -> set[str]:
+    """Zeilen ohne Satz_ID, neben denen die Quelle an derselben Stelle anderes nennt.
+
+    Nur ein gemeinsamer Link genügt nicht, wenn beide Zeilen gleichzeitig galten: Eine
+    Übersichtsseite nennt viele Firmen.
+    """
+    found = link.execute(
+        "SELECT digest FROM finding JOIN (SELECT origin_key, min(last_at) AS oldest, "
+        "max(first_at) AS newest FROM finding WHERE replaced_at = '' AND origin_key <> '' "
+        "GROUP BY origin_key HAVING count(*) > 1) USING (origin_key) WHERE replaced_at = '' "
+        "AND slot = '' AND (origin_key LIKE 'f|%' OR oldest < first_at OR newest > last_at)"
+    )
+    return {digest for (digest,) in found}
 
 
 def save_finding(link: sqlite3.Connection, entry: Finding, at: str) -> None:
-    """Unverändertes erhält nur das Datum der letzten Bestätigung."""
+    """Gleicher Inhalt erhält nur die Angaben des letzten Abrufs."""
     link.execute(
-        f"INSERT INTO finding ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+        f"INSERT INTO finding ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT (digest) DO UPDATE SET last_at = excluded.last_at, hits = excluded.hits, "
+        "content = excluded.content, "
         "data_as_of = max(data_as_of, excluded.data_as_of), replaced_at = ''",
         (
             entry.digest,
@@ -181,6 +198,7 @@ def save_finding(link: sqlite3.Connection, entry: Finding, at: str) -> None:
             entry.content,
             entry.hits,
             entry.data_as_of,
+            entry.origin_key,
             at,
             at,
         ),

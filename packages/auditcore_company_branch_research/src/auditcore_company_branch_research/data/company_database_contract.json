@@ -789,8 +789,7 @@
     "vorschlag_beleg": {
       "type": "object",
       "required": [
-        "quelle",
-        "link"
+        "quelle"
       ],
       "properties": {
         "quelle": {
@@ -800,7 +799,8 @@
           "$ref": "#/$defs/kurztext"
         },
         "link": {
-          "$ref": "#/$defs/link"
+          "$ref": "#/$defs/link",
+          "description": "Öffentlicher Link, meist nur mit dem Rechnernamen. Fehlt er, enthielte schon der Rechnername eine Suchangabe."
         },
         "datenstand": {
           "$ref": "#/$defs/datum"

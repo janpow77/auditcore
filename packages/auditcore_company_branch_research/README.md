@@ -445,8 +445,10 @@ Registerzeilen wie für `group_candidates` und den Stand jeder Quelle. `SourceSt
 
 Kennt die Quelle eine eindeutige Kennung je Satz, gehört sie als `Satz_ID` in die Zeile. Nur dann
 ersetzt eine geänderte Fassung die frühere, und nie eine mit älterem Datenstand. Ohne `Satz_ID`
-bleiben beide Fassungen sichtbar, denn eine Fundstelle kann mehrere Lose nennen. Fehlt eine Zeile
-in einem späteren Ergebnis, bleibt sie gültig.
+entscheidet der fachliche Inhalt: Ändern sich nur Datenstand oder Abrufangaben wie `Abgerufen_am`,
+bleibt es bei einer Zeile. Bei anderem Inhalt an derselben Fundstelle bleiben beide mit dem Hinweis
+„mögliche andere Fassung, Quelle nennt keine Satznummer“. Fehlt eine Zeile in einem späteren
+Ergebnis, bleibt sie gültig.
 
 `Settings.read` liest die Betriebsart aus einer Konfiguration. Das Geheimnis kommt getrennt davon
 als `Secret` vom Aufrufer; steht es in der Konfiguration, bricht das Lesen ab:
@@ -484,14 +486,15 @@ Quellsysteme in ihrer Rangfolge, sonst entscheidet der neuere Datenstand. Widers
 gleichrangige Angaben mit gleichem Stand, ist kein Wert gesichert und alle bleiben sichtbar.
 
 **Vorschläge.** `preview(local, remote)` zeigt, was übertragen würde, und überträgt selbst nur die
-Anmeldung. `send(local, remote, shown)` überträgt genau das: Name, Ort, Gebiet und öffentliche
-Fundstellen ohne Parameter der Adresse. Enthält ein Link einen früheren Suchtext oder sieht er nach
-einer Suchadresse aus, geht nur der Rechnername hinaus. Als Fundstelle gehen nur Links und kurze
-Kennungen mit Ziffern hinaus. Lehnt die Firmendatenbank einen Vorschlag ab, erscheint er in der
-nächsten Vorschau erneut und ist dort als früher abgelehnt gezählt. In der eigenen Sichtung
-abgelehnte und zurückgestellte Firmen sowie Zeilen ohne
-öffentlichen Link bleiben lokal. Bei einer Suche erhält die verknüpfte Firmendatenbank die
-Suchangaben im Rumpf der Anfrage, aber keine Projektangaben.
+Anmeldung. `send(local, remote, shown)` überträgt genau das: Name, Ort und Gebiet sowie je Beleg Quelle,
+Rechnername und Datenstand. Fundstelle und vollständiger Link gehen nur bei Quellen hinaus, die
+`record_sources` als feste Datensatzadressen nennt, und nur ohne frühere Suchangaben. Steckt eine
+Suchangabe im Rechnernamen, geht nur die Quelle hinaus.
+
+Lehnt die Firmendatenbank einen Vorschlag ab, erscheint er in der nächsten Vorschau erneut und ist
+dort als früher abgelehnt gezählt. In der eigenen Sichtung abgelehnte und zurückgestellte Firmen
+sowie Zeilen ohne öffentlichen Link bleiben lokal. Bei einer Suche erhält die verknüpfte
+Firmendatenbank die Suchangaben im Rumpf der Anfrage, aber keine Projektangaben.
 
 **Vertrag.** `interface_contract()` liefert das JSON-Schema aus
 `data/company_database_contract.json` mit allen Endpunkten. Gleiche Hauptnummer der Fassung heißt
@@ -501,7 +504,8 @@ Weiterleitungen folgt der Baustein nicht, und die Zertifikatsprüfung lässt sic
 ## Lokale Prüfung
 
 Im Repository `auditcore-runner lokal company_branch_research --host --ohne-cache`
-ausführen. Im Paketverzeichnis erzeugt `python -m build` die Distribution.
+ausführen. Vorher die Entwicklungsumgebung aktivieren, sie braucht `pytest-xdist` und
+`auditcore-codegate`. Im Paketverzeichnis erzeugt `python -m build` die Distribution.
 
 ## Abdeckung, Stichprobe, Netzwerk und Veränderungen (ab 0.1.3)
 

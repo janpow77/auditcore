@@ -50,6 +50,11 @@ _WITHOUT_WORDS = Limitation(
 )
 
 
+def _limits(entry: Group | None) -> tuple[Limitation, ...]:
+    notes = entry.notes if entry else ()
+    return _NOT_CHECKED, *(Limitation("andere_fassung", f"{n}.", reduces=False) for n in notes)
+
+
 def _origin(findings: Iterable[Finding]) -> Origin:
     return Origin(LOCAL, retrieved_at=max((f.last_at for f in findings), default=""))
 
@@ -256,13 +261,13 @@ class LocalDatabase:
             return Answer(None, (_origin(()),), (_NOT_CHECKED,))
         fields = field_values(entry.findings, self._ranking)
         found = Company(entry.candidate.key, entry.candidate.name, fields, candidate_only=True)
-        return Answer(found, (_origin(entry.findings),), (_NOT_CHECKED,))
+        return Answer(found, (_origin(entry.findings),), _limits(entry))
 
     def records(self, key: str) -> Answer[tuple[SourceRecord, ...]]:
         """Belege aus eigenen Funden. Beträge stehen nur in der Originalzeile."""
         entry = self._group(key)
         findings = entry.findings if entry else ()
-        return Answer(tuple(map(_record, findings)), (_origin(findings),), (_NOT_CHECKED,))
+        return Answer(tuple(map(_record, findings)), (_origin(findings),), _limits(entry))
 
     def rows(self, key: str) -> tuple[dict[str, object], ...]:
         """Vollständige Originalzeilen einer Einrichtung."""
@@ -315,11 +320,14 @@ class LocalDatabase:
             )
             return {digest for (digest,) in found}
 
-    def search_terms(self) -> set[str]:
-        """Suchtexte aller Suchläufe; sie dürfen den Rechner nicht verlassen."""
+    def search_values(self) -> tuple[set[str], set[str]]:
+        """Suchangaben aller Suchläufe und getrennt davon die Arten der gesuchten Kennungen."""
         with self.file.read() as link:
-            found = link.execute("SELECT DISTINCT query FROM search_run")
-            return {str(json.loads(query)["text"]) for (query,) in found}
+            rows = link.execute("SELECT DISTINCT query FROM search_run").fetchall()
+        queries = [json.loads(query) for (query,) in rows]
+        names = ("text", "place", "region", "identifier")
+        values = {str(query[name]) for query in queries for name in names}
+        return values, {str(query["identifier_kind"]) for query in queries}
 
     def save_transfer(
         self, target: str, sent: Iterable[tuple[Proposal, Receipt, Sequence[str]]]

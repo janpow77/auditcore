@@ -4,8 +4,8 @@
 Neues Unterpaket `database`: Suche und Firmendatenbank sind getrennt. `CompanySearch` sucht je nach Einstellung ohne Firmendatenbank, mit einer Firmendatenbank auf demselben Rechner oder im Netz. Jede Antwort nennt Herkunft, Datenstand, Fassung der Schnittstelle und Einschränkungen.
 Ohne Firmendatenbank entsteht beim ersten Gebrauch eine lokale SQLite-Datei für Funde, Suchläufe, Belege und Entscheidungen. Vor jeder Aktualisierung wird sie gesichert; beschädigte, fremde und neuere Dateien werden gemeldet und nicht verändert.
 Fällt die Firmendatenbank aus, sucht der Baustein mit eigenen Funden und direktem Abruf weiter und meldet das. Der Vertrag steht als JSON-Schema in `data/company_database_contract.json`.
-Eigene Funde gehen nur über `preview` und `send` als Vorschlag an die Firmendatenbank. Suchbegriffe und Projektdaten bleiben lokal.
-Zeilen bleiben gültig, bis eine neuere Fassung mit derselben `Satz_ID` kommt. Einzelne nicht speicherbare Zeichen werden ersetzt und gemeldet.
+Eigene Funde gehen nur über `preview` und `send` als Vorschlag an die Firmendatenbank. Suchbegriffe und Projektdaten bleiben lokal. Vollständige Links gehen nur bei ausdrücklich genannten Quellen hinaus.
+Zeilen bleiben gültig, bis eine neuere Fassung mit derselben `Satz_ID` kommt. Ohne `Satz_ID` bleiben abweichende Fassungen nebeneinander und gekennzeichnet. Einzelne nicht speicherbare Zeichen werden ersetzt und gemeldet.
 `group_candidates` liefert dasselbe Ergebnis in kürzerer Zeit.
 Die bisherigen Funktionen sind unverändert und weiterhin ohne Netz und Datenbank.
 

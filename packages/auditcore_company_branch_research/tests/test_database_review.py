@@ -94,6 +94,8 @@ def test_replacement_does_not_depend_on_the_clock(
         lambda text: quote(quote(text, safe=""), safe=""),
         lambda text: text.replace("/", "\\/"),
         lambda text: "".join(f"%{ord(char):02x}" for char in text),
+        lambda text: text.replace("/", "&#47;"),
+        lambda text: "".join(f"&#x{ord(char):x};" for char in text),
     ],
 )
 @pytest.mark.parametrize("escaped", [False, True])
@@ -187,53 +189,219 @@ def test_lone_surrogates_from_direct_fetch_and_user(path: Path) -> None:
     assert kept.reason == "weil \ufffd"
 
 
-# M4: Suchbegriffe in Fundstellen bleiben lokal.
+# M4: Suchangaben bleiben lokal; volle Links nur bei ausdrücklich genannten Quellen.
+def _sent(
+    server: CompanyServer, path: Path, query: CompanyQuery, *, fixed: bool = True, **values: object
+) -> list[dict[str, object]]:
+    store, remote = LocalDatabase(path), RemoteDatabase(server.connection())
+    store.save_run(query, "ohne", "0.0", store.search(query))
+    store.save_rows([row(**values)])
+    shown = preview(store, remote, record_sources={"Testliste"} if fixed else ())
+    send(store, remote, shown)
+    return [entry for item in server.proposals.values() for entry in item["belege"]]
+
+
+def test_only_host_and_source_leave_by_default(server: CompanyServer, path: Path) -> None:
+    sent = _sent(server, path, QUERY, fixed=False, Datenstand="2026-01-02")
+    assert sent == [
+        {"quelle": "Testliste", "link": "https://example.org/", "datenstand": "2026-01-02"}
+    ]
+
+
 @pytest.mark.parametrize(
     ("reference", "sent"),
     [
         ("www.example.org/suche?q=GEHEIMWORT", ""),
-        ("example.org/suche/GEHEIMWORT", ""),
-        ("//example.org/search/GEHEIMWORT", ""),
-        ("https://example.org/%73uche/GEHEIMWORT", ""),
+        ("www.a.de/1", ""),
+        ("//example.org/search/17", ""),
         ("https://example.org/t/GEHEIMWORT", ""),
+        ("https://example.org/t/17?x=GEHEIMWORT", "https://example.org/t/17"),
         ("GEHEIMWORT-2024", ""),
-        ("q=GEHEIMWORT", ""),
+        ("ge-he-im-wo-rt 1", ""),
         ("Zeile 3", ""),
         ("Freier Text", ""),
         ("", ""),
-        ("/find/Xy1", ""),
+        ("BAnz.AT/2024", "BAnz.AT/2024"),
         ("AB.12-3", "AB.12-3"),
-        ("https://example.org/research/17", "https://example.org/research/17"),
-        ("T-1", "T-1"),
         ("01 KX 1234", "01 KX 1234"),
         ("2023/S 123-4567", "2023/S 123-4567"),
-        ("www.example.org/t/17?x=GEHEIMWORT", "https://www.example.org/t/17"),
-        ("https://example.org/t/17", "https://example.org/t/17"),
     ],
 )
-def test_search_terms_in_references(
+def test_references_of_record_sources(
     server: CompanyServer, path: Path, reference: str, sent: str
 ) -> None:
-    store = LocalDatabase(path)
-    query = CompanyQuery("Geheimwort")
-    store.save_run(query, "ohne", "0.0", store.search(query))
-    store.save_rows([row(Fundstelle=reference, Quelle="https://example.org/recherche/GEHEIMWORT")])
-    remote = RemoteDatabase(server.connection())
-    send(store, remote, preview(store, remote))
-    evidence = server.requests[-1][1][0]["belege"][0]
+    evidence = _sent(server, path, CompanyQuery("Geheimwort"), Fundstelle=reference)[0]
     assert evidence.get("original_id", "") == sent
-    assert (evidence["link"], evidence["quelle"]) == ("https://example.org/", "Testliste")
-    assert "geheimwort" not in json.dumps(server.requests).casefold()
+    assert evidence["link"] == "https://example.org/t/1"
 
 
-def test_hit_terms_and_source_names_are_checked_too(server: CompanyServer, path: Path) -> None:
-    store = LocalDatabase(path)
+@pytest.mark.parametrize(
+    ("query", "link"),
+    [
+        (CompanyQuery("Geheimwörter"), "Geheimw%F6rter"),
+        (CompanyQuery("Geheimwörter"), "Geheimw%C3%B6rter"),
+        (CompanyQuery("Geheimwörter"), "geheimwoerter"),
+        (CompanyQuery("Geheimwörter"), "Geheimw%25F6rter"),
+        (CompanyQuery("Geheimwörter"), "geheimw&#246;rter"),
+        (CompanyQuery("Geheimwort"), "geheim-wort"),
+        (CompanyQuery("geheim-wort"), "geheimwort"),
+        (CompanyQuery(place="Geheimstadt"), "geheimstadt/1"),
+        (CompanyQuery(region="DE712"), "DE712/1"),
+        (CompanyQuery(identifier="HRB 4711", identifier_kind="register"), "hrb4711"),
+        (CompanyQuery(identifier="9", identifier_kind="Handelsregister"), "handelsregister/1"),
+    ],
+)
+def test_spellings_of_search_values_in_links(
+    server: CompanyServer, path: Path, query: CompanyQuery, link: str
+) -> None:
+    sent = _sent(server, path, query, Quelle=f"https://example.org/x/{link}")
+    assert sent[0]["link"] == "https://example.org/"
+
+
+@pytest.mark.parametrize(
+    "host", ["geheim-wort.example", "www.geheimwort.example.org", "xn--geheimwrt-67a.example"]
+)
+def test_search_value_in_the_host_leaves_only_the_source(
+    server: CompanyServer, path: Path, host: str
+) -> None:
+    query = CompanyQuery("Geheimwört" if "xn--" in host else "Geheimwort")
+    sent = _sent(server, path, query, Quelle=f"https://{host}/t/1", Fundstelle="T-1")
+    assert sent == [{"quelle": "Testliste", "original_id": "T-1"}]
+
+
+def test_broken_host_label_is_checked_as_written(server: CompanyServer, path: Path) -> None:
+    sent = _sent(server, path, CompanyQuery("Geheimwort"), Quelle="https://xn--9999999.example/1")
+    assert sent[0]["link"] == "https://xn--9999999.example/1"
+
+
+def test_country_in_the_query_does_not_hide_every_host(server: CompanyServer, path: Path) -> None:
+    query = CompanyQuery(region="ORG", identifier_kind="Testliste")
+    assert _sent(server, path, query)[0]["link"] == "https://example.org/t/1"
+
+
+def test_row_stays_when_source_and_host_name_the_search(server: CompanyServer, path: Path) -> None:
+    store, remote = LocalDatabase(path), RemoteDatabase(server.connection())
     hits = (Hit("wortstamm", "Zellkultur", "schwach"),)
-    store.save_rows(
-        [row(Quelle="https://example.org/zellkultur", Quellsystem="Zellkultur-Liste", Treffer=hits)]
+    zell = {"Quellsystem": "Zellkultur-Liste", "Treffer": hits}
+    store.save_rows([row(Quelle="https://zellkultur.example/1", **zell)])
+    shown = preview(store, remote)
+    assert shown.items == () and shown.kept == ((transfer.HIDDEN, 1),)
+    store.save_rows([row(Quelle="https://example.org/1", **zell)])
+    assert preview(store, remote).items[0].proposal.evidence[0].source == "example.org"
+
+
+# N3: Vorschau und Sendung nennen dieselbe Zahl.
+def test_preview_counts_what_is_sent(server: CompanyServer, path: Path) -> None:
+    store, remote = LocalDatabase(path), RemoteDatabase(server.connection())
+    store.save_rows([row(Fundstelle=f"T-{number}") for number in range(700)])
+    shown = preview(store, remote)
+    send(store, remote, shown)
+    sent = [entry for item in server.proposals.values() for entry in item["belege"]]
+    assert len(sent) == 1 and shown.sources == (("Testliste", 1),)
+    assert shown.kept == ((transfer.MERGED, 699),)
+    assert "1 Firmen mit 1 Belegen" in shown.summary()
+    assert preview(store, remote).items == ()
+
+
+# N1: Tiefe Schachtelung hält die Suche nicht auf.
+def test_deep_answer_is_refused_with_a_message(server: CompanyServer, path: Path) -> None:
+    deep: object = "x"
+    for _ in range(300):
+        deep = [deep]
+
+    def nest(name: str, page: int, value: dict[str, object]) -> object:
+        return {**value, "zusatz": deep}
+
+    server.change = nest
+    search = CompanySearch(
+        Settings(path, "lokal", server.connection()), lambda query: DirectResult([row()], OK)
     )
-    evidence = preview(store, RemoteDatabase(server.connection())).items[0].proposal.evidence[0]
-    assert (evidence.source, evidence.url) == ("example.org", "https://example.org/")
+    found = search.search(QUERY)
+    assert len(found.data) == 1 and not found.complete
+    assert "zu tief geschachtelt" in found.limitations[0].text
+
+
+def test_deep_row_does_not_lose_the_others(path: Path) -> None:
+    deep: object = "x"
+    for _ in range(5000):
+        deep = [deep]
+    rows = [row(Anhang=deep), row("Gute Enzyme GmbH", Fundstelle="T-2")]
+    found = CompanySearch(Settings(path), lambda query: DirectResult(rows, OK)).search(QUERY)
+    assert [hit.name for hit in found.data] == ["Gute Enzyme GmbH"]
+    assert [entry.code for entry in found.limitations][0] == "zeilen_unlesbar"
+
+
+# N2: Ohne Satz_ID entscheidet der fachliche Inhalt.
+VARIANT = "mögliche andere Fassung, Quelle nennt keine Satznummer"
+
+
+@pytest.mark.parametrize(
+    "field", ["Abgerufen_am", "Abrufzeit", "retrieved_at", "Abruf", "zuletzt_gesehen_am"]
+)
+def test_new_retrieval_time_is_a_confirmation(path: Path, field: str) -> None:
+    store = LocalDatabase(path)
+    for day in range(1, 31):
+        store.save_rows([row(**{field: f"2026-11-{day:02}T08:00:00Z"}, Datenstand=f"{day}.11.26")])
+    findings = store.groups()[0].findings
+    assert len(findings) == 1 and findings[0].first_at < findings[0].last_at
+    assert findings[0].row()[field] == "2026-11-30T08:00:00Z"
+    assert VARIANT not in store.search(QUERY).data[0].notes
+
+
+def test_business_values_are_never_taken_for_retrieval(path: Path) -> None:
+    store = LocalDatabase(path)
+    for amount in (100, 200):
+        store.save_rows([row(Abgerufen=amount, Mittelabruf=amount)])
+    assert len(store.groups()[0].findings) == 2
+
+
+@pytest.mark.parametrize("change", [{"Projekt": "Andere Enzyme"}, {"Name": "Neue Enzyme GmbH"}])
+@pytest.mark.parametrize("reference", ["T-1", None])
+def test_other_content_is_kept_and_marked(
+    path: Path, change: dict[str, object], reference: str | None
+) -> None:
+    store = LocalDatabase(path)
+    store.save_rows([row(Fundstelle=reference)])
+    store.save_rows([row(**{"Fundstelle": reference, **change})])
+    found = store.search(QUERY)
+    assert sum(hit.evidence_count for hit in found.data) == 2 or len(store.groups()) == 1
+    assert sum(len(entry.findings) for entry in store.groups()) == 2
+    assert all(VARIANT in hit.notes for hit in found.data)
+    for answer in (store.company(found.data[0].key), store.records(found.data[0].key)):
+        assert VARIANT in answer.limitations[-1].text
+
+
+def test_rows_of_one_list_page_are_not_versions(path: Path) -> None:
+    store = LocalDatabase(path)
+    rows = [row(f"Enzyme {letter} GmbH", Fundstelle=None) for letter in "AB"]
+    store.save_rows(rows)
+    store.save_rows(rows)
+    assert not any(VARIANT in hit.notes for hit in store.search(QUERY).data)
+
+
+def test_record_number_needs_no_mark(path: Path) -> None:
+    store = LocalDatabase(path)
+    for number in "12":
+        store.save_rows([row(f"Enzyme {number} GmbH", Satz_ID=number)])
+    assert not any(VARIANT in hit.notes for hit in store.search(QUERY).data)
+
+
+def test_versions_are_marked_without_local_file(tmp_path: Path) -> None:
+    rows = [row(), row(Projekt="Andere Enzyme")]
+    blocked = tmp_path / "datei"
+    blocked.write_text("x")
+    search = CompanySearch(Settings(blocked / "a.sqlite"), lambda query: DirectResult(rows, OK))
+    assert VARIANT in search.search(QUERY).data[0].notes
+
+
+# M1: Hinweise der Firmendatenbank erscheinen mit eigenem Text.
+def test_raw_server_hints_are_not_repeated(server: CompanyServer, path: Path) -> None:
+    server.notes = [{"text": "Rohtext", "mindert": False}, {"text": "Rohtext 2"}]
+    server.firms[0]["hinweise"] = ["Rohtext 3"]
+    found = CompanySearch(Settings(path, "lokal", server.connection())).search(QUERY)
+    assert "Rohtext" not in str(found)
+    hints = [entry for entry in found.limitations if entry.code == "hinweis_firmendatenbank"]
+    assert [entry.reduces for entry in hints] == [False, True]
 
 
 @pytest.mark.parametrize(
@@ -245,8 +413,17 @@ def test_more_private_hosts(link: str) -> None:
     assert transfer.public_link(link) == ""
 
 
+@pytest.mark.parametrize("name", ["sources", "record_sources"])
+def test_single_text_is_no_list_of_sources(server: CompanyServer, path: Path, name: str) -> None:
+    with pytest.raises(TypeError, match="Liste"):
+        preview(LocalDatabase(path), RemoteDatabase(server.connection()), **{name: "Testliste"})
+
+
 def test_international_host_is_public() -> None:
     assert transfer.public_link("https://müller.example/a") == "https://xn--mller-kva.example/a"
+    assert transfer.public_link("https://Straße.example/") == "https://xn--strae-oqa.example/"
+    assert transfer.public_link("https://a ß.example/") == ""
+    assert transfer.public_link("https://a.example./x") == "https://a.example/x"
 
 
 # Niedrig

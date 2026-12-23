@@ -28,6 +28,12 @@ _REPLACED = Limitation(
     "Die Firmendatenbank liefert unlesbare Zeichen; sie sind durch \ufffd ersetzt.",
     reduces=False,
 )
+# Eigener Text statt des gelieferten: Fremder Rohtext gehört nicht in Meldungen.
+_HINTS = {
+    reduces: Limitation("hinweis_firmendatenbank", f"Die Firmendatenbank meldet {what}.", reduces)
+    for reduces, what in ((True, "eine Einschränkung ihrer Antwort"), (False, "einen Hinweis"))
+}
+_HIT_HINT = "Die Firmendatenbank hat einen Hinweis zu dieser Firma"
 # Stand eines Treffers der Firmendatenbank, solange keine eigene Entscheidung vorliegt.
 IN_DATABASE = "in_firmendatenbank"
 _PREFIX = "db|"
@@ -79,10 +85,7 @@ def read_reply(answer: object, definition: str) -> Reply:
         data_as_of=envelope.text("datenstand"),
         data=data,
         limitations=(
-            *(
-                Limitation("hinweis_firmendatenbank", n.text("text"), n.flag("mindert", True))
-                for n in notes
-            ),
+            *(_HINTS[n.flag("mindert", True)] for n in notes),
             *(() if raw is answer else (_REPLACED,)),
         ),
         cursor=envelope.text("weiter"),
@@ -108,7 +111,7 @@ def read_hit(value: object, reply: Reply) -> CompanyHit:
         kind=entry.text("art"),
         status=IN_DATABASE,
         evidence_count=entry.number("belegzahl") or 0,
-        notes=(*notes, *entry.texts("hinweise")),
+        notes=(*notes, *((_HIT_HINT,) if entry.texts("hinweise") else ())),
         keys=(key,),
     )
 

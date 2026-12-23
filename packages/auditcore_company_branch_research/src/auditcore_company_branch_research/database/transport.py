@@ -6,6 +6,7 @@ import socket
 import ssl
 from contextlib import closing, suppress
 from dataclasses import dataclass
+from html import unescape
 from http.client import (
     HTTPConnection,
     HTTPException,
@@ -28,6 +29,8 @@ _CHUNK = 64 * 1024
 _ESCAPE = re.compile(r"\\(?:u([0-9a-fA-F]{4})|([\"\\/]))")
 # So oft ineinander maskiert wird ein Geheimnis noch erkannt.
 _ROUNDS = 5
+# Der Vertrag braucht weniger als zehn Ebenen, der Rest ist Reserve für Zusatzfelder.
+_DEPTH = 50
 _STATUS = {
     401: ("anmeldung_abgelehnt", "Die Firmendatenbank hat die Anmeldung abgelehnt."),
     403: ("anmeldung_abgelehnt", "Die Firmendatenbank erlaubt diesen Zugriff nicht."),
@@ -155,32 +158,46 @@ def decode(raw: bytes) -> object:
         ) from None
 
 
+def _texts(value: object) -> list[str]:
+    """Alle Texte einer Antwort, ebenenweise gelesen; zu tiefe Schachtelung ist ungültig."""
+    found, level = [], [value]
+    for _ in range(_DEPTH):
+        deeper: list[object] = []
+        for entry in level:
+            if isinstance(entry, dict):
+                deeper += [*entry, *entry.values()]
+            elif isinstance(entry, list):
+                deeper += entry
+            elif isinstance(entry, str):
+                found.append(entry)
+        if not deeper:
+            return found
+        level = deeper
+    raise SourceError(
+        "antwort_ungueltig", "Die Antwort der Firmendatenbank ist zu tief geschachtelt."
+    )
+
+
 def _unmasked(text: str) -> str:
-    """Hebt eine Ebene Prozentkodierung und JSON-Maskierung auf."""
+    """Hebt eine Ebene Prozentkodierung, HTML- und JSON-Maskierung auf."""
 
     def plain(match: re.Match[str]) -> str:
         code, char = match.groups()
         return chr(int(code, 16)) if code else str(char)
 
-    return _ESCAPE.sub(plain, unquote(text) if "%" in text else text)
+    text = unescape(unquote(text) if "%" in text else text)
+    return _ESCAPE.sub(plain, text) if "\\" in text else text
 
 
-def _reveals(value: object, secret: str) -> bool:
+def _reveals(texts: list[str], secret: str) -> bool:
     """Enthält ein Text der gelesenen Antwort das Geheimnis, auch maskiert?"""
-    waiting = [value]
-    while waiting:
-        entry = waiting.pop()
-        if isinstance(entry, dict):
-            waiting += [*entry, *entry.values()]
-        elif isinstance(entry, list):
-            waiting += entry
-        elif isinstance(entry, str):
-            for _ in range(_ROUNDS):
-                if secret in entry:
-                    return True
-                entry, before = _unmasked(entry), entry
-                if entry == before:
-                    break
+    for entry in texts:
+        for _ in range(_ROUNDS):
+            if secret in entry:
+                return True
+            entry, before = _unmasked(entry), entry
+            if entry == before:
+                break
     return False
 
 
@@ -236,8 +253,9 @@ class Transport:
         if expired.is_set():
             raise _failure(TimeoutError())
         value, secret = decode(raw), self._connection.secret
+        texts = _texts(value)
         if secret is not None and (
-            secret.reveal().encode() in raw or _reveals(value, secret.reveal())
+            secret.reveal().encode() in raw or _reveals(texts, secret.reveal())
         ):
             raise SourceError(
                 "antwort_ungueltig", "Die Antwort der Firmendatenbank enthält Zugangsdaten."

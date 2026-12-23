@@ -2,10 +2,11 @@
 
 import json
 import re
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections import defaultdict
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
-from functools import cached_property
+from functools import cached_property, lru_cache
 from hashlib import sha256
 from math import isfinite
 
@@ -25,6 +26,16 @@ _JSON = json.JSONEncoder(ensure_ascii=False, sort_keys=True, separators=(",", ":
 _HITS = "Treffer"
 # Kennung des einzelnen Satzes bei der Quelle, anders als die Fundstelle nie mehrfach vergeben.
 _RECORD = "Satz_ID"
+# Angaben zum Abruf statt zum Inhalt, verglichen in der Form von _words.
+_RETRIEVAL = re.compile(
+    r"(web)?abruf ?(am|um|zeit|zeitpunkt|datum|hash|id|protokoll|hinweis)"
+    r"|abgerufen (am|um)|(zuletzt|erst) gesehen( am)?|letzter abruf|heruntergeladen am"
+    r"|(retrieved|fetched|downloaded|crawled|last seen) (at|on)|last seen|datenstand"
+)
+# Diese Wörter können auch Beträge benennen und zählen nur mit einem Datum.
+_MAYBE_RETRIEVAL = ("abruf", "abgerufen", "webabruf", "retrieved", "fetched")
+_DAY = re.compile(r"\d{4}-\d\d-\d\d.*|\d{1,2}\.\d{1,2}\.\d{2,4}.*", re.DOTALL)
+VARIANT = "mögliche andere Fassung, Quelle nennt keine Satznummer"
 _DATE = re.compile(r"\d{4}(-\d\d(-\d\d(T.*)?)?)?")
 NOT_APPLIED = "Rangfolge der Quellen nicht hinterlegt, nur der Datenstand entscheidet"
 
@@ -40,6 +51,22 @@ def _plain(value: object, field: str) -> object:
     if isinstance(value, (list, tuple)):
         return [_plain(entry, field) for entry in value]
     raise TypeError(f"{field}: {type(value).__name__} lässt sich nicht speichern.")
+
+
+@lru_cache(maxsize=4096)
+def _role(field: str) -> str:
+    """Beschreibt das Feld den Abruf (abruf), den Inhalt (inhalt) oder je nach Wert beides?"""
+    words = _words(field)
+    if words in _MAYBE_RETRIEVAL:
+        return "offen"
+    return "abruf" if _RETRIEVAL.fullmatch(words) else "inhalt"
+
+
+def _is_content(field: str, value: object) -> bool:
+    role = _role(field)
+    if role == "offen":
+        return not (isinstance(value, str) and _DAY.fullmatch(value.strip()))
+    return role == "inhalt"
 
 
 def _digest(*parts: str) -> str:
@@ -72,6 +99,8 @@ class Finding:
     content: str
     hits: str
     data_as_of: str
+    # Gemeinsame Fundstelle (f|) oder, wenn sie fehlt, gemeinsamer Link (l|) der Quelle.
+    origin_key: str = ""
     first_at: str = ""
     last_at: str = ""
     # Nur beim Einlesen gesetzt: Einzelne Zeichen waren nicht speicherbar.
@@ -82,6 +111,8 @@ class Finding:
         """Prüft eine Zeile. Der Datenstand der Zeile geht dem der Quelle vor."""
         try:
             return cls._read(row, data_as_of)
+        except RecursionError:
+            raise ValueError("Die Zeile ist zu tief geschachtelt.") from None
         except UnicodeEncodeError:
             return replace(cls._read(storable(row), data_as_of), repaired=True)
 
@@ -99,17 +130,21 @@ class Finding:
         content = pack(values)
         hits = pack([[hit.kind, hit.term, hit.strength] for hit in item.hits])
         hits.encode()
+        inner = {key: value for key, value in values.items() if _is_content(str(key), value)}
+        reference = str(values.get("Fundstelle") or "").strip()
+        place = f"f|{reference}" if reference else f"l|{item.url}" if item.url else ""
         record = str(values.get(_RECORD) or "").strip()
         slot = _digest(item.source, record, _words(item.original)) if record else ""
         found = cls(
-            digest=_digest(content),
+            digest=_digest(content if len(inner) == len(values) else pack(inner)),
             slot=slot,
             name_key=item.name_key,
             organisation_key=item.organisation_id,
-            search_text=_words("\n".join(_texts(values.values()))),
+            search_text=_words("\n".join(_texts(inner.values()))),
             content=content,
             hits=hits,
             data_as_of=data_as_of if _DATE.fullmatch(data_as_of) else "",
+            origin_key=f"{place[:2]}{_digest(item.source, place)}" if place else "",
         )
         return found.reuse(item)
 
@@ -156,6 +191,26 @@ class Group:
 
     candidate: Candidate
     findings: tuple[Finding, ...]
+    notes: tuple[str, ...] = ()
+
+
+def marked(entries: Iterable[Group], variants: Collection[str]) -> list[Group]:
+    """Kennzeichnet Einrichtungen, zu deren Zeilen es eine andere Fassung geben kann."""
+    return [
+        replace(entry, notes=(VARIANT,))
+        if any(finding.digest in variants for finding in entry.findings)
+        else entry
+        for entry in entries
+    ]
+
+
+def same_reference(findings: Iterable[Finding]) -> set[str]:
+    """Zeilen eines Abrufs ohne Satz_ID, die sich eine Fundstelle teilen."""
+    found: dict[str, list[Finding]] = defaultdict(list)
+    for finding in findings:
+        if finding.origin_key.startswith("f|"):
+            found[finding.origin_key].append(finding)
+    return {f.digest for group in found.values() if len(group) > 1 for f in group if not f.slot}
 
 
 def group(
@@ -194,7 +249,7 @@ def to_hit(entry: Group, kind: str) -> CompanyHit:
         kind=found.kind,
         status=found.status,
         evidence_count=found.evidence_count,
-        notes=found.notes,
+        notes=(*found.notes, *entry.notes),
         keys=found.keys,
         evidence=found.evidence,
     )

@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from dataclasses import fields, is_dataclass, replace
 from ipaddress import ip_address
 from typing import TypeVar
+from unicodedata import normalize
 
 _SURROGATE = re.compile("[\ud800-\udfff]")
 _LABEL = re.compile(r"[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?")
@@ -45,6 +46,16 @@ def storable(value: T) -> T:
     return cleaned  # type: ignore[return-value]
 
 
+def _label(text: str) -> str:
+    """Teil eines Rechnernamens in ASCII. ß bleibt ein eigenes Zeichen und wird nicht zu ss."""
+    lower = normalize("NFC", text).lower()
+    if "ß" not in lower:
+        return lower.encode("idna").decode("ascii") if lower else ""
+    if not all(char.isalnum() or char == "-" for char in lower):
+        raise UnicodeError("unzulässiges Zeichen")
+    return "xn--" + lower.encode("punycode").decode("ascii")
+
+
 def host_name(host: str) -> str:
     """Rechnername oder IP-Adresse in einheitlicher Schreibweise; leer, wenn unzulässig."""
     try:
@@ -53,10 +64,12 @@ def host_name(host: str) -> str:
     except ValueError:
         pass
     try:
-        name = host.encode("idna").decode("ascii").lower().removesuffix(".")
+        labels = [_label(part) for part in re.split("[.\u3002\uff0e\uff61]", host)]
     except UnicodeError:
         return ""
-    labels = name.split(".")
+    if len(labels) > 1 and not labels[-1]:
+        labels.pop()
+    name = ".".join(labels)
     if len(name) > 253 or not all(map(_LABEL.fullmatch, labels)) or _NUMBER.fullmatch(labels[-1]):
         return ""
     return name
