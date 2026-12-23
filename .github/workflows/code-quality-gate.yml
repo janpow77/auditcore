@@ -178,6 +178,7 @@ jobs:
           affected js-packages \
             ':(top,glob)packages-js/**' \
             ':(top,glob)packages/auditcore_runner/src/auditcore_runner/data/web/**' \
+            ':(top,glob)packages/auditcore_flowstat_catalog/**' \
             ':(top,glob)contracts/common-cases/**' \
             ':(top,glob)packages/auditcore_bpmn/**' \
             ':(top,glob)packages/auditcore_kanban/**' \

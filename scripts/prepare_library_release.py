@@ -125,6 +125,13 @@ EXPECTED_SOURCES: dict[str, frozenset[tuple[str, str]]] = {
     "auditcore_reportgates": frozenset(
         {("janpow77/audit_designer", "c43917231f706b731c7933c679f89ce65c2b19c7")}
     ),
+    # Nur Daten: Arten, Varianten und Felder der FlowStat-Module, kein Code übernommen.
+    "auditcore_flowstat_catalog": frozenset(
+        {
+            ("janpow77/audit-portal", "3b8a4bc6fa57c498802036c2dbb7faa4a160a2a1"),
+            ("janpow77/audit_designer", "1c315f28ad971c120ea6a617b8ab3820e13876a9"),
+        }
+    ),
     # Neuimplementierung; Ausgangspunkt ci/runner im selben Repository.
     "auditcore_runner": frozenset(
         {("janpow77/auditcore", "7b71f1c13cda06bd375e50ad8f909618ec09986c")}
@@ -777,13 +784,20 @@ def verify_npm_tarballs(
     return assets
 
 
+#: Committed inputs of the npm tarballs; the block catalog is bundled from the Python package.
+NPM_SOURCES = (
+    "packages-js",
+    "packages/auditcore_flowstat_catalog/src/auditcore_flowstat_catalog/data/catalog.json",
+)
+
+
 def npm_assets(
     workspace: Path, scratch: Path, release_version: str, environment: dict[str, str]
 ) -> dict[str, bytes]:
     """Build and ``npm pack`` every packages-js workspace from committed sources."""
-    status = run(["git", "status", "--porcelain", "--", "packages-js"], environment, cwd=workspace)
+    status = run(["git", "status", "--porcelain", "--", *NPM_SOURCES], environment, cwd=workspace)
     if status.strip():
-        raise ValueError("npm release tarballs require committed packages-js sources")
+        raise ValueError("npm release tarballs require committed sources")
     commit = run(["git", "rev-parse", "HEAD"], environment, cwd=workspace).decode().strip()
     sources = {}
     for path in sorted((workspace / "packages-js").glob("*/package.json")):
