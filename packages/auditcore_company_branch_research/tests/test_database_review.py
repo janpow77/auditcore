@@ -2,6 +2,8 @@
 
 import json
 import sqlite3
+import subprocess
+import sys
 from collections.abc import Iterator
 from contextlib import closing
 from http.client import InvalidURL
@@ -25,7 +27,9 @@ from auditcore_company_branch_research.database import (
     Settings,
     SourceError,
     SourceState,
+    file,
     preview,
+    schema,
     send,
     transfer,
     transport,
@@ -551,3 +555,41 @@ def test_time_limit_within_a_sized_answer_is_named(server: CompanyServer) -> Non
     with pytest.raises(SourceError) as caught:
         RemoteDatabase(server.connection(total=0.3)).search(QUERY)
     assert caught.value.code == "zeitgrenze"
+
+
+# Volle Platte: Weder eine halbe Kopie noch ein offenes Journal bleibt liegen.
+def test_failed_copy_leaves_no_journal(path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    LocalDatabase(path)
+    monkeypatch.setattr(schema, "STEPS", (*schema.STEPS, ("CREATE TABLE neu (a)",)))
+    connect = sqlite3.connect
+
+    def full(target: object, **options: object) -> sqlite3.Connection:
+        if not options:
+            Path(f"{target}-journal").write_bytes(b"x")
+            raise sqlite3.OperationalError("disk is full")
+        return connect(target, **options)
+
+    monkeypatch.setattr(file.sqlite3, "connect", full)
+    with pytest.raises(LocalDatabaseError) as caught:
+        LocalDatabase(path)
+    assert caught.value.code == "sicherung_fehlgeschlagen"
+    assert [entry.name for entry in path.parent.iterdir()] == [path.name]
+
+
+def test_full_disk_restores_the_file_at_once(path: Path) -> None:
+    store = LocalDatabase(path)
+    store.save_rows([row()])
+    before, journal = path.read_bytes(), Path(f"{path}-journal")
+    # Ein abgebrochener Schreibvorgang hinterlässt geänderte Seiten und ein Journal.
+    code = (
+        "import os, sqlite3, sys; link = sqlite3.connect(sys.argv[1], isolation_level=None); "
+        "link.execute('PRAGMA cache_size = 1'); link.execute('BEGIN'); "
+        "link.execute('CREATE TABLE neu (a)'); "
+        "link.execute('INSERT INTO neu VALUES (zeroblob(900000))'); os._exit(0)"
+    )
+    subprocess.run([sys.executable, "-c", code, str(path)], check=True)
+    assert journal.exists() and path.read_bytes() != before
+    failure = sqlite3.OperationalError("disk is full")
+    failure.sqlite_errorcode = sqlite3.SQLITE_FULL
+    assert store.file._explain(failure).code == "platte_voll"
+    assert not journal.exists() and path.read_bytes() == before

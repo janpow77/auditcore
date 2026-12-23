@@ -4,7 +4,7 @@ import errno
 import os
 import sqlite3
 from collections.abc import Iterator
-from contextlib import AbstractContextManager, closing, contextmanager
+from contextlib import AbstractContextManager, closing, contextmanager, suppress
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -56,11 +56,21 @@ class LocalFile:
             return self._error("nicht_lesbar", f"ist nicht zugänglich. {_KEPT}")
         # Die unteren acht Bit nennen die Fehlerart, der Rest Einzelheiten.
         code = getattr(exc, "sqlite_errorcode", sqlite3.SQLITE_ERROR) & 0xFF
+        if code in (sqlite3.SQLITE_FULL, sqlite3.SQLITE_IOERR):
+            self._settle()
         if code == sqlite3.SQLITE_IOERR:
             return self._error("schreibfehler", f"meldet einen Lese- oder Schreibfehler. {_KEPT}")
         if code in _CODES:
             return self._error(*self._sentence(code))
         return self._error("fehler", f"meldet einen Fehler ({type(exc).__name__}). {_KEPT}")
+
+    def _settle(self) -> None:
+        """Stellt den Stand vor dem Abbruch sofort her.
+
+        Ohne Platz bleibt die Rücknahme liegen; SQLite holt sie beim nächsten Lesen nach.
+        """
+        with suppress(sqlite3.Error, OSError), closing(self._connect()) as link:
+            link.execute("SELECT name FROM sqlite_master").fetchone()
 
     def _sentence(self, code: int) -> tuple[str, str]:
         name, text = _CODES[code]
@@ -145,7 +155,8 @@ class LocalFile:
                     raise sqlite3.DatabaseError("Sicherungskopie nicht lesbar")
             os.replace(partial, target)
         except (sqlite3.Error, OSError) as exc:
-            partial.unlink(missing_ok=True)
+            for rest in (partial, Path(f"{partial}-journal")):
+                rest.unlink(missing_ok=True)
             reason = self._explain(exc)
             raise self._error(
                 "sicherung_fehlgeschlagen",
