@@ -27,11 +27,13 @@ ist `auditcore_company_branch_research` 0.2.0 (#401, #430), und
 `auditcore_runner` 0.1.18 → 0.1.30 ändert Platzvergabe, Nachfrage verlorener
 Jobs und Runner-Image (#380, #385, #411, #428, #433). Beim Umstieg von 0.1.18
 laufende Plätze einmalig von Hand neu starten und GPU-Aufträge vorher auslaufen
-lassen (`docs/webhook.md`). Alle übrigen Python-Bibliotheken erscheinen als
+lassen ([`packages/auditcore_runner/docs/webhook.md`](../../packages/auditcore_runner/docs/webhook.md),
+Abschnitt „Neue Fassung auf laufende Plätze bringen“). Alle übrigen Python-Bibliotheken erscheinen als
 Patch-Version ohne Verhaltensänderung (README, Bindung an
-`auditcore_common==0.2.2`). Unverändert und bytegleich zu v0.21.0 sind
-`auditcore_compute` 0.1.0, `auditcore_officebank` 0.1.0 und
-`@auditcore/kanban-core` 0.2.1.
+`auditcore_common==0.2.2`). Unverändert sind `auditcore_compute` 0.1.0,
+`auditcore_officebank` 0.1.0 und `@auditcore/kanban-core` 0.2.1; ihre Wheels,
+Debian-Pakete und npm-Tarballs sind bytegleich zu v0.21.0, die SDists nur
+inhaltsgleich (Zeitstempel abweichend).
 
 Die Versionen und Prüfsummen stehen im
 [Release-Manifest](https://github.com/janpow77/auditcore/releases/download/v0.22.0/preview-manifest.json)
@@ -45,9 +47,11 @@ npm install @auditcore/common@0.1.2
 python -m pip install -r https://github.com/janpow77/auditcore/releases/download/v0.22.0/requirements-auditcore_runner.txt
 ```
 
-Vor der Veröffentlichung bestand am 22.12.2026 die Installationsprüfung der 39
-Pakete (Paketbau, selektive pip-Installation mit Funktionsprüfung, APT-Index,
-zusammen 290 Prüfschritte); die Signatur der SHA256SUMS ist gültig. Veröffentlicht
+Vor der Veröffentlichung bestand in der Nacht zum 23.12.2026 die
+Installationsprüfung der 39 Pakete: Paketbau, selektive pip-Installation mit
+Funktionsprüfung und Entfernung, APT-Installation, Upgrade und Entfernung
+(zusammen 290 Prüfschritte). Die Signatur der hochgeladenen SHA256SUMS mit dem
+Release-Schlüssel ist gültig, alle Prüfsummen passen. Veröffentlicht
 am 23.12.2026: Die Workflows `package-index` und `npm-publish` liefen grün; alle
 zwölf npm-Pakete stehen als `latest` mit der Integrität aus `npm-packages.json`
 im Register. Ein anonymer Installationsnachweis gegen den öffentlichen Pfad
@@ -57,14 +61,19 @@ Anwendungen nicht automatisch um.
 ## Historischer Stand v0.21.0
 
 **[Pre-release v0.21.0](https://github.com/janpow77/auditcore/releases/tag/v0.21.0)** (10.12.2026)
-mit dem überarbeiteten Stichprobenrechner: `@auditcore/sampling-templates-core`
+mit 38 Python-Bibliotheken, 12 npm-Paketen und 254 Release-Dateien; neu war der
+überarbeitete Stichprobenrechner: `@auditcore/sampling-templates-core`
 0.1.16 und `@auditcore/sampling-templates-vue` 0.1.19 mit den Begriffen der
 DelVO (EU) 2023/67 und der VO (EU) 2021/1060, schrittweiser Führung und
 offenen Folgewerten bei unplausiblen Eingaben; Rechenwege unverändert. Dazu
 `auditcore_runner` 0.1.18. Gebaut aus dem Quellstand von v0.20.0 (Commit
 `a85ed4b8`); der Tag liegt außerhalb von `main`, der Branch
 `release/v0.21.0-quellstand` hält ihn erreichbar und darf nicht gelöscht
-werden. Die Workflows `package-index` und `npm-publish` liefen grün.
+werden. Der Vorlauf vom 09.12.2026 bestand 283 Prüfschritte; 159 Dateien waren
+bytegleich zu v0.20.0. Die npm-Veröffentlichung wurde am 09.12.2026
+freigegeben, die Workflows `package-index` und `npm-publish` liefen grün. Ein
+anonymer Installationsnachweis gegen den öffentlichen Pfad liegt für v0.21.0
+nicht vor.
 
 ## Historischer Stand v0.20.0
 
