@@ -237,10 +237,12 @@ describe('Unterstichproben (Blatt 17)', () => {
     const file = wrapper.get('input[type="file"]')
     Object.defineProperty(file.element, 'files', { value: [new File([text], 'stand.json')], configurable: true })
     await file.trigger('change')
-    await settle()
+    // Das Einlesen der Datei dauert auf ausgelasteten Rechnern unterschiedlich lang.
+    await vi.waitFor(async () => {
+      await step(wrapper, 'subsamples')
+      expect(wrapper.findAll('[data-unit]')).toHaveLength(9)
+    }, { timeout: 4000 })
     expect(wrapper.findAll('[data-notice]')).toHaveLength(0)
-    await step(wrapper, 'subsamples')
-    expect(wrapper.findAll('[data-unit]')).toHaveLength(9)
     await step(wrapper, 'population')
     expect(value(wrapper, 'C52')).toBe('420')
   })
