@@ -17,6 +17,14 @@ aus, dass jeder Job feindlich sein kann, und begrenzt, was er erreicht.
 - Die JIT-Konfiguration liegt als Datei auf tmpfs (`$XDG_RUNTIME_DIR`, Verzeichnis
   0700) und wird eingebunden – sie steht nicht in `docker inspect`.
 
+**Ausnahme `npm_cache_volume` (Standard aus):** Eingeschaltet schreiben alle Plätze in
+denselben npm-Vorrat. npm prüft jeden Inhalt beim Lesen gegen seine Prüfsumme und
+`npm ci` zusätzlich gegen das Lockfile; ein ausgetauschtes Paket fällt damit auf. Nicht
+geschützt sind Installationen ohne Lockfile und `npx`: Deren Paketverzeichnis (Version
+und Prüfsumme) liegt ebenfalls im Vorrat und könnte von einem früheren Auftrag stammen.
+Nur für gleich vertrauenswürdige private Repositories verwenden. pip-, uv-, Cargo- und
+Werkzeugvorräte enthalten entpackte oder ausführbare Dateien und bleiben je Platz.
+
 **Ausnahme `pip_lan_cache` (Standard aus):** Eingeschaltet bindet die Option das
 Socket-Verzeichnis des Paketservers und die Relay-Datei schreibgeschützt ein. Jeder
 Auftrag, auch fremder PR-Code, erreicht den Paketserver dann direkt und an Netzsperre

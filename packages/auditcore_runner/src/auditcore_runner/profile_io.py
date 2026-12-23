@@ -51,6 +51,7 @@ def _class(reader: Reader) -> RunnerClass:
         io_weight=reader.integer("io_gewicht", 100),
         uv_cache_volume=reader.text("uv_cache_volume", ""),
         pip_lan_cache=reader.flag("pip_lan_cache", False),
+        npm_cache_volume=reader.text("npm_cache_volume", ""),
         quiet_max=reader.integer("leise_max", -1),
         min_instances=reader.integer("min_instanzen", 0),
         vram_mb=reader.integer("vram_mb", 0),
@@ -256,6 +257,7 @@ def _class_json(runner_class: RunnerClass) -> JsonObject:
         "io_gewicht": runner_class.io_weight,
         "uv_cache_volume": runner_class.uv_cache_volume,
         **({"pip_lan_cache": True} if runner_class.pip_lan_cache else {}),
+        **({"npm_cache_volume": runner_class.npm_cache_volume} if runner_class.npm_cache_volume else {}),
     }
 
 

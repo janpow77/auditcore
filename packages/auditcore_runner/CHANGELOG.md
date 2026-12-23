@@ -1,5 +1,9 @@
 # Changelog – auditcore_runner
 
+## 0.1.31 – 2026-12-23
+
+- Neue Profileinstellung `npm_cache_volume` je Klasse (Standard aus): Alle Plätze teilen sich den npm-Paketvorrat `~/.npm/_cacache`, statt ihn je Platz zu wiederholen. `_npx` und `_prebuilds` bleiben je Platz. Bedingungen in `docs/sicherheit.md`.
+
 ## 0.1.30 – 2026-12-22 – Release v0.22.0
 
 Veröffentlicht werden mit dieser Version auch die Änderungen aus 0.1.19 bis 0.1.29, die nicht einzeln erschienen sind.

@@ -428,6 +428,27 @@ pip_cache_args() {
   entry_args=(-I -B /run/auditcore/pip_relay.py)
 }
 
+# Gemeinsamer npm-Vorrat aller Plätze: nur `_cacache` (npm schreibt dort ohne Sperren und
+# prüft jeden Inhalt gegen seine Prüfsumme). `_npx` und `_prebuilds` enthalten ausführbare
+# Dateien ohne diese Prüfung und bleiben je Platz. Ein neues Volume gehört root und muss
+# erst dem Runner übergeben werden; gelingt das nicht, nutzt der Auftrag den eigenen Vorrat.
+npm_cache_args() {
+  local volume
+  volume="$(cfg '.klassen[$c].npm_cache_volume // ""')"
+  [[ -n "$volume" ]] || return 0
+  # Auch das Nachsehen läuft unter der Sperre: Das Volume besteht schon, bevor es übergeben ist.
+  if ! flock -w 60 "$SECRET_DIR/npm-vorrat.lock" bash -c '
+      timeout -k 2 10 docker volume inspect "$1" >/dev/null 2>&1 && exit 0
+      timeout -k 5 60 docker run --rm --user 0 --network none --cap-drop ALL --cap-add CHOWN \
+        --volume "$1:/vorrat:nocopy" --entrypoint chown "$2" runner:runner /vorrat && exit 0
+      docker volume rm "$1" >/dev/null 2>&1
+      exit 1' _ "$volume" "$(cfg '.image')" >/dev/null 2>&1; then
+    log "gemeinsamer npm-Vorrat $volume nicht verfügbar, verwende den eigenen"
+    return 0
+  fi
+  args+=(--volume "$volume:/home/runner/.npm/_cacache")
+}
+
 container_args() {
   local network volume shares cpus workers
   cpus="$(cfg '.klassen[$c].cpus')"
@@ -454,6 +475,7 @@ container_args() {
   if [[ -n "$volume" ]]; then
     args+=(--volume "$volume:/home/runner/.cache/uv" --env UV_CACHE_DIR=/home/runner/.cache/uv)
   fi
+  npm_cache_args
   if [[ -n "$GPU" ]]; then
     # CDI (Standard): genau diese Karte per UUID; „gpus“ nur für ältere Docker-Versionen.
     if [[ "$GPU_ACCESS" == "cdi" ]]; then

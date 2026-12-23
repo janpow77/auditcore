@@ -66,6 +66,15 @@ im Testbefehl bleibt wirksam.
 
 ## Lokaler pip-Paketserver
 
+Mit `"npm_cache_volume": "auditcore-runner-npm"` teilen sich alle Plätze einer Klasse
+den npm-Paketvorrat (`~/.npm/_cacache`); Klassen mit demselben Namen teilen ihn
+ebenfalls. Ohne die Angabe hat jeder Platz seinen eigenen. Das Volume legt der
+Supervisor beim ersten Auftrag an; gelingt das nicht, nutzt der Auftrag den eigenen
+Vorrat. Bereits vorhandene Vorräte der Plätze werden nicht übernommen und nicht
+gelöscht. Wird die Angabe wieder entfernt, muss `_cacache` in neu angelegten
+Platz-Volumes dem Runner übergeben oder das Volume gelöscht werden, weil Docker den
+Einhängepunkt als root anlegt. Grenzen: [sicherheit.md](sicherheit.md).
+
 Mit `"pip_lan_cache": true` in einer Runnerklasse können JIT-Runner mit
 Repo-Ziel den FlowAgent-Paketserver nutzen. Standardmäßig ist der Schalter
 aus. Nur das Verzeichnis `~/.local/share/flow-agent/pypi/run/` mit

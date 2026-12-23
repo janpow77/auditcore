@@ -750,6 +750,7 @@ def test_container_args_use_cpu_quota_for_xdist(tmp_path: Path, quota: str, work
 CLASS=cpu INSTANCE=1 GPU="" SLOT=cpu-1 container=test jit_file=test
 export PYTEST_XDIST_AUTO_NUM_WORKERS=91
 cfg() { jq -r --arg c "$CLASS" "$1" profile.json; }
+npm_cache_args() { :; }
 pip_cache_args() { :; }
 buildkit_args() { :; }
 container_args

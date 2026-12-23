@@ -126,6 +126,9 @@ def _class(found: Findings, name: str, runner_class: RunnerClass) -> None:
     volume = runner_class.uv_cache_volume
     if volume and not DOCKER_NAME.fullmatch(volume):
         found.add(f"{field}.uv_cache_volume", "ungültiger Volume-Name")
+    volume = runner_class.npm_cache_volume
+    if volume and (not DOCKER_NAME.fullmatch(volume) or volume == runner_class.uv_cache_volume):
+        found.add(f"{field}.npm_cache_volume", "ungültiger oder schon für uv benutzter Volume-Name")
 
 
 def _budget(found: Findings, profile: Profile, facts: HostFacts) -> None:
