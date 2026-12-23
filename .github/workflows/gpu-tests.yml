@@ -20,15 +20,27 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
+          python-version: '3.12'
+          activate-environment: true
+          venv-path: ${{ runner.temp }}/venv
           enable-cache: auto  # Lokale Runner nutzen ihr eigenes uv-Volume.
           cache-dependency-glob: requirements/ci.lock
       - name: GPU-Tests installieren
         run: |
-          uv pip install --system -c requirements/ci.lock -e '.[dev]'
-          uv pip install --system -e 'packages/auditcore_invoicesynth[dev,train]'
+          uv pip install -c requirements/ci.lock -e '.[dev]' \
+            -e packages/auditcore_common -e packages/auditcore_dummygenerator \
+            -e packages/auditcore_invoicegenerator -e 'packages/auditcore_invoicesynth[dev,train]'
+          uv pip check
       - name: CUDA und Donut-Rauchtest
         run: |
-          python -c "import torch; assert torch.cuda.is_available(); print(torch.cuda.get_device_name(0))"
-          pytest -n 0 -m gpu packages/auditcore_invoicesynth/tests
+          python - <<'PY'
+          import torch
+          if not torch.cuda.is_available():
+              raise SystemExit("CUDA im Runner nicht verfügbar")
+          print(torch.cuda.get_device_name(0))
+          x = torch.arange(16, device="cuda", dtype=torch.float32)
+          torch.testing.assert_close((x * x).sum().cpu(), torch.tensor(1240.0))
+          PY
+          python -m pytest -n 0 -m gpu packages/auditcore_invoicesynth/tests
         env:
           PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True

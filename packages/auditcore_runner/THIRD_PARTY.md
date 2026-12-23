@@ -41,7 +41,7 @@ Binärdateien werden mit Version und Prüfsumme gemeinsam angehoben.
 | Rust-Toolchain (rustc, cargo, rustup, clippy, rustfmt) | 1.98.1 (Digest gepinnt) | MIT oder Apache-2.0 | github.com/rust-lang/rust |
 | Node.js | 24.21.0 (SHA-256) | MIT (enthaltene Bibliotheken: siehe LICENSE im Archiv) | github.com/nodejs/node |
 | Ubuntu-Pakete (Compiler, Pango, Cairo, DejaVu, Liberation, Noto …) | aus dem Basis-Image | jeweilige Paketlizenzen (Schriften u. a. OFL-1.1) | Ubuntu |
-| Chrome for Testing (über Playwright) | zu Playwright 1.63.0 | BSD-3-Clause und enthaltene Lizenzen | chromium.googlesource.com |
+| Chrome for Testing (über Playwright) | zu Playwright 1.66.1 | BSD-3-Clause und enthaltene Lizenzen | chromium.googlesource.com |
 
 ### Datenbank für CI-Jobs (APT, Versionen fest)
 
@@ -114,19 +114,19 @@ kommen aus `.opengrep/` des geprüften Projekts.
 
 | Programm | Version | Lizenz |
 |---|---|---|
-| ruff | 0.16.9 | MIT |
-| mypy | 2.3.1 | MIT |
-| zizmor | 1.30.1 | MIT |
-| pyrefly | 1.3.1 | MIT |
+| ruff | 0.17.8 | MIT |
+| mypy | 2.5.0 | MIT |
+| zizmor | 1.33.1 | MIT |
+| pyrefly | 1.5.3 | MIT |
 | vulture | 2.16 | MIT |
 | deptry | 0.25.1 | MIT |
-| import-linter | 2.15 | BSD-2-Clause |
+| import-linter | 2.18 | BSD-2-Clause |
 | **codespell** | 2.4.3 | **GPL-2.0-only** – Lizenztext und Quelle unter `LICENSES/` |
-| typos | 1.50.3 | MIT oder Apache-2.0 |
-| mutmut | 3.8.0 | BSD-3-Clause |
+| typos | 1.53.0 | MIT oder Apache-2.0 |
+| mutmut | 3.10.0 | BSD-3-Clause |
 | diff-cover | 10.6.0 | Apache-2.0 |
-| ast-grep-cli | 0.45.3 | MIT |
-| libcst | 1.9.0 | MIT (Teile PSF-2.0 und Apache-2.0) |
+| ast-grep-cli | 0.51.4 | MIT |
+| libcst | 1.10.0 | MIT (Teile PSF-2.0 und Apache-2.0) |
 
 pytest-testmon und pytest-split (beide MIT) gehören in die Testumgebung des
 geprüften Projekts und sind nicht im Image.
@@ -135,17 +135,17 @@ geprüften Projekts und sind nicht im Image.
 
 | Programm | Version | Lizenz |
 |---|---|---|
-| @playwright/test | 1.63.0 | Apache-2.0 |
-| **@axe-core/playwright** (mit axe-core 4.13.0) | 4.13.0 | **MPL-2.0** – Lizenztext und Quelle unter `LICENSES/` |
-| @lhci/cli | 0.15.1 | Apache-2.0 |
-| typescript | 7.0.2 | Apache-2.0 |
-| vitest | 5.0.2 | MIT (Abhängigkeit lightningcss: MPL-2.0, siehe `LICENSES/`) |
-| prettier | 3.9.9 | MIT |
+| @playwright/test | 1.66.1 | Apache-2.0 |
+| **@axe-core/playwright** (mit axe-core 4.14.1) | 4.14.1 | **MPL-2.0** – Lizenztext und Quelle unter `LICENSES/` |
+| @lhci/cli | 0.18.0 | Apache-2.0 |
+| typescript | 7.1.2 | Apache-2.0 |
+| vitest | 5.1.2 | MIT (Abhängigkeit lightningcss: MPL-2.0, siehe `LICENSES/`) |
+| prettier | 3.10.3 | MIT |
 | stylelint | 17.15.0 | MIT |
-| jscpd | 5.3.2 | MIT |
-| knip | 6.38.0 | ISC |
-| size-limit, @size-limit/file | 14.0.1 | MIT |
-| markdownlint-cli | 0.49.1 | MIT |
+| jscpd | 5.4.4 | MIT |
+| knip | 6.57.0 | ISC |
+| size-limit, @size-limit/file | 14.3.0 | MIT |
+| markdownlint-cli | 0.50.1 | MIT |
 
 Alle übrigen Pakete im Lockfile stehen unter MIT, ISC, Apache-2.0,
 BSD-2/3-Clause, 0BSD, MIT-0, BlueOak-1.0.0, CC0-1.0, der Wahl
