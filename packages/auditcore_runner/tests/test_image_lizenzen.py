@@ -76,6 +76,27 @@ def test_third_party_lists_every_pinned_tool() -> None:
     assert "GHSA-69fq-xp46-6x23" in notice and "Semgrep-Regeln" in notice
 
 
+def test_notice_versions_match_the_pins() -> None:
+    notice = (PACKAGE / "THIRD_PARTY.md").read_text(encoding="utf-8")
+    sources = (DATA / "LICENSES" / "QUELLEN.md").read_text(encoding="utf-8")
+    tools = DATA / "werkzeuge"
+    pins = json.loads((tools / "package.json").read_text(encoding="utf-8"))["dependencies"]
+    for file in ("requirements.txt", "requirements-libcst.txt"):
+        lines = (tools / file).read_text(encoding="utf-8").splitlines()
+        pins |= dict(line.split("==") for line in lines if "==" in line and not line.startswith("#"))
+    rows = [[c.strip().replace("*", "") for c in z.split("|")] for z in notice.splitlines() if z.startswith("|")]
+    for name, version in pins.items():
+        listed = [r[2] for r in rows if name in re.split(r", | \(", r[1])]
+        assert listed == [version], f"{name}: THIRD_PARTY.md {listed}, gepinnt {version}"
+    lock = json.loads((tools / "package-lock.json").read_text(encoding="utf-8"))["packages"]
+    for name in ("axe-core", "lightningcss"):
+        version = lock[f"node_modules/{name}"]["version"]
+        row = next(z for z in sources.splitlines() if z.startswith(f"| {name} "))
+        assert f"| {version} |" in row and f"/tree/v{version} |" in row, name
+    assert f"mit axe-core {lock['node_modules/axe-core']['version']})" in notice
+    assert f"zu Playwright {pins['@playwright/test']} " in notice
+
+
 # APT packages installed by name in the Dockerfile → row in THIRD_PARTY.md that
 # names the program and its license. New APT packages need a row and an entry here.
 APT_PACKAGES = {
