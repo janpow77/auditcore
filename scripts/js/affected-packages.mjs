@@ -24,6 +24,7 @@ export const EXTERNAL_INPUTS = [
   ['packages/auditcore_bpmn/', ['bpmn-flowaudit', 'bpmn-vue']],
   ['packages/auditcore_kanban/', ['kanban-core', 'ui-core']],
   ['packages/auditcore_documents/', ['ui']],
+  ['packages/auditcore_flowstat_catalog/', ['flowstat-catalog']],
 ]
 
 /** Pakete, deren Tests Dateien eines anderen Pakets lesen, ohne davon abzuhängen: gelesenes Paket → lesende Pakete. */
