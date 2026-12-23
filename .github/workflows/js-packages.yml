@@ -5,6 +5,7 @@ on:
     paths:
       - 'packages-js/**'
       - 'packages/auditcore_runner/src/auditcore_runner/data/web/**'
+      - 'packages/auditcore_flowstat_catalog/**'
       - 'contracts/common-cases/**'
       - 'packages/auditcore_bpmn/**'
       - 'packages/auditcore_kanban/**'
