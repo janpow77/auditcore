@@ -429,24 +429,23 @@ pip_cache_args() {
 }
 
 # Gemeinsamer npm-Vorrat aller Plätze: nur `_cacache` (npm schreibt dort ohne Sperren und
-# prüft jeden Inhalt gegen seine Prüfsumme). `_npx` und `_prebuilds` enthalten ausführbare
-# Dateien ohne diese Prüfung und bleiben je Platz. Ein neues Volume gehört root und muss
-# erst dem Runner übergeben werden; gelingt das nicht, nutzt der Auftrag den eigenen Vorrat.
+# prüft die Inhalte). `_npx` und `_prebuilds` enthalten ausführbare Dateien ohne diese
+# Prüfung und bleiben je Platz. Docker legt neue Volumes und Einhängepunkte als root an;
+# deshalb stellt ein Hilfscontainer die Rechte beider Seiten vor jedem Auftrag her. So
+# bleibt auch der eigene Vorrat des Platzes beschreibbar, auf den ein Auftrag ausweicht.
 npm_cache_args() {
   local volume
   volume="$(cfg '.klassen[$c].npm_cache_volume // ""')"
   [[ -n "$volume" ]] || return 0
-  # Auch das Nachsehen läuft unter der Sperre: Das Volume besteht schon, bevor es übergeben ist.
-  if ! flock -w 60 "$SECRET_DIR/npm-vorrat.lock" bash -c '
-      timeout -k 2 10 docker volume inspect "$1" >/dev/null 2>&1 && exit 0
-      timeout -k 5 60 docker run --rm --user 0 --network none --cap-drop ALL --cap-add CHOWN \
-        --volume "$1:/vorrat:nocopy" --entrypoint chown "$2" runner:runner /vorrat && exit 0
-      docker volume rm "$1" >/dev/null 2>&1
-      exit 1' _ "$volume" "$(cfg '.image')" >/dev/null 2>&1; then
+  if timeout -k 5 30 docker run --rm --user 0 --network none --security-opt no-new-privileges \
+    --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE \
+    --volume "auditcore-runner-npm-$CLASS-$INSTANCE:/home/runner/.npm" --volume "$volume:/vorrat:nocopy" \
+    --entrypoint /bin/sh "$(cfg '.image')" \
+    -c 'mkdir -p "$1" && chown -h runner:runner "$1" /vorrat' _ /home/runner/.npm/_cacache >/dev/null 2>&1; then
+    args+=(--volume "$volume:/home/runner/.npm/_cacache")
+  else
     log "gemeinsamer npm-Vorrat $volume nicht verfügbar, verwende den eigenen"
-    return 0
   fi
-  args+=(--volume "$volume:/home/runner/.npm/_cacache")
 }
 
 container_args() {

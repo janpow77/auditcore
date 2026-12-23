@@ -44,7 +44,7 @@ Webhook-Empfänger. Seine Einstellungen stehen außerhalb des Profils in
 | `buildkit` | siehe unten | gemeinsamer BuildKit-Dienst für Docker-Builds ([buildkit.md](buildkit.md)) | aus |
 | `soll_quelle` | `art`, `datei` | `statisch`, `lokal` oder `datei` (externer Regler) | `statisch`, `~/.config/auditcore-runner/soll.json` |
 | `klassen.<k>` | `art`, `aktiv`, `cpus`, `speicher_gb`, `min_instanzen`, `max_instanzen` | Grenzen je Klasse; Name frei (a–z, 0–9, Bindestrich, ≤ 31 Zeichen), Vorlage `cpu`, `cpu-gross`, `gpu-16gb`, `gpu-8gb`; `art` `cpu` oder `gpu` (GPU-Runner bekommen je Job eine Karte) | – |
-| | `leise_max`, `vram_mb`, `labels`, `cpu_shares`, `nice`, `io_gewicht`, `uv_cache_volume` | Maximum im Leise-Modus (-1 = wie max), VRAM-Bedarf je GPU-Runner, Runner-Labels, Priorität | – |
+| | `leise_max`, `vram_mb`, `labels`, `cpu_shares`, `nice`, `io_gewicht`, `uv_cache_volume`, `npm_cache_volume` | Maximum im Leise-Modus (-1 = wie max), VRAM-Bedarf je GPU-Runner, Runner-Labels, Priorität | – |
 | `gpus[]` | `index`, `uuid`, `name`, `vram_mb`, `erlaubt`, `klasse` | erlaubte Karten; welche genutzt wird, entscheidet sich je Job | erkannt |
 | `prioritaeten[]` | `klasse`, `rang`, `verdraengbar`, `min` | Rangfolge (1 = höchste) von Klassen und Prüfprofilen; bei knapper Kapazität werden verdrängbare Klassen mit hohem Rang zuerst bis `min` gesenkt | [] |
 
@@ -64,16 +64,22 @@ Bei `pytest -n auto` richtet sich die Workerzahl nach der abgerundeten
 CPU-Quote von Docker und beträgt mindestens eins. Eine explizite Workerzahl
 im Testbefehl bleibt wirksam.
 
-## Lokaler pip-Paketserver
+
+### Gemeinsamer npm-Vorrat
 
 Mit `"npm_cache_volume": "auditcore-runner-npm"` teilen sich alle Plätze einer Klasse
 den npm-Paketvorrat (`~/.npm/_cacache`); Klassen mit demselben Namen teilen ihn
-ebenfalls. Ohne die Angabe hat jeder Platz seinen eigenen. Das Volume legt der
-Supervisor beim ersten Auftrag an; gelingt das nicht, nutzt der Auftrag den eigenen
-Vorrat. Bereits vorhandene Vorräte der Plätze werden nicht übernommen und nicht
-gelöscht. Wird die Angabe wieder entfernt, muss `_cacache` in neu angelegten
-Platz-Volumes dem Runner übergeben oder das Volume gelöscht werden, weil Docker den
-Einhängepunkt als root anlegt. Grenzen: [sicherheit.md](sicherheit.md).
+ebenfalls. Ohne die Angabe hat jeder Platz seinen eigenen. Vor jedem Auftrag stellt der
+Supervisor die Rechte des Volumes her. Gelingt das in 30 Sekunden nicht, nutzt der
+Auftrag den eigenen Vorrat des Platzes. Dessen bisheriger Inhalt bleibt liegen, bis er
+gelöscht wird. Eine Größengrenze gibt es nicht.
+
+Zuerst alle Rechner auf 0.1.31 bringen, dann einschalten: Ältere Fassungen beachten die
+Angabe nicht und entfernen sie beim Speichern des Profils. Wer in Workflows den
+npm-Cache zusätzlich zu GitHub sichert (`setup-node` mit `cache: npm`), sichert den
+gemeinsamen Vorrat mit. Grenzen: [sicherheit.md](sicherheit.md).
+
+## Lokaler pip-Paketserver
 
 Mit `"pip_lan_cache": true` in einer Runnerklasse können JIT-Runner mit
 Repo-Ziel den FlowAgent-Paketserver nutzen. Standardmäßig ist der Schalter

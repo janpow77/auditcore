@@ -28,6 +28,8 @@ from .profile import (
 from .werkzeuge.modell import DEFAULT_PROFILES
 
 LABEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$")
+# Volumes der einzelnen Plätze und Dienste; als gemeinsamer npm-Vorrat vermischten sie Inhalte.
+RESERVED_VOLUME = re.compile(r"^auditcore-runner-(?:(?:tool|cache|cargo|npm)-|uv$|buildkit|werkzeug)")
 DOCKER_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$")
 REPO = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
 ORG = re.compile(r"^[A-Za-z0-9-]+$")
@@ -127,11 +129,15 @@ def _class(found: Findings, name: str, runner_class: RunnerClass) -> None:
     if volume and not DOCKER_NAME.fullmatch(volume):
         found.add(f"{field}.uv_cache_volume", "ungültiger Volume-Name")
     volume = runner_class.npm_cache_volume
-    if volume and (not DOCKER_NAME.fullmatch(volume) or volume == runner_class.uv_cache_volume):
-        found.add(f"{field}.npm_cache_volume", "ungültiger oder schon für uv benutzter Volume-Name")
+    if volume and (not DOCKER_NAME.fullmatch(volume) or RESERVED_VOLUME.match(volume)):
+        found.add(f"{field}.npm_cache_volume", "ungültiger oder vom Runner anders benutzter Volume-Name")
 
 
 def _budget(found: Findings, profile: Profile, facts: HostFacts) -> None:
+    uv_volumes = {c.uv_cache_volume for c in profile.classes.values()} - {""}
+    for name, runner_class in profile.classes.items():
+        if runner_class.npm_cache_volume in uv_volumes:
+            found.add(f"klassen.{name}.npm_cache_volume", "Volume dient schon als uv-Cache")
     active = [c for c in profile.classes.values() if c.enabled]
     cpus = sum(c.cpus * c.max_instances for c in active)
     memory = sum(c.memory_gb * c.max_instances for c in active)
