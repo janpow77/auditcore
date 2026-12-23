@@ -533,6 +533,10 @@
           "uv_cache_volume": {
             "type": "string",
             "description": "gemeinsames Docker-Volume für den uv-Cache"
+          },
+          "npm_cache_volume": {
+            "type": "string",
+            "description": "gemeinsames Docker-Volume für den npm-Paketvorrat (_cacache)"
           }
         },
         "required": [
