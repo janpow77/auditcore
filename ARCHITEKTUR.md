@@ -98,6 +98,7 @@ Die 32 Python-Pakete decken fünf Kernbereiche des Prüfwesens ab:
    - [`auditcore_sampling`](packages/auditcore_sampling/): Statistische Stichproben nach KOM-Leitfaden (MUS, Zufallsauswahl, Schichtungsverfahren).
    - [`auditcore_extrapolation`](packages/auditcore_extrapolation/): Fehlerhochrechnung und Konfidenzintervalle nach Leitfaden EGESIF_16-0014-01.
    - [`auditcore_statistics`](packages/auditcore_statistics/): Deskriptive Statistiken, Benford-Analyse und Chi²-Konformitätstests.
+   - [`auditcore_flowstat_catalog`](packages/auditcore_flowstat_catalog/): Gemeinsame Beschreibung der FlowStat-Bausteine; npm-Zugang [`@auditcore/flowstat-catalog`](packages-js/flowstat-catalog/).
 
 5. **Dokumente, Datenschutz & Berichte:**
    - [`auditcore_pdf`](packages/auditcore_pdf/): Revisionssichere PDF-Manipulation, Zertifikatsprüfung und Schwärzungslogging.

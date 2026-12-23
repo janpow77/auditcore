@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://janpow77.github.io/auditcore/schemas/flowstat-catalog-1.schema.json",
+  "title": "FlowStat-Bausteinkatalog, Fassung 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "families",
+    "groups",
+    "shapes",
+    "selectors",
+    "listSelectors",
+    "blocks"
+  ],
+  "properties": {
+    "schema": {
+      "const": "auditcore_flowstat_catalog/1"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "families": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/family"
+      }
+    },
+    "groups": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/group"
+      }
+    },
+    "shapes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "selectors": {
+      "description": "Je Art die Parameter, aus denen die Dienste die Variante lesen, in dieser Reihenfolge.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1,
+        "uniqueItems": true
+      }
+    },
+    "listSelectors": {
+      "description": "Je Art der Parameter mit einer Liste von Varianten; gesetzt geht er den selectors vor.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    }
+  },
+  "$defs": {
+    "family": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "color"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-F]{6}$"
+        }
+      }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "help": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "whenToUse",
+        "whenNotToUse"
+      ],
+      "properties": {
+        "whenToUse": {
+          "type": "string",
+          "minLength": 1
+        },
+        "whenNotToUse": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "kindRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9_]*|custom:\\*)$"
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Kleingeschriebene Werte der Auswahlparameter. Fehlen variants und whenParam, ist der Baustein die Vorgabe der Art."
+        },
+        "whenParam": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Der Baustein gilt, sobald dieser Parameter gesetzt ist."
+        }
+      }
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "label"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "label",
+        "type",
+        "kinds"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "column",
+            "column_multi",
+            "enum",
+            "number",
+            "string",
+            "boolean",
+            "condition",
+            "aesthetic",
+            "formula",
+            "json"
+          ]
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "required": {
+          "const": true
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "columnKinds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "numeric",
+              "text",
+              "date",
+              "boolean"
+            ]
+          }
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "open": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "options"
+            ]
+          }
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "family",
+        "group",
+        "symbol",
+        "shape",
+        "description",
+        "kinds",
+        "fields",
+        "open"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "family": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "group": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "symbol": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "shape": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kinds": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/kindRef"
+          }
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "open": {
+          "description": "Fehlende oder unvollständige Teile.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "kinds",
+              "fields",
+              "help"
+            ]
+          }
+        },
+        "help": {
+          "$ref": "#/$defs/help"
+        }
+      }
+    }
+  }
+}
