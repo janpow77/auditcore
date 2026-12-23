@@ -9,6 +9,7 @@ from unicodedata import normalize
 from urllib.parse import urlsplit
 
 _TOKEN = re.compile(r"(?:[^\W_][\u0300-\u036f]*)+")
+_PLAIN = re.compile(r"[a-z0-9]+")
 _UMLAUT = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue"})
 _FORM = re.compile(r"\b(?:gmbh|ag|kg|se|gbr|ug|kgaa|ohg|ltd|inc|llc|mbh|sarl)\b")
 
@@ -20,6 +21,9 @@ def _word(value: str) -> str:
 
 
 def _words(value: str) -> str:
+    if value.isascii():
+        # Gleiches Ergebnis ohne die Umformung je Wort, die nur andere Zeichen brauchen.
+        return " ".join(_PLAIN.findall(value.lower()))
     return " ".join(_word(m.group()) for m in _TOKEN.finditer(value))
 
 

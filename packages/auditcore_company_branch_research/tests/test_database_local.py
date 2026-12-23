@@ -254,8 +254,8 @@ def test_repeated_rows_are_confirmed_not_doubled(path: Path) -> None:
 
 def test_changed_row_replaces_the_shown_one_only(path: Path) -> None:
     store = LocalDatabase(path)
-    store.save_rows([row()])
-    store.save_rows([row(Projekt="Geänderte Enzyme")])
+    store.save_rows([row(Satz_ID="S1")])
+    store.save_rows([row(Satz_ID="S1", Projekt="Geänderte Enzyme")])
     key = store.search(QUERY).data[0].key
     assert [entry["Projekt"] for entry in store.rows(key)] == ["Geänderte Enzyme"]
     with closing(sqlite3.connect(path)) as link:
@@ -363,9 +363,9 @@ def test_missing_values_and_unknown_company(path: Path) -> None:
 
 def test_company_is_found_after_its_key_changed(path: Path) -> None:
     store = LocalDatabase(path)
-    store.save_rows([row(place="")])
+    store.save_rows([row(place="", Satz_ID="S1")])
     old = store.search(QUERY).data[0].key
-    store.save_rows([row()])
+    store.save_rows([row(Satz_ID="S1")])
     found = store.company(old).data
     assert found is not None and found.key != old
     # Bei zwei gleichnamigen Firmen wird keine geraten.

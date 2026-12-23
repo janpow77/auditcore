@@ -34,6 +34,7 @@ from .model import (
 )
 from .remote import RemoteDatabase
 from .tables import Decision
+from .text import storable
 from .transport import Connection, Secret
 
 WITHOUT, ON_THIS_MACHINE, IN_NETWORK = "ohne", "lokal", "netz"
@@ -53,7 +54,11 @@ T = TypeVar("T")
 
 @dataclass(frozen=True)
 class DirectResult:
-    """Registerzeilen eines direkten Abrufs, wie group_candidates sie erwartet."""
+    """Registerzeilen eines direkten Abrufs, wie group_candidates sie erwartet.
+
+    ``Satz_ID`` ist wahlfrei: die Kennung des einzelnen Satzes bei der Quelle. Nur mit ihr
+    ersetzt eine geänderte Zeile die frühere; ohne sie bleiben beide sichtbar.
+    """
 
     rows: Sequence[Row]
     # Stand jeder befragten Quelle; ohne Angabe gilt der Abruf als unvollständig.
@@ -205,7 +210,12 @@ class CompanySearch:
 
     def search(self, query: CompanyQuery) -> Answer[tuple[CompanyHit, ...]]:
         """Sucht, speichert Gefundenes lokal und hält den Suchlauf fest."""
-        report = _Report()
+        report, given = _Report(), query
+        query = storable(given)
+        if query is not given:
+            report.note(
+                "zeichen_ersetzt", "Der Suchtext enthielt unlesbare Zeichen.", reduces=False
+            )
         findings: Sequence[Finding] = ()
         states: Sequence[SourceState] = ()
         if not self._from_database(query, report):
@@ -250,7 +260,8 @@ class CompanySearch:
             return (), ()
         try:
             result = self._direct(query)
-            findings, broken = read_rows(result.rows, result.sources)
+            states = storable(tuple(result.sources))
+            findings, broken, repaired = read_rows(result.rows, states)
         except Exception as exc:
             # Der Text der Ausnahme könnte Zugangsdaten einer Quelle enthalten.
             report.note(
@@ -262,16 +273,22 @@ class CompanySearch:
             report.note(
                 "zeilen_unlesbar", f"{broken} Zeilen des direkten Abrufs sind nicht lesbar."
             )
-        for state in result.sources:
+        if repaired:
+            report.note(
+                "zeichen_ersetzt",
+                f"{repaired} Zeilen des direkten Abrufs enthielten unlesbare Zeichen.",
+                reduces=False,
+            )
+        for state in states:
             if state.state != "ok":
                 detail = f": {state.note}" if state.note else ""
                 report.note("quelle_unvollstaendig", f"{state.name} – {state.state}{detail}.")
             origin = Origin(DIRECT, state.name, state.data_as_of, state.retrieved_at)
             report.origins[origin] = None
-        if not result.sources:
+        if not states:
             report.note("quellenstand_fehlt", "Der direkte Abruf nennt keinen Stand der Quellen.")
             report.origins[Origin(DIRECT, retrieved_at=now())] = None
-        return findings, result.sources
+        return findings, states
 
     def _from_local(
         self,
@@ -296,8 +313,8 @@ class CompanySearch:
             )
             store.file.backup = None
         previous = store.known_keys()
-        digests = store.save_findings(findings, states)
-        report.add(store.search(query, include=digests, previous=previous))
+        store.save_findings(findings, states)
+        report.add(store.search(query, fetched=findings, previous=previous))
         decided = _by_key(store.decisions().values())
         report.hits = [_with_decision(hit, decided) for hit in report.hits]
 

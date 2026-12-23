@@ -2,23 +2,29 @@
 
 import json
 import re
-from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
+from functools import cached_property
 from hashlib import sha256
 from math import isfinite
 
-from ..candidates import Candidate, group_candidates
+from ..candidates import Candidate
+from ..candidates import _group_items as group_items
+from ..candidates import _Item as Item
 from ..candidates import _item as read_item
 from ..core import _words
 from ..organisations import field_text, organisation
 from ..places import compatible, place_key
 from ..rules import Hit
 from .model import CompanyHit, CompanyQuery, FieldValue, Origin, OtherValue, SourceState
+from .text import storable
 
 Row = Mapping[str, object]
+_JSON = json.JSONEncoder(ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 _HITS = "Treffer"
+# Kennung des einzelnen Satzes bei der Quelle, anders als die Fundstelle nie mehrfach vergeben.
+_RECORD = "Satz_ID"
 _DATE = re.compile(r"\d{4}(-\d\d(-\d\d(T.*)?)?)?")
 NOT_APPLIED = "Rangfolge der Quellen nicht hinterlegt, nur der Datenstand entscheidet"
 
@@ -37,12 +43,12 @@ def _plain(value: object, field: str) -> object:
 
 
 def _digest(*parts: str) -> str:
-    return sha256("\x1f".join(parts).encode("utf-8", "surrogatepass")).hexdigest()
+    return sha256("\x1f".join(parts).encode()).hexdigest()
 
 
 def pack(value: object) -> str:
     """Einheitliche JSON-Schreibweise für Vergleich und Ablage."""
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return _JSON.encode(value)
 
 
 def _texts(values: Iterable[object]) -> Iterator[str]:
@@ -58,7 +64,7 @@ class Finding:
     """Eine Originalzeile mit Kennungen zum Wiederfinden."""
 
     digest: str
-    # Dieselbe Fundstelle und Einrichtung; leer ohne Fundstelle.
+    # Derselbe Satz der Quelle mit derselben Einrichtung; leer ohne Satz_ID.
     slot: str
     name_key: str
     organisation_key: str
@@ -68,30 +74,54 @@ class Finding:
     data_as_of: str
     first_at: str = ""
     last_at: str = ""
+    # Nur beim Einlesen gesetzt: Einzelne Zeichen waren nicht speicherbar.
+    repaired: bool = False
 
     @classmethod
     def of(cls, row: Row, data_as_of: str = "") -> "Finding":
         """Prüft eine Zeile. Der Datenstand der Zeile geht dem der Quelle vor."""
-        item = read_item(row)
-        values = {key: _plain(value, key) for key, value in row.items() if key != _HITS}
+        try:
+            return cls._read(row, data_as_of)
+        except UnicodeEncodeError:
+            return replace(cls._read(storable(row), data_as_of), repaired=True)
+
+    @classmethod
+    def _read(cls, row: Row, data_as_of: str) -> "Finding":
+        plain = {key: _plain(value, key) for key, value in row.items() if key != _HITS}
+        values = {key: value for key, value in plain.items() if value is not None}
+        # Aus denselben Werten wie später row(), damit beide Wege dasselbe ergeben.
+        item = read_item({**values, _HITS: row.get(_HITS)})
         # Ein neuer Datenstand bei gleichem Inhalt ist eine Bestätigung, keine neue Zeile.
         stand = str(values.get("Datenstand") or "")
         if _DATE.fullmatch(stand):
             data_as_of = stand
             del values["Datenstand"]
-        content = pack({key: value for key, value in values.items() if value is not None})
-        reference = str(values.get("Fundstelle") or "").strip()
-        slot = _digest(item.source, reference, _words(item.original)) if reference else ""
-        return cls(
+        content = pack(values)
+        hits = pack([[hit.kind, hit.term, hit.strength] for hit in item.hits])
+        hits.encode()
+        record = str(values.get(_RECORD) or "").strip()
+        slot = _digest(item.source, record, _words(item.original)) if record else ""
+        found = cls(
             digest=_digest(content),
             slot=slot,
             name_key=item.name_key,
             organisation_key=item.organisation_id,
-            search_text=" ".join(_words(text) for text in _texts(values.values())),
+            search_text=_words("\n".join(_texts(values.values()))),
             content=content,
-            hits=pack([[hit.kind, hit.term, hit.strength] for hit in item.hits]),
+            hits=hits,
             data_as_of=data_as_of if _DATE.fullmatch(data_as_of) else "",
         )
+        return found.reuse(item)
+
+    def reuse(self, item: Item) -> "Finding":
+        """Übernimmt schon ausgelesene Angaben derselben Zeile."""
+        vars(self)["item"] = item
+        return self
+
+    @cached_property
+    def item(self) -> Item:
+        """Angaben zum Zusammenfassen; das Auslesen ist teuer und geschieht nur einmal."""
+        return read_item(self.row())
 
     def row(self) -> dict[str, object]:
         """Zeile mit ihren Treffergründen, wie group_candidates sie erwartet."""
@@ -105,9 +135,9 @@ def stands(states: Iterable[SourceState]) -> dict[str, str]:
     return {name: s.data_as_of for s in states for name in (s.key, s.name)}
 
 
-def read_rows(rows: Iterable[Row], states: Iterable[SourceState]) -> tuple[list[Finding], int]:
-    """Lesbare Zeilen ohne Wiederholungen und die Zahl der unlesbaren, etwa ohne Namen."""
-    known, broken = stands(states), 0
+def read_rows(rows: Iterable[Row], states: Iterable[SourceState]) -> tuple[list[Finding], int, int]:
+    """Lesbare Zeilen ohne Wiederholungen, dazu die Zahl der unlesbaren und der bereinigten."""
+    known, broken, repaired = stands(states), 0, 0
     found: dict[str, Finding] = {}
     for row in rows:
         try:
@@ -115,8 +145,9 @@ def read_rows(rows: Iterable[Row], states: Iterable[SourceState]) -> tuple[list[
         except (TypeError, ValueError):
             broken += 1
         else:
+            repaired += entry.repaired
             found[entry.digest] = entry
-    return list(found.values()), broken
+    return list(found.values()), broken, repaired
 
 
 @dataclass(frozen=True)
@@ -135,26 +166,13 @@ def group(
     previous: Iterable[tuple[str, ...]] = (),
 ) -> list[Group]:
     """Fasst Zeilen mit group_candidates zusammen und ordnet sie der Einrichtung zu."""
-    rows = [finding.row() for finding in findings]
-    items = [read_item(row) for row in rows]
-    by_code: dict[str, list[int]] = defaultdict(list)
-    for position, item in enumerate(items):
-        by_code[item.code].append(position)
-    result = []
-    for candidate in group_candidates(
-        rows, inventory=inventory, decisions=decisions, previous=previous
-    ):
-        codes = {mark.partition(":")[0] for mark in candidate.evidence}
-        names, places = set(candidate.names), {*candidate.places, ""}
-        # Eine Fundstelle kann mehrere Einrichtungen nennen, deshalb zählen Name und Ort mit.
-        members = sorted(
-            position
-            for code in codes
-            for position in by_code[code]
-            if items[position].original in names and items[position].place in places
-        )
-        result.append(Group(candidate, tuple(findings[position] for position in members)))
-    return result
+    items = [finding.item for finding in findings]
+    # Gleiche Angaben kommen mehrfach vor, deshalb zählt das Objekt und nicht sein Inhalt.
+    owner = {id(item): finding for item, finding in zip(items, findings, strict=True)}
+    return [
+        Group(candidate, tuple(owner[id(item)] for item in members))
+        for candidate, members in group_items(items, inventory, decisions or {}, previous)
+    ]
 
 
 def to_hit(entry: Group, kind: str) -> CompanyHit:

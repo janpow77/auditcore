@@ -345,6 +345,18 @@ def _candidate(items: list[_Item], keys: tuple[str, ...], context: _Context) -> 
     )
 
 
+def _group_items(
+    items: list[_Item],
+    inventory: Iterable[str | _Row],
+    decisions: Mapping[str, _Row],
+    previous: Iterable[tuple[str, ...]],
+) -> list[tuple[Candidate, list[_Item]]]:
+    """Kandidaten mit ihren Zeilen, für group_candidates und die lokale Datenbank."""
+    context = _Context(items, inventory, decisions, previous)
+    result = [(_candidate(found, keys, context), found) for keys, found in _groups(items, context)]
+    return sorted(result, key=lambda e: (-e[0].points, -(e[0].last_year or 0), e[0].name, e[0].key))
+
+
 def group_candidates(
     rows: Iterable[_Row],
     *,
@@ -366,7 +378,5 @@ def group_candidates(
     earlier = list(previous)
     if isinstance(inventory, str) or any(isinstance(keys, str) for keys in earlier):
         raise TypeError("Bestand als Liste, frühere Schlüssel je Kandidat als Tupel übergeben.")
-    items = _items(rows)
-    context = _Context(items, inventory, decisions or {}, earlier)
-    result = [_candidate(found, keys, context) for keys, found in _groups(items, context)]
-    return sorted(result, key=lambda c: (-c.points, -(c.last_year or 0), c.name, c.key))
+    found = _group_items(_items(rows), inventory, decisions or {}, earlier)
+    return [candidate for candidate, _ in found]

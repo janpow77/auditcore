@@ -21,7 +21,13 @@ from .model import (
     SourceRecord,
     SourceState,
 )
+from .text import storable
 
+_REPLACED = Limitation(
+    "zeichen_ersetzt",
+    "Die Firmendatenbank liefert unlesbare Zeichen; sie sind durch \ufffd ersetzt.",
+    reduces=False,
+)
 # Stand eines Treffers der Firmendatenbank, solange keine eigene Entscheidung vorliegt.
 IN_DATABASE = "in_firmendatenbank"
 _PREFIX = "db|"
@@ -57,7 +63,8 @@ def _check_version(raw: object) -> None:
         )
 
 
-def read_reply(raw: object, definition: str) -> Reply:
+def read_reply(answer: object, definition: str) -> Reply:
+    raw = storable(answer)
     _check_version(raw)
     try:
         check("huelle", raw)
@@ -71,9 +78,12 @@ def read_reply(raw: object, definition: str) -> Reply:
         stock=envelope.text("bestand"),
         data_as_of=envelope.text("datenstand"),
         data=data,
-        limitations=tuple(
-            Limitation("hinweis_firmendatenbank", n.text("text"), n.flag("mindert", True))
-            for n in notes
+        limitations=(
+            *(
+                Limitation("hinweis_firmendatenbank", n.text("text"), n.flag("mindert", True))
+                for n in notes
+            ),
+            *(() if raw is answer else (_REPLACED,)),
         ),
         cursor=envelope.text("weiter"),
     )

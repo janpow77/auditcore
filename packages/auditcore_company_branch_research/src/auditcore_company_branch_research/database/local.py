@@ -1,6 +1,7 @@
 """Eigene Funde, Suchläufe und Entscheidungen in der lokalen Datenbank."""
 
 import json
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict
 from pathlib import Path
@@ -31,14 +32,21 @@ from .tables import (
     load,
     load_by,
     related,
+    replace_earlier,
     save_finding,
     stored_keys,
+    without_words,
 )
+from .text import storable
 
 _NOT_CHECKED = Limitation(
     "nicht_geprueft",
     "Eigene Funde haben das Analyseraster der Firmendatenbank nicht durchlaufen.",
     reduces=False,
+)
+_WITHOUT_WORDS = Limitation(
+    "suchtext_ohne_woerter",
+    "Der Suchtext enthält keine Wörter, eigene Funde sind nicht durchsucht.",
 )
 
 
@@ -79,25 +87,23 @@ class LocalDatabase:
     ) -> tuple[str, ...]:
         """Speichert geprüfte Zeilen.
 
-        Eine geänderte Fassung derselben Fundstelle ersetzt die frühere in der Anzeige, die
-        frühere bleibt gespeichert.
+        Eine geänderte Fassung mit derselben Satz_ID ersetzt die frühere in der Anzeige, die
+        frühere bleibt gespeichert. Fehlt eine Zeile in einer Lieferung, bleibt sie gültig.
         """
         entries = {entry.digest: entry for entry in findings}
+        # Mehrere Fassungen in einer Lieferung: Die Kennung ist nicht eindeutig, alles bleibt.
+        slots = Counter(entry.slot for entry in entries.values())
         with self.file.write() as link:
             # Erst mit der Sperre, damit die Zeiten der Reihenfolge des Schreibens folgen.
             at = now()
             for entry in entries.values():
                 save_finding(link, entry, at)
-            for slot in {entry.slot for entry in entries.values()} - {""}:
-                link.execute(
-                    "UPDATE finding SET replaced_at = ? "
-                    "WHERE slot = ? AND last_at < ? AND replaced_at = ''",
-                    (at, slot, at),
-                )
+                if entry.slot and slots[entry.slot] == 1:
+                    replace_earlier(link, entry, at)
             link.executemany(
                 "INSERT INTO source_state (recorded_at, key, name, state, data_as_of, "
                 "retrieved_at, rows, usage, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                [(at, *asdict(state).values()) for state in states],
+                [(at, *asdict(storable(state)).values()) for state in states],
             )
         return tuple(entries)
 
@@ -113,16 +119,16 @@ class LocalDatabase:
                     now(),
                     version,
                     mode,
-                    pack(asdict(query)),
+                    storable(pack(asdict(query))),
                     answer.complete,
-                    pack([asdict(origin) for origin in answer.origins]),
-                    pack([asdict(entry) for entry in answer.limitations]),
+                    storable(pack([asdict(origin) for origin in answer.origins])),
+                    storable(pack([asdict(entry) for entry in answer.limitations])),
                 ),
             ).lastrowid
             link.executemany(
                 "INSERT INTO run_hit (run_id, position, keys, snapshot) VALUES (?, ?, ?, ?)",
                 [
-                    (run, position, pack(hit.keys), pack(asdict(hit)))
+                    (run, position, storable(pack(hit.keys)), storable(pack(asdict(hit))))
                     for position, hit in enumerate(answer.data, 1)
                 ],
             )
@@ -165,6 +171,7 @@ class LocalDatabase:
         """
         if status not in DECISIONS:
             raise ValueError("Entscheidung ist " + ", ".join(DECISIONS) + ".")
+        hit, decided_by, reason = storable((hit, decided_by, reason))
         for mark in hit.evidence:
             Mark.read(mark)
         keys = tuple(dict.fromkeys((hit.key, *hit.keys)))
@@ -188,23 +195,33 @@ class LocalDatabase:
         *,
         include: Iterable[str] = (),
         previous: tuple[tuple[str, ...], ...] | None = None,
+        fetched: Iterable[Finding] = (),
     ) -> Answer[tuple[CompanyHit, ...]]:
         """Sucht in eigenen Funden.
 
         ``include`` nennt Zeilen aus save_rows, die unabhängig vom Suchtext dazugehören.
-        ``previous`` ersetzt die Schlüssel früherer Läufe.
+        ``previous`` ersetzt die Schlüssel früherer Läufe. ``fetched`` sind eben gespeicherte
+        Zeilen; sie gehören dazu und werden nicht noch einmal ausgelesen.
         """
+        query = storable(query)
+        known = {entry.digest: entry for entry in fetched}
         where, values = conditions(query)
         with self.file.read() as link:
-            found = load(link, where, values) + load_by(link, "digest", include)
+            found = load(link, where, values) + load_by(link, "digest", {*include, *known})
             wanted = {entry.digest for entry in found}
-            matched = groups(link, related(link, found), previous)
+            rows = related(link, found)
+            for finding in rows:
+                same = known.get(finding.digest)
+                # Inzwischen kann ein anderer Lauf andere Treffergründe gespeichert haben.
+                if same and same.hits == finding.hits:
+                    finding.reuse(same.item)
+            matched = groups(link, rows, previous)
         hits = []
         for entry in matched:
             hit = matching(to_hit(entry, LOCAL), query)
             if hit and not wanted.isdisjoint(f.digest for f in entry.findings):
                 hits.append(hit)
-        limits = [_NOT_CHECKED]
+        limits = [_NOT_CHECKED, *((_WITHOUT_WORDS,) if without_words(query) else ())]
         if len(hits) > query.limit:
             limits.append(
                 Limitation("treffer_begrenzt", f"{len(hits)} eigene Funde, Höchstzahl erreicht.")
@@ -289,21 +306,32 @@ class LocalDatabase:
         )
         return Answer(receipts, (_origin(()),), (_NOT_CHECKED,))
 
-    def transferred(self, target: str) -> set[str]:
-        """Belege, die diese Firmendatenbank schon als Vorschlag bekommen hat."""
+    def transferred(self, target: str, *, declined: bool = False) -> set[str]:
+        """Belege, die diese Firmendatenbank angenommen oder, mit declined, abgelehnt hat."""
         with self.file.read() as link:
-            found = link.execute("SELECT evidence FROM transfer WHERE target = ?", (target,))
+            found = link.execute(
+                "SELECT evidence FROM transfer WHERE target = ? AND (result = 'abgelehnt') = ?",
+                (target, declined),
+            )
             return {digest for (digest,) in found}
+
+    def search_terms(self) -> set[str]:
+        """Suchtexte aller Suchläufe; sie dürfen den Rechner nicht verlassen."""
+        with self.file.read() as link:
+            found = link.execute("SELECT DISTINCT query FROM search_run")
+            return {str(json.loads(query)["text"]) for (query,) in found}
 
     def save_transfer(
         self, target: str, sent: Iterable[tuple[Proposal, Receipt, Sequence[str]]]
     ) -> None:
-        """Hält Quittungen je Beleg fest."""
+        """Hält Quittungen je Beleg fest; nach einer Ablehnung zählt die spätere Antwort."""
         at = now()
         with self.file.write() as link:
             link.executemany(
                 "INSERT INTO transfer (target, evidence, proposal, sent_at, result, note) "
-                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (target, evidence) DO NOTHING",
+                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (target, evidence) DO UPDATE SET "
+                "proposal = excluded.proposal, sent_at = excluded.sent_at, "
+                "result = excluded.result, note = excluded.note WHERE result = 'abgelehnt'",
                 [
                     (target, digest, proposal.key, at, receipt.result, receipt.note)
                     for proposal, receipt, digests in sent

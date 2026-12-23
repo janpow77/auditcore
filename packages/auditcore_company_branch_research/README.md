@@ -443,6 +443,11 @@ Den direkten Abruf bei den öffentlichen Quellen übergibt die Anwendung als Fun
 Registerzeilen wie für `group_candidates` und den Stand jeder Quelle. `SourceState.name` muss dem
 `Quellsystem` der Zeilen entsprechen, damit der Datenstand an den Belegen steht.
 
+Kennt die Quelle eine eindeutige Kennung je Satz, gehört sie als `Satz_ID` in die Zeile. Nur dann
+ersetzt eine geänderte Fassung die frühere, und nie eine mit älterem Datenstand. Ohne `Satz_ID`
+bleiben beide Fassungen sichtbar, denn eine Fundstelle kann mehrere Lose nennen. Fehlt eine Zeile
+in einem späteren Ergebnis, bleibt sie gültig.
+
 `Settings.read` liest die Betriebsart aus einer Konfiguration. Das Geheimnis kommt getrennt davon
 als `Secret` vom Aufrufer; steht es in der Konfiguration, bricht das Lesen ab:
 
@@ -480,7 +485,11 @@ gleichrangige Angaben mit gleichem Stand, ist kein Wert gesichert und alle bleib
 
 **Vorschläge.** `preview(local, remote)` zeigt, was übertragen würde, und überträgt selbst nur die
 Anmeldung. `send(local, remote, shown)` überträgt genau das: Name, Ort, Gebiet und öffentliche
-Fundstellen ohne Parameter der Adresse. Abgelehnte und zurückgestellte Firmen sowie Zeilen ohne
+Fundstellen ohne Parameter der Adresse. Enthält ein Link einen früheren Suchtext oder sieht er nach
+einer Suchadresse aus, geht nur der Rechnername hinaus. Als Fundstelle gehen nur Links und kurze
+Kennungen mit Ziffern hinaus. Lehnt die Firmendatenbank einen Vorschlag ab, erscheint er in der
+nächsten Vorschau erneut und ist dort als früher abgelehnt gezählt. In der eigenen Sichtung
+abgelehnte und zurückgestellte Firmen sowie Zeilen ohne
 öffentlichen Link bleiben lokal. Bei einer Suche erhält die verknüpfte Firmendatenbank die
 Suchangaben im Rumpf der Anfrage, aber keine Projektangaben.
 

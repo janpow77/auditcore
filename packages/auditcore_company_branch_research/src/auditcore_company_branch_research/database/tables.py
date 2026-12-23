@@ -45,9 +45,17 @@ def load(
     return [Finding(*row) for row in found]
 
 
+def without_words(query: CompanyQuery) -> bool:
+    """Suchtext angegeben, aber nur aus Satzzeichen."""
+    return bool(query.text.strip()) and not _words(query.text)
+
+
 def conditions(query: CompanyQuery) -> tuple[str, list[object]]:
     """Bedingung für Suchtext und Kennung; Ort und Gebiet prüft findings.matching."""
     values: list[object] = [*_words(query.text).split()]
+    if without_words(query):
+        # Sonst fiele die Bedingung weg und jede Firma wäre ein Treffer.
+        return "0", []
     clauses = ["instr(search_text, ?) > 0"] * len(values)
     if query.identifier.strip():
         kind, number = query.identifier_kind.strip(), query.identifier.strip()
@@ -177,3 +185,21 @@ def save_finding(link: sqlite3.Connection, entry: Finding, at: str) -> None:
             at,
         ),
     )
+
+
+def replace_earlier(link: sqlite3.Connection, entry: Finding, at: str) -> None:
+    """Blendet frühere Fassungen desselben Satzes aus; gelöscht wird nichts.
+
+    Nur eine gelieferte Fassung ersetzt eine andere. Trägt die gespeicherte einen neueren
+    Datenstand, gilt sie weiter und die gelieferte ist die frühere.
+    """
+    others = "slot = ? AND digest <> ? AND replaced_at = ''"
+    found = link.execute(
+        f"SELECT max(data_as_of) FROM finding WHERE {others}", (entry.slot, entry.digest)
+    ).fetchone()
+    if entry.data_as_of and (found[0] or "") > entry.data_as_of:
+        link.execute("UPDATE finding SET replaced_at = ? WHERE digest = ?", (at, entry.digest))
+    else:
+        link.execute(
+            f"UPDATE finding SET replaced_at = ? WHERE {others}", (at, entry.slot, entry.digest)
+        )

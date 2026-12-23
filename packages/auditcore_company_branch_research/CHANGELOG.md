@@ -5,6 +5,8 @@ Neues Unterpaket `database`: Suche und Firmendatenbank sind getrennt. `CompanySe
 Ohne Firmendatenbank entsteht beim ersten Gebrauch eine lokale SQLite-Datei für Funde, Suchläufe, Belege und Entscheidungen. Vor jeder Aktualisierung wird sie gesichert; beschädigte, fremde und neuere Dateien werden gemeldet und nicht verändert.
 Fällt die Firmendatenbank aus, sucht der Baustein mit eigenen Funden und direktem Abruf weiter und meldet das. Der Vertrag steht als JSON-Schema in `data/company_database_contract.json`.
 Eigene Funde gehen nur über `preview` und `send` als Vorschlag an die Firmendatenbank. Suchbegriffe und Projektdaten bleiben lokal.
+Zeilen bleiben gültig, bis eine neuere Fassung mit derselben `Satz_ID` kommt. Einzelne nicht speicherbare Zeichen werden ersetzt und gemeldet.
+`group_candidates` liefert dasselbe Ergebnis in kürzerer Zeit.
 Die bisherigen Funktionen sind unverändert und weiterhin ohne Netz und Datenbank.
 
 ## 0.2.0 – 2026-12-22 – Release v0.22.0

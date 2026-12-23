@@ -1,26 +1,43 @@
 """Eigene Funde einer Firmendatenbank vorschlagen: erst Vorschau, dann ausdrücklicher Aufruf.
 
 Übertragen werden Name, Ort, Gebiet und öffentliche Fundstellen. Suchbegriffe, Treffergründe,
-Entscheidungen, Suchläufe und Zeilen ohne öffentlichen Link bleiben lokal.
+Entscheidungen, Suchläufe und Zeilen ohne öffentlichen Link bleiben lokal. Könnte ein Link
+einen Suchbegriff enthalten, geht nur der Rechnername hinaus, eine solche Fundstelle gar nicht.
 """
 
+import re
 from collections import Counter
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from hashlib import sha256
 from ipaddress import ip_address
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
+from ..core import _words
 from .contract import ContractError, check
 from .findings import Finding, Group
 from .local import LocalDatabase
 from .messages import proposal_message
 from .model import Proposal, ProposalEvidence, Receipt, SourceError
 from .remote import DatabaseInfo, RemoteDatabase
+from .text import host_name
 
 _BATCH = 100
 _EVIDENCE = 500
-_PRIVATE = ("local", "localhost", "internal", "intern", "lan", "home", "corp", "test", "invalid")
+_PRIVATE = (
+    *("local", "localhost", "localdomain", "internal", "intern", "private", "lan", "home"),
+    *("corp", "test", "invalid", "fritz.box", "home.arpa"),
+)
+# Pfadteile, hinter denen üblicherweise Suchbegriffe stehen; „research“ gehört nicht dazu.
+_SEARCH = re.compile(
+    r"suchen?(?![a-z])|suchergebnis|(?<!re)search|recherche|query|find(?![a-z])|ergebnis|result"
+    r"|treffer|filter|(?<![a-z\d])(?:q|s|tag|keyword)s?(?![a-z\d])"
+)
+# Nur Kennungen mit Ziffern: Längere Wörter könnten Suchbegriffe sein.
+_NUMBER = re.compile(r"(?=.*\d)[\w ./:()\-]{1,64}")
+_LETTERS = re.compile(r"[^\W\d_]{5}")
+# Fundstelle wie www.example.org/t/1, also ein Link ohne http.
+_BARE_LINK = re.compile(r"(?://)?((?:[\w-]+\.)+[^\W\d_]{2,}(?::\d+)?(?:[/?#].*)?)")
 _HELD = ("abgelehnt", "zurueckgestellt", "neuer_beleg")
 REJECTED = "abgelehnt oder zurückgestellt"
 NOT_PUBLIC = "ohne öffentlichen Link"
@@ -47,14 +64,17 @@ class Preview:
     sources: tuple[tuple[str, int], ...]
     # Belege, die lokal bleiben, je Grund.
     kept: tuple[tuple[str, int], ...]
+    # Vorschläge, die diese Firmendatenbank früher abgelehnt hat und die erneut dabei sind.
+    declined: int = 0
 
     def summary(self) -> str:
         """Satz für die Rückfrage vor der Übertragung."""
         count = sum(number for _, number in self.sources)
         kept = "; ".join(f"{number} {reason}" for reason, number in self.kept)
+        again = f"Früher abgelehnt und erneut dabei: {self.declined}. " if self.declined else ""
         return (
             f"{len(self.items)} Firmen mit {count} Belegen an „{self.target.name}“ vorschlagen. "
-            f"Lokal bleiben: {kept or 'keine Belege'}."
+            f"{again}Lokal bleiben: {kept or 'keine Belege'}."
         )
 
 
@@ -65,12 +85,12 @@ def public_link(text: str) -> str:
     """
     try:
         parts = urlsplit(text.strip())
-        host, port = (parts.hostname or "").rstrip("."), parts.port
+        host, port = host_name(parts.hostname or ""), parts.port
     except ValueError:
         return ""
     if parts.scheme not in ("http", "https") or "." not in host:
         return ""
-    if host.rpartition(".")[2] in _PRIVATE:
+    if f".{host}".endswith(tuple(f".{name}" for name in _PRIVATE)):
         return ""
     try:
         ip_address(host)
@@ -79,18 +99,56 @@ def public_link(text: str) -> str:
     return ""
 
 
-def _evidence(finding: Finding) -> ProposalEvidence | None:
-    row = finding.row()
-    url = public_link(str(row.get("Quelle") or ""))
-    if not url:
+class _Terms:
+    """Suchbegriffe, die in keiner übertragenen Angabe vorkommen dürfen."""
+
+    def __init__(self, texts: Iterable[str]) -> None:
+        self._words = {word for text in texts for word in _words(text).split()}
+
+    def plus(self, texts: Iterable[str]) -> "_Terms":
+        return _Terms((*self._words, *texts))
+
+    def within(self, text: str) -> bool:
+        found = _words(text)
+        single = set(found.split())
+        # Kurze Wörter stecken in fast jedem Text und zählen nur für sich allein.
+        return any(word in (found if len(word) > 3 else single) for word in self._words)
+
+    def suspicious(self, text: str) -> bool:
+        """Enthält der Text einen Suchbegriff oder sieht er nach einer Suchadresse aus?"""
+        return bool(_SEARCH.search(text)) or self.within(text)
+
+
+def _safe_link(text: str, terms: _Terms) -> tuple[str, bool]:
+    """Öffentlicher Link und ob er vollständig ist; im Zweifel bleibt nur der Rechnername."""
+    link = public_link(text)
+    parts = urlsplit(link)
+    if not link or not terms.suspicious(unquote(unquote(parts.path)).casefold()):
+        return link, bool(link)
+    return urlunsplit((parts.scheme, parts.netloc, "/", "", "")), False
+
+
+def _safe_reference(text: str, terms: _Terms) -> str:
+    """Fundstelle als Kennung oder öffentlicher Link, sonst leer."""
+    bare = _BARE_LINK.fullmatch(text)
+    if bare or "://" in text:
+        link, complete = _safe_link(f"https://{bare[1]}" if bare else text, terms)
+        return link if complete else ""
+    if not _NUMBER.fullmatch(text) or _LETTERS.search(text) or terms.suspicious(text):
+        return ""
+    return text
+
+
+def _evidence(finding: Finding, known: _Terms) -> ProposalEvidence | None:
+    row, terms = finding.row(), known.plus(hit.term for hit in finding.item.hits)
+    link, _ = _safe_link(str(row.get("Quelle") or ""), terms)
+    if not link:
         return None
-    reference = str(row.get("Fundstelle") or "").strip()
-    if "://" in reference:
-        reference = public_link(reference)
+    source = str(row.get("Quellsystem") or "")
     return ProposalEvidence(
-        str(row.get("Quellsystem") or urlsplit(url).hostname),
-        url,
-        reference,
+        source if source and not terms.within(source) else str(urlsplit(link).hostname),
+        link,
+        _safe_reference(str(row.get("Fundstelle") or "").strip(), terms),
         finding.data_as_of[:10] if len(finding.data_as_of) >= 10 else "",
     )
 
@@ -98,8 +156,11 @@ def _evidence(finding: Finding) -> ProposalEvidence | None:
 class _Collector:
     """Wählt je Einrichtung die übertragbaren Belege aus und zählt den Rest."""
 
-    def __init__(self, sent: Collection[str], sources: Collection[str] | None) -> None:
+    def __init__(
+        self, sent: Collection[str], sources: Collection[str] | None, terms: _Terms
+    ) -> None:
         self._sent = sent
+        self._terms = terms
         self._chosen = sources
         self.items: list[Item] = []
         self.sources: Counter[str] = Counter()
@@ -110,7 +171,9 @@ class _Collector:
             return KNOWN
         if found is None:
             return NOT_PUBLIC
-        if self._chosen is not None and found.source not in self._chosen:
+        # Ausgewählt wird nach dem Namen in der Zeile, auch wenn er nicht hinausgeht.
+        name = str(finding.row().get("Quellsystem") or found.source)
+        if self._chosen is not None and name not in self._chosen:
             return UNSELECTED
         return ""
 
@@ -120,7 +183,7 @@ class _Collector:
             return
         chosen: list[tuple[str, ProposalEvidence]] = []
         for finding in entry.findings:
-            found = _evidence(finding)
+            found = _evidence(finding, self._terms)
             reason = self._reason(finding, found)
             if found is None or reason:
                 self.kept[reason] += 1
@@ -157,7 +220,8 @@ def preview(
     ``sources`` beschränkt auf genannte Quellsysteme.
     """
     target = remote.info()
-    collector = _Collector(local.transferred(target.key), sources)
+    collector = _Collector(local.transferred(target.key), sources, _Terms(local.search_terms()))
+    declined = local.transferred(target.key, declined=True)
     for entry in local.groups():
         collector.add(entry)
     return Preview(
@@ -165,6 +229,7 @@ def preview(
         tuple(collector.items),
         tuple(sorted(collector.sources.items())),
         tuple(sorted(collector.kept.items())),
+        sum(not declined.isdisjoint(item.findings) for item in collector.items),
     )
 
 

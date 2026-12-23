@@ -8,7 +8,7 @@ _VERSION_1 = (
         id INTEGER PRIMARY KEY AUTOINCREMENT, finished_at TEXT NOT NULL,
         programme_version TEXT NOT NULL, mode TEXT NOT NULL, query TEXT NOT NULL,
         complete INTEGER NOT NULL, origins TEXT NOT NULL, limitations TEXT NOT NULL)""",
-    # Eine Originalzeile je Beleg. slot erkennt eine geänderte Fassung derselben Fundstelle.
+    # Eine Originalzeile je Beleg. slot erkennt eine geänderte Fassung desselben Satzes.
     """CREATE TABLE finding (
         id INTEGER PRIMARY KEY AUTOINCREMENT, digest TEXT NOT NULL UNIQUE, slot TEXT NOT NULL,
         name_key TEXT NOT NULL, organisation_key TEXT NOT NULL, search_text TEXT NOT NULL,

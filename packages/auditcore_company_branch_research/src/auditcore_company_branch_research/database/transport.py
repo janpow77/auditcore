@@ -4,20 +4,30 @@ import json
 import re
 import socket
 import ssl
-from contextlib import suppress
+from contextlib import closing, suppress
 from dataclasses import dataclass
-from http.client import HTTPConnection, HTTPException, HTTPResponse, HTTPSConnection
+from http.client import (
+    HTTPConnection,
+    HTTPException,
+    HTTPResponse,
+    HTTPSConnection,
+    InvalidURL,
+)
 from ipaddress import ip_address
 from pathlib import Path
 from threading import Event, Timer
 from time import monotonic
 from typing import NoReturn
-from urllib.parse import SplitResult, urlsplit
+from urllib.parse import unquote, urlsplit
 
 from .model import SourceError
+from .text import host_name
 
 _SECRET = re.compile(r"[!-~]{8,4096}")
 _CHUNK = 64 * 1024
+_ESCAPE = re.compile(r"\\(?:u([0-9a-fA-F]{4})|([\"\\/]))")
+# So oft ineinander maskiert wird ein Geheimnis noch erkannt.
+_ROUNDS = 5
 _STATUS = {
     401: ("anmeldung_abgelehnt", "Die Firmendatenbank hat die Anmeldung abgelehnt."),
     403: ("anmeldung_abgelehnt", "Die Firmendatenbank erlaubt diesen Zugriff nicht."),
@@ -59,20 +69,31 @@ def is_local(host: str) -> bool:
         return False
 
 
-def _address(text: str) -> tuple[SplitResult, str]:
+@dataclass(frozen=True)
+class _Address:
+    """Ergebnis der einzigen Zerlegung; daraus entstehen Prüfung und Verbindung."""
+
+    secure: bool
+    host: str
+    port: int
+    path: str
+
+
+def _address(text: str) -> _Address:
     # Die Adresse steht nie in der Meldung, sie könnte Zugangsdaten enthalten.
     try:
         parts = urlsplit(text)
-        host, _ = parts.hostname or "", parts.port
+        host, port = host_name(parts.hostname or ""), parts.port
     except ValueError:
         raise ValueError("Die Adresse der Firmendatenbank ist ungültig.") from None
-    if not host or not text.isascii() or not text.isprintable() or " " in text:
+    if not host or port == 0 or not text.isascii() or not text.isprintable() or " " in text:
         raise ValueError("Die Adresse der Firmendatenbank ist ungültig.")
     if "@" in parts.netloc or parts.query or parts.fragment:
         raise ValueError("Die Adresse darf keine Zugangsdaten und keine Parameter enthalten.")
     if parts.scheme != "https" and not (parts.scheme == "http" and is_local(host)):
         raise ValueError("Unverschlüsselt ist nur localhost erlaubt, sonst https verwenden.")
-    return parts, host
+    secure = parts.scheme == "https"
+    return _Address(secure, host, port or (443 if secure else 80), parts.path.rstrip("/"))
 
 
 @dataclass(frozen=True)
@@ -91,7 +112,7 @@ class Connection:
     max_pages: int = 100
 
     def __post_init__(self) -> None:
-        _, host = _address(self.address)
+        host = _address(self.address).host
         if self.secret is None and not is_local(host):
             raise ValueError("Eine Firmendatenbank im Netz braucht ein Geheimnis zur Anmeldung.")
         limits = (self.connect_timeout, self.read_timeout, self.total, self.max_bytes)
@@ -103,7 +124,7 @@ class Connection:
     @property
     def local(self) -> bool:
         """Läuft die Firmendatenbank auf demselben Rechner?"""
-        return is_local(_address(self.address)[1])
+        return is_local(_address(self.address).host)
 
 
 def _failure(exc: Exception) -> SourceError:
@@ -113,6 +134,8 @@ def _failure(exc: Exception) -> SourceError:
         )
     if isinstance(exc, TimeoutError):
         return SourceError("zeitgrenze", "Die Firmendatenbank antwortet nicht rechtzeitig.")
+    if isinstance(exc, (InvalidURL, UnicodeError)):
+        return SourceError("falsche_adresse", "Die Adresse der Firmendatenbank ist ungültig.")
     if isinstance(exc, HTTPException):
         return SourceError("abbruch", "Die Antwort der Firmendatenbank brach ab.")
     return SourceError("nicht_erreichbar", "Die Firmendatenbank ist nicht erreichbar.")
@@ -132,13 +155,42 @@ def decode(raw: bytes) -> object:
         ) from None
 
 
+def _unmasked(text: str) -> str:
+    """Hebt eine Ebene Prozentkodierung und JSON-Maskierung auf."""
+
+    def plain(match: re.Match[str]) -> str:
+        code, char = match.groups()
+        return chr(int(code, 16)) if code else str(char)
+
+    return _ESCAPE.sub(plain, unquote(text) if "%" in text else text)
+
+
+def _reveals(value: object, secret: str) -> bool:
+    """Enthält ein Text der gelesenen Antwort das Geheimnis, auch maskiert?"""
+    waiting = [value]
+    while waiting:
+        entry = waiting.pop()
+        if isinstance(entry, dict):
+            waiting += [*entry, *entry.values()]
+        elif isinstance(entry, list):
+            waiting += entry
+        elif isinstance(entry, str):
+            for _ in range(_ROUNDS):
+                if secret in entry:
+                    return True
+                entry, before = _unmasked(entry), entry
+                if entry == before:
+                    break
+    return False
+
+
 class Transport:
     """Einzelne Anfragen mit Zeit-, Größen- und Zertifikatsprüfung, ohne Weiterleitungen."""
 
     def __init__(self, connection: Connection) -> None:
         self._connection = connection
-        self._parts, self._host = _address(connection.address)
-        self._context = self._tls() if self._parts.scheme == "https" else None
+        self._address = _address(connection.address)
+        self._context = self._tls() if self._address.secure else None
 
     def _tls(self) -> ssl.SSLContext:
         path = self._connection.ca_file
@@ -150,10 +202,10 @@ class Transport:
         return context
 
     def _open(self, timeout: float) -> HTTPConnection:
-        port = self._parts.port
+        host, port = self._address.host, self._address.port
         if self._context is None:
-            return HTTPConnection(self._host, port, timeout=timeout)
-        return HTTPSConnection(self._host, port, timeout=timeout, context=self._context)
+            return HTTPConnection(host, port, timeout=timeout)
+        return HTTPSConnection(host, port, timeout=timeout, context=self._context)
 
     def _headers(self) -> dict[str, str]:
         headers = {
@@ -171,23 +223,26 @@ class Transport:
         if remaining <= 0:
             raise _failure(TimeoutError())
         data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
-        link = self._open(min(self._connection.connect_timeout, remaining))
         expired = Event()
         try:
-            link.connect()
-            raw = self._exchange(link, method, path, data, deadline, expired)
-        except (OSError, HTTPException) as exc:
-            raise _failure(TimeoutError() if expired.is_set() else exc) from None
-        finally:
-            link.close()
+            with closing(self._open(min(self._connection.connect_timeout, remaining))) as link:
+                link.connect()
+                raw = self._exchange(link, method, path, data, deadline, expired)
+        except (OSError, HTTPException, UnicodeError, SourceError) as exc:
+            # Der Wächter trennt die Verbindung; das sieht sonst wie ein Abbruch aus.
+            if expired.is_set():
+                raise _failure(TimeoutError()) from None
+            raise (exc if isinstance(exc, SourceError) else _failure(exc)) from None
         if expired.is_set():
             raise _failure(TimeoutError())
-        secret = self._connection.secret
-        if secret is not None and secret.reveal().encode() in raw:
+        value, secret = decode(raw), self._connection.secret
+        if secret is not None and (
+            secret.reveal().encode() in raw or _reveals(value, secret.reveal())
+        ):
             raise SourceError(
                 "antwort_ungueltig", "Die Antwort der Firmendatenbank enthält Zugangsdaten."
             )
-        return decode(raw)
+        return value
 
     def _exchange(
         self,
@@ -212,8 +267,7 @@ class Transport:
         guard.daemon = True
         guard.start()
         try:
-            prefix = self._parts.path.rstrip("/")
-            link.request(method, prefix + path, body=data, headers=self._headers())
+            link.request(method, self._address.path + path, body=data, headers=self._headers())
             with link.getresponse() as response:
                 return self._read(response)
         finally:
