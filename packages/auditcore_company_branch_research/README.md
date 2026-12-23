@@ -4,8 +4,9 @@
 
 Die Bibliothek unterstützt die Suche nach Unternehmen einer Branche.
 
-Sie arbeitet
-ohne Netz, Datenbank oder externe KI. Der abrufende Dienst liefert extrahierten HTML-Text,
+Die Regeln und Auswertungen arbeiten ohne Netz, Datenbank oder externe KI. Nur das Unterpaket
+`database` legt eine lokale Datei an und spricht auf Wunsch mit einer Firmendatenbank; einen
+Datenbestand enthält das Paket nicht. Der abrufende Dienst liefert extrahierten HTML-Text,
 sichtbaren Browsertext oder strukturierte JSON-LD-Daten. Für Recherchen zu bereits
 bekannten Unternehmen und Fördermitteln gibt es separat auditcore_company_research.
 
@@ -17,7 +18,7 @@ Aus dem Repository, Python ab 3.11:
 python -m pip install ./packages/auditcore_company_branch_research
 ```
 
-Paketname und Import: `auditcore_company_branch_research`, Version `0.2.0`. Das Wheel
+Paketname und Import: `auditcore_company_branch_research`, Version `0.3.0`. Das Wheel
 läuft offline. Für den optionalen Förderimport das Extra `[funding]` mit den
 zugehörigen auditcore-Wheels installieren. `[dev]` enthält Prüfwerkzeuge.
 
@@ -128,6 +129,7 @@ assert review.matches and review.warnings
 | `auditcore_company_branch_research.clauses` | Wer handelt im Satz? Feste Wortregeln für Deutsch und Englisch, ohne Sprachmodell. |
 | `auditcore_company_branch_research.core` | Regeln für die fachliche Sichtung. Ein Treffer ist keine Aufnahmeentscheidung. |
 | `auditcore_company_branch_research.coverage` | Abdeckung gegen amtliche Zählungen und zufällige Prüfstichproben. |
+| `auditcore_company_branch_research.database` | Datenquellen der Unternehmenssuche: Firmendatenbank, eigene Funde und direkter Abruf. |
 | `auditcore_company_branch_research.decisions` | Frühere Entscheidungen wiederfinden und mit den heutigen Belegen vergleichen. |
 | `auditcore_company_branch_research.funding` | Begünstigtenlisten aus freigegebenen Downloads lokal mit Auditcore auswerten. |
 | `auditcore_company_branch_research.indicators` | Belegstärke und beobachtbare Innovationshinweise einer Einrichtung. |
@@ -395,6 +397,97 @@ gemessen. `Snapshot.entries` enthält je Einrichtung alle `Candidate.keys`, dami
 Hauptschlüssel nicht als Abgang und Zugang erscheint. Geänderte Berechnungen brauchen eine neue Fassung in `data/methods.json`;
 `tests/test_methods.py` vergleicht die Ergebnisse fester Fälle sowie alle Konstanten und
 Regelmuster mit `tests/methods_lock.json`.
+
+### Mit oder ohne Firmendatenbank suchen (ab 0.3.0)
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from auditcore_company_branch_research.database import (
+    CompanyQuery,
+    CompanySearch,
+    DirectResult,
+    Settings,
+    SourceState,
+)
+
+
+def fetch(query: CompanyQuery) -> DirectResult:
+    row = {
+        "Name": "Muster Enzyme GmbH",
+        "Ort": "Musterstadt",
+        "Quellsystem": "Testliste",
+        "Fundstelle": "T-1",
+        "Quelle": "https://example.org/t/1",
+        "Projekt": "Erfundene Enzyme",
+    }
+    return DirectResult([row], [SourceState("t", "Testliste", "ok", "2026-11-01")])
+
+
+with TemporaryDirectory() as folder:
+    search = CompanySearch(Settings(Path(folder) / "firmen.sqlite"), fetch)
+    answer = search.search(CompanyQuery("Enzyme"))
+    assert answer.complete and answer.summary() == "1 gefunden."
+    search.decide(answer.data[0], "abgelehnt", reason="nur Handel")
+    assert search.search(CompanyQuery("Enzyme")).data[0].status == "abgelehnt"
+```
+
+| Betriebsart | Datenquelle | Eigene Suchen und Entscheidungen |
+|---|---|---|
+| `ohne` | direkter Abruf der Anwendung | lokale Datei |
+| `lokal` | Firmendatenbank auf demselben Rechner | lokale Datei |
+| `netz` | Firmendatenbank über https mit Anmeldung | lokale Datei |
+
+Den direkten Abruf bei den öffentlichen Quellen übergibt die Anwendung als Funktion. Sie liefert
+Registerzeilen wie für `group_candidates` und den Stand jeder Quelle. `SourceState.name` muss dem
+`Quellsystem` der Zeilen entsprechen, damit der Datenstand an den Belegen steht.
+
+`Settings.read` liest die Betriebsart aus einer Konfiguration. Das Geheimnis kommt getrennt davon
+als `Secret` vom Aufrufer; steht es in der Konfiguration, bricht das Lesen ab:
+
+```python
+from auditcore_company_branch_research.database import Secret, Settings
+
+settings = Settings.read(
+    {
+        "lokale_datenbank": "daten/firmen.sqlite",
+        "betriebsart": "netz",
+        "firmendatenbank": {"adresse": "https://firmen.example.org/api"},
+    },
+    Secret("aus-dem-geheimnisspeicher"),
+)
+assert "geheimnisspeicher" not in repr(settings)
+```
+
+**Vollständigkeit.** Nur wenn `Answer.complete` wahr ist, bedeutet eine leere Trefferliste, dass
+nichts gefunden wurde. `Answer.summary()` liefert den passenden Satz für die Oberfläche. Ist die
+Firmendatenbank nicht erreichbar, lehnt sie die Anmeldung ab oder passt ihre Fassung nicht, sucht
+der Baustein mit eigenen Funden und direktem Abruf weiter und nennt den Grund in
+`Answer.limitations`.
+
+**Lokale Datei.** Sie entsteht beim ersten Gebrauch und ist nur für den angemeldeten Benutzer
+lesbar. Vor einer Aktualisierung entsteht daneben eine geprüfte Kopie
+`<Name>.sicherung-v<Fassung>-<Zeit>.sqlite`; ältere Kopien löscht das Paket nicht. Beschädigte,
+fremde und neuere Dateien bleiben unverändert und ergeben einen `LocalDatabaseError`. Fehlt die
+Datei, obwohl Kopien vorhanden sind, wird das ebenfalls gemeldet. Wer Funde je Projekt trennen
+will, übergibt je Projekt einen eigenen Pfad. SQLite-Dateien gehören nicht auf Netzlaufwerke.
+
+**Werte.** Die Firmendatenbank liefert maßgebliche Werte nach ihrer Rangfolge. Eigene Funde haben
+das Analyseraster nicht durchlaufen und gelten als ungeprüft. `ranking` nennt je Feld die
+Quellsysteme in ihrer Rangfolge, sonst entscheidet der neuere Datenstand. Widersprechen sich
+gleichrangige Angaben mit gleichem Stand, ist kein Wert gesichert und alle bleiben sichtbar.
+
+**Vorschläge.** `preview(local, remote)` zeigt, was übertragen würde, und überträgt selbst nur die
+Anmeldung. `send(local, remote, shown)` überträgt genau das: Name, Ort, Gebiet und öffentliche
+Fundstellen ohne Parameter der Adresse. Abgelehnte und zurückgestellte Firmen sowie Zeilen ohne
+öffentlichen Link bleiben lokal. Bei einer Suche erhält die verknüpfte Firmendatenbank die
+Suchangaben im Rumpf der Anfrage, aber keine Projektangaben.
+
+**Vertrag.** `interface_contract()` liefert das JSON-Schema aus
+`data/company_database_contract.json` mit allen Endpunkten. Gleiche Hauptnummer der Fassung heißt
+verträglich. Antworten werden vor der Verwendung auf Größe, Aufbau und Schreibweise geprüft;
+Weiterleitungen folgt der Baustein nicht, und die Zertifikatsprüfung lässt sich nicht abschalten.
 
 ## Lokale Prüfung
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `auditcore_company_branch_research` 0.3.0: Unterpaket `database` trennt Suche und
+  Firmendatenbank. Lokale SQLite-Datei beim ersten Gebrauch, HTTP-Anbindung mit
+  dokumentiertem Vertrag, sichtbarer Rückfall bei Ausfall, Vorschläge nur nach Vorschau.
 - `auditcore_flowstat_catalog` 0.1.0 und `@auditcore/flowstat-catalog` 0.1.0
   (neu): gemeinsame Beschreibung der 91 FlowStat-Bausteine aus einer Datei, mit
   Zuordnung der gespeicherten Arten. Fehlende Angaben sind als offen geführt.

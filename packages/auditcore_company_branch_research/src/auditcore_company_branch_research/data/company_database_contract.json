@@ -1,0 +1,888 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:auditcore:firmendatenbank:schnittstelle:1.0",
+  "title": "Schnittstelle der Firmendatenbank, Fassung 1.0",
+  "description": "Vertrag zwischen der Unternehmenssuche und einer Firmendatenbank. HTTP mit JSON in UTF-8, Anmeldung mit Authorization: Bearer. Jede erfolgreiche Antwort hat Status 200 und den Umschlag huelle; unbekannte Zusatzfelder werden übergangen.",
+  "$ref": "#/$defs/huelle",
+  "x-fassung": "1.0",
+  "x-endpunkte": {
+    "auskunft": {
+      "methode": "GET",
+      "pfad": "/auskunft",
+      "daten": "#/$defs/auskunft",
+      "seitenweise": false,
+      "zweck": "Fassung, Kennung des Bestands und Datenstand"
+    },
+    "suche": {
+      "methode": "POST",
+      "pfad": "/firmen/suche",
+      "anfrage": "#/$defs/suche",
+      "daten": "#/$defs/trefferliste",
+      "seitenweise": true,
+      "zweck": "Firmen suchen. Die Anfrage steht im Rumpf, damit Suchbegriffe nicht in Adressprotokollen landen."
+    },
+    "firma": {
+      "methode": "GET",
+      "pfad": "/firmen/{id}",
+      "daten": "#/$defs/firma_oder_leer",
+      "seitenweise": false,
+      "zweck": "Firma mit maßgeblichen Werten; daten ist null, wenn es sie nicht gibt"
+    },
+    "belege": {
+      "methode": "GET",
+      "pfad": "/firmen/{id}/belege",
+      "daten": "#/$defs/belegliste",
+      "seitenweise": true,
+      "zweck": "Belege mit Herkunft und Stand"
+    },
+    "laufkarte": {
+      "methode": "GET",
+      "pfad": "/firmen/{id}/laufkarte",
+      "daten": "#/$defs/laufkarte",
+      "seitenweise": true,
+      "zweck": "Geltende Laufkarte des Analyserasters"
+    },
+    "quellen": {
+      "methode": "GET",
+      "pfad": "/quellen",
+      "daten": "#/$defs/quellenliste",
+      "seitenweise": true,
+      "zweck": "Stand der Quellen"
+    },
+    "vorschlag": {
+      "methode": "POST",
+      "pfad": "/vorschlag",
+      "anfrage": "#/$defs/vorschlagsliste",
+      "daten": "#/$defs/quittungsliste",
+      "seitenweise": false,
+      "zweck": "Funde vorschlagen; genau eine Quittung je Vorschlag"
+    }
+  },
+  "$defs": {
+    "kurztext": {
+      "type": "string",
+      "maxLength": 300,
+      "pattern": "^[^\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]*$"
+    },
+    "pflichttext": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "^[^\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]*$"
+    },
+    "langtext": {
+      "type": "string",
+      "maxLength": 4000,
+      "pattern": "^[^\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]*$"
+    },
+    "kennung": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9._:~-]+$"
+    },
+    "datum": {
+      "type": "string",
+      "format": "date",
+      "maxLength": 10,
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+    },
+    "zeitpunkt": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "link": {
+      "type": "string",
+      "maxLength": 2000,
+      "pattern": "^https?://[^\\s\\u0000-\\u001f\\u007f\\\"<>]+$"
+    },
+    "dezimalzahl": {
+      "type": "string",
+      "maxLength": 24,
+      "pattern": "^-?[0-9]{1,16}(\\.[0-9]{1,4})?$"
+    },
+    "anzahl": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    "marke": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^[!-~]+$",
+      "description": "Undurchsichtige Marke der nächsten Seite. Der Baustein schickt sie unverändert zurück."
+    },
+    "hinweis": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/kurztext"
+        },
+        "mindert": {
+          "type": "boolean",
+          "description": "true, wenn die Antwort dadurch unvollständig ist. Fehlt die Angabe, gilt true."
+        }
+      },
+      "description": "Einschränkung der Antwort, etwa eine veraltete oder fehlende Quelle."
+    },
+    "huelle": {
+      "type": "object",
+      "required": [
+        "schnittstelle",
+        "fassung",
+        "bestand",
+        "datenstand",
+        "daten"
+      ],
+      "properties": {
+        "schnittstelle": {
+          "const": "firmendatenbank"
+        },
+        "fassung": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{1,3}\\.[0-9]{1,3}$",
+          "description": "Fassung der Schnittstelle. Gleiche Hauptnummer heißt verträglich; neue Felder erhöhen die Nebennummer."
+        },
+        "bestand": {
+          "$ref": "#/$defs/kennung",
+          "description": "Dauerhafte Kennung dieser Firmendatenbank, unabhängig von ihrer Adresse."
+        },
+        "datenstand": {
+          "$ref": "#/$defs/datum",
+          "description": "Stand der Daten, nicht Zeitpunkt der Antwort."
+        },
+        "hinweise": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/hinweis"
+          }
+        },
+        "weiter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/marke"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "daten": {
+          "description": "Inhalt je Endpunkt, siehe x-endpunkte."
+        }
+      },
+      "description": "Umschlag jeder Antwort."
+    },
+    "auskunft": {
+      "type": "object",
+      "required": [
+        "name",
+        "vorschlag_erlaubt"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/pflichttext"
+        },
+        "vorschlag_erlaubt": {
+          "type": "boolean"
+        }
+      }
+    },
+    "suche": {
+      "type": "object",
+      "required": [
+        "limit"
+      ],
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/kurztext"
+        },
+        "ort": {
+          "$ref": "#/$defs/kurztext"
+        },
+        "region": {
+          "$ref": "#/$defs/kurztext",
+          "description": "NUTS-Schlüssel oder dessen Anfang, etwa DE7."
+        },
+        "kennung_art": {
+          "$ref": "#/$defs/kurztext"
+        },
+        "kennung": {
+          "$ref": "#/$defs/kurztext"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Höchstzahl je Seite."
+        },
+        "weiter": {
+          "$ref": "#/$defs/marke"
+        }
+      },
+      "additionalProperties": false
+    },
+    "treffer": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/kennung"
+        },
+        "name": {
+          "$ref": "#/$defs/pflichttext"
+        },
+        "weitere_namen": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/kurztext"
+          }
+        },
+        "ort": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "art": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nur_kandidat": {
+          "type": "boolean",
+          "description": "true, solange die Firma nur vorgeschlagen und nicht aufgenommen ist."
+        },
+        "belegzahl": {
+          "$ref": "#/$defs/anzahl"
+        },
+        "hinweise": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/kurztext"
+          }
+        }
+      }
+    },
+    "trefferliste": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/treffer"
+      }
+    },
+    "anderer_wert": {
+      "type": "object",
+      "required": [
+        "wert",
+        "quelle"
+      ],
+      "properties": {
+        "wert": {
+          "$ref": "#/$defs/langtext"
+        },
+        "quelle": {
+          "$ref": "#/$defs/pflichttext"
+        },
+        "datenstand": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/datum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "feld": {
+      "type": "object",
+      "required": [
+        "feld",
+        "ergebnis"
+      ],
+      "properties": {
+        "feld": {
+          "$ref": "#/$defs/pflichttext",
+          "description": "Name aus der Rangfolge, etwa firmenname, sitz oder webseite."
+        },
+        "wert": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/langtext"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Maßgeblicher Wert nach der Rangfolge. Fehlt er, ist nichts gesichert. Bei widerspruechlich immer leer."
+        },
+        "ergebnis": {
+          "enum": [
+            "mehrfach_bestaetigt",
+            "einfach_belegt",
+            "widerspruechlich",
+            "ungeprueft",
+            "nicht_gefunden",
+            "nicht_gesucht",
+            "nicht_anwendbar"
+          ]
+        },
+        "quelle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "datenstand": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/datum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unabhaengige_quellen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/anzahl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "andere_werte": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/anderer_wert"
+          }
+        },
+        "hinweis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "firma": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "felder"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/kennung"
+        },
+        "name": {
+          "$ref": "#/$defs/pflichttext"
+        },
+        "nur_kandidat": {
+          "type": "boolean"
+        },
+        "felder": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/feld"
+          }
+        }
+      }
+    },
+    "firma_oder_leer": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/firma"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "betrag": {
+      "type": "object",
+      "required": [
+        "wert",
+        "einheit",
+        "art"
+      ],
+      "properties": {
+        "wert": {
+          "$ref": "#/$defs/dezimalzahl",
+          "description": "Als Text, damit nichts gerundet wird."
+        },
+        "einheit": {
+          "$ref": "#/$defs/kurztext"
+        },
+        "art": {
+          "$ref": "#/$defs/kurztext"
+        },
+        "gemeinsam": {
+          "type": "boolean",
+          "description": "true, wenn der Betrag für die ganze Gruppe gilt."
+        }
+      }
+    },
+    "beleg": {
+      "type": "object",
+      "required": [
+        "id",
+        "quelle"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/kennung"
+        },
+        "quelle": {
+          "$ref": "#/$defs/pflichttext"
+        },
+        "original_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rolle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name_in_quelle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "titel": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/langtext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "datum": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/datum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "betrag": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/betrag"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "link": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/link"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "datenstand": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/datum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "abgerufen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/zeitpunkt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nutzung": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Lizenz oder Namensnennung."
+        }
+      }
+    },
+    "belegliste": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/beleg"
+      }
+    },
+    "schritt": {
+      "type": "object",
+      "required": [
+        "feld",
+        "ergebnis"
+      ],
+      "properties": {
+        "feld": {
+          "$ref": "#/$defs/pflichttext"
+        },
+        "regel": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/langtext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ergebnis": {
+          "enum": [
+            "bestanden",
+            "wartet_auf_freigabe",
+            "widerspruch",
+            "nichts_gefunden",
+            "nicht_anwendbar",
+            "noch_nicht_gelaufen",
+            "fehler"
+          ]
+        },
+        "wert": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/langtext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quelle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "original_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "datenstand": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/datum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entscheidung": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "automatisch, stapel oder einzeln; keine Personennamen."
+        },
+        "zeitpunkt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/zeitpunkt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rasterfassung": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "laufkarte": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/schritt"
+      }
+    },
+    "quelle": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "zustand"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/kennung"
+        },
+        "name": {
+          "$ref": "#/$defs/pflichttext"
+        },
+        "zustand": {
+          "enum": [
+            "ok",
+            "teilweise",
+            "veraltet",
+            "fehler",
+            "nicht_geladen"
+          ]
+        },
+        "datenstand": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/datum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "abgerufen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/zeitpunkt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "zeilen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/anzahl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nutzung": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hinweis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "quellenliste": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/quelle"
+      }
+    },
+    "vorschlag_beleg": {
+      "type": "object",
+      "required": [
+        "quelle",
+        "link"
+      ],
+      "properties": {
+        "quelle": {
+          "$ref": "#/$defs/pflichttext"
+        },
+        "original_id": {
+          "$ref": "#/$defs/kurztext"
+        },
+        "link": {
+          "$ref": "#/$defs/link"
+        },
+        "datenstand": {
+          "$ref": "#/$defs/datum"
+        }
+      },
+      "additionalProperties": false
+    },
+    "vorschlag": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "belege"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/kennung",
+          "description": "Aus dem Inhalt gebildet. Dieselbe id noch einmal heißt: Wiederholung, nichts neu anlegen."
+        },
+        "name": {
+          "$ref": "#/$defs/pflichttext"
+        },
+        "ort": {
+          "$ref": "#/$defs/kurztext"
+        },
+        "region": {
+          "$ref": "#/$defs/kurztext"
+        },
+        "belege": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/vorschlag_beleg"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "vorschlagsliste": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/vorschlag"
+      },
+      "minItems": 1
+    },
+    "quittung": {
+      "type": "object",
+      "required": [
+        "id",
+        "ergebnis"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/kennung"
+        },
+        "ergebnis": {
+          "enum": [
+            "angenommen",
+            "bekannt",
+            "abgelehnt"
+          ]
+        },
+        "hinweis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "quittungsliste": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/quittung"
+      }
+    }
+  }
+}

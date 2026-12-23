@@ -12,7 +12,7 @@
   "dsfa_required": "UNKNOWN",
   "export_formats": [],
   "exports": false,
-  "external_interfaces": false,
+  "external_interfaces": true,
   "graphical_ui": false,
   "interactive_workspace": false,
   "international_users": false,

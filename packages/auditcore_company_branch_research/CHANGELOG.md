@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.3.0 – noch nicht veröffentlicht
+Neues Unterpaket `database`: Suche und Firmendatenbank sind getrennt. `CompanySearch` sucht je nach Einstellung ohne Firmendatenbank, mit einer Firmendatenbank auf demselben Rechner oder im Netz. Jede Antwort nennt Herkunft, Datenstand, Fassung der Schnittstelle und Einschränkungen.
+Ohne Firmendatenbank entsteht beim ersten Gebrauch eine lokale SQLite-Datei für Funde, Suchläufe, Belege und Entscheidungen. Vor jeder Aktualisierung wird sie gesichert; beschädigte, fremde und neuere Dateien werden gemeldet und nicht verändert.
+Fällt die Firmendatenbank aus, sucht der Baustein mit eigenen Funden und direktem Abruf weiter und meldet das. Der Vertrag steht als JSON-Schema in `data/company_database_contract.json`.
+Eigene Funde gehen nur über `preview` und `send` als Vorschlag an die Firmendatenbank. Suchbegriffe und Projektdaten bleiben lokal.
+Die bisherigen Funktionen sind unverändert und weiterhin ohne Netz und Datenbank.
+
 ## 0.2.0 – 2026-12-22 – Release v0.22.0
 Erste Veröffentlichung im Paketindex, als Wheel und als Debian-Paket. Das Extra `funding` bindet auditcore_funding_sources 0.1.8 und auditcore_harvest 0.1.6.
 

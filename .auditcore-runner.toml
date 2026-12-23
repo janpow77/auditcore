@@ -311,7 +311,7 @@ zeitlimit_s = 300
 befehl = ["auditcore-codegate", "check", "--package", "auditcore_reportgates", "--skip-mypy", "--output", "{ausgabe}"]
 zeitlimit_s = 300
 
-# Branchensuche und Belegabgleich, ohne Netz.
+# Branchensuche, Belegabgleich und Anbindung der Firmendatenbank; Tests nur gegen localhost.
 [pruefprofile.company_branch_research]
 werkzeuge = ["ruff", "pytest", "mypy", "codegate"]
 ausloeser = ["lokal", "pr"]
