@@ -153,6 +153,7 @@ class RunnerClass:
     vram_mb: int = 0
     kind: str = "cpu"
     pip_lan_cache: bool = False
+    npm_cache_volume: str = ""
 
     @property
     def is_gpu(self) -> bool:

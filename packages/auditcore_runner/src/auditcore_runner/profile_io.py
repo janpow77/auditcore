@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 from typing import cast
 
+from ._profile_classes import class_from_json, class_to_json
 from .profile import (
     DEFAULT_BUILDKIT_EGRESS_HOSTS,
     DEFAULT_EGRESS_HOSTS,
@@ -20,7 +21,6 @@ from .profile import (
     Network,
     Priority,
     Profile,
-    RunnerClass,
     ScaleSetSettings,
     Scaling,
     Target,
@@ -37,25 +37,6 @@ from .profile_reader import ProfileFormatError as ProfileFormatError  # re-expor
 from .profile_reader import Reader
 
 JsonObject = dict[str, object]
-
-
-def _class(reader: Reader) -> RunnerClass:
-    return RunnerClass(
-        enabled=reader.flag("aktiv"),
-        cpus=reader.integer("cpus"),
-        memory_gb=reader.integer("speicher_gb"),
-        max_instances=reader.integer("max_instanzen"),
-        labels=reader.texts("labels"),
-        cpu_shares=reader.integer("cpu_shares", 512),
-        nice=reader.integer("nice", 10),
-        io_weight=reader.integer("io_gewicht", 100),
-        uv_cache_volume=reader.text("uv_cache_volume", ""),
-        pip_lan_cache=reader.flag("pip_lan_cache", False),
-        quiet_max=reader.integer("leise_max", -1),
-        min_instances=reader.integer("min_instanzen", 0),
-        vram_mb=reader.integer("vram_mb", 0),
-        kind=reader.text("art", "cpu"),
-    )
 
 
 def _gpu(reader: Reader) -> GpuPolicy:
@@ -225,7 +206,7 @@ def _parse_current(reader: Reader) -> Profile:
         buildkit=_buildkit(reader.sub("buildkit")),
         source=TargetSource(kind=source.text("art", "statisch"), file=source.text("datei", TargetSource().file)),
         scaling=_scaling(reader.sub("skalierung")),
-        classes={name: _class(classes.sub(name)) for name in classes.data},
+        classes={name: class_from_json(classes.sub(name)) for name in classes.data},
         gpus=tuple(_gpu(item) for item in reader.items("gpus")),
         priorities=tuple(_priority(item) for item in reader.items("prioritaeten")),
         version=reader.integer("version", 0),
@@ -238,25 +219,6 @@ def _parse_current(reader: Reader) -> Profile:
 def from_json(raw: object) -> Profile:
     data, _ = migrate(raw)
     return _parse_current(Reader(data, "profil"))
-
-
-def _class_json(runner_class: RunnerClass) -> JsonObject:
-    return {
-        "art": runner_class.kind,
-        "aktiv": runner_class.enabled,
-        "cpus": runner_class.cpus,
-        "speicher_gb": runner_class.memory_gb,
-        "min_instanzen": runner_class.min_instances,
-        "max_instanzen": runner_class.max_instances,
-        "leise_max": runner_class.quiet_max,
-        "vram_mb": runner_class.vram_mb,
-        "labels": list(runner_class.labels),
-        "cpu_shares": runner_class.cpu_shares,
-        "nice": runner_class.nice,
-        "io_gewicht": runner_class.io_weight,
-        "uv_cache_volume": runner_class.uv_cache_volume,
-        **({"pip_lan_cache": True} if runner_class.pip_lan_cache else {}),
-    }
 
 
 def _thermal_json(thermal: ThermalSource) -> JsonObject:
@@ -345,7 +307,7 @@ def to_json(profile: Profile) -> JsonObject:
         **({"buildkit": _buildkit_json(profile.buildkit)} if profile.buildkit != BuildKit() else {}),
         "soll_quelle": {"art": profile.source.kind, "datei": profile.source.file},
         "skalierung": _scaling_json(profile.scaling),
-        "klassen": {name: _class_json(c) for name, c in profile.classes.items()},
+        "klassen": {name: class_to_json(c) for name, c in profile.classes.items()},
         "gpus": [
             {
                 "index": g.index,
