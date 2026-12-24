@@ -109,6 +109,7 @@ Gleichheitsnachweis; *neu* – ohne Vorläufer.
 
 | Paket | Version | Zweck | Abhängigkeiten | Status |
 |---|---|---|---|---|
+| [`@auditcore/bookmarks`](../../packages-js/bookmarks) | 0.1.0 | Merken mit Stand und Notiz: Einträge einer Anwendung im Browser merken, mit einem Stand und einer Notiz versehen, wiederfinden, exportieren und importieren. | `react@^18.3.0 || ^19.0.0` (peer) | neu |
 | [`@auditcore/bpmn-editor`](../../packages-js/bpmn-editor) | 0.1.3 | Eigener, vollständiger BPMN-2.0-Zeicheneditor in TypeScript auf Basis von diagram-js und bpmn-moddle, framework-frei und unter MIT-Lizenz. | `bpmn-moddle@^10.3.1`, `diagram-js@^15.27.1`, `didi@^11.0.0`, `min-dash@^5.1.0`, `min-dom@^5.3.0`, `tiny-svg@^4.1.4` | neu |
 | [`@auditcore/bpmn-flowaudit`](../../packages-js/bpmn-flowaudit) | 0.5.1 | Framework-freie FlowAudit-Fachschicht für den BPMN-Editor: Schema flowaudit 1.0/1.1, Rollen, Kennzeichen, Prüfbezüge, Prüfregeln, Anreicherung, Neutralisierung, Vergleiche, Durchlauftest, Berichte und Export. | `bpmn-moddle@^10.3.1`, `@auditcore/bpmn-editor@^0.1.1` (peer) | neu |
 | [`@auditcore/bpmn-react`](../../packages-js/bpmn-react) | 0.5.6 | Native React-Oberfläche des FlowAudit-BPMN-Editors für React 18.3 und 19 – ohne Vue-Laufzeit und ohne Web Components, auf demselben framework-freien Kern wie `@auditcore/bpmn-vue`. | `@auditcore/bpmn-editor@0.1.3`, `@auditcore/bpmn-flowaudit@0.5.1`, `@auditcore/ui-core@0.8.0`, `react@^18.3.0 || ^19.0.0` (peer), `react-dom@^18.3.0 || ^19.0.0` (peer) | neu |
