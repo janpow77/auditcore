@@ -1,5 +1,5 @@
 // Merkliste mit Suche, Filter, Sortierung, Rückgängig, Export und Import.
-import type { Bookmarks, BookmarksState } from '../bookmarks'
+import type { Bookmarks, BookmarksState } from '../types'
 import { createText, type BookmarkText, type BookmarkTextOptions } from '../messages'
 import type { BookmarkEntry } from '../model'
 import { IMPORT_LIMITS } from '../transfer'

@@ -1,5 +1,5 @@
 // Stand, Notiz, Speicherstand und Konflikt eines Eintrags; benutzt vom Dialog und von der Liste.
-import type { Bookmarks } from '../bookmarks'
+import type { Bookmarks } from '../types'
 import type { BookmarkText } from '../messages'
 import { LIMITS, type BookmarkEntry } from '../model'
 import { button, domId, el, setText } from './element'

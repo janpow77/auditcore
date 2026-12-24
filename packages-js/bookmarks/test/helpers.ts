@@ -1,4 +1,5 @@
-import { createBookmarks, type Bookmarks, type BookmarksOptions } from '../src/bookmarks'
+import { createBookmarks } from '../src/bookmarks'
+import type { Bookmarks, BookmarksOptions } from '../src/types'
 import { createBrowserStore } from '../src/browserStore'
 import type { BookmarkEntry, BookmarkTarget } from '../src/model'
 import type { BookmarkStore } from '../src/store'

@@ -1,5 +1,5 @@
 // Hinweise über der Liste: Speicherprobleme, beiseitegelegte Inhalte, Rückgängig nach dem Entfernen.
-import type { Bookmarks, BookmarksState } from '../bookmarks'
+import type { Bookmarks, BookmarksState } from '../types'
 import type { BookmarkMessageKey, BookmarkText } from '../messages'
 import type { StoreFailure } from '../store'
 import { button, el, setText } from './element'

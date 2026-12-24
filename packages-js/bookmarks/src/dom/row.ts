@@ -1,6 +1,6 @@
 // Eine Zeile der Merkliste. Zeilen bleiben über Änderungen hinweg dieselben Elemente,
 // damit Fokus und Schreibmarke in der Notiz erhalten bleiben.
-import type { Bookmarks } from '../bookmarks'
+import type { Bookmarks } from '../types'
 import { formatDeadline, formatInstant, type BookmarkLocale } from '../dates'
 import type { BookmarkText } from '../messages'
 import type { BookmarkEntry } from '../model'

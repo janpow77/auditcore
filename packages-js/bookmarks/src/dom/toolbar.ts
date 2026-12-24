@@ -1,5 +1,5 @@
 // Suche, Filter nach Stand und Sortierung.
-import type { Bookmarks, BookmarksState } from '../bookmarks'
+import type { Bookmarks, BookmarksState } from '../types'
 import type { BookmarkText } from '../messages'
 import { statusOptions, type BookmarkQuery, type BookmarkSort } from '../view'
 import { domId, el } from './element'

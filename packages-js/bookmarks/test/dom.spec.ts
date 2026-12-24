@@ -1,6 +1,6 @@
 import { fireEvent, getByLabelText, getByRole, queryByRole, within } from '@testing-library/dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Bookmarks } from '../src/bookmarks'
+import type { Bookmarks } from '../src/types'
 import { mountBookmarkButton, type Mounted } from '../src/dom/button'
 import { mountBookmarkList, type BookmarkListOptions } from '../src/dom/list'
 import { createMemoryBackend } from '../src/memoryStore'

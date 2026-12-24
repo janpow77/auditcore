@@ -1,13 +1,4 @@
-export {
-  createBookmarks,
-  type Bookmarks,
-  type BookmarksOptions,
-  type BookmarksState,
-  type EntryStatus,
-  type ImportMode,
-  type ImportResult,
-  type SaveSummary,
-} from './bookmarks'
+export { createBookmarks } from './bookmarks'
 export { createBrowserStore, type BrowserStoreOptions } from './browserStore'
 export type { BookmarkLocale } from './dates'
 export { mountBookmarkButton, type BookmarkButtonOptions, type Mounted, type MountedButton } from './dom/button'
@@ -38,3 +29,4 @@ export {
   type SkippedEntry,
 } from './transfer'
 export type { BookmarkSort } from './view'
+export type { Bookmarks, BookmarksOptions, BookmarksState, EntryStatus, ImportMode, ImportResult, SaveSummary } from './types'

@@ -132,21 +132,21 @@ Exporte der Einstiegspunkte aus `package.json#exports` (55):
 | `@auditcore/bookmarks` | `BookmarkStore` | Schnittstelle | Austauschbarer Speicher; alle Zugriffe sind asynchron. | `store` |
 | `@auditcore/bookmarks` | `BookmarkTarget` | Schnittstelle | Was die Anwendung über einen merkbaren Gegenstand weiß. | `model` |
 | `@auditcore/bookmarks` | `BookmarkTextOptions` | Schnittstelle | Sprache und einzelne eigene Texte der Oberfläche. | `messages` |
-| `@auditcore/bookmarks` | `Bookmarks` | Schnittstelle | Merkliste einer Seite; je Seite genügt eine. | `bookmarks` |
-| `@auditcore/bookmarks` | `BookmarksOptions` | Schnittstelle | Einstellungen der Merkliste. | `bookmarks` |
-| `@auditcore/bookmarks` | `BookmarksState` | Schnittstelle | Unveränderlicher Stand der Merkliste; gleiche Referenz bis zur nächsten Änderung. | `bookmarks` |
+| `@auditcore/bookmarks` | `Bookmarks` | Schnittstelle | Merkliste einer Seite; je Seite genügt eine. | `types` |
+| `@auditcore/bookmarks` | `BookmarksOptions` | Schnittstelle | Einstellungen der Merkliste. | `types` |
+| `@auditcore/bookmarks` | `BookmarksState` | Schnittstelle | Unveränderlicher Stand der Merkliste; gleiche Referenz bis zur nächsten Änderung. | `types` |
 | `@auditcore/bookmarks` | `BrowserStoreOptions` | Schnittstelle | Einstellungen des Browserspeichers. | `browserStore` |
 | `@auditcore/bookmarks` | `DEFAULT_STATUSES` | Konstante | Voreingestellte Stände: interessant, in Arbeit, erledigt, verworfen. | `statuses` |
 | `@auditcore/bookmarks` | `DETAIL_LIMITS` | Konstante | Grenzen der Eckdaten: Anzahl der Paare und Zeichen je Bezeichnung und Wert. | `model` |
 | `@auditcore/bookmarks` | `EXPORT_FORMAT` | Konstante | Kennzeichen der Exportdatei. | `transfer` |
 | `@auditcore/bookmarks` | `EntrySaveState` | Typ | Speicherstand eines Eintrags. | `entrySync` |
-| `@auditcore/bookmarks` | `EntryStatus` | Schnittstelle | Speicherstand und mögliche fremde Fassung eines Eintrags. | `bookmarks` |
+| `@auditcore/bookmarks` | `EntryStatus` | Schnittstelle | Speicherstand und mögliche fremde Fassung eines Eintrags. | `types` |
 | `@auditcore/bookmarks` | `IMPORT_LIMITS` | Konstante | Grenzen einer Importdatei. | `transfer` |
 | `@auditcore/bookmarks` | `ImportCheck` | Typ | Ergebnis der Dateiprüfung. | `transfer` |
-| `@auditcore/bookmarks` | `ImportMode` | Typ | `new` übernimmt nur neue Einträge, `replace` ersetzt zusätzlich abweichende. | `bookmarks` |
+| `@auditcore/bookmarks` | `ImportMode` | Typ | `new` übernimmt nur neue Einträge, `replace` ersetzt zusätzlich abweichende. | `types` |
 | `@auditcore/bookmarks` | `ImportPreview` | Schnittstelle | Vergleich mit dem Bestand; ändert nichts. | `transfer` |
 | `@auditcore/bookmarks` | `ImportRejection` | Typ | Grund, aus dem eine Datei als Ganzes abgelehnt wird. | `transfer` |
-| `@auditcore/bookmarks` | `ImportResult` | Schnittstelle | Ergebnis der Übernahme; `failed` wurde nicht übernommen und ist unverändert. | `bookmarks` |
+| `@auditcore/bookmarks` | `ImportResult` | Schnittstelle | Ergebnis der Übernahme; `failed` wurde nicht übernommen und ist unverändert. | `types` |
 | `@auditcore/bookmarks` | `LIMITS` | Konstante | Höchstlängen in Zeichen; gelten für Speicher, Import und Oberfläche. | `model` |
 | `@auditcore/bookmarks` | `LegacyConverter` | Typ | Rechnet einen Eintrag der alten Liste um; `null`, wenn er nicht übernommen werden kann. | `transfer` |
 | `@auditcore/bookmarks` | `LoadResult` | Schnittstelle | Ergebnis des Ladens. Lesbare Einträge kommen auch dann, wenn andere beschädigt sind. | `store` |
@@ -154,7 +154,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (55):
 | `@auditcore/bookmarks` | `Mounted` | Schnittstelle | Eingehängter Teil der Oberfläche. | `dom/button` |
 | `@auditcore/bookmarks` | `MountedButton` | Schnittstelle | Eingehängter Merken-Knopf. | `dom/button` |
 | `@auditcore/bookmarks` | `SCHEMA_VERSION` | Konstante | Fassung des Datenmodells in Speicher und Exportdatei. | `model` |
-| `@auditcore/bookmarks` | `SaveSummary` | Schnittstelle | Gesamter Speicherstand; `code` nennt den Grund bei `failed`. | `bookmarks` |
+| `@auditcore/bookmarks` | `SaveSummary` | Schnittstelle | Gesamter Speicherstand; `code` nennt den Grund bei `failed`. | `types` |
 | `@auditcore/bookmarks` | `SetAsideItem` | Schnittstelle | Beiseitegelegter, nicht lesbarer Inhalt im Original. | `store` |
 | `@auditcore/bookmarks` | `SkippedEntry` | Schnittstelle | Ausgelassener Eintrag: Position (ab 1), Titel soweit lesbar, Grund. | `transfer` |
 | `@auditcore/bookmarks` | `StoreChange` | Typ | Änderung von außen: ein Eintrag (gelöscht = `null`) oder „alles neu laden“. | `store` |

@@ -1,5 +1,5 @@
 // Übersetzt Gründe und Stände in Anzeigetexte.
-import type { SaveSummary } from '../bookmarks'
+import type { SaveSummary } from '../types'
 import type { BookmarkEntry } from '../model'
 import type { BookmarkMessageKey, BookmarkText } from '../messages'
 import type { BookmarkStatus } from '../statuses'

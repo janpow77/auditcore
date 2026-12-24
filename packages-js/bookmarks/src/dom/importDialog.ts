@@ -1,5 +1,5 @@
 // Vorschau eines Imports: neu, vorhanden, abweichend, ausgelassen. Übernommen wird erst auf Knopfdruck.
-import type { Bookmarks, ImportMode, ImportResult } from '../bookmarks'
+import type { Bookmarks, ImportMode, ImportResult } from '../types'
 import type { BookmarkMessageKey, BookmarkText } from '../messages'
 import type { BookmarkEntry } from '../model'
 import type { ImportPreview } from '../transfer'

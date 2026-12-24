@@ -1,6 +1,6 @@
 // Dünne React-Hülle: Sie hängt dieselbe Oberfläche ein und hält keinen eigenen Zustand.
 import { useEffect, useRef, useSyncExternalStore, type ReactElement } from 'react'
-import type { Bookmarks, BookmarksState } from './bookmarks'
+import type { Bookmarks, BookmarksState } from './types'
 import { mountBookmarkButton, type BookmarkButtonOptions, type MountedButton } from './dom/button'
 import { mountBookmarkList, type BookmarkListOptions } from './dom/list'
 

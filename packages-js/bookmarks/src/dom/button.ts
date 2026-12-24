@@ -1,5 +1,5 @@
 // Knopf „Merken“ je Eintrag; ist der Eintrag gemerkt, öffnet er Stand und Notiz.
-import type { Bookmarks } from '../bookmarks'
+import type { Bookmarks } from '../types'
 import { createText, type BookmarkText, type BookmarkTextOptions } from '../messages'
 import type { BookmarkTarget } from '../model'
 import { createEditor } from './editor'
