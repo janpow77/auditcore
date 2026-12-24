@@ -6,12 +6,13 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from urllib.parse import unquote
 
+from ..decisions import split_name
+from ..names import company_key
+from ..places import compatible, place_key
 from .findings import pack
 from .messages import database_key, is_database_key
 
 _SEARCHES = ("suche", "branchensuche")
-# Angaben eines Branchentreffers, die aus seinem Beleg stammen.
-_FROM_RECORD = ("beleg_id", "original_id", "link", "link_art", "textstelle", "datenstand")
 _GONE = "gelöscht"
 
 
@@ -65,9 +66,7 @@ def _mentioned(request: str, pages: Sequence[object]) -> Numbers:
 
 
 def _without(entry: dict[str, object], gone: Numbers) -> dict[str, object]:
-    """Treffer ohne gelöschte Belege und ohne gebündelte Firmen, die es nicht mehr gibt."""
-    if str(entry.get("beleg_id") or "") in gone.records:
-        entry = {key: value for key, value in entry.items() if key not in _FROM_RECORD}
+    """Treffer ohne gebündelte Firmen, die es nicht mehr gibt."""
     others = _strings(entry.get("weitere_ids"))
     if not gone.firms.isdisjoint(others):
         # Welcher Name zu welcher Kennung gehört, steht nicht dabei; deshalb fallen alle weg.
@@ -76,29 +75,37 @@ def _without(entry: dict[str, object], gone: Numbers) -> dict[str, object]:
     return entry
 
 
-def _pruned(request: str, pages: Sequence[object], gone: Numbers) -> list[object] | None:
-    """Seiten ohne Gelöschtes; None, wenn die ganze Antwort zu einer gelöschten Firma gehört."""
-    name, firm = _request(request)
-    if firm in gone.firms:
-        return None
-    removed = gone.firms if name in _SEARCHES else gone.records if name == "belege" else frozenset()
+def _pruned(pages: Sequence[object], gone: Numbers) -> list[object]:
+    """Seiten einer Suche ohne gelöschte Firmen."""
     return [
         {
             **page,
-            "daten": [_without(e, gone) for e in _entries(page) if str(e["id"]) not in removed],
+            "daten": [_without(e, gone) for e in _entries(page) if str(e["id"]) not in gone.firms],
         }
-        if isinstance(page, dict) and isinstance(page.get("daten"), list) and name != "laufkarte"
+        if isinstance(page, dict)
         else page
         for page in pages
     ]
 
 
-def _states(
-    link: sqlite3.Connection, stock: str, before: str
-) -> Iterable[tuple[str, list[object]]]:
-    found = link.execute("SELECT request, pages FROM last_state WHERE saved_at < ?", (before,))
-    for request, text in found.fetchall():
-        pages = json.loads(text)
+def _touched(request: str, pages: Sequence[object], gone: Numbers) -> set[str]:
+    """Firmen, zu denen ein gelöschter Beleg gehörte."""
+    if _mentioned(request, pages).records.isdisjoint(gone.records):
+        return set()
+    name, firm = _request(request)
+    if name not in _SEARCHES:
+        return {firm}
+    entries = (entry for page in pages for entry in _entries(page))
+    return {str(e["id"]) for e in entries if str(e.get("beleg_id") or "") in gone.records}
+
+
+def _states(link: sqlite3.Connection, stock: str) -> Iterable[tuple[str, list[object]]]:
+    for request, text in link.execute("SELECT request, pages FROM last_state").fetchall():
+        try:
+            pages = json.loads(text)
+        except ValueError:
+            # Unlesbar geworden: Der Verfall nimmt den Eintrag heraus.
+            continue
         if pages and _of_stock(pages[0], stock):
             yield request, pages
 
@@ -109,34 +116,63 @@ def _own_keys(link: sqlite3.Connection) -> set[str]:
     return {key for (keys,) in found for key in json.loads(keys) if is_database_key(key)}
 
 
-def stored_numbers(link: sqlite3.Connection, stock: str, before: str) -> Numbers:
-    """Alles, was vor ``before`` aus diesem Bestand gespeichert wurde."""
+def stored_numbers(link: sqlite3.Connection, stock: str) -> Numbers:
+    """Alles, was aus diesem Bestand gespeichert ist."""
     prefix = database_key(stock, "")
     own = {key.removeprefix(prefix) for key in _own_keys(link) if key.startswith(prefix)}
     found = Numbers(frozenset(own))
-    for request, pages in _states(link, stock, before):
+    for request, pages in _states(link, stock):
         found |= _mentioned(request, pages)
     return found
 
 
+def _forget_states(link: sqlite3.Connection, stock: str, gone: Numbers) -> None:
+    """Verwirft Antworten mit gelöschten Belegen ganz.
+
+    Auch Einstufung, Begründung und maßgebliche Werte können aus dem Beleg stammen. Suchen ohne
+    einen solchen Beleg verlieren nur die gelöschte Firma.
+    """
+    states = list(_states(link, stock))
+    firms = gone.firms.union(*(_touched(request, pages, gone) for request, pages in states))
+    for request, pages in states:
+        mentioned, (_, firm) = _mentioned(request, pages), _request(request)
+        if firm in firms or not mentioned.records.isdisjoint(gone.records):
+            link.execute("DELETE FROM last_state WHERE request = ?", (request,))
+        elif not mentioned.firms.isdisjoint(gone.firms):
+            link.execute(
+                "UPDATE last_state SET pages = ? WHERE request = ?",
+                (pack(_pruned(pages, gone)), request),
+            )
+
+
+def _own_part(keys: Sequence[str], names: Sequence[str], places: Sequence[str]) -> tuple[str, str]:
+    """Namen und Orte einer Entscheidung, die auch ein eigener Fund belegt."""
+    own = [named for key in keys if (named := split_name(key))]
+    kept = [name for name in names if company_key(name) in {name for name, _ in own}]
+    if not kept:
+        return pack([_GONE]), pack([])
+    near = [p for p in places if any(compatible(place_key(p), place) for _, place in own)]
+    return pack(kept), pack(near)
+
+
 def forget(link: sqlite3.Connection, stock: str, gone: Numbers) -> None:
-    """Löscht aus dem letzten Stand und aus Suchläufen; Entscheidungen verlieren Name und Ort."""
-    for request, pages in _states(link, stock, "9999"):
-        if _mentioned(request, pages) - (_mentioned(request, pages) - gone):
-            left = _pruned(request, pages, gone)
-            if left is None:
-                link.execute("DELETE FROM last_state WHERE request = ?", (request,))
-            else:
-                link.execute(
-                    "UPDATE last_state SET pages = ? WHERE request = ?", (pack(left), request)
-                )
+    """Löscht aus dem letzten Stand und aus Suchläufen.
+
+    Entscheidungen bleiben. Sie verlieren Name und Ort, soweit kein eigener Fund sie belegt.
+    """
+    _forget_states(link, stock, gone)
     keys = {database_key(stock, number) for number in gone.firms}
     hits = link.execute("SELECT run_id, position, keys FROM run_hit").fetchall()
     link.executemany(
         "DELETE FROM run_hit WHERE run_id = ? AND position = ?",
         [(run, position) for run, position, own in hits if not keys.isdisjoint(json.loads(own))],
     )
+    rows = link.execute("SELECT id, key, keys, names, places FROM decision").fetchall()
     link.executemany(
-        "UPDATE decision SET names = ?, places = '[]' WHERE key = ?",
-        [(pack([_GONE]), key) for key in keys],
+        "UPDATE decision SET names = ?, places = ? WHERE id = ?",
+        [
+            (*_own_part(*map(json.loads, lists)), number)
+            for number, key, *lists in rows
+            if key in keys
+        ],
     )

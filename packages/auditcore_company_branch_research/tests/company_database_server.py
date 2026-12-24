@@ -65,6 +65,7 @@ RECORDS = [
         "datenstand": "2026-10-01",
         "abgerufen": "2026-10-02T08:00:00Z",
         "nutzung": "erfundene Lizenz",
+        "weitergabe": "mit_vermerk",
     },
     {"id": "b2", "quelle": "Testregister"},
 ]

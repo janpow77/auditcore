@@ -33,6 +33,11 @@ _REPLACED = Limitation(
 # Stand eines Treffers der Firmendatenbank, solange keine eigene Entscheidung vorliegt.
 IN_DATABASE = "in_firmendatenbank"
 _PREFIX = "db|"
+# Dauerhafte Regeln der Gegenstelle. Sie stehen in jeder Antwort und verhindern das Speichern
+# des letzten Stands deshalb nicht.
+STANDING = frozenset(
+    ("personen_ausgenommen", "weitergabe_ungeklaert", "treffer_begrenzt", "liste_gekuerzt")
+)
 
 
 @dataclass(frozen=True)
@@ -65,6 +70,11 @@ def _check_version(raw: object) -> None:
         )
 
 
+def _code(note: Fields) -> str:
+    found = note.text("code")
+    return found if found in STANDING else "hinweis_firmendatenbank"
+
+
 def read_reply(answer: object, definition: str) -> Reply:
     raw = storable(answer)
     _check_version(raw)
@@ -77,7 +87,7 @@ def read_reply(answer: object, definition: str) -> Reply:
         raise invalid(str(exc)) from None
     # Die Zugangsdaten sind hier schon ausgeschlossen, siehe Transport.request.
     notes = [
-        Limitation("hinweis_firmendatenbank", foreign(n.text("text")), n.flag("mindert", True))
+        Limitation(_code(n), foreign(n.text("text")), n.flag("mindert", True))
         for n in map(Fields, envelope.entries("hinweise"))
     ]
     return Reply(
@@ -161,6 +171,7 @@ def read_record(value: object, _: Reply) -> SourceRecord:
         retrieved_at=entry.text("abgerufen"),
         usage=entry.text("nutzung"),
         url_kind=entry.text("link_art"),
+        sharing=entry.text("weitergabe"),
     )
 
 

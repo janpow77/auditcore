@@ -35,14 +35,10 @@ def test_outage_uses_the_last_state_and_fetches_directly(path: Path) -> None:
     # Ein neuer Prozess, die Firmendatenbank ist weg, der direkte Abruf läuft.
     search = CompanySearch(settings, direct(row()))
     answer = search.search(QUERY)
-    assert (
-        kinds(answer)
-        == {
-            **{hit.name: "letzter_stand" for hit in live.data},
-            "Muster Enzyme GmbH": "lokale_datenbank",
-        }
-        or kinds(answer)["Muster Enzyme GmbH"] == "lokale_datenbank"
-    )
+    assert kinds(answer) == {
+        **{hit.name: "letzter_stand" for hit in live.data},
+        "Muster Enzyme GmbH": "lokale_datenbank",
+    }
     assert codes(answer) == ["letzter_stand"] and not answer.complete
     assert "nicht erreichbar" in answer.summary() and "vom 30.11.2026" in answer.summary()
     label = answer.data[0].origin.label()

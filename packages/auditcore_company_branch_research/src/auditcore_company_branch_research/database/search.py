@@ -12,7 +12,7 @@ from .findings import Finding, Row, group, marked, read_rows, same_reference, to
 from .gaps import Unsaved
 from .last_state import REFUSED, LastState
 from .local import LocalDatabase
-from .messages import is_database_key
+from .messages import STANDING, is_database_key
 from .model import (
     DATABASE,
     DIRECT,
@@ -41,6 +41,11 @@ from .text import storable
 
 # Stand eines Treffers, wenn eigene Entscheidungen nicht lesbar sind.
 UNCHECKED = "nicht_geprueft"
+# Bewusste Grenze: Eine Branche lässt sich bei den Quellen nicht einheitlich abfragen.
+_NOT_DIRECT = Limitation(
+    "direkter_abruf_fehlt",
+    "Die Branchensuche ruft nicht direkt bei den Quellen ab. Die Suche nach Wörtern tut das.",
+)
 T = TypeVar("T")
 
 
@@ -81,7 +86,6 @@ class CompanySearch:
         # Gilt auch für Funde, bei denen sich die lokale Datei gar nicht öffnen ließ.
         self._unsaved = Unsaved()
         self._last_state = LastState(self.local, settings.last_state_days)
-        self._reconciled = False
         self.remote = (
             RemoteDatabase(settings.connection, self._last_state) if settings.connection else None
         )
@@ -105,7 +109,6 @@ class CompanySearch:
         states: Sequence[SourceState] = ()
         if not self._from_database(query, report):
             findings, states = self._from_sources(query, report)
-            self._unsaved.expect(findings, states)
         try:
             self._from_local(query, findings, states, report)
         except LocalDatabaseError as exc:
@@ -135,44 +138,29 @@ class CompanySearch:
             report.note(exc.code, text)
             return False
         report.add(answer)
-        for entry in self._reconcile(answer.origins):
+        for entry in self._storing():
             report.note(entry.code, entry.text, reduces=False)
-        if self._last_state.failure:
-            report.note(
-                "letzter_stand_nicht_gespeichert",
-                "Der Stand der Firmendatenbank ließ sich nicht für einen Ausfall speichern.",
-                reduces=False,
-            )
-        # Erreichte Höchstzahl und Hinweise des Betreibers sind kein Ausfall.
-        usual = {"treffer_begrenzt", "hinweis_firmendatenbank", "datenstand_gewechselt"}
-        return all(entry.code in usual for entry in answer.limitations)
+        # Dauerhafte Regeln, erreichte Höchstzahl und Hinweise des Betreibers sind kein Ausfall.
+        usual = STANDING | {"hinweis_firmendatenbank", "datenstand_gewechselt"}
+        return all(entry.code in usual for entry in answer.limitations if entry.reduces)
+
+    def _storing(self) -> tuple[Limitation, ...]:
+        """Meldet, wenn sich die letzte Antwort nicht für einen Ausfall speichern ließ."""
+        if not self._last_state.notes.failure:
+            return ()
+        text = "Der Stand der Firmendatenbank ließ sich nicht für einen Ausfall speichern."
+        return (Limitation("letzter_stand_nicht_gespeichert", text, reduces=False),)
 
     def _missing(self, cause: SourceError) -> str:
         """Warum kein letzter Stand einspringt; bei verweigertem Zugriff steht das schon da."""
-        return "" if cause.code in REFUSED else f" {self._last_state.absence}"
-
-    def _reconcile(self, origins: Sequence[Origin]) -> tuple[Limitation, ...]:
-        """Nimmt beim ersten Kontakt Gelöschtes aus dem letzten Stand."""
-        live = next((entry for entry in origins if entry.kind == DATABASE), None)
-        if self.remote is None or live is None or self._reconciled:
-            return ()
-        self._reconciled = True
-        try:
-            self.remote.reconcile(live.name)
-        except SourceError as exc:
-            days = self._settings.last_state_days
-            text = (
-                "Gelöschte Einträge ließen sich nicht mit der Firmendatenbank abgleichen "
-                f"({exc.code}). Der gespeicherte Stand verfällt {days} Tage nach seinem Abruf."
-            )
-            return (Limitation("abgleich_fehlt", text, reduces=False),)
-        return ()
+        return "" if cause.code in REFUSED else f" {self._last_state.notes.absence}"
 
     def branches(self, query: BranchQuery) -> Answer[tuple[BranchHit, ...]]:
         """Einrichtungen einer Branche aus der Firmendatenbank oder ihrem letzten Stand.
 
         Bietet die Gegenstelle keine Branchensuche, nennt die Antwort branchensuche_fehlt;
-        search sucht dann weiter nach Wörtern.
+        search sucht dann weiter nach Wörtern. Direkt bei den Quellen ruft branches nie ab,
+        auch nicht bei einem Ausfall; die Antwort nennt das als direkter_abruf_fehlt.
         """
         if self.remote is None:
             text = "Es ist keine Firmendatenbank verknüpft."
@@ -181,9 +169,10 @@ class CompanySearch:
             answer = self.remote.branches(query)
         except SourceError as exc:
             missing = "" if exc.code == "branchensuche_fehlt" else self._missing(exc)
-            return Answer((), (), (Limitation(exc.code, f"{exc.text}{missing}"),))
-        notes = self._reconcile(answer.origins)
-        return replace(answer, limitations=(*answer.limitations, *notes))
+            return Answer((), (), (Limitation(exc.code, f"{exc.text}{missing}"), _NOT_DIRECT))
+        live = all(entry.kind == DATABASE for entry in answer.origins)
+        notes = (*answer.limitations, *(() if live else (_NOT_DIRECT,)), *self._storing())
+        return replace(answer, limitations=notes)
 
     def _from_sources(
         self, query: CompanyQuery, report: Report
@@ -230,7 +219,12 @@ class CompanySearch:
         states: Sequence[SourceState],
         report: Report,
     ) -> None:
-        store = self.local()
+        try:
+            store = self.local()
+            previous = store.known_keys()
+        except LocalDatabaseError:
+            self._unsaved.expect(findings, states)
+            raise
         if store.file.created:
             store.file.created = False
             report.note(
@@ -245,7 +239,7 @@ class CompanySearch:
                 reduces=False,
             )
             store.file.backup = None
-        previous, failure = store.known_keys(), None
+        failure = None
         if findings or states:
             try:
                 store.save_findings(findings, states)

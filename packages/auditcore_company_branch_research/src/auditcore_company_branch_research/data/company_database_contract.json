@@ -143,6 +143,12 @@
         "mindert": {
           "type": "boolean",
           "description": "true, wenn die Antwort dadurch unvollständig ist. Fehlt die Angabe, gilt true."
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-z_]+$",
+          "description": "Ab 1.1, wahlfrei. Nennt eine dauerhafte Regel der Gegenstelle: personen_ausgenommen, weitergabe_ungeklaert, treffer_begrenzt oder liste_gekuerzt. Nur eine Antwort mit solchen mindernden Hinweisen darf noch als letzter Stand gespeichert werden. Unbekannte Codes gelten wie keiner."
         }
       },
       "description": "Einschränkung der Antwort, etwa eine veraltete oder fehlende Quelle."
@@ -333,7 +339,7 @@
         },
         "bundesland": {
           "$ref": "#/$defs/kurztext",
-          "description": "Name oder zweistelliger Schlüssel; leer heißt bundesweit."
+          "description": "Name, zweistelliger Schlüssel oder unbekannt; leer heißt alle Länder. Lehnt die Gegenstelle das ab, antwortet sie ohne Treffer mit einem mindernden Hinweis."
         },
         "kreis": {
           "$ref": "#/$defs/kurztext"
@@ -624,7 +630,7 @@
         "webadresse": {
           "anyOf": [
             {
-              "$ref": "#/$defs/kurztext"
+              "$ref": "#/$defs/link"
             },
             {
               "type": "null"
@@ -1033,6 +1039,22 @@
             }
           ],
           "description": "Ab 1.1: einzelsatz öffnet genau diesen Satz, quellseite nur die Seite der Quelle. Fehlt die Angabe, ist es nicht bekannt."
+        },
+        "weitergabe": {
+          "anyOf": [
+            {
+              "enum": [
+                "erlaubt",
+                "mit_vermerk",
+                "ungeklaert",
+                "untersagt"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ab 1.1: Darf der Beleg weitergegeben werden? Belege mit untersagt sendet die Gegenstelle nicht."
         }
       }
     },

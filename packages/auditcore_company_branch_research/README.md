@@ -495,8 +495,11 @@ das Analyseraster nicht durchlaufen und gelten als ungeprüft. `ranking` nennt j
 Quellsysteme in ihrer Rangfolge, sonst entscheidet der neuere Datenstand. Widersprechen sich
 gleichrangige Angaben mit gleichem Stand, ist kein Wert gesichert und alle bleiben sichtbar.
 
-**Branchensuche.** `CompanySearch.branches(BranchQuery("Biotech"))` fragt die Firmendatenbank nach
-allen Einrichtungen einer Branche. Jeder `BranchHit` nennt Gruppe, Branche, Code mit Stufe, Stand,
+**Branchensuche.** `CompanySearch.branches(BranchQuery("Biotech", "Hessen"))` fragt die
+Firmendatenbank nach allen Einrichtungen einer Branche. Das Bundesland ist Pflicht; `"unbekannt"`
+steht für Einträge ohne Land, ein leerer Text für alle Länder. Große Datenbanken lehnen die Suche
+über alle Länder ab, dann die Länder nacheinander abfragen. `branches` ruft auch bei einem Ausfall
+nicht direkt bei den Quellen ab und nennt das als `direkter_abruf_fehlt`. Jeder `BranchHit` nennt Gruppe, Branche, Code mit Stufe, Stand,
 Herkunft und Begründung. Beruht ein Treffer nur auf Name, Förderung oder Auftrag, ist er ein Hinweis
 und keine Branchenangabe. Ältere Gegenstellen kennen die Branchensuche nicht; die Antwort nennt dann
 `branchensuche_fehlt`, und `search` sucht weiter nach Wörtern. Wörter mit bis zu vier Zeichen gelten
@@ -508,10 +511,17 @@ gültig, solange er eine Fundstelle nennt.
 
 **Letzter Stand.** Vollständige Antworten bleiben für einen Ausfall gespeichert und verfallen nach
 `Settings.last_state_days` Tagen (Konfiguration `letzter_stand_tage`, Vorgabe 90, 0 speichert
-nichts). Beim ersten Kontakt je Instanz fragt der Baustein, welche gespeicherten Firmen und Belege
-noch bestehen, und löscht die übrigen aus der lokalen Datei. Eigene Entscheidungen bleiben, verlieren
-dann aber Namen und Ort. Vor jeder Aktualisierung angelegte Sicherungskopien ändert das Paket nicht.
-Jede Antwort aus dem letzten Stand nennt sein Datum.
+nichts). Eine Antwort mit minderndem Hinweis ersetzt den gespeicherten Stand nicht. Ausgenommen sind
+dauerhafte Regeln der Gegenstelle mit eigenem Code: `personen_ausgenommen`, `weitergabe_ungeklaert`,
+`treffer_begrenzt` und `liste_gekuerzt`. Suchläufe speichern von Firmen der Firmendatenbank nur die
+Kennung. Jede Antwort aus dem letzten Stand nennt sein Datum.
+
+Beim ersten Kontakt je Instanz und danach stündlich fragt der Baustein, welche gespeicherten Firmen
+und Belege noch bestehen, und löscht die übrigen aus der lokalen Datei. Nach einem Fehler holt der
+nächste Kontakt das nach. Antworten mit einem gelöschten Beleg entfallen ganz. Meldet die
+Gegenstelle alles als gelöscht, fragt der Baustein ein zweites Mal. Eigene Entscheidungen bleiben;
+Name und Ort behalten sie nur, soweit ein eigener Fund sie belegt. Vor jeder Aktualisierung
+angelegte Sicherungskopien ändert das Paket nicht.
 
 **Vorschläge.** `preview(local, remote)` zeigt, was übertragen würde, und überträgt selbst nur die
 Anmeldung. `send(local, remote, shown)` überträgt genau das: Name, Ort und Gebiet sowie je Beleg Quelle,

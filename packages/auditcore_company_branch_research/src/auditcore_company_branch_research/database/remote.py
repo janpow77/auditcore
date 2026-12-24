@@ -1,6 +1,6 @@
 """Anbindung einer Firmendatenbank über HTTP. Jede Antwort wird gegen den Vertrag geprüft."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from time import monotonic
 from typing import TypeVar
@@ -8,9 +8,9 @@ from urllib.parse import quote
 
 from .contract import Fields, endpoint
 from .findings import pack
-from .forget import Numbers
 from .last_state import LastState, Saved
 from .messages import (
+    STANDING,
     Reply,
     branch_message,
     database_key,
@@ -46,12 +46,10 @@ from .model import (
     SourceRecord,
     SourceState,
 )
+from .reconcile import Reconciler
 from .transport import Connection, Transport
 
 _PROPOSALS = 100
-_NUMBERS = 1000
-# Ab so vielen bekannten Firmen ist „alle gelöscht“ eher ein Fehler der Gegenstelle.
-_ALL_GONE = 10
 # Nach diesen Fehlern fragt der Baustein eine Minute lang nicht erneut an.
 _DOWN = ("nicht_erreichbar", "zeitgrenze")
 _PAUSE = 60.0
@@ -60,6 +58,11 @@ T = TypeVar("T")
 
 def _definition(name: str) -> str:
     return str(endpoint(name)["daten"]).removeprefix("#/$defs/")
+
+
+def _whole(limitations: Iterable[Limitation]) -> bool:
+    """Nur eine unverminderte Antwort ersetzt den letzten Stand; dauerhafte Regeln zählen nicht."""
+    return all(entry.code in STANDING for entry in limitations if entry.reduces)
 
 
 def _entries(reply: Reply, build: Callable[[object, Reply], T]) -> list[T]:
@@ -71,6 +74,16 @@ def _unique(found: Sequence[T], limit: int | None) -> tuple[T, ...]:
     for entry in found:
         unique.setdefault(getattr(entry, "key", entry), entry)
     return tuple(unique.values())[:limit]
+
+
+def _company(reply: Reply, key: str) -> Company | None:
+    if reply.data is None:
+        return None
+    entry = Fields(reply.data)
+    if database_key(reply.stock, entry.text("id")) != key:
+        raise invalid("andere Firma als angefragt")
+    fields = tuple(read_field(value, reply) for value in entry.entries("felder"))
+    return Company(key, entry.text("name"), fields, entry.flag("nur_kandidat"))
 
 
 @dataclass(frozen=True)
@@ -124,6 +137,12 @@ class RemoteDatabase:
         self._last_state = last_state
         # Letzter Ausfall und Ende der Pause; sonst wartet jede Anfrage eines Laufs einzeln.
         self._outage: tuple[SourceError, float] | None = None
+        self._answered = float("-inf")
+        self._reconciler = (
+            Reconciler(last_state, lambda body: self._call("abgleich", self._deadline(), body=body))
+            if last_state
+            else None
+        )
 
     def _call(self, name: str, deadline: float, *, path: str = "", body: object = None) -> Reply:
         return self._fetch(name, deadline, path=path, body=body)[0]
@@ -140,10 +159,23 @@ class RemoteDatabase:
                 str(target["methode"]), path or str(target["pfad"]), body, deadline
             )
         except SourceError as exc:
-            self._outage = (exc, monotonic() + _PAUSE) if exc.code in _DOWN else None
+            # Antwortete sie in diesem Aufruf schon, ist nur dessen Gesamtzeit verbraucht.
+            spent = exc.code == "zeitgrenze" and self._answered > deadline - self._connection.total
+            down = exc.code in _DOWN and not spent
+            self._outage = (exc, monotonic() + _PAUSE) if down else None
             raise
-        self._outage = None
+        self._outage, self._answered = None, monotonic()
         return read_reply(raw, _definition(name)), raw
+
+    def _contact(self, stock: str) -> tuple[Limitation, ...]:
+        """Jeder Kontakt gleicht bei Bedarf ab, immer bevor der letzte Stand einspringt."""
+        return self._reconciler.contact(stock) if self._reconciler else ()
+
+    def _keep(
+        self, request: str, pages: Sequence[object], limitations: Iterable[Limitation]
+    ) -> None:
+        if self._last_state is not None and _whole(limitations):
+            self._last_state.save(request, pages)
 
     def _saved(self, name: str, request: str, cause: SourceError) -> Saved | None:
         if self._last_state is None:
@@ -174,6 +206,7 @@ class RemoteDatabase:
                 raise
             return self._from_saved(saved, exc, build, limit)
         pages, found, kept = _Pages(reply), _entries(reply, build), [raw]
+        pages.limitations.update(dict.fromkeys(self._contact(reply.stock)))
         cause: SourceError | None = None
         try:
             for _ in range(self._connection.max_pages - 1):
@@ -193,8 +226,7 @@ class RemoteDatabase:
                     "treffer_begrenzt",
                     "Die Firmendatenbank hat weitere Einträge; die Höchstzahl ist erreicht.",
                 )
-            if self._last_state is not None:
-                self._last_state.save(request, kept)
+            self._keep(request, kept, pages.limitations)
         origin = Origin(DATABASE, pages.first.stock, pages.first.data_as_of)
         # Verschiebt sich der Bestand zwischen zwei Seiten, kommt eine Firma doppelt.
         answer = Answer(_unique(found, limit), (origin,), tuple(pages.limitations))
@@ -273,27 +305,6 @@ class RemoteDatabase:
                 "branchensuche_fehlt", "Diese Firmendatenbank bietet keine Branchensuche."
             ) from None
 
-    def reconcile(self, stock: str) -> None:
-        """Löscht aus dem letzten Stand, was die Firmendatenbank nicht mehr ausgibt.
-
-        Übertragen werden nur Kennungen, die von ihr selbst stammen.
-        """
-        if self._last_state is None:
-            return
-        known, deadline = self._last_state.numbers(stock), self._deadline()
-        firms, records, left = sorted(known.firms), sorted(known.records), Numbers()
-        for start in range(0, max(len(firms), len(records)), _NUMBERS):
-            part = slice(start, start + _NUMBERS)
-            body = {"firmen": firms[part], "belege": records[part]}
-            reply = self._call("abgleich", deadline, body=body)
-            same_stock(reply, stock)
-            entry = Fields(reply.data)
-            left |= Numbers(frozenset(entry.texts("firmen")), frozenset(entry.texts("belege")))
-        if len(firms) >= _ALL_GONE and not left.firms:
-            raise invalid("der Abgleich kennt keine einzige gespeicherte Firma")
-        if gone := known - left:
-            self._last_state.forget(stock, gone)
-
     def _listing(
         self, name: str, build: Callable[[object, Reply], T], key: str = ""
     ) -> Answer[tuple[T, ...]]:
@@ -313,6 +324,7 @@ class RemoteDatabase:
         path, stock = path_of("firma", key)
         request = self._request("firma", path, None, None)
         limitations: tuple[Limitation, ...] = ()
+        fresh: list[object] = []
         try:
             reply, raw = self._fetch("firma", self._deadline(), path=path)
         except SourceError as exc:
@@ -324,18 +336,13 @@ class RemoteDatabase:
             origin = (Origin(LAST_STATE, reply.stock, reply.data_as_of, saved.at),)
         else:
             origin = (Origin(DATABASE, reply.stock, reply.data_as_of),)
-            if self._last_state is not None and reply.stock == stock:
-                self._last_state.save(request, [raw])
+            fresh = [raw]
         same_stock(reply, stock)
-        limitations += reply.limitations
-        if reply.data is None:
-            return Answer(None, origin, limitations)
-        entry = Fields(reply.data)
-        if database_key(reply.stock, entry.text("id")) != key:
-            raise invalid("andere Firma als angefragt")
-        fields = tuple(read_field(value, reply) for value in entry.entries("felder"))
-        found = Company(key, entry.text("name"), fields, entry.flag("nur_kandidat"))
-        return Answer(found, origin, limitations)
+        found = _company(reply, key)
+        if fresh:
+            limitations = self._contact(stock)
+            self._keep(request, fresh, reply.limitations)
+        return Answer(found, origin, (*limitations, *reply.limitations))
 
     def records(self, key: str) -> Answer[tuple[SourceRecord, ...]]:
         """Belege mit Herkunft und Stand."""

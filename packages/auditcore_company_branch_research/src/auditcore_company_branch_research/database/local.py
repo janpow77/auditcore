@@ -19,6 +19,7 @@ from .findings import (
     to_hit,
 )
 from .gaps import NOT_STORED, Unsaved
+from .messages import is_database_key
 from .model import (
     DIRECT,
     LOCAL,
@@ -67,6 +68,15 @@ def _origin(findings: Iterable[Finding]) -> Origin:
     return Origin(LOCAL, retrieved_at=max((f.last_at for f in findings), default=""))
 
 
+def _snapshot(hit: CompanyHit) -> dict[str, object]:
+    """Inhalt eines Treffers für den Suchlauf.
+
+    Von Firmen der Firmendatenbank bleibt nur die Kennung: Ihre Angaben stehen allein im
+    letzten Stand, für den Verfall und Abgleich gelten.
+    """
+    return {"key": hit.key} if is_database_key(hit.key) else asdict(hit)
+
+
 class LocalDatabase(StoredStates):
     """Lokale Datenbank am übergebenen Pfad; enthält nur Gefundenes und Eigenes.
 
@@ -105,17 +115,18 @@ class LocalDatabase(StoredStates):
         frühere bleibt gespeichert. Fehlt eine Zeile in einer Lieferung, bleibt sie gültig.
         """
         entries = {entry.digest: entry for entry in findings}
-        self.unsaved.expect(entries.values(), states)
-        with self.file.write() as link:
-            # Erst mit der Sperre, damit die Zeiten der Reihenfolge des Schreibens folgen.
-            at = now()
-            save_delivery(link, entries.values(), at)
-            link.executemany(
-                "INSERT INTO source_state (recorded_at, key, name, state, data_as_of, "
-                "retrieved_at, rows, usage, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                [(at, *asdict(storable(state)).values()) for state in states],
-            )
-        self.unsaved.saved(entries, states)
+        with self.unsaved.lock:
+            self.unsaved.expect(entries.values(), states)
+            with self.file.write() as link:
+                # Erst mit der Sperre, damit die Zeiten der Reihenfolge des Schreibens folgen.
+                at = now()
+                save_delivery(link, entries.values(), at)
+                link.executemany(
+                    "INSERT INTO source_state (recorded_at, key, name, state, data_as_of, "
+                    "retrieved_at, rows, usage, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    [(at, *asdict(storable(state)).values()) for state in states],
+                )
+            self.unsaved.saved(entries, states)
         return tuple(entries)
 
     def save_run(
@@ -139,7 +150,7 @@ class LocalDatabase(StoredStates):
             link.executemany(
                 "INSERT INTO run_hit (run_id, position, keys, snapshot) VALUES (?, ?, ?, ?)",
                 [
-                    (run, position, storable(pack(hit.keys)), storable(pack(asdict(hit))))
+                    (run, position, storable(pack(hit.keys)), storable(pack(_snapshot(hit))))
                     for position, hit in enumerate(answer.data, 1)
                 ],
             )

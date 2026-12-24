@@ -135,10 +135,14 @@ class CompanyHit:
 
 @dataclass(frozen=True)
 class BranchQuery:
-    """Branchensuche nach Alltagswort, Titel oder Code. Ohne Bundesland bundesweit."""
+    """Branchensuche nach Alltagswort, Titel oder Code.
+
+    ``state`` ist Pflicht: Name oder Schlüssel eines Bundeslands, „unbekannt“ für Einträge ohne
+    Land oder leer für alle Länder. Einen stillen Vorgabewert gibt es nicht.
+    """
 
     text: str
-    state: str = "Hessen"
+    state: str
     district: str = ""
     # bestaetigt, vermutet, zu_bestaetigen oder hinweis; leer überlässt die Wahl der Datenbank.
     minimum: str = ""
@@ -261,6 +265,8 @@ class SourceRecord:
     usage: str = ""
     # einzelsatz öffnet genau diesen Satz, quellseite nur die Seite der Quelle; leer: unbekannt.
     url_kind: str = ""
+    # erlaubt, mit_vermerk, ungeklaert oder untersagt wie bei BranchHit; leer: nicht angegeben.
+    sharing: str = ""
 
 
 @dataclass(frozen=True)

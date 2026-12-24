@@ -42,10 +42,10 @@ class StoredStates:
                 link.execute("DELETE FROM last_state WHERE saved_at < ?", (before,))
         return found
 
-    def state_numbers(self, stock: str, before: str) -> Numbers:
+    def state_numbers(self, stock: str) -> Numbers:
         """Firmen und Belege dieser Firmendatenbank, die lokal gespeichert sind."""
         with self.file.read() as link:
-            return stored_numbers(link, stock, before)
+            return stored_numbers(link, stock)
 
     def forget_numbers(self, stock: str, gone: Numbers) -> None:
         """Entfernt Firmen und Belege, welche die Firmendatenbank nicht mehr ausgibt."""

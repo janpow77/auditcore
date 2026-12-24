@@ -15,7 +15,7 @@ from auditcore_company_branch_research.database import (
     Settings,
 )
 
-BRANCH = BranchQuery("Biotechnologie")
+BRANCH = BranchQuery("Biotechnologie", "Hessen")
 
 
 @pytest.fixture
@@ -58,10 +58,13 @@ def test_outage_uses_the_last_branch_search(path: Path) -> None:
         settings = linked(path, server)
         CompanySearch(settings).branches(BRANCH)
     answer = CompanySearch(settings).branches(BRANCH)
-    assert codes(answer) == ["letzter_stand"] and "vom 30.11.2026" in answer.summary()
+    assert (
+        codes(answer) == ["letzter_stand", "direkter_abruf_fehlt"]
+        and "vom 30.11.2026" in answer.summary()
+    )
     assert {hit.origin.kind for hit in answer.data} == {"letzter_stand"}
-    other = CompanySearch(settings).branches(BranchQuery("Wasser"))
-    assert other.data == () and codes(other) == ["nicht_erreichbar"]
+    other = CompanySearch(settings).branches(BranchQuery("Wasser", "Hessen"))
+    assert other.data == () and codes(other) == ["nicht_erreichbar", "direkter_abruf_fehlt"]
     assert "nicht gespeichert" in other.summary()
 
 
@@ -71,7 +74,10 @@ def test_older_database_keeps_working_without_branch_search(path: Path) -> None:
         settings = linked(path, server)
         search = CompanySearch(settings)
         answer = search.branches(BRANCH)
-        assert answer.data == () and codes(answer) == ["branchensuche_fehlt"]
+        assert answer.data == () and codes(answer) == [
+            "branchensuche_fehlt",
+            "direkter_abruf_fehlt",
+        ]
         search.search(QUERY)
         found = CompanySearch(settings).search(QUERY)
         records = search.records("db|testbestand|f1")
@@ -86,11 +92,11 @@ def test_unlinked_search_says_so(path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "values", [{"text": " "}, {"text": "x", "minimum": "sicher"}, {"text": "x", "limit": 0}]
+    "values", [{"text": " "}, {"minimum": "sicher"}, {"limit": 0}, {"state": None}]
 )
 def test_branch_query_is_checked(values: dict[str, object]) -> None:
     with pytest.raises(ValueError):
-        BranchQuery(**values)
+        BranchQuery(**{"text": "x", "state": "", **values})
 
 
 def test_short_words_match_only_as_whole_words(path: Path) -> None:
@@ -129,29 +135,12 @@ def test_deleted_entries_vanish_with_the_next_contact(path: Path) -> None:
         assert gone not in content(path)
     search = CompanySearch(settings)
     assert [hit.name for hit in search.search(QUERY).data] == ["Beispiel Enzyme 1 GmbH"]
-    (firm,) = search.branches(BRANCH).data
-    assert firm.keys == ("db|testbestand|f1",) and firm.names == ("Beispiel Enzyme 1 GmbH",)
-    assert not firm.url and not firm.excerpt and firm.reason
-    assert [r.key for r in search.records("db|testbestand|f1").data] == ["b2"]
-    assert search.company("db|testbestand|f1").data
+    # Einstufung und maßgebliche Werte können aus dem gelöschten Beleg stammen.
+    assert search.branches(BRANCH).data == ()
+    assert search.records("db|testbestand|f1").data == ()
+    assert search.company("db|testbestand|f1").data is None
     decision = LocalDatabase(path).decisions()["db|testbestand|f3"]
     assert (decision.status, decision.names, decision.places) == ("abgelehnt", ("gelöscht",), ())
-
-
-def test_reconciling_happens_once_and_a_broken_answer_deletes_nothing(path: Path) -> None:
-    with company_server() as server:
-        server.branches = [
-            {"id": f"n{n}", "name": f"Haus {n}", "gruppe": "2", "stand": "x", "herkunft": "d"}
-            for n in range(12)
-        ]
-        settings = linked(path, server)
-        CompanySearch(settings).branches(BRANCH)
-        server.deleted = {f"n{n}" for n in range(12)}
-        search = CompanySearch(settings)
-        notes = [[n.code for n in search.search(QUERY).limitations] for _ in range(2)]
-        assert [name for name, _ in server.requests].count("/api/abgleich") == 1
-    assert "abgleich_fehlt" in notes[0] and "abgleich_fehlt" not in notes[1]
-    assert len(CompanySearch(settings).branches(BRANCH).data) == 12
 
 
 def test_state_expires_after_the_configured_days(path: Path) -> None:

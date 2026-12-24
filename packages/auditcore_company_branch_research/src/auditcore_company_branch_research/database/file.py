@@ -152,6 +152,7 @@ class LocalFile:
         try:
             with closing(self._connect()) as link, _transaction(link, "IMMEDIATE"):
                 version = self._recognise(link)
+                self._restrict()
                 if version == len(schema.STEPS):
                     return
                 if version:
@@ -162,6 +163,13 @@ class LocalFile:
             failure = self._explain(exc)
             if failure.code not in _UNWRITABLE or not self._readable():
                 raise failure from exc
+
+    def _restrict(self) -> None:
+        """Nimmt anderen Nutzern das Leserecht; eine fremde Datei ist hier schon abgelehnt."""
+        with suppress(OSError):
+            mode = self.path.stat().st_mode
+            if mode & 0o077:
+                self.path.chmod(mode & 0o700)
 
     def _readable(self) -> bool:
         """Eine nicht beschreibbare Datei passender Fassung lässt sich weiter durchsuchen."""

@@ -1,0 +1,442 @@
+"""Letzter Stand: was gespeichert wird, wann abgeglichen wird und was danach übrig bleibt."""
+
+import json
+import sqlite3
+from pathlib import Path
+from threading import Thread
+
+import pytest
+from company_database_server import company_server, firm
+from test_database_branches import BRANCH, content, shift
+from test_database_local import row
+from test_database_search import QUERY, codes, linked
+
+from auditcore_company_branch_research.database import (
+    BranchQuery,
+    CompanyQuery,
+    CompanySearch,
+    DirectResult,
+    LocalDatabase,
+    Settings,
+    SourceState,
+    reconcile,
+    remote,
+    transport,
+)
+
+F1 = "db|testbestand|f1"
+OTHER = CompanyQuery("GmbH")
+
+
+@pytest.fixture
+def path(tmp_path: Path) -> Path:
+    return tmp_path / "firmen.sqlite"
+
+
+def asked(server) -> int:
+    return [name for name, _ in server.requests].count("/api/abgleich")
+
+
+def names(answer) -> list[str]:
+    return [hit.name for hit in answer.data]
+
+
+def test_search_runs_keep_only_keys_of_shared_companies(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        none = Settings(path, settings.mode, settings.connection, last_state_days=0)
+        assert len(CompanySearch(none).search(QUERY).data) == 3
+        assert b"Beispiel Enzyme" not in content(path)
+        CompanySearch(settings).search(QUERY)
+        assert b"Beispiel Enzyme" in content(path)
+        shift(path, 91)
+    CompanySearch(settings).search(QUERY)
+    assert b"Beispiel Enzyme" not in content(path)
+    store = LocalDatabase(path)
+    assert store.runs()[-1]["hits"] == 3 and (F1,) in store.known_keys()
+
+
+@pytest.mark.parametrize("call", ["company", "records", "checks", "source_states", "branches"])
+def test_every_kind_of_contact_reconciles(path: Path, call: str) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        CompanySearch(settings).search(QUERY)
+        server.deleted = {"f3"}
+        given = {"source_states": (), "branches": (BRANCH,)}.get(call, (F1,))
+        getattr(CompanySearch(settings), call)(*given)
+    assert b"Beispiel Enzyme 3" not in content(path) and b"Beispiel Enzyme 2" in content(path)
+
+
+def test_partial_answer_is_not_completed_with_deleted_companies(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        CompanySearch(settings).search(QUERY)
+        server.deleted, server.firms = {"f3"}, [firm(1), firm(2), firm(4)]
+        server.change = lambda name, page, value: value if page == 0 else None
+        answer = CompanySearch(settings).search(QUERY)
+    assert names(answer) == ["Beispiel Enzyme 1 GmbH", "Beispiel Enzyme 2 GmbH"]
+
+
+def test_reconciling_repeats_after_an_hour_and_after_a_failure(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = [1000.0]
+    monkeypatch.setattr(reconcile, "monotonic", lambda: clock[0])
+    with company_server() as server:
+        search = CompanySearch(linked(path, server))
+        search.search(QUERY)
+        before = asked(server)
+        server.deleted, server.firms = {"f3"}, server.firms[:2]
+        search.search(OTHER)
+        assert asked(server) == before and b"Beispiel Enzyme 3" in content(path)
+        clock[0] += reconcile.INTERVAL
+        server.raw = lambda handler: (
+            "abgleich" in handler.path and (handler.send_body(500, b"") or True)
+        )
+        answer = search.search(OTHER)
+        note = next(n for n in answer.limitations if n.code == "abgleich_fehlt")
+        assert "serverfehler" in note.text and not note.reduces
+        server.raw = lambda handler: False
+        # Der nächste Kontakt holt den Abgleich nach, ohne eine Stunde zu warten.
+        answer = search.search(OTHER)
+    assert "abgleich_fehlt" not in [n.code for n in answer.limitations]
+    assert b"Beispiel Enzyme 3" not in content(path)
+
+
+def test_older_database_is_not_asked_again_at_once(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        CompanySearch(settings).search(QUERY)
+        server.old = True
+        search = CompanySearch(settings)
+        for _ in range(3):
+            search.search(QUERY)
+        assert asked(server) == 1
+
+
+def test_all_deleted_counts_only_when_confirmed(path: Path) -> None:
+    with company_server() as server:
+        server.firms = [firm(number) for number in range(1, 13)]
+        settings = linked(path, server)
+        CompanySearch(settings).search(QUERY)
+        CompanySearch(settings).records(F1)
+        first = asked(server)
+
+        def empty_first(name, page, value):
+            if name == "abgleich" and asked(server) == first + 1:
+                return {**value, "daten": {"firmen": [], "belege": []}}
+            return value
+
+        server.change = empty_first
+        CompanySearch(settings).search(OTHER)
+        assert asked(server) == first + 2 and b"Beispiel Enzyme 12" in content(path)
+        # Sind wirklich alle gelöscht, sagt das auch die zweite Antwort.
+        server.change = lambda name, page, value: value
+        server.deleted = {f"f{number}" for number in range(1, 13)}
+        server.firms = []
+        CompanySearch(settings).search(OTHER)
+        assert asked(server) == first + 4
+    assert b"Beispiel Enzyme" not in content(path)
+
+
+def test_all_records_deleted_needs_confirmation_too(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        CompanySearch(settings).search(QUERY)
+        CompanySearch(settings).records(F1)
+        first = asked(server)
+
+        def empty_first(name, page, value):
+            if name == "abgleich" and asked(server) == first + 1:
+                return {**value, "daten": {**value["daten"], "belege": []}}
+            return value
+
+        server.change = empty_first
+        CompanySearch(settings).search(OTHER)
+        assert asked(server) == first + 2
+    assert len(CompanySearch(settings).records(F1).data) == 2
+
+
+def test_more_than_a_thousand_numbers_are_reconciled(path: Path) -> None:
+    with company_server() as server:
+        server.firms = [firm(number) for number in range(1, 2502)]
+        settings = Settings(path, "lokal", server.connection(page_size=1000))
+        CompanySearch(settings).search(CompanyQuery("Beispiel", limit=5000))
+        server.deleted = {"f7", "f2500", "f999"}
+        server.requests.clear()
+        CompanySearch(settings).source_states()
+        sent = [body for name, body in server.requests if name == "/api/abgleich"]
+    assert [len(body["firmen"]) for body in sent] == [1000, 1000, 501]
+    for number in (7, 999, 2500):
+        assert f"Beispiel Enzyme {number} GmbH".encode() not in content(path)
+    assert b"Beispiel Enzyme 2501 GmbH" in content(path)
+
+
+def test_reconciling_touches_only_the_answering_stock(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        CompanySearch(settings).search(QUERY)
+        # Dieselbe Adresse, aber ein anderer Bestand mit eigenen Nummern.
+        server.stock, server.deleted, server.firms = "anderer", {"f3"}, [firm(1)]
+        server.requests.clear()
+        CompanySearch(settings).search(OTHER)
+        sent = [body for name, body in server.requests if name == "/api/abgleich"]
+    assert all("f3" not in body["firmen"] for body in sent)
+    assert b"Beispiel Enzyme 3" in content(path)
+
+
+def test_reconciling_answer_of_another_stock_deletes_nothing(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        CompanySearch(settings).search(QUERY)
+        server.deleted = {"f3"}
+        server.change = lambda name, page, value: (
+            {**value, "bestand": "anderer"} if name == "abgleich" else value
+        )
+        answer = CompanySearch(settings).search(OTHER)
+    note = next(n for n in answer.limitations if n.code == "abgleich_fehlt")
+    assert "andere_firmendatenbank" in note.text and b"Beispiel Enzyme 3" in content(path)
+
+
+def note(text: str, **more: object) -> dict[str, object]:
+    return {"text": text, "mindert": True, **more}
+
+
+def test_reduced_answer_does_not_replace_the_last_state(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        search = CompanySearch(settings)
+        search.search(QUERY)
+        search.branches(BRANCH)
+        server.notes, server.firms, server.branches = [note("Quelle wird neu geladen")], [], []
+        assert search.search(QUERY).data == () and search.branches(BRANCH).data == ()
+    search = CompanySearch(settings)
+    assert len(search.search(QUERY).data) == 3 and len(search.branches(BRANCH).data) == 2
+
+
+@pytest.mark.parametrize("code", ["personen_ausgenommen", "weitergabe_ungeklaert"])
+def test_standing_rule_is_named_but_does_not_prevent_saving(path: Path, code: str) -> None:
+    called: list[CompanyQuery] = []
+    with company_server() as server:
+        server.notes = [note("Personen fehlen immer", code=code)]
+        settings = linked(path, server)
+        search = CompanySearch(settings, lambda query: called.append(query) or DirectResult([]))
+        answer = search.search(QUERY)
+        assert codes(answer) == [code] and not answer.complete and not called
+        search.company(F1)
+    search = CompanySearch(settings)
+    answer = search.search(QUERY)
+    assert len(answer.data) == 3 and code in codes(answer) and search.company(F1).data
+
+
+def test_unknown_code_counts_as_an_ordinary_note(path: Path) -> None:
+    with company_server() as server:
+        server.notes = [note("Anderes", code="bundesland_fehlt")]
+        settings = linked(path, server)
+        assert codes(CompanySearch(settings).search(QUERY)) == ["hinweis_firmendatenbank"]
+    assert CompanySearch(settings).search(QUERY).data == ()
+
+
+def test_wrong_company_does_not_replace_the_last_state(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        search = CompanySearch(settings)
+        search.company(F1)
+        server.change = lambda name, page, value: {**value, "daten": {**value["daten"], "id": "f2"}}
+        assert codes(search.company(F1)) == ["antwort_ungueltig"]
+    assert CompanySearch(settings).company(F1).data.name == "Beispiel Enzyme 1 GmbH"
+
+
+def test_decision_about_an_own_find_survives_the_deletion(path: Path) -> None:
+    with company_server() as server:
+        server.firms = [firm(1, "Muster Enzyme GmbH"), firm(2)]
+        settings = linked(path, server)
+        LocalDatabase(path).save_rows([row()])
+        search = CompanySearch(settings)
+        hits = {hit.name: hit for hit in search.search(QUERY).data}
+        assert len(hits["Muster Enzyme GmbH"].keys) > 1
+        for hit in hits.values():
+            search.decide(hit, "aufgenommen")
+        server.firms, server.deleted = [], {"f1", "f2"}
+        (own,) = CompanySearch(settings).search(QUERY).data
+    assert (own.name, own.status) == ("Muster Enzyme GmbH", "im_bestand")
+    decided = LocalDatabase(path).decisions()
+    assert decided[F1].names == ("Muster Enzyme GmbH",) and decided[F1].places
+    assert decided["db|testbestand|f2"].names == ("gelöscht",)
+
+
+def test_other_names_of_a_deleted_company_do_not_stay_in_a_decision(path: Path) -> None:
+    with company_server() as server:
+        server.firms = [{**firm(1, "Muster Enzyme GmbH"), "weitere_namen": ["Früher Anders AG"]}]
+        settings = linked(path, server)
+        LocalDatabase(path).save_rows([row()])
+        search = CompanySearch(settings)
+        search.decide(search.search(QUERY).data[0], "aufgenommen")
+        assert "Früher Anders".encode() in content(path)
+        server.firms, server.deleted = [], {"f1"}
+        CompanySearch(settings).search(OTHER)
+    assert "Früher Anders".encode() not in content(path)
+
+
+def test_state_query_names_the_missing_direct_fetch(path: Path) -> None:
+    called: list[CompanyQuery] = []
+    with company_server() as server:
+        settings = linked(path, server)
+        live = CompanySearch(settings).branches(BRANCH)
+        assert live.complete
+    search = CompanySearch(settings, lambda query: called.append(query) or DirectResult([]))
+    answer = search.branches(BRANCH)
+    assert "direkter_abruf_fehlt" in codes(answer) and not called
+    assert "ruft nicht direkt" in answer.summary()
+
+
+def test_branch_query_has_no_silent_state(path: Path) -> None:
+    with pytest.raises(TypeError):
+        BranchQuery("Biotechnologie")
+    with company_server() as server:
+        CompanySearch(linked(path, server)).branches(BranchQuery("Biotechnologie", ""))
+        assert server.requests[0][1] == {"suche": "Biotechnologie", "limit": 2}
+
+
+def test_website_must_be_a_web_address(path: Path) -> None:
+    with company_server() as server:
+        server.branches[0]["webadresse"] = "https://enzyme.example.org/"
+        search = CompanySearch(linked(path, server))
+        assert search.branches(BRANCH).data[0].website == "https://enzyme.example.org/"
+        server.change = lambda name, page, value: (
+            {**value, "daten": [{**value["daten"][0], "webadresse": "javascript:alert(1)"}]}
+            if name == "branchensuche"
+            else value
+        )
+        answer = search.branches(BRANCH)
+    assert "Antwort der Firmendatenbank ungültig" in answer.summary()
+    assert all("javascript" not in hit.website for hit in answer.data)
+
+
+def test_note_about_saving_ends_with_the_obstacle(path: Path) -> None:
+    missing = "letzter_stand_nicht_gespeichert"
+    with company_server() as server:
+        search = CompanySearch(linked(path, server))
+        search.search(QUERY)
+        search.local().file._timeout = 0.05
+        other = sqlite3.connect(path, isolation_level=None)
+        other.execute("BEGIN IMMEDIATE")
+        assert missing in [n.code for n in search.search(QUERY).limitations]
+        assert missing in [n.code for n in search.branches(BRANCH).limitations]
+        other.execute("ROLLBACK")
+        other.close()
+        assert missing not in [n.code for n in search.search(QUERY).limitations]
+
+
+def test_long_lived_instance_removes_expired_states(path: Path) -> None:
+    with company_server() as server:
+        search = CompanySearch(linked(path, server))
+        search.branches(BRANCH)
+        shift(path, 91)
+        search.search(QUERY)
+    assert b"Beispiel-Hochschule" not in content(path)
+
+
+def test_damaged_state_counts_as_missing(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        CompanySearch(settings).search(QUERY)
+        with LocalDatabase(path).file.write() as link:
+            link.execute("UPDATE last_state SET pages = '[{'")
+        # Auch der Abgleich kommt daran vorbei.
+        assert len(CompanySearch(settings).search(OTHER).data) == 3
+    assert CompanySearch(settings).search(QUERY).data == ()
+
+
+def test_existing_file_is_closed_to_other_users(path: Path) -> None:
+    LocalDatabase(path)
+    path.chmod(0o644)
+    LocalDatabase(path)
+    assert path.stat().st_mode & 0o777 == 0o600
+    foreign = path.with_name("fremd.sqlite")
+    foreign.write_bytes(b"keine Datenbank" * 100)
+    foreign.chmod(0o644)
+    CompanySearch(Settings(foreign)).search(QUERY)
+    assert foreign.stat().st_mode & 0o777 == 0o644
+
+
+def test_used_up_time_does_not_count_as_an_outage(path: Path) -> None:
+    with company_server() as server:
+        server.change = lambda name, page, value: server.stop.wait(0.2) or value
+        search = CompanySearch(Settings(path, "lokal", server.connection(total=0.3, page_size=1)))
+        assert "zeitgrenze" in codes(search.search(QUERY))
+        server.change = lambda name, page, value: value
+        assert search.company(F1).data
+
+
+def test_outage_is_asked_again_after_a_minute(path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = [1000.0]
+    monkeypatch.setattr(remote, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(transport, "monotonic", lambda: clock[0])
+    with company_server() as server:
+        settings = linked(path, server)
+        search = CompanySearch(settings)
+        request = search.remote._transport.request
+
+        def broken(*_: object) -> object:
+            raise transport._failure(ConnectionRefusedError())
+
+        search.remote._transport.request = broken
+        assert "nicht_erreichbar" in codes(search.company(F1))
+        search.remote._transport.request = request
+        clock[0] += 59
+        assert "nicht_erreichbar" in codes(search.company(F1)) and not server.requests
+        clock[0] += 2
+        assert search.company(F1).data
+
+
+def test_connections_need_at_least_tls_1_2(path: Path) -> None:
+    made = []
+    original = transport.ssl.create_default_context
+
+    def loose(**options: object):
+        context = original(**options)
+        context.minimum_version = transport.ssl.TLSVersion.MINIMUM_SUPPORTED
+        made.append(context)
+        return context
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(transport.ssl, "create_default_context", loose)
+        secret = transport.Secret("nur-fuer-tests-0815")
+        transport.Transport(transport.Connection("https://firmen.example.org", secret))
+    assert made[0].minimum_version == transport.ssl.TLSVersion.TLSv1_2
+
+
+def test_one_instance_in_several_threads_reports_no_false_gaps(path: Path) -> None:
+    count = iter(range(10_000))
+
+    def fetch(query: CompanyQuery) -> DirectResult:
+        run = next(count)
+        rows = [row(Fundstelle=f"{run}-{n}", Projekt=f"P{run}-{n}") for n in range(20)]
+        return DirectResult(rows, [SourceState("t", "Testliste", "ok", "2026-11-01")])
+
+    search, seen = CompanySearch(Settings(path), fetch), []
+
+    def work() -> None:
+        for _ in range(4):
+            seen.extend(codes(search.search(QUERY)))
+
+    threads = [Thread(target=work) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert seen == [] and len(LocalDatabase(path).runs()) == 16
+
+
+def test_snapshot_of_an_own_find_stays_complete(path: Path) -> None:
+    CompanySearch(Settings(path), lambda query: DirectResult([row()])).search(QUERY)
+    with LocalDatabase(path).file.read() as link:
+        (snapshot,) = link.execute("SELECT snapshot FROM run_hit").fetchone()
+    assert json.loads(snapshot)["name"] == "Muster Enzyme GmbH"
+
+
+def test_record_names_whether_it_may_be_shared(path: Path) -> None:
+    with company_server() as server:
+        records = CompanySearch(linked(path, server)).records(F1).data
+    assert [record.sharing for record in records] == ["mit_vermerk", ""]
