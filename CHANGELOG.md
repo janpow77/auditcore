@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `@auditcore/bookmarks` 0.1.0 (neu): Merken mit Stand und Notiz für Seiten
+  ohne Bauwerkzeug (eine JS- und eine CSS-Datei) und für React. Austauschbarer
+  Speicher mit Fassungsprüfung, geprüfter Import mit Vorschau, Übernahme älterer
+  Merklisten. Kein Serverdienst.
 - `auditcore_flowstat_catalog` 0.1.0 und `@auditcore/flowstat-catalog` 0.1.0
   (neu): gemeinsame Beschreibung der 91 FlowStat-Bausteine aus einer Datei, mit
   Zuordnung der gespeicherten Arten. Fehlende Angaben sind als offen geführt.

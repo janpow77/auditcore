@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Merken mit Stand und Notiz – Beispiel mit erfundenen Daten</title>
+    <link rel="stylesheet" href="/dist/auditcore-bookmarks.css" />
+    <link rel="stylesheet" href="/demo/demo.css" />
+    <script src="/dist/auditcore-bookmarks.js" defer></script>
+    <script src="/demo/demo.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Merken mit Stand und Notiz</h1>
+      <p>Alle Angaben sind erfunden. Gemerkt wird nur in diesem Browser.</p>
+      <section aria-labelledby="angebote">
+        <h2 id="angebote">Angebote</h2>
+        <ul id="offers"></ul>
+      </section>
+      <div>
+        <h2>Merkliste</h2>
+        <div id="actions">
+          <button type="button" id="legacy">Ältere Liste übernehmen</button>
+          <button type="button" id="gone">Verfahren: Quelle verschwunden</button>
+          <button type="button" id="back">Verfahren: Quelle wieder da</button>
+        </div>
+        <p id="legacy-result" role="status"></p>
+        <div id="bookmarks"></div>
+      </div>
+    </main>
+  </body>
+</html>
