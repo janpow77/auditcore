@@ -63,7 +63,7 @@
       "anfrage": "#/$defs/abgleich",
       "daten": "#/$defs/abgleichsergebnis",
       "seitenweise": false,
-      "zweck": "Ab 1.1: Nennt, welche der übergebenen Firmen und Belege noch ausgegeben werden. Fehlende löscht der Baustein aus seinem letzten Stand."
+      "zweck": "Ab 1.1: Nennt, welche der übergebenen Firmen und Belege noch ausgegeben werden. Was gelöscht, zusammengeführt oder in der Weitergabe untersagt ist, fehlt ohne Unterschied und ohne Grund. Ist die Antwort unvollständig, steht ein mindernder Hinweis dabei. Fehlende löscht der Baustein aus seinem letzten Stand."
     },
     "vorschlag": {
       "methode": "POST",

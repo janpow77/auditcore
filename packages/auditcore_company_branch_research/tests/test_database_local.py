@@ -259,7 +259,7 @@ def test_changed_row_replaces_the_shown_one_only(path: Path) -> None:
     key = store.search(QUERY).data[0].key
     assert [entry["Projekt"] for entry in store.rows(key)] == ["Geänderte Enzyme"]
     with closing(sqlite3.connect(path)) as link:
-        assert link.execute("SELECT count(*) FROM finding").fetchone() == (len(schema.STEPS),)
+        assert link.execute("SELECT count(*) FROM finding").fetchone() == (2,)
 
 
 def test_rows_with_dates_lists_and_unknown_types(path: Path) -> None:

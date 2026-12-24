@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from ..names import name_parts
 from ..places import has_town, place_key
-from .model import Answer, CompanyHit, Limitation, Origin, Withheld
+from .model import Answer, CompanyHit, Limitation, Origin
 
 
 class Report:
@@ -16,12 +16,10 @@ class Report:
         self.hits: list[CompanyHit] = []
         self.origins: dict[Origin, None] = {}
         self.limitations: dict[Limitation, None] = {}
-        self.withheld: dict[Withheld, None] = {}
 
     def add(self, answer: Answer[tuple[CompanyHit, ...]]) -> None:
         self.origins.update(dict.fromkeys(answer.origins))
         self.limitations.update(dict.fromkeys(answer.limitations))
-        self.withheld.update(dict.fromkeys(answer.withheld))
         self.hits = _merged(self.hits, answer.data)
 
     def note(self, code: str, text: str, *, reduces: bool = True) -> None:
@@ -30,12 +28,7 @@ class Report:
     def answer(self, limit: int) -> Answer[tuple[CompanyHit, ...]]:
         if len(self.hits) > limit:
             self.note("treffer_begrenzt", f"{len(self.hits)} Treffer, Höchstzahl erreicht.")
-        return Answer(
-            tuple(self.hits[:limit]),
-            tuple(self.origins),
-            tuple(self.limitations),
-            withheld=tuple(self.withheld),
-        )
+        return Answer(tuple(self.hits[:limit]), tuple(self.origins), tuple(self.limitations))
 
 
 _Identity = tuple[str, str, frozenset[str]]

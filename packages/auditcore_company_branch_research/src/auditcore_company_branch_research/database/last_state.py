@@ -8,9 +8,9 @@ from threading import local
 from typing import Protocol
 
 from .file import now
-from .forget import Numbers
+from .marks import Numbers
 from .messages import Reply, read_reply
-from .model import LocalDatabaseError, SourceError, Withheld
+from .model import LocalDatabaseError, SourceError
 
 # Verweigert die Firmendatenbank den Zugriff, gilt das auch für ihren letzten Stand.
 REFUSED = ("anmeldung_abgelehnt",)
@@ -34,8 +34,11 @@ class StateStore(Protocol):
     def state_numbers(self, stock: str) -> Numbers:
         """Alle gespeicherten Firmen und Belege dieses Bestands."""
 
-    def forget_numbers(self, stock: str, gone: Numbers) -> tuple[Withheld, ...]:
-        """Entfernt gelöschte Firmen und Belege; nennt, was gespeichert war."""
+    def forget_numbers(self, stock: str, gone: Numbers) -> None:
+        """Entfernt gelöschte Firmen und Belege."""
+
+    def confirm_numbers(self, stock: str, gone: Numbers, at: str, before: str) -> Numbers:
+        """Merkt fraglich Gelöschtes; nennt, was schon vor ``before`` ebenso fehlte."""
 
 
 @dataclass(frozen=True)
@@ -127,5 +130,11 @@ class LastState:
         """Was gespeichert ist und inzwischen gelöscht sein kann."""
         return self._open().state_numbers(stock)
 
-    def forget(self, stock: str, gone: Numbers) -> tuple[Withheld, ...]:
-        return self._open().forget_numbers(stock, gone)
+    def forget(self, stock: str, gone: Numbers) -> None:
+        self._open().forget_numbers(stock, gone)
+
+    def confirm(self, stock: str, gone: Numbers, seconds: float) -> Numbers:
+        """Fraglich Gelöschtes, das ein mindestens ``seconds`` älterer Abgleich schon nannte."""
+        oldest = datetime.now(UTC) - timedelta(seconds=seconds)
+        before = oldest.isoformat(timespec="microseconds")
+        return self._open().confirm_numbers(stock, gone, now(), before)

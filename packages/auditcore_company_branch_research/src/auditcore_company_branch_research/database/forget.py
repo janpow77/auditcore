@@ -3,38 +3,19 @@
 import json
 import sqlite3
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
 from urllib.parse import unquote
 
 from ..decisions import split_name
 from ..names import company_key
 from ..places import compatible, place_key
 from .findings import pack
+from .marks import SEARCHES, Numbers, firms_of, mentioned, record_of, sources_of
 from .messages import database_key, is_database_key
-from .model import Withheld
 from .notes import SHORTENED, with_note
 
-_SEARCHES = ("suche", "branchensuche")
 # Diese Antworten nennen maßgebliche Werte, ohne ihren Beleg zu bezeichnen.
 _MERGED = ("firma", "laufkarte")
 _GONE = "gelöscht"
-
-
-@dataclass(frozen=True)
-class Numbers:
-    """Kennungen von Firmen und Belegen eines Bestands."""
-
-    firms: frozenset[str] = frozenset()
-    records: frozenset[str] = frozenset()
-
-    def __or__(self, other: "Numbers") -> "Numbers":
-        return Numbers(self.firms | other.firms, self.records | other.records)
-
-    def __sub__(self, other: "Numbers") -> "Numbers":
-        return Numbers(self.firms - other.firms, self.records - other.records)
-
-    def __bool__(self) -> bool:
-        return bool(self.firms or self.records)
 
 
 def _request(request: str) -> tuple[str, str]:
@@ -59,29 +40,29 @@ def _of_stock(page: object, stock: str) -> bool:
 
 def _mentioned(request: str, pages: Sequence[object]) -> Numbers:
     name, firm = _request(request)
-    firms, records = {firm} - {""}, set()
-    for entry in (entry for page in pages for entry in _entries(page)):
-        if name in _SEARCHES:
-            firms |= _numbers(entry)
-            records |= {str(entry.get("beleg_id") or "")} - {""}
-        elif name == "belege":
-            records.add(str(entry["id"]))
-    return Numbers(frozenset(firms), frozenset(records))
+    found = Numbers(frozenset({firm} - {""}))
+    if name in (*SEARCHES, "belege"):
+        owner = firm if name == "belege" else ""
+        found |= mentioned(name, owner, (entry for page in pages for entry in _entries(page)))
+    return found
 
 
-def _numbers(entry: Mapping[str, object]) -> set[str]:
-    """Kennungen der Firmen, die ein Treffer bündelt."""
-    return {str(entry["id"]), *_strings(entry.get("weitere_ids"))}
+def _lost(name: str, firm: str, entry: Mapping[str, object], gone: Numbers) -> bool:
+    """Stammt der Eintrag aus einem entfallenen Beleg oder einer untersagten Quelle?"""
+    owner = firm if name == "belege" else ""
+    return record_of(name, entry) in gone.records or not gone.sources.isdisjoint(
+        sources_of(entry, owner)
+    )
 
 
 def _hit_left(
     name: str, entry: dict[str, object], gone: Numbers, firms: frozenset[str]
 ) -> dict[str, object] | None:
     """Treffer ohne alles, was aus Gelöschtem stammen kann; None, wenn er ganz entfällt."""
-    record = str(entry.get("beleg_id") or "")
-    if str(entry["id"]) in gone.firms or record in gone.records:
+    record = record_of(name, entry)
+    if str(entry["id"]) in gone.firms or _lost(name, "", entry, gone):
         return None
-    if name == "branchensuche" and not firms.isdisjoint(_numbers(entry)):
+    if name == "branchensuche" and not firms.isdisjoint(firms_of(entry)):
         if not record:
             # Ohne eigenen Beleg ist offen, worauf Begründung und Code beruhen.
             return None
@@ -102,13 +83,13 @@ def _left(
     name, firm = _request(request)
     if firm in gone.firms or name in _MERGED and firm in firms:
         return []
-    if name not in (*_SEARCHES, "belege"):
+    if name not in (*SEARCHES, "belege"):
         return list(pages)
     result: list[object] = []
     for page in pages:
         entries = _entries(page)
         if name == "belege":
-            kept = [entry for entry in entries if str(entry["id"]) not in gone.records]
+            kept = [entry for entry in entries if not _lost(name, firm, entry, gone)]
         else:
             hits = (_hit_left(name, entry, gone, firms) for entry in entries)
             kept = [entry for entry in hits if entry is not None]
@@ -121,15 +102,14 @@ def _left(
 
 
 def _touched(request: str, pages: Sequence[object], gone: Numbers) -> set[str]:
-    """Firmen, zu denen ein gelöschter Beleg gehörte."""
-    if _mentioned(request, pages).records.isdisjoint(gone.records):
-        return set()
+    """Firmen, zu denen ein entfallener Beleg oder eine untersagte Quelle gehörte."""
     name, firm = _request(request)
-    if name not in _SEARCHES:
-        return {firm}
+    if name not in (*SEARCHES, "belege"):
+        return set()
+    owner = firm if name == "belege" else ""
     entries = (entry for page in pages for entry in _entries(page))
-    lost = (e for e in entries if str(e.get("beleg_id") or "") in gone.records)
-    return set().union(*map(_numbers, lost))
+    lost = (entry for entry in entries if _lost(name, firm, entry, gone))
+    return set().union(*(firms_of(entry, owner) for entry in lost))
 
 
 def _states(link: sqlite3.Connection, stock: str) -> Iterable[tuple[str, list[object]]]:
@@ -175,21 +155,6 @@ def _forget_states(link: sqlite3.Connection, stock: str, gone: Numbers) -> None:
             link.execute("UPDATE last_state SET pages = ? WHERE request = ?", (pack(left), request))
 
 
-def _withheld(link: sqlite3.Connection, stock: str, gone: Numbers) -> tuple[Withheld, ...]:
-    """Was verschwindet, mit Quelle und Kennungen aus dem gespeicherten Stand."""
-    found = [Withheld(database_key(stock, number)) for number in sorted(gone.firms)]
-    for request, pages in _states(link, stock):
-        name, firm = _request(request)
-        field = "beleg_id" if name in _SEARCHES else "id"
-        for entry in (entry for page in pages for entry in _entries(page)):
-            record = str(entry.get(field) or "")
-            if name in (*_SEARCHES, "belege") and record in gone.records:
-                key = database_key(stock, firm or str(entry["id"]))
-                source, reference = (str(entry.get(n) or "") for n in ("quelle", "original_id"))
-                found.append(Withheld(key, source, record, reference))
-    return tuple(dict.fromkeys(found))
-
-
 def _own_part(keys: Sequence[str], names: Sequence[str], places: Sequence[str]) -> tuple[str, str]:
     """Namen und Orte einer Entscheidung, die auch ein eigener Fund belegt."""
     own = [named for key in keys if (named := split_name(key))]
@@ -200,12 +165,11 @@ def _own_part(keys: Sequence[str], names: Sequence[str], places: Sequence[str]) 
     return pack(kept), pack(near)
 
 
-def forget(link: sqlite3.Connection, stock: str, gone: Numbers) -> tuple[Withheld, ...]:
+def forget(link: sqlite3.Connection, stock: str, gone: Numbers) -> None:
     """Löscht aus dem letzten Stand und aus Suchläufen.
 
     Entscheidungen bleiben. Sie verlieren Name und Ort, soweit kein eigener Fund sie belegt.
     """
-    withheld = _withheld(link, stock, gone)
     _forget_states(link, stock, gone)
     keys = {database_key(stock, number) for number in gone.firms}
     hits = link.execute("SELECT run_id, position, keys FROM run_hit").fetchall()
@@ -222,4 +186,3 @@ def forget(link: sqlite3.Connection, stock: str, gone: Numbers) -> tuple[Withhel
             if key in keys
         ],
     )
-    return withheld

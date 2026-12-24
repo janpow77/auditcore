@@ -7,7 +7,10 @@ Der Baustein enthält keinen Datenbestand. Ohne verknüpfte Firmendatenbank legt
 from .contract import interface_contract
 from .local import LocalDatabase
 from .model import (
+    GONE,
     INTERFACE_VERSION,
+    PRESENT,
+    UNCHECKED,
     Amount,
     Answer,
     BranchHit,
@@ -22,13 +25,13 @@ from .model import (
     LocalDatabaseError,
     Origin,
     OtherValue,
+    Presence,
     Proposal,
     ProposalEvidence,
     Receipt,
     SourceError,
     SourceRecord,
     SourceState,
-    Withheld,
 )
 from .remote import DatabaseInfo, RemoteDatabase
 from .search import CompanySearch, DirectFetch, DirectResult
@@ -38,7 +41,10 @@ from .transfer import Preview, preview, send
 from .transport import Connection, Secret
 
 __all__ = [
+    "GONE",
     "INTERFACE_VERSION",
+    "PRESENT",
+    "UNCHECKED",
     "Amount",
     "Answer",
     "BranchHit",
@@ -60,6 +66,7 @@ __all__ = [
     "LocalDatabaseError",
     "Origin",
     "OtherValue",
+    "Presence",
     "Preview",
     "Proposal",
     "ProposalEvidence",
@@ -70,7 +77,6 @@ __all__ = [
     "SourceError",
     "SourceRecord",
     "SourceState",
-    "Withheld",
     "interface_contract",
     "preview",
     "send",

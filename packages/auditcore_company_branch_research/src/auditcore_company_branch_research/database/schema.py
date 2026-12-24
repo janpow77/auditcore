@@ -44,5 +44,10 @@ _VERSION_2 = (
     """CREATE TABLE last_state (
         request TEXT PRIMARY KEY, saved_at TEXT NOT NULL, pages TEXT NOT NULL)""",
 )
+_VERSION_3 = (
+    # Auffällig viele Löschungen je Bestand; sie gelten erst nach einer späteren Bestätigung.
+    """CREATE TABLE pending_deletion (
+        stock TEXT PRIMARY KEY, noted_at TEXT NOT NULL, numbers TEXT NOT NULL)""",
+)
 # Schritt n hebt eine Datei von Fassung n - 1 auf Fassung n.
-STEPS: tuple[tuple[str, ...], ...] = (_VERSION_1, _VERSION_2)
+STEPS: tuple[tuple[str, ...], ...] = (_VERSION_1, _VERSION_2, _VERSION_3)

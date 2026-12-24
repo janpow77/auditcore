@@ -512,7 +512,8 @@ gültig, solange er eine Fundstelle nennt.
 **Letzter Stand.** Antworten bleiben für einen Ausfall gespeichert und verfallen nach
 `Settings.last_state_days` Tagen (Konfiguration `letzter_stand_tage`, Vorgabe 90, 0 speichert
 nichts). Eine Antwort mit minderndem Hinweis wird samt Hinweis gespeichert, wenn es noch keinen
-gültigen Stand gibt oder dieser schon dieselben Hinweise trägt. Sonst bleibt der bessere Stand, und
+gültigen Stand gibt oder dieser schon gleichartige Hinweise trägt; verglichen werden Code und Zahl,
+nicht der Wortlaut. Sonst bleibt der bessere Stand, und
 die Antwort nennt `letzter_stand_nicht_gespeichert`. Dauerhafte Regeln der Gegenstelle mit eigenem
 Code zählen dabei nicht: `personen_ausgenommen`, `weitergabe_ungeklaert`, `treffer_begrenzt` und
 `liste_gekuerzt`. Suchläufe speichern von Firmen der Firmendatenbank nur die Kennung. Jede Antwort
@@ -526,8 +527,12 @@ Firmendatenbank wieder antwortet und der Abgleich gelingt, längstens bis zum Ve
 
 Der Abgleich hat für alle Anfragen zusammen höchstens zehn Sekunden und höchstens ein Viertel der
 Restzeit des Aufrufs. Scheitert er, gilt die Firmendatenbank nicht als ausgefallen. Die Antworten
-nennen `abgleich_fehlt`, und nach fünf Minuten folgt der nächste Versuch. Meldet die Gegenstelle
-alles als gelöscht, fragt der Baustein ein zweites Mal.
+nennen `abgleich_fehlt`, und nach fünf Minuten folgt der nächste Versuch. Eine Antwort mit minderndem
+Hinweis zählt nicht. Fehlt in einem Paket alles, fragt der Baustein sofort ein zweites Mal. Fehlen
+mehr als 10 und mehr als 20 Prozent der Firmen oder der Belege, bleiben sie zunächst gespeichert, und
+die Antworten nennen `abgleich_auffaellig`. Gelöscht wird, wenn ein Abgleich nach mindestens einer
+Stunde dasselbe ergibt, auch aus einem anderen Prozess. Was eine Antwort selbst ausgibt, löscht sie
+nie.
 
 Mit einem gelöschten Beleg entfallen seine Treffer und sein Eintrag in der Belegliste, außerdem alle
 Angaben, die aus ihm stammen können: weitere Gründe bei anderen Treffern derselben Firma, ihre
@@ -539,25 +544,38 @@ Paket nicht.
 **Einzelne unbrauchbare Angaben.** Eine Webadresse ohne `http://` oder `https://` bleibt leer
 (`webadresse_ungueltig`). Eine unbekannte Angabe zur Weitergabe gilt als ungeklärt
 (`weitergabe_unbekannt`). Einträge, deren Weitergabe untersagt ist, gibt der Baustein nicht aus und
-speichert sie nicht. Andere Verstöße gegen den Vertrag verwerfen weiterhin die ganze Antwort.
+speichert sie nicht. Auch aus früheren gespeicherten Antworten verschwinden sie, über die Belegkennung
+oder ohne eine solche über Firma und Quelle. Andere Verstöße gegen den Vertrag verwerfen weiterhin die ganze Antwort.
 
-**Zurückgezogene Einträge.** `Answer.withheld` nennt, was die Firmendatenbank nicht mehr ausgibt. Eine
-Anwendung mit eigener Prüfliste, eigenem Export oder Bericht muss diese Angaben dort entfernen. Jeder
-Eintrag (`Withheld`) enthält nur den Firmenschlüssel `key`, die Quelle `source` und die Kennungen
-`record` und `reference` (zusammen `references`), nie Namen, Texte oder einen Grund:
+**Eigene Ablage prüfen.** Wer Treffer oder Belege selbst speichert, etwa in Prüfliste, Export oder
+Bericht, fragt vor der Verwendung mit `still_there`, was die Firmendatenbank noch ausgibt:
 
-| Gesetzt | Betrifft |
+```python
+answer = search.still_there(companies=[hit.key], records=[(hit.key, hit.record)])
+gone = [key for key, state in answer.data.companies.items() if state == GONE]
+```
+
+Je Beleg sind dafür der Firmenschlüssel und die Belegkennung zu speichern (`BranchHit.record`,
+`SourceRecord.key`, nicht `reference`). Die Abfrage braucht keinen letzten Stand und ändert nichts;
+übertragen werden nur Kennungen dieser Firmendatenbank. Verbraucher sollen die Kennungen nicht
+protokollieren.
+
+| Stand | Bedeutung |
 |---|---|
-| nur `key` | die ganze Firma |
-| `key`, `source` und Kennungen | diesen Beleg |
-| `key` und `source` ohne Kennung | die Angaben dieser Quelle zur Firma, die keine Kennung tragen |
+| `vorhanden` (`PRESENT`) | wird noch ausgegeben |
+| `nicht_mehr_vorhanden` (`GONE`) | gelöscht, zusammengeführt oder untersagt, ohne Unterschied: entfernen |
+| `nicht_geprueft` (`UNCHECKED`) | keine sichere Antwort, der Grund steht in `limitations`: nichts entfernen |
 
-Die Liste speist sich aus untersagten Einträgen der Antwort und aus dem Abgleich gelöschter Einträge.
-Lässt die Firmendatenbank Untersagtes schon selbst weg, meldet sie es im Abgleich als nicht mehr
-vorhanden, ohne Unterschied zu Gelöschtem. Der Abgleich kennt nur, was lokal gespeichert ist: nichts,
-was verfallen ist, und nichts bei `letzter_stand_tage = 0`. Sein Fund steht bis zum nächsten Abgleich
-in jeder Antwort derselben Instanz, in einer neuen Instanz nicht mehr. Antworten aus dem letzten
-Stand und von Gegenstellen ohne Abgleich haben eine leere Liste, soweit sie nichts Untersagtes liefern.
+Ist eine Firma `GONE`, entfällt alles zu ihr. Bei Ausfall, älterer Gegenstelle, fremder oder
+ungültiger Kennung und bei einer als unvollständig gekennzeichneten Antwort bleibt es bei
+`UNCHECKED`. Fehlen mehr als 10 und mehr als 20 Prozent der Firmen oder der Belege, bleiben auch diese
+`UNCHECKED` (`auffaellig_viele`). Erst wenn eine zweite Abfrage mit Abstand, etwa nach einer Stunde,
+dasselbe ergibt, gilt es; sie läuft mit `accept_many=True`. Deshalb alles in einem Aufruf übergeben,
+er teilt selbst in Pakete.
+
+Einen Treffer ohne Belegkennung prüft die Abfrage nur über seine Firma. Wird allein seine Quelle
+untersagt, bemerkt sie das nicht. Solche Treffer ersetzt der Verbraucher bei der nächsten
+vollständigen Branchensuche.
 
 **Vorschläge.** `preview(local, remote)` zeigt, was übertragen würde, und überträgt selbst nur die
 Anmeldung. `send(local, remote, shown)` überträgt genau das: Name, Ort und Gebiet sowie je Beleg Quelle,

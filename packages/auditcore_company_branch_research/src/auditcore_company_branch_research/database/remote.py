@@ -1,6 +1,7 @@
 """Anbindung einer Firmendatenbank über HTTP. Jede Antwort wird gegen den Vertrag geprüft."""
 
 from collections.abc import Callable, Iterable, Sequence
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from time import monotonic
 from typing import TypeVar
@@ -9,8 +10,8 @@ from urllib.parse import quote
 from .contract import Fields, endpoint
 from .findings import pack
 from .last_state import LastState, Saved, day
+from .marks import Numbers, mark
 from .messages import (
-    STANDING,
     Reply,
     branch_message,
     database_key,
@@ -40,15 +41,16 @@ from .model import (
     CompanyQuery,
     Limitation,
     Origin,
+    Presence,
     Proposal,
     Receipt,
     SourceError,
     SourceRecord,
     SourceState,
-    Withheld,
 )
-from .pages import Pages, gathered
-from .reconcile import Reconciler
+from .pages import Pages, gathered, reduced
+from .presence import look_up, unchecked
+from .reconcile import Contact, Reconciler
 from .transport import Connection, Transport
 
 _PROPOSALS = 100
@@ -60,11 +62,6 @@ T = TypeVar("T")
 
 def _definition(name: str) -> str:
     return str(endpoint(name)["daten"]).removeprefix("#/$defs/")
-
-
-def _reduced(limitations: Iterable[Limitation]) -> frozenset[Limitation]:
-    """Was eine Antwort mindert; dauerhafte Regeln der Gegenstelle zählen nicht."""
-    return frozenset(e for e in limitations if e.reduces and e.code not in STANDING)
 
 
 def _entries(reply: Reply, build: Callable[[object, Reply], T]) -> list[T]:
@@ -114,21 +111,25 @@ class RemoteDatabase:
             else None
         )
 
-    def _ask(self, name: str, deadline: float, *, path: str = "", body: object = None) -> Reply:
+    def _ask(
+        self, name: str, deadline: float, *, path: str = "", body: object = None, firm: str = ""
+    ) -> Reply:
         """Eine Anfrage und ihre geprüfte Antwort, ohne Folgen für die Ausfallpause."""
         target = endpoint(name)
         raw = self._transport.request(
             str(target["methode"]), path or str(target["pfad"]), body, deadline
         )
         self._answered = monotonic()
-        return read_reply(raw, _definition(name))
+        return read_reply(raw, _definition(name), name, firm)
 
-    def _call(self, name: str, deadline: float, *, path: str = "", body: object = None) -> Reply:
+    def _call(
+        self, name: str, deadline: float, *, path: str = "", body: object = None, firm: str = ""
+    ) -> Reply:
         """Wie _ask; nach einem Ausfall fragt eine Minute lang niemand erneut an."""
         if self._outage and monotonic() < self._outage[1]:
             raise SourceError(self._outage[0].code, self._outage[0].text)
         try:
-            reply = self._ask(name, deadline, path=path, body=body)
+            reply = self._ask(name, deadline, path=path, body=body, firm=firm)
         except SourceError as exc:
             # Antwortete sie in diesem Aufruf schon, ist nur dessen Gesamtzeit verbraucht.
             spent = exc.code == "zeitgrenze" and self._answered > deadline - self._connection.total
@@ -138,12 +139,15 @@ class RemoteDatabase:
         self._outage = None
         return reply
 
-    def _contact(self, stock: str, deadline: float) -> tuple[Limitation, ...]:
+    def _contact(self, stock: str, deadline: float) -> Contact:
         """Jeder Kontakt gleicht bei Bedarf ab, immer bevor der letzte Stand einspringt."""
-        return self._reconciler.contact(stock, deadline) if self._reconciler else ()
+        return self._reconciler.contact(stock, deadline) if self._reconciler else Contact()
 
-    def _gone(self) -> tuple[Withheld, ...]:
-        return self._reconciler.withheld if self._reconciler else ()
+    def _forget(self, stock: str, gone: Numbers) -> None:
+        if gone and self._last_state:
+            # Eine nicht nutzbare lokale Datei meldet schon _keep.
+            with suppress(SourceError):
+                self._last_state.forget(stock, gone)
 
     def _keep(
         self, name: str, request: str, replies: Sequence[Reply], limitations: Iterable[Limitation]
@@ -151,9 +155,9 @@ class RemoteDatabase:
         """Speichert die Antwort, außer sie ist stärker gemindert als der gespeicherte Stand."""
         if self._last_state is None:
             return ()
-        reduced = _reduced(limitations)
-        older = self._last_state.load(request, _definition(name)) if reduced else None
-        if older and not reduced <= _reduced(gathered(older.replies).limitations):
+        lessened = reduced(limitations)
+        older = self._last_state.load(request, _definition(name)) if lessened else None
+        if older and not lessened <= reduced(gathered(older.replies).limitations):
             text = (
                 "Diese eingeschränkte Antwort ist nicht für einen Ausfall gespeichert; "
                 f"der Stand vom {day(older.replies[0].data_as_of)} bleibt."
@@ -183,7 +187,6 @@ class RemoteDatabase:
         build: Callable[[object, Reply], T],
         request: str,
         limit: int | None = None,
-        key: str = "",
     ) -> Answer[tuple[T, ...]]:
         """Liest alle Seiten; bei einem Ausfall ergänzt oder ersetzt sie der letzte Stand."""
         deadline = self._deadline()
@@ -194,9 +197,9 @@ class RemoteDatabase:
             if saved is None:
                 raise
             return self._from_saved(saved, exc, build, limit)
-        pages, found, kept = Pages(reply, key, self._last_state), _entries(reply, build), [reply]
-        pages.limitations.update(dict.fromkeys(self._contact(reply.stock, deadline)))
-        pages.withheld |= dict.fromkeys(self._gone())
+        pages, found, kept = Pages(reply), _entries(reply, build), [reply]
+        contact = self._contact(reply.stock, deadline)
+        pages.limitations.update(dict.fromkeys(contact.notes))
         cause: SourceError | None = None
         try:
             for _ in range(self._connection.max_pages - 1):
@@ -210,7 +213,9 @@ class RemoteDatabase:
         except SourceError as exc:
             cause = exc
             pages.note(exc.code, f"{exc.text} Der Abruf ist nur zum Teil gelesen.")
-        else:
+        # Erst nach allen Seiten steht fest, was diese Antwort selbst noch ausgibt.
+        self._forget(reply.stock, pages.withdrawn(contact.gone))
+        if cause is None:
             if pages.last.cursor or limit is not None and len(found) > limit:
                 pages.note(
                     "treffer_begrenzt",
@@ -228,7 +233,6 @@ class RemoteDatabase:
             _unique([*answer.data, *older.data], limit),
             (*answer.origins, *older.origins),
             (*answer.limitations, *older.limitations),
-            withheld=answer.withheld,
         )
 
     def _from_saved(
@@ -297,14 +301,15 @@ class RemoteDatabase:
         self, name: str, build: Callable[[object, Reply], T], key: str = ""
     ) -> Answer[tuple[T, ...]]:
         path, stock = path_of(name, key) if key else (str(endpoint(name)["pfad"]), "")
+        firm = mark(key.rpartition("|")[2])
 
         def load(cursor: str, deadline: float) -> Reply:
             suffix = f"?weiter={quote(cursor, safe='')}" if cursor else ""
-            reply = self._call(name, deadline, path=path + suffix)
+            reply = self._call(name, deadline, path=path + suffix, firm=firm)
             same_stock(reply, stock)
             return reply
 
-        return self._pages(name, load, build, self._request(name, path, None, None), key=key)
+        return self._pages(name, load, build, self._request(name, path, None, None))
 
     def company(self, key: str) -> Answer[Company | None]:
         """Firma mit maßgeblichen Werten; None, wenn die Firmendatenbank sie nicht führt."""
@@ -329,10 +334,10 @@ class RemoteDatabase:
         found = _company(reply, key)
         if fresh:
             contact = self._contact(stock, deadline)
+            self._forget(stock, Pages(reply).withdrawn(contact.gone))
             unsaved = self._keep("firma", request, fresh, reply.limitations)
-            limitations = (*contact, *unsaved)
-        withheld = self._gone() if fresh else ()
-        return Answer(found, origin, (*limitations, *reply.limitations), withheld=withheld)
+            limitations = (*contact.notes, *unsaved)
+        return Answer(found, origin, (*limitations, *reply.limitations))
 
     def records(self, key: str) -> Answer[tuple[SourceRecord, ...]]:
         """Belege mit Herkunft und Stand."""
@@ -345,6 +350,20 @@ class RemoteDatabase:
     def source_states(self) -> Answer[tuple[SourceState, ...]]:
         """Stand der Quellen."""
         return self._listing("quellen", read_state)
+
+    def still_there(
+        self,
+        companies: Iterable[str] = (),
+        records: Iterable[tuple[str, str]] = (),
+        *,
+        accept_many: bool = False,
+    ) -> Answer[Presence]:
+        """Stand der übergebenen Kennungen, siehe CompanySearch.still_there."""
+        return look_up(
+            lambda name, body: self._call(name, self._deadline(), body=body),
+            unchecked(companies, records),
+            accept_many,
+        )
 
     def propose(self, proposals: Sequence[Proposal]) -> Answer[tuple[Receipt, ...]]:
         """Überträgt Vorschläge. Der übliche Weg mit Vorschau ist transfer.send."""

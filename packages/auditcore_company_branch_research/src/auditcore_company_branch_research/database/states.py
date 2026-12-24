@@ -5,8 +5,8 @@ from collections.abc import Sequence
 
 from .file import LocalFile
 from .findings import pack
-from .forget import Numbers, forget, stored_numbers
-from .model import Withheld
+from .forget import forget, stored_numbers
+from .marks import Numbers
 from .text import storable
 
 
@@ -48,7 +48,28 @@ class StoredStates:
         with self.file.read() as link:
             return stored_numbers(link, stock)
 
-    def forget_numbers(self, stock: str, gone: Numbers) -> tuple[Withheld, ...]:
+    def forget_numbers(self, stock: str, gone: Numbers) -> None:
         """Entfernt Firmen und Belege, welche die Firmendatenbank nicht mehr ausgibt."""
         with self.file.write() as link:
-            return forget(link, stock, gone)
+            forget(link, stock, gone)
+
+    def confirm_numbers(self, stock: str, gone: Numbers, at: str, before: str) -> Numbers:
+        """Merkt fraglich Gelöschtes; gibt zurück, was schon vor ``before`` ebenso fehlte."""
+        with self.file.write() as link:
+            query = "SELECT noted_at, numbers FROM pending_deletion WHERE stock = ?"
+            row = link.execute(query, (stock,)).fetchone()
+            if row and gone:
+                if row[0] > before:
+                    return Numbers()
+                if noted := gone & Numbers(*map(frozenset, json.loads(row[1]))):
+                    # Der Eintrag bleibt, bis nichts mehr fraglich ist: Bricht das Programm vor
+                    # dem Löschen ab, bestätigt ihn der nächste Abgleich erneut.
+                    return noted
+            link.execute("DELETE FROM pending_deletion WHERE stock = ?", (stock,))
+            if gone:
+                numbers = pack([sorted(gone.firms), sorted(gone.records)])
+                link.execute(
+                    "INSERT INTO pending_deletion (stock, noted_at, numbers) VALUES (?, ?, ?)",
+                    (stock, at, numbers),
+                )
+        return Numbers()

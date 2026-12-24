@@ -42,12 +42,17 @@ def _is_link(value: object) -> bool:
     return True
 
 
-def forbidden(page: Mapping[str, object], definition: str) -> list[Mapping[str, object]]:
+def entries_of(page: object) -> list[dict[str, object]]:
+    """Einträge einer Antwort; eine einzelne Firma zählt als ein Eintrag."""
+    data = page.get("daten") if isinstance(page, Mapping) else None
+    listed = data if isinstance(data, list) else [data]
+    return [entry for entry in listed if isinstance(entry, dict)]
+
+
+def untold(page: object, definition: str) -> list[dict[str, object]]:
     """Einträge, die tidy wegen untersagter Weitergabe entfernt."""
-    data = page.get("daten")
-    if definition not in _LISTS or not isinstance(data, list):
-        return []
-    return [e for e in data if isinstance(e, dict) and e.get("weitergabe") == "untersagt"]
+    found = entries_of(page) if definition in _LISTS else []
+    return [entry for entry in found if entry.get("weitergabe") == "untersagt"]
 
 
 def tidy(page: Mapping[str, object], definition: str) -> dict[str, object]:

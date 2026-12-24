@@ -1,6 +1,6 @@
 """Gemeinsame Antworten aller Datenquellen: Herkunft, Stand und Einschränkungen sind Pflicht."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Generic, Protocol, TypeVar
@@ -66,25 +66,19 @@ class Limitation:
     reduces: bool = True
 
 
+# Stand einer Kennung nach still_there. Nur GONE erlaubt, etwas zu entfernen.
+PRESENT = "vorhanden"
+GONE = "nicht_mehr_vorhanden"
+# Steht auch bei Treffern, zu denen eigene Entscheidungen nicht lesbar sind.
+UNCHECKED = "nicht_geprueft"
+
+
 @dataclass(frozen=True)
-class Withheld:
-    """Zurückgezogene Angabe der Firmendatenbank: Sie darf nirgends stehen bleiben.
+class Presence:
+    """Stand je übergebener Firma und je Paar aus Firmenschlüssel und Belegkennung."""
 
-    Gelöscht oder untersagt ist absichtlich nicht zu unterscheiden. Nur mit ``key`` betrifft es
-    die ganze Firma, mit ``source`` ohne Kennung alle Angaben dieser Quelle zu ihr, die keine
-    Kennung tragen.
-    """
-
-    key: str
-    source: str = ""
-    # Belegkennung der Firmendatenbank und Kennung bei der Quelle, wie bei BranchHit.
-    record: str = ""
-    reference: str = ""
-
-    @property
-    def references(self) -> tuple[str, ...]:
-        """Alle vorhandenen Kennungen des Belegs."""
-        return tuple(entry for entry in (self.reference, self.record) if entry)
+    companies: Mapping[str, str]
+    records: Mapping[tuple[str, str], str]
 
 
 @dataclass(frozen=True)
@@ -95,8 +89,6 @@ class Answer(Generic[T]):
     origins: tuple[Origin, ...]
     limitations: tuple[Limitation, ...] = ()
     interface_version: str = INTERFACE_VERSION
-    # Was der Aufrufer aus eigenen Ablagen, Exporten und Berichten entfernen muss.
-    withheld: tuple[Withheld, ...] = ()
 
     @property
     def complete(self) -> bool:

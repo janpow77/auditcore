@@ -16,6 +16,7 @@ from .messages import STANDING, is_database_key
 from .model import (
     DATABASE,
     DIRECT,
+    UNCHECKED,
     Answer,
     BranchHit,
     BranchQuery,
@@ -27,20 +28,20 @@ from .model import (
     Limitation,
     LocalDatabaseError,
     Origin,
+    Presence,
     Proposal,
     Receipt,
     SourceError,
     SourceRecord,
     SourceState,
 )
+from .presence import unchecked
 from .remote import RemoteDatabase
 from .report import Report
 from .settings import Settings
 from .tables import Decision
 from .text import storable
 
-# Stand eines Treffers, wenn eigene Entscheidungen nicht lesbar sind.
-UNCHECKED = "nicht_geprueft"
 # Bewusste Grenze: Eine Branche lässt sich bei den Quellen nicht einheitlich abfragen.
 _NOT_DIRECT = Limitation(
     "direkter_abruf_fehlt",
@@ -290,8 +291,26 @@ class CompanySearch:
             (*shared.data, *own.data),
             (*shared.origins, *own.origins),
             (*shared.limitations, *own.limitations),
-            withheld=shared.withheld,
         )
+
+    def still_there(
+        self,
+        companies: Iterable[str] = (),
+        records: Iterable[tuple[str, str]] = (),
+        *,
+        accept_many: bool = False,
+    ) -> Answer[Presence]:
+        """Welche eigenen gespeicherten Firmen und Belege gibt die Firmendatenbank noch aus?
+
+        ``records`` sind Paare aus Firmenschlüssel und Belegkennung (``BranchHit.record``,
+        ``SourceRecord.key``). Entfernen darf der Aufrufer nur, was GONE ist. Fehlt auffällig
+        viel, bleibt das UNCHECKED; ``accept_many`` ist für eine zweite Abfrage mit Abstand.
+        Hängt nicht vom letzten Stand ab und ändert nichts.
+        """
+        if self.remote is None:
+            text = "Es ist keine Firmendatenbank verknüpft."
+            return unchecked(companies, records, Limitation("nicht_verknuepft", text))
+        return self.remote.still_there(companies, records, accept_many=accept_many)
 
     def propose(self, proposals: Sequence[Proposal]) -> Answer[tuple[Receipt, ...]]:
         """Nimmt Vorschläge lokal auf. An die Firmendatenbank gehen sie nur über transfer."""
