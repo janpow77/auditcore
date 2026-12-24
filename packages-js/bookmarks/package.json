@@ -1,0 +1,70 @@
+{
+  "name": "@auditcore/bookmarks",
+  "version": "0.1.0",
+  "description": "Merken mit Stand und Notiz: Kern, austauschbarer Speicher, geprüfter Import und Oberfläche ohne Framework, dazu eine dünne React-Hülle",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/janpow77/auditcore.git",
+    "directory": "packages-js/bookmarks"
+  },
+  "homepage": "https://github.com/janpow77/auditcore/tree/main/packages-js/bookmarks#readme",
+  "bugs": {
+    "url": "https://github.com/janpow77/auditcore/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./style.css": "./dist/auditcore-bookmarks.css",
+    "./standalone.js": "./dist/auditcore-bookmarks.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build && vite build --config vite.standalone.config.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:react19": "node ../../scripts/js/react19-test.mjs test/react.spec.tsx",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "demo": "node demo/server.mjs"
+  },
+  "peerDependencies": {
+    "react": "^18.3.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@auditcore/common": "0.1.2",
+    "@auditcore/ui-core": "0.8.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}
