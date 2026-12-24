@@ -1,7 +1,6 @@
 """Anbindung einer Firmendatenbank über HTTP. Jede Antwort wird gegen den Vertrag geprüft."""
 
 from collections.abc import Callable, Iterable, Sequence
-from contextlib import suppress
 from dataclasses import dataclass, replace
 from time import monotonic
 from typing import TypeVar
@@ -9,7 +8,6 @@ from urllib.parse import quote
 
 from .contract import Fields, endpoint
 from .findings import pack
-from .forget import Numbers
 from .last_state import LastState, Saved, day
 from .messages import (
     STANDING,
@@ -49,6 +47,7 @@ from .model import (
     SourceState,
     Withheld,
 )
+from .pages import Pages, gathered
 from .reconcile import Reconciler
 from .transport import Connection, Transport
 
@@ -99,47 +98,6 @@ class DatabaseInfo:
     accepts_proposals: bool
 
 
-class _Pages:
-    """Sammelt Seiten und hält fest, warum sie unvollständig sind."""
-
-    def __init__(self, first: Reply) -> None:
-        self.first = self.last = first
-        self.limitations: dict[Limitation, None] = dict.fromkeys(first.limitations)
-        self.cursors: set[str] = set()
-        self.withheld: dict[Withheld, None] = {}
-
-    def note(self, code: str, text: str) -> None:
-        self.limitations[Limitation(code, text)] = None
-
-    def add(self, reply: Reply) -> None:
-        if reply.stock != self.first.stock:
-            raise invalid("der Bestand wechselt zwischen zwei Seiten")
-        if reply.data_as_of != self.first.data_as_of:
-            self.note(
-                "datenstand_gewechselt",
-                "Der Datenstand der Firmendatenbank hat sich während des Abrufs geändert.",
-            )
-        self.limitations.update(dict.fromkeys(reply.limitations))
-        self.last = reply
-
-    def next(self) -> str:
-        """Marke der nächsten Seite; eine Wiederholung wäre eine Endlosschleife."""
-        cursor = self.last.cursor
-        if cursor in self.cursors:
-            raise invalid("dieselbe Seite kommt mehrfach")
-        if cursor:
-            self.cursors.add(cursor)
-        return cursor
-
-
-def _gathered(replies: Sequence[Reply]) -> _Pages:
-    """Gespeicherte Seiten mit allen Einschränkungen, die auch beim Abruf galten."""
-    pages = _Pages(replies[0])
-    for reply in replies[1:]:
-        pages.add(reply)
-    return pages
-
-
 class RemoteDatabase:
     """Lesender Zugriff auf eine Firmendatenbank und Abgabe von Vorschlägen."""
 
@@ -184,18 +142,6 @@ class RemoteDatabase:
         """Jeder Kontakt gleicht bei Bedarf ab, immer bevor der letzte Stand einspringt."""
         return self._reconciler.contact(stock, deadline) if self._reconciler else ()
 
-    def _withdraw(self, reply: Reply, key: str = "") -> dict[Withheld, None]:
-        """Untersagte Einträge einer Seite; auch frühere Antworten verlieren ihre Belege."""
-        named = (replace(entry, key=entry.key or key) for entry in reply.withheld)
-        # Nur ein Schlüssel hieße: ganze Firma. Das meldet allein der Abgleich.
-        found = [entry for entry in named if entry.key and (entry.source or entry.references)]
-        records = frozenset(entry.record for entry in found if entry.record)
-        if records and self._last_state:
-            # Eine nicht nutzbare lokale Datei meldet schon _keep.
-            with suppress(SourceError):
-                self._last_state.forget(reply.stock, Numbers(records=records))
-        return dict.fromkeys(found)
-
     def _gone(self) -> tuple[Withheld, ...]:
         return self._reconciler.withheld if self._reconciler else ()
 
@@ -207,7 +153,7 @@ class RemoteDatabase:
             return ()
         reduced = _reduced(limitations)
         older = self._last_state.load(request, _definition(name)) if reduced else None
-        if older and not reduced <= _reduced(_gathered(older.replies).limitations):
+        if older and not reduced <= _reduced(gathered(older.replies).limitations):
             text = (
                 "Diese eingeschränkte Antwort ist nicht für einen Ausfall gespeichert; "
                 f"der Stand vom {day(older.replies[0].data_as_of)} bleibt."
@@ -248,9 +194,9 @@ class RemoteDatabase:
             if saved is None:
                 raise
             return self._from_saved(saved, exc, build, limit)
-        pages, found, kept = _Pages(reply), _entries(reply, build), [reply]
+        pages, found, kept = Pages(reply, key, self._last_state), _entries(reply, build), [reply]
         pages.limitations.update(dict.fromkeys(self._contact(reply.stock, deadline)))
-        pages.withheld |= dict.fromkeys(self._gone()) | self._withdraw(reply, key)
+        pages.withheld |= dict.fromkeys(self._gone())
         cause: SourceError | None = None
         try:
             for _ in range(self._connection.max_pages - 1):
@@ -259,7 +205,6 @@ class RemoteDatabase:
                     break
                 reply = load(cursor, deadline)
                 pages.add(reply)
-                pages.withheld |= self._withdraw(reply, key)
                 found.extend(_entries(reply, build))
                 kept.append(reply)
         except SourceError as exc:
@@ -273,14 +218,8 @@ class RemoteDatabase:
                 )
             unsaved = self._keep(name, request, kept, pages.limitations)
             pages.limitations.update(dict.fromkeys(unsaved))
-        origin = Origin(DATABASE, pages.first.stock, pages.first.data_as_of)
         # Verschiebt sich der Bestand zwischen zwei Seiten, kommt eine Firma doppelt.
-        answer = Answer(
-            _unique(found, limit),
-            (origin,),
-            tuple(pages.limitations),
-            withheld=tuple(pages.withheld),
-        )
+        answer = pages.answer(_unique(found, limit))
         saved = self._saved(name, request, cause) if cause else None
         if cause is None or saved is None:
             return answer
@@ -300,7 +239,7 @@ class RemoteDatabase:
         limit: int | None,
     ) -> Answer[tuple[T, ...]]:
         """Antwort aus dem letzten Stand. Jeder Treffer trägt diese Herkunft."""
-        first, notes = saved.replies[0], _gathered(saved.replies).limitations
+        first, notes = saved.replies[0], gathered(saved.replies).limitations
         origin = Origin(LAST_STATE, first.stock, first.data_as_of, saved.at)
         found = [
             replace(entry, origin=origin) if isinstance(entry, (CompanyHit, BranchHit)) else entry
