@@ -20,6 +20,7 @@ from auditcore_company_branch_research.database import (
     LocalDatabase,
     Settings,
     SourceState,
+    Withheld,
     reconcile,
     remote,
     transport,
@@ -731,3 +732,113 @@ def test_deleted_company_takes_its_records_along(path: Path) -> None:
         server.deleted = {"f3"}
         CompanySearch(settings).source_states()
     assert b"Erfundenes Vorhaben" not in content(path)
+
+
+def test_forbidden_entries_are_named_without_names_or_texts(path: Path) -> None:
+    def change(name, page, value):
+        kind = {"weitergabe": "untersagt"} if server.forbidden and page == 1 else {}
+        return {**value, "daten": [{**e, **kind} for e in value["daten"]]} if kind else value
+
+    with company_server() as server:
+        server.branches = [place(number, original_id=f"o{number}") for number in range(10, 14)]
+        server.branches[3].update(beleg_id=None, original_id=None)
+        server.change, server.forbidden = change, False
+        settings = linked(path, server)
+        search = CompanySearch(settings)
+        assert search.branches(BRANCH).withheld == search.records(F1).withheld == ()
+        assert search.search(QUERY).withheld == ()
+        search.branches(BranchQuery("andere Suche", "Hessen"))
+        server.forbidden = True
+        hits, records = search.branches(BRANCH), search.records(F1)
+        # Auch die frühere Antwort auf eine andere Frage enthält den Beleg nicht mehr.
+        assert content(path).count(b"Haus 12") == 0
+    assert hits.withheld == (
+        Withheld("db|testbestand|n12", "Liste 12.", "r12", "o12"),
+        Withheld("db|testbestand|n13", "Liste 13."),
+    )
+    assert hits.withheld[0].references == ("o12", "r12") and hits.withheld[1].references == ()
+    (record,) = records.withheld
+    assert (record.key, record.record) == (F1, "b2") and record.source
+    assert CompanySearch(settings).branches(BRANCH).withheld == ()
+
+
+def test_forbidden_entry_does_not_return_from_the_last_state(path: Path) -> None:
+    def change(name, page, value):
+        if name != "branchensuche":
+            return value
+        if page == 1:
+            return None
+        return {**value, "daten": [{**e, "weitergabe": "untersagt"} for e in value["daten"]]}
+
+    with company_server() as server:
+        server.branches = [place(number) for number in range(10, 14)]
+        settings = linked(path, server)
+        CompanySearch(settings).branches(BRANCH)
+        server.change = change
+        answer = CompanySearch(settings).branches(BRANCH)
+    assert [hit.record for hit in answer.data] == ["r12", "r13"]
+    assert [entry.record for entry in answer.withheld] == ["r10", "r11"]
+
+
+@pytest.mark.parametrize("call", ["search", "branches", "records", "company", "source_states"])
+def test_deleted_entries_are_named_until_the_next_reconciliation(
+    path: Path, monkeypatch: pytest.MonkeyPatch, call: str
+) -> None:
+    ahead = moving_clock(monkeypatch)
+    given = {"source_states": (), "branches": (BRANCH,), "search": (QUERY,)}.get(call, (F1,))
+    with company_server() as server:
+        server.branches = [place(number, original_id=f"o{number}") for number in (10, 11)]
+        settings = linked(path, server)
+        first = CompanySearch(settings)
+        first.search(QUERY), first.branches(BRANCH), first.records(F1)
+        server.deleted = {"f3", "r10", "b1"}
+        marks = ("id", "beleg_id")
+        server.change = lambda name, page, value: (
+            {
+                **value,
+                "daten": [
+                    entry
+                    for entry in value["daten"]
+                    if server.deleted.isdisjoint(entry.get(mark) for mark in marks)
+                ],
+            }
+            if isinstance(value["daten"], list)
+            else value
+        )
+        search = CompanySearch(settings)
+        answers = [getattr(search, call)(*given).withheld for _ in range(2)]
+        ahead[0] = 3601.0
+        later = getattr(search, call)(*given).withheld
+    assert answers[0] == answers[1] and later == ()
+    firm_gone, hit, record = sorted(answers[0], key=lambda e: (bool(e.source), e.record != "r10"))
+    assert firm_gone == Withheld("db|testbestand|f3")
+    assert hit == Withheld("db|testbestand|n10", "Liste 10.", "r10", "o10")
+    assert (record.key, record.record) == (F1, "b1")
+    assert "Beispiel" not in repr(answers) and "Grund" not in repr(answers)
+
+
+def test_older_database_and_outage_name_nothing_withheld(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        CompanySearch(settings).search(QUERY)
+        server.old = True
+        assert CompanySearch(settings).search(QUERY).withheld == ()
+    assert CompanySearch(settings).search(QUERY).withheld == ()
+    assert CompanySearch(settings).records(F1).withheld == ()
+
+
+@pytest.mark.parametrize("wrong", [7, None, ["x"], "x" * 301])
+def test_forbidden_entry_without_readable_marks_never_means_a_whole_company(
+    path: Path, wrong: object
+) -> None:
+    broken = [
+        {"weitergabe": "untersagt", "id": number, "quelle": wrong, "original_id": wrong}
+        for number in (wrong, "n10")
+    ]
+    with company_server() as server:
+        server.branches = [place(10)]
+        server.change = lambda name, page, value: (
+            {**value, "daten": broken} if name == "branchensuche" else value
+        )
+        answer = CompanySearch(linked(path, server)).branches(BRANCH)
+    assert answer.data == () and answer.withheld == ()

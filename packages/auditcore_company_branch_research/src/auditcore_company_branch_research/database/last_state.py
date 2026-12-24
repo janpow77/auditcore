@@ -10,7 +10,7 @@ from typing import Protocol
 from .file import now
 from .forget import Numbers
 from .messages import Reply, read_reply
-from .model import LocalDatabaseError, SourceError
+from .model import LocalDatabaseError, SourceError, Withheld
 
 # Verweigert die Firmendatenbank den Zugriff, gilt das auch für ihren letzten Stand.
 REFUSED = ("anmeldung_abgelehnt",)
@@ -34,8 +34,8 @@ class StateStore(Protocol):
     def state_numbers(self, stock: str) -> Numbers:
         """Alle gespeicherten Firmen und Belege dieses Bestands."""
 
-    def forget_numbers(self, stock: str, gone: Numbers) -> None:
-        """Entfernt gelöschte Firmen und Belege."""
+    def forget_numbers(self, stock: str, gone: Numbers) -> tuple[Withheld, ...]:
+        """Entfernt gelöschte Firmen und Belege; nennt, was gespeichert war."""
 
 
 @dataclass(frozen=True)
@@ -127,5 +127,5 @@ class LastState:
         """Was gespeichert ist und inzwischen gelöscht sein kann."""
         return self._open().state_numbers(stock)
 
-    def forget(self, stock: str, gone: Numbers) -> None:
-        self._open().forget_numbers(stock, gone)
+    def forget(self, stock: str, gone: Numbers) -> tuple[Withheld, ...]:
+        return self._open().forget_numbers(stock, gone)

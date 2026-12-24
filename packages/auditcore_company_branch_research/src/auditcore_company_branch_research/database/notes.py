@@ -42,6 +42,14 @@ def _is_link(value: object) -> bool:
     return True
 
 
+def forbidden(page: Mapping[str, object], definition: str) -> list[Mapping[str, object]]:
+    """Einträge, die tidy wegen untersagter Weitergabe entfernt."""
+    data = page.get("daten")
+    if definition not in _LISTS or not isinstance(data, list):
+        return []
+    return [e for e in data if isinstance(e, dict) and e.get("weitergabe") == "untersagt"]
+
+
 def tidy(page: Mapping[str, object], definition: str) -> dict[str, object]:
     """Lässt einzelne unbrauchbare Angaben weg, statt die ganze Antwort zu verwerfen.
 
@@ -51,12 +59,11 @@ def tidy(page: Mapping[str, object], definition: str) -> dict[str, object]:
     if definition not in _LISTS or not isinstance(data, list):
         return dict(page)
     kept: list[object] = []
-    forbidden = unknown = website = False
+    unknown = website = False
     for entry in data:
         if isinstance(entry, dict):
             sharing, address = entry.get("weitergabe"), entry.get("webadresse")
             if sharing == "untersagt":
-                forbidden = True
                 continue
             if isinstance(sharing, str) and sharing not in _SHARING:
                 entry, unknown = {**entry, "weitergabe": "ungeklaert"}, True
@@ -64,7 +71,7 @@ def tidy(page: Mapping[str, object], definition: str) -> dict[str, object]:
                 entry, website = {**entry, "webadresse": None}, True
         kept.append(entry)
     result = {**page, "daten": kept}
-    if forbidden:
+    if len(kept) < len(data):
         result = with_note(result, UNCLEAR, _FORBIDDEN)
     if unknown:
         result = with_note(result, "weitergabe_unbekannt", _UNKNOWN, reduces=False)

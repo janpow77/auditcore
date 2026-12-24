@@ -28,6 +28,7 @@ from .model import (
     SourceError,
     SourceRecord,
     SourceState,
+    Withheld,
 )
 from .remote import DatabaseInfo, RemoteDatabase
 from .search import CompanySearch, DirectFetch, DirectResult
@@ -69,6 +70,7 @@ __all__ = [
     "SourceError",
     "SourceRecord",
     "SourceState",
+    "Withheld",
     "interface_contract",
     "preview",
     "send",

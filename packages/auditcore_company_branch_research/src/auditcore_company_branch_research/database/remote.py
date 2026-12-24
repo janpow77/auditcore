@@ -1,6 +1,7 @@
 """Anbindung einer Firmendatenbank über HTTP. Jede Antwort wird gegen den Vertrag geprüft."""
 
 from collections.abc import Callable, Iterable, Sequence
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from time import monotonic
 from typing import TypeVar
@@ -8,6 +9,7 @@ from urllib.parse import quote
 
 from .contract import Fields, endpoint
 from .findings import pack
+from .forget import Numbers
 from .last_state import LastState, Saved, day
 from .messages import (
     STANDING,
@@ -45,6 +47,7 @@ from .model import (
     SourceError,
     SourceRecord,
     SourceState,
+    Withheld,
 )
 from .reconcile import Reconciler
 from .transport import Connection, Transport
@@ -103,6 +106,7 @@ class _Pages:
         self.first = self.last = first
         self.limitations: dict[Limitation, None] = dict.fromkeys(first.limitations)
         self.cursors: set[str] = set()
+        self.withheld: dict[Withheld, None] = {}
 
     def note(self, code: str, text: str) -> None:
         self.limitations[Limitation(code, text)] = None
@@ -180,6 +184,21 @@ class RemoteDatabase:
         """Jeder Kontakt gleicht bei Bedarf ab, immer bevor der letzte Stand einspringt."""
         return self._reconciler.contact(stock, deadline) if self._reconciler else ()
 
+    def _withdraw(self, reply: Reply, key: str = "") -> dict[Withheld, None]:
+        """Untersagte Einträge einer Seite; auch frühere Antworten verlieren ihre Belege."""
+        named = (replace(entry, key=entry.key or key) for entry in reply.withheld)
+        # Nur ein Schlüssel hieße: ganze Firma. Das meldet allein der Abgleich.
+        found = [entry for entry in named if entry.key and (entry.source or entry.references)]
+        records = frozenset(entry.record for entry in found if entry.record)
+        if records and self._last_state:
+            # Eine nicht nutzbare lokale Datei meldet schon _keep.
+            with suppress(SourceError):
+                self._last_state.forget(reply.stock, Numbers(records=records))
+        return dict.fromkeys(found)
+
+    def _gone(self) -> tuple[Withheld, ...]:
+        return self._reconciler.withheld if self._reconciler else ()
+
     def _keep(
         self, name: str, request: str, replies: Sequence[Reply], limitations: Iterable[Limitation]
     ) -> tuple[Limitation, ...]:
@@ -218,6 +237,7 @@ class RemoteDatabase:
         build: Callable[[object, Reply], T],
         request: str,
         limit: int | None = None,
+        key: str = "",
     ) -> Answer[tuple[T, ...]]:
         """Liest alle Seiten; bei einem Ausfall ergänzt oder ersetzt sie der letzte Stand."""
         deadline = self._deadline()
@@ -230,6 +250,7 @@ class RemoteDatabase:
             return self._from_saved(saved, exc, build, limit)
         pages, found, kept = _Pages(reply), _entries(reply, build), [reply]
         pages.limitations.update(dict.fromkeys(self._contact(reply.stock, deadline)))
+        pages.withheld |= dict.fromkeys(self._gone()) | self._withdraw(reply, key)
         cause: SourceError | None = None
         try:
             for _ in range(self._connection.max_pages - 1):
@@ -238,6 +259,7 @@ class RemoteDatabase:
                     break
                 reply = load(cursor, deadline)
                 pages.add(reply)
+                pages.withheld |= self._withdraw(reply, key)
                 found.extend(_entries(reply, build))
                 kept.append(reply)
         except SourceError as exc:
@@ -253,7 +275,12 @@ class RemoteDatabase:
             pages.limitations.update(dict.fromkeys(unsaved))
         origin = Origin(DATABASE, pages.first.stock, pages.first.data_as_of)
         # Verschiebt sich der Bestand zwischen zwei Seiten, kommt eine Firma doppelt.
-        answer = Answer(_unique(found, limit), (origin,), tuple(pages.limitations))
+        answer = Answer(
+            _unique(found, limit),
+            (origin,),
+            tuple(pages.limitations),
+            withheld=tuple(pages.withheld),
+        )
         saved = self._saved(name, request, cause) if cause else None
         if cause is None or saved is None:
             return answer
@@ -262,6 +289,7 @@ class RemoteDatabase:
             _unique([*answer.data, *older.data], limit),
             (*answer.origins, *older.origins),
             (*answer.limitations, *older.limitations),
+            withheld=answer.withheld,
         )
 
     def _from_saved(
@@ -337,7 +365,7 @@ class RemoteDatabase:
             same_stock(reply, stock)
             return reply
 
-        return self._pages(name, load, build, self._request(name, path, None, None))
+        return self._pages(name, load, build, self._request(name, path, None, None), key=key)
 
     def company(self, key: str) -> Answer[Company | None]:
         """Firma mit maßgeblichen Werten; None, wenn die Firmendatenbank sie nicht führt."""
@@ -364,7 +392,8 @@ class RemoteDatabase:
             contact = self._contact(stock, deadline)
             unsaved = self._keep("firma", request, fresh, reply.limitations)
             limitations = (*contact, *unsaved)
-        return Answer(found, origin, (*limitations, *reply.limitations))
+        withheld = self._gone() if fresh else ()
+        return Answer(found, origin, (*limitations, *reply.limitations), withheld=withheld)
 
     def records(self, key: str) -> Answer[tuple[SourceRecord, ...]]:
         """Belege mit Herkunft und Stand."""

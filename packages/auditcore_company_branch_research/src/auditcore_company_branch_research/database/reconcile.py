@@ -7,7 +7,7 @@ from .contract import Fields
 from .forget import Numbers
 from .last_state import LastState
 from .messages import Reply, same_stock
-from .model import Limitation, SourceError
+from .model import Limitation, SourceError, Withheld
 
 _NUMBERS = 1000
 # So viele Sekunden nach einem gelungenen Abgleich ist der nächste fällig.
@@ -31,6 +31,8 @@ class Reconciler:
         self._due = float("-inf")
         # Bis zum nächsten Versuch trägt jede Antwort den Hinweis auf den fehlenden Abgleich.
         self._missing: tuple[Limitation, ...] = ()
+        # Fund des jüngsten Abgleichs; bis zum nächsten steht er in jeder Antwort.
+        self.withheld: tuple[Withheld, ...] = ()
 
     def contact(self, stock: str, deadline: float) -> tuple[Limitation, ...]:
         """Bei jedem Kontakt aufzurufen; ein Fehler gilt nie als Ausfall der Firmendatenbank."""
@@ -59,8 +61,8 @@ class Reconciler:
         if known.firms and not left.firms or known.records and not left.records:
             # „Alles gelöscht“ kann ein Fehler der Gegenstelle sein und zählt erst beim zweiten Mal.
             left |= self._left(stock, known, deadline)
-        if gone := known - left:
-            self._last_state.forget(stock, gone)
+        gone = known - left
+        self.withheld = self._last_state.forget(stock, gone) if gone else ()
 
     def _left(self, stock: str, known: Numbers, deadline: float) -> Numbers:
         firms, records, left = sorted(known.firms), sorted(known.records), Numbers()

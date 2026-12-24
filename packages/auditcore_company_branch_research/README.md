@@ -541,6 +541,24 @@ Paket nicht.
 (`weitergabe_unbekannt`). Einträge, deren Weitergabe untersagt ist, gibt der Baustein nicht aus und
 speichert sie nicht. Andere Verstöße gegen den Vertrag verwerfen weiterhin die ganze Antwort.
 
+**Zurückgezogene Einträge.** `Answer.withheld` nennt, was die Firmendatenbank nicht mehr ausgibt. Eine
+Anwendung mit eigener Prüfliste, eigenem Export oder Bericht muss diese Angaben dort entfernen. Jeder
+Eintrag (`Withheld`) enthält nur den Firmenschlüssel `key`, die Quelle `source` und die Kennungen
+`record` und `reference` (zusammen `references`), nie Namen, Texte oder einen Grund:
+
+| Gesetzt | Betrifft |
+|---|---|
+| nur `key` | die ganze Firma |
+| `key`, `source` und Kennungen | diesen Beleg |
+| `key` und `source` ohne Kennung | die Angaben dieser Quelle zur Firma, die keine Kennung tragen |
+
+Die Liste speist sich aus untersagten Einträgen der Antwort und aus dem Abgleich gelöschter Einträge.
+Lässt die Firmendatenbank Untersagtes schon selbst weg, meldet sie es im Abgleich als nicht mehr
+vorhanden, ohne Unterschied zu Gelöschtem. Der Abgleich kennt nur, was lokal gespeichert ist: nichts,
+was verfallen ist, und nichts bei `letzter_stand_tage = 0`. Sein Fund steht bis zum nächsten Abgleich
+in jeder Antwort derselben Instanz, in einer neuen Instanz nicht mehr. Antworten aus dem letzten
+Stand und von Gegenstellen ohne Abgleich haben eine leere Liste, soweit sie nichts Untersagtes liefern.
+
 **Vorschläge.** `preview(local, remote)` zeigt, was übertragen würde, und überträgt selbst nur die
 Anmeldung. `send(local, remote, shown)` überträgt genau das: Name, Ort und Gebiet sowie je Beleg Quelle,
 Rechnername und Datenstand. Fundstelle und vollständiger Link gehen nur bei Quellen hinaus, die

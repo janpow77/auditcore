@@ -290,6 +290,7 @@ class CompanySearch:
             (*shared.data, *own.data),
             (*shared.origins, *own.origins),
             (*shared.limitations, *own.limitations),
+            withheld=shared.withheld,
         )
 
     def propose(self, proposals: Sequence[Proposal]) -> Answer[tuple[Receipt, ...]]:

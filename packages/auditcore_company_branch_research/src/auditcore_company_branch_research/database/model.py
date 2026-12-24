@@ -67,6 +67,27 @@ class Limitation:
 
 
 @dataclass(frozen=True)
+class Withheld:
+    """Zurückgezogene Angabe der Firmendatenbank: Sie darf nirgends stehen bleiben.
+
+    Gelöscht oder untersagt ist absichtlich nicht zu unterscheiden. Nur mit ``key`` betrifft es
+    die ganze Firma, mit ``source`` ohne Kennung alle Angaben dieser Quelle zu ihr, die keine
+    Kennung tragen.
+    """
+
+    key: str
+    source: str = ""
+    # Belegkennung der Firmendatenbank und Kennung bei der Quelle, wie bei BranchHit.
+    record: str = ""
+    reference: str = ""
+
+    @property
+    def references(self) -> tuple[str, ...]:
+        """Alle vorhandenen Kennungen des Belegs."""
+        return tuple(entry for entry in (self.reference, self.record) if entry)
+
+
+@dataclass(frozen=True)
 class Answer(Generic[T]):
     """Antwort einer Datenquelle mit Herkunft, Schnittstellenfassung und Einschränkungen."""
 
@@ -74,6 +95,8 @@ class Answer(Generic[T]):
     origins: tuple[Origin, ...]
     limitations: tuple[Limitation, ...] = ()
     interface_version: str = INTERFACE_VERSION
+    # Was der Aufrufer aus eigenen Ablagen, Exporten und Berichten entfernen muss.
+    withheld: tuple[Withheld, ...] = ()
 
     @property
     def complete(self) -> bool:

@@ -11,6 +11,7 @@ from ..names import company_key
 from ..places import compatible, place_key
 from .findings import pack
 from .messages import database_key, is_database_key
+from .model import Withheld
 from .notes import SHORTENED, with_note
 
 _SEARCHES = ("suche", "branchensuche")
@@ -174,6 +175,21 @@ def _forget_states(link: sqlite3.Connection, stock: str, gone: Numbers) -> None:
             link.execute("UPDATE last_state SET pages = ? WHERE request = ?", (pack(left), request))
 
 
+def _withheld(link: sqlite3.Connection, stock: str, gone: Numbers) -> tuple[Withheld, ...]:
+    """Was verschwindet, mit Quelle und Kennungen aus dem gespeicherten Stand."""
+    found = [Withheld(database_key(stock, number)) for number in sorted(gone.firms)]
+    for request, pages in _states(link, stock):
+        name, firm = _request(request)
+        field = "beleg_id" if name in _SEARCHES else "id"
+        for entry in (entry for page in pages for entry in _entries(page)):
+            record = str(entry.get(field) or "")
+            if name in (*_SEARCHES, "belege") and record in gone.records:
+                key = database_key(stock, firm or str(entry["id"]))
+                source, reference = (str(entry.get(n) or "") for n in ("quelle", "original_id"))
+                found.append(Withheld(key, source, record, reference))
+    return tuple(dict.fromkeys(found))
+
+
 def _own_part(keys: Sequence[str], names: Sequence[str], places: Sequence[str]) -> tuple[str, str]:
     """Namen und Orte einer Entscheidung, die auch ein eigener Fund belegt."""
     own = [named for key in keys if (named := split_name(key))]
@@ -184,11 +200,12 @@ def _own_part(keys: Sequence[str], names: Sequence[str], places: Sequence[str]) 
     return pack(kept), pack(near)
 
 
-def forget(link: sqlite3.Connection, stock: str, gone: Numbers) -> None:
+def forget(link: sqlite3.Connection, stock: str, gone: Numbers) -> tuple[Withheld, ...]:
     """Löscht aus dem letzten Stand und aus Suchläufen.
 
     Entscheidungen bleiben. Sie verlieren Name und Ort, soweit kein eigener Fund sie belegt.
     """
+    withheld = _withheld(link, stock, gone)
     _forget_states(link, stock, gone)
     keys = {database_key(stock, number) for number in gone.firms}
     hits = link.execute("SELECT run_id, position, keys FROM run_hit").fetchall()
@@ -205,3 +222,4 @@ def forget(link: sqlite3.Connection, stock: str, gone: Numbers) -> None:
             if key in keys
         ],
     )
+    return withheld

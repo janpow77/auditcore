@@ -1,5 +1,6 @@
 """Übersetzt Nachrichten des Vertrags in die gemeinsamen Typen und zurück."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from urllib.parse import quote
@@ -22,8 +23,9 @@ from .model import (
     SourceError,
     SourceRecord,
     SourceState,
+    Withheld,
 )
-from .notes import OWN, TEXTS, UNCLEAR, tidy
+from .notes import OWN, TEXTS, UNCLEAR, forbidden, tidy
 from .text import foreign, storable
 
 _REPLACED = Limitation(
@@ -34,6 +36,8 @@ _REPLACED = Limitation(
 # Stand eines Treffers der Firmendatenbank, solange keine eigene Entscheidung vorliegt.
 IN_DATABASE = "in_firmendatenbank"
 _PREFIX = "db|"
+# Längste Kennung und längster Quellenname, die der Baustein weitergibt.
+_MARK = 300
 # Dauerhafte Regeln der Gegenstelle. Sie stehen in jeder Antwort und verhindern das Speichern
 # des letzten Stands deshalb nicht.
 STANDING = frozenset(("personen_ausgenommen", UNCLEAR, "treffer_begrenzt", "liste_gekuerzt"))
@@ -50,6 +54,8 @@ class Reply:
     cursor: str
     # Der bereinigte Umschlag, wie ihn der letzte Stand speichert.
     page: object
+    # Entfernte Einträge mit untersagter Weitergabe; in einer Belegliste fehlt der Schlüssel.
+    withheld: tuple[Withheld, ...] = ()
 
 
 def invalid(text: str) -> SourceError:
@@ -80,6 +86,21 @@ def _said(text: str) -> str:
     return text if text in TEXTS else foreign(text)
 
 
+def _mark(value: object) -> str:
+    """Kennung aus einem ungeprüften Eintrag, leer, wenn sie keine sein kann."""
+    return value if isinstance(value, str) and len(value) <= _MARK else ""
+
+
+def read_withheld(value: Mapping[str, object], stock: str, definition: str) -> Withheld:
+    """Nur Schlüssel, Quelle und Kennungen; Namen und Texte bleiben hier zurück."""
+    number, source = _mark(value.get("id")), _mark(value.get("quelle"))
+    reference = _mark(value.get("original_id"))
+    if definition == "belegliste":
+        return Withheld("", source, number, reference)
+    key = database_key(stock, number) if number else ""
+    return Withheld(key, source, _mark(value.get("beleg_id")), reference)
+
+
 def read_reply(answer: object, definition: str) -> Reply:
     readable = storable(answer)
     _check_version(readable)
@@ -96,13 +117,16 @@ def read_reply(answer: object, definition: str) -> Reply:
         Limitation(_code(n), _said(n.text("text")), n.flag("mindert", True))
         for n in map(Fields, envelope.entries("hinweise"))
     ]
+    stock = envelope.text("bestand")
+    removed = forbidden(readable, definition) if isinstance(readable, dict) else ()
     return Reply(
-        stock=envelope.text("bestand"),
+        stock=stock,
         data_as_of=envelope.text("datenstand"),
         data=data,
         limitations=(*notes, *(() if readable is answer else (_REPLACED,))),
         cursor=envelope.text("weiter"),
         page=raw,
+        withheld=tuple(read_withheld(entry, stock, definition) for entry in removed),
     )
 
 

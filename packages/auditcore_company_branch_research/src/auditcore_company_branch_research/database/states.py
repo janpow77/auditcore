@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from .file import LocalFile
 from .findings import pack
 from .forget import Numbers, forget, stored_numbers
+from .model import Withheld
 from .text import storable
 
 
@@ -47,7 +48,7 @@ class StoredStates:
         with self.file.read() as link:
             return stored_numbers(link, stock)
 
-    def forget_numbers(self, stock: str, gone: Numbers) -> None:
+    def forget_numbers(self, stock: str, gone: Numbers) -> tuple[Withheld, ...]:
         """Entfernt Firmen und Belege, welche die Firmendatenbank nicht mehr ausgibt."""
         with self.file.write() as link:
-            forget(link, stock, gone)
+            return forget(link, stock, gone)
