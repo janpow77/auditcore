@@ -30,7 +30,8 @@ from .model import (
     SourceState,
 )
 from .remote import DatabaseInfo, RemoteDatabase
-from .search import CompanySearch, DirectFetch, DirectResult, Settings
+from .search import CompanySearch, DirectFetch, DirectResult
+from .settings import Settings
 from .tables import Decision
 from .transfer import Preview, preview, send
 from .transport import Connection, Secret
