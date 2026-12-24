@@ -1,8 +1,9 @@
 // Merkliste: hält den angezeigten Stand, speichert Änderungen je Eintrag und meldet, was
 // nicht gespeichert werden konnte. Oberfläche und React lesen nur `getState()`.
+import { toIsoDate } from '@auditcore/common'
 import { assertAppId } from './browserStore'
 import { EntrySync, type EntrySaveState } from './entrySync'
-import { clipTarget, LIMITS, parseEntry, sameContent, type BookmarkEntry, type BookmarkTarget } from './model'
+import { clipTarget, LIMITS, parseEntry, refreshEntry, sameContent, type BookmarkEntry, type BookmarkRefresh, type BookmarkTarget } from './model'
 import { bindPage } from './page'
 import { checkStatuses, DEFAULT_STATUSES, type BookmarkStatus } from './statuses'
 import type { BookmarkStore, SetAsideItem, StoreFailure, StoreIssue } from './store'
@@ -76,8 +77,19 @@ export interface Bookmarks {
   setStatus(id: string, status: string): void
   /** Übernimmt die Notiz sofort in die Anzeige und speichert sie nach einer Tipppause. */
   setNote(id: string, note: string): void
-  /** Frischt Titel, Adresse, Quelle und Frist eines gemerkten Eintrags auf. */
-  refreshTarget(target: BookmarkTarget): void
+  /**
+   * Frischt Titel, Adresse, Quelle, Frist und Eckdaten eines gemerkten Eintrags auf. Fehlendes und
+   * Leeres ersetzt nie Vorhandenes; nur `removeDeadline` löscht eine Frist, zu der keine neue vorliegt.
+   * `false`: nicht gemerkt oder Angaben ungültig, dann bleibt alles unverändert.
+   */
+  refreshTarget(target: BookmarkRefresh, options?: { removeDeadline?: boolean }): boolean
+  /**
+   * Kennzeichnet die Quelle als nicht mehr verfügbar, seit `since` (`JJJJ-MM-TT`) oder heute. Ohne
+   * `since` bleibt ein schon vermerkter Tag stehen. Der Eintrag wird dadurch nie gelöscht.
+   */
+  markUnavailable(id: string, since?: string): void
+  /** Hebt die Kennzeichnung wieder auf. */
+  markAvailable(id: string): void
   remove(id: string): void
   /** Stellt den zuletzt gelöschten Eintrag oder den mit dieser Kennung wieder her. */
   undoRemove(id?: string): BookmarkEntry | null
@@ -282,12 +294,28 @@ class BookmarkList implements Bookmarks {
     if (this.get(id)?.note !== note) this.edit(id, { note, updatedAt: this.stamp() }, this.noteDelay)
   }
 
-  refreshTarget(target: BookmarkTarget): void {
+  refreshTarget(target: BookmarkRefresh, options: { removeDeadline?: boolean } = {}): boolean {
     const entry = this.get(target.id)
-    if (!entry) return
-    const { deadline: _old, ...rest } = entry
-    const parsed = parseEntry({ ...rest, ...clipTarget(target) })
+    if (!entry) return false
+    const parsed = refreshEntry(entry, target, options.removeDeadline ?? false)
     if (parsed.ok && !sameContent(parsed.entry, entry)) this.write(entry.id, parsed.entry)
+    return parsed.ok
+  }
+
+  markUnavailable(id: string, since?: string): void {
+    const entry = this.get(id)
+    if (!entry) return
+    const day = since ?? entry.unavailableSince ?? toIsoDate(this.now())
+    const parsed = parseEntry({ ...entry, unavailableSince: day })
+    if (!parsed.ok) throw new Error('since: Tag als JJJJ-MM-TT angeben')
+    if (day !== entry.unavailableSince) this.write(id, parsed.entry)
+  }
+
+  markAvailable(id: string): void {
+    const entry = this.get(id)
+    if (entry?.unavailableSince === undefined) return
+    const { unavailableSince: _since, ...rest } = entry
+    this.write(id, rest)
   }
 
   remove(id: string): void {

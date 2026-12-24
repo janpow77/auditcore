@@ -28,12 +28,13 @@ function deadlineOrder(entry: BookmarkEntry, now: number): [group: number, order
   return time >= now ? [0, time] : [1, -time]
 }
 
-/** Filtert und sortiert; alle Suchwörter müssen in Titel, Quelle oder Notiz vorkommen. */
+/** Filtert und sortiert; alle Suchwörter müssen in Titel, Quelle, Notiz oder Eckdaten vorkommen. */
 export function selectEntries(entries: readonly BookmarkEntry[], query: BookmarkQuery, now: Date): BookmarkEntry[] {
   const words = fold(query.search).split(/\s+/).filter(Boolean)
   const matches = entries.filter((entry) => {
     if (query.status !== '' && entry.status !== query.status) return false
-    const haystack = fold(`${entry.title}\n${entry.source}\n${entry.note}`)
+    const details = (entry.details ?? []).map(({ label, value }) => `${label} ${value}`)
+    const haystack = fold([entry.title, entry.source, entry.note, ...details].join('\n'))
     return words.every((word) => haystack.includes(word))
   })
   const byUpdate = (a: BookmarkEntry, b: BookmarkEntry): number => compareText(b.updatedAt, a.updatedAt) || compareText(a.id, b.id)

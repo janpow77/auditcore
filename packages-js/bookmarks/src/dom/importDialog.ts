@@ -1,6 +1,6 @@
 // Vorschau eines Imports: neu, vorhanden, abweichend, ausgelassen. Übernommen wird erst auf Knopfdruck.
 import type { Bookmarks, ImportMode, ImportResult } from '../bookmarks'
-import type { BookmarkText } from '../messages'
+import type { BookmarkMessageKey, BookmarkText } from '../messages'
 import type { BookmarkEntry } from '../model'
 import type { ImportPreview } from '../transfer'
 import { button, el, openDialog } from './element'
@@ -14,15 +14,35 @@ function group(t: BookmarkText, label: string, rows: readonly Node[]): HTMLEleme
   return el('details', { class: 'fa-bookmark-group' }, el('summary', {}, label), el('ul', {}, ...rows.slice(0, SHOWN), ...more))
 }
 
-const FIELDS = { title: 'fieldTitle', url: 'fieldUrl', source: 'fieldSource', deadline: 'fieldDeadline', status: 'status', note: 'note' } as const
+type Shown = { key: BookmarkMessageKey; value(entry: BookmarkEntry): string | undefined }
 
-/** Je abweichendem Feld eine Zeile mit beiden Werten. */
+/** Eckdaten: je Bezeichnung, die nicht auf beiden Seiten gleich ist, ein Paar aus beiden Werten. */
+function detailDifferences(here: BookmarkEntry, file: BookmarkEntry): [string, string | undefined, string | undefined][] {
+  const values = (entry: BookmarkEntry): Map<string, string> => new Map((entry.details ?? []).map(({ label, value }) => [label, value]))
+  const [left, right] = [values(here), values(file)]
+  return [...new Set([...left.keys(), ...right.keys()])].filter((label) => left.get(label) !== right.get(label)).map((label) => [label, left.get(label), right.get(label)])
+}
+
+/** Je abweichender Angabe eine Zeile mit beiden Werten. */
 function differences(bookmarks: Bookmarks, t: BookmarkText, here: BookmarkEntry, file: BookmarkEntry): string[] {
-  const shown = (entry: BookmarkEntry, field: keyof typeof FIELDS): string =>
-    (field === 'status' ? statusLabel(t, bookmarks.statuses, entry.status) : entry[field]) || t('importMissing')
-  return (Object.keys(FIELDS) as (keyof typeof FIELDS)[])
-    .filter((field) => here[field] !== file[field])
-    .map((field) => t('importDifference', { field: t(FIELDS[field]), here: shown(here, field), file: shown(file, field) }))
+  const fields: Shown[] = [
+    { key: 'fieldTitle', value: (entry) => entry.title },
+    { key: 'fieldUrl', value: (entry) => entry.url },
+    { key: 'fieldSource', value: (entry) => entry.source },
+    { key: 'fieldDeadline', value: (entry) => entry.deadline },
+    { key: 'fieldUnavailable', value: (entry) => entry.unavailableSince },
+    { key: 'status', value: (entry) => statusLabel(t, bookmarks.statuses, entry.status) },
+    { key: 'note', value: (entry) => entry.note },
+  ]
+  const line = (field: string, left?: string, right?: string): string => t('importDifference', { field, here: left || t('importMissing'), file: right || t('importMissing') })
+  const lines = [
+    ...fields.filter(({ value }) => value(here) !== value(file)).map(({ key, value }) => line(t(key), value(here), value(file))),
+    ...detailDifferences(here, file).map(([label, left, right]) => line(label, left, right)),
+  ]
+  if (lines.length > 0) return lines
+  // Es bleibt nur eine andere Reihenfolge der Eckdaten.
+  const order = (entry: BookmarkEntry): string => (entry.details ?? []).map(({ label }) => label).join(', ')
+  return [line(t('fieldDetails'), order(here), order(file))]
 }
 
 function groups(bookmarks: Bookmarks, t: BookmarkText, preview: ImportPreview): HTMLElement[] {

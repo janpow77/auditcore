@@ -84,6 +84,34 @@ describe('Merkliste', () => {
     expect(root.textContent).toContain(`Unbekannter Stand: ${evil}`)
   })
 
+  it('zeigt Eckdaten als Text und die fehlende Quelle mit Datum', async () => {
+    const { root, bookmarks } = await list([entry('a', { details: [{ label: 'Zimmer', value: '<b>3</b>' }] })])
+    expect(within(root).getByRole('term').textContent).toBe('Zimmer')
+    expect(within(root).getByRole('definition').textContent).toBe('<b>3</b>')
+    const note = getByLabelText(root, 'Notiz zu Beispiel a')
+    note.focus()
+    bookmarks.markUnavailable('a', '2026-05-01')
+    expect(within(root).getByText('Quelle nicht mehr verfügbar, vermerkt am 01.05.2026').hidden).toBe(false)
+    expect(document.activeElement).toBe(note)
+    bookmarks.markAvailable('a')
+    expect(within(root).queryByText(/Quelle nicht mehr/)).toBeNull()
+    expect(titles(root)).toEqual(['Beispiel a'])
+  })
+
+  it('zählt die Zeilen der Notiz hoch, wo der Browser das Feld nicht selbst wachsen lässt', async () => {
+    vi.stubGlobal('CSS', undefined)
+    const { root } = await list([entry('a')])
+    const note = getByLabelText(root, 'Notiz zu Beispiel a') as HTMLTextAreaElement
+    Object.defineProperties(note, { scrollHeight: { get: () => note.value.split('\n').length * 20 }, clientHeight: { get: () => Number(note.rows) * 20 } })
+    fireEvent.input(note, { target: { value: 'eins\nzwei\ndrei\nvier' } })
+    expect(Number(note.rows)).toBe(4)
+    fireEvent.input(note, { target: { value: 'eins' } })
+    expect(Number(note.rows)).toBe(2)
+    fireEvent.input(note, { target: { value: '\n'.repeat(80) } })
+    expect(Number(note.rows)).toBe(16)
+    vi.unstubAllGlobals()
+  })
+
   it('sucht, filtert, sortiert und setzt zurück', async () => {
     const { root } = await list([entry('a', { deadline: '2026-06-02' }), entry('b', { deadline: '2026-06-01', status: 'done' }), entry('c', { updatedAt: '2026-05-05T00:00:00.000Z', deadline: '2026-05-01' })])
     expect(titles(root)).toEqual(['Beispiel b', 'Beispiel a', 'Beispiel c'])

@@ -3,9 +3,9 @@
 (() => {
   const { createBookmarks, createBrowserStore, mountBookmarkButton, mountBookmarkList } = window.AuditcoreBookmarks
   const offers = [
-    { id: 'wohnung-101', title: 'Drei Zimmer mit Balkon, Musterstadt', url: 'https://example.org/wohnung/101', source: 'Wohnungen Beispiel', deadline: '2027-03-15' },
-    { id: 'stelle-202', title: 'Sachbearbeitung Statistik (w/m/d)', url: 'https://example.org/stelle/202', source: 'Stellen Beispiel', deadline: '2027-01-31' },
-    { id: 'verfahren-303', title: 'Einfamilienhaus, Aktenzeichen 0 K 303/00', url: 'https://example.org/verfahren/303', source: 'Verfahren Beispiel', deadline: '2020-02-10' },
+    { id: 'wohnung-101', title: 'Drei Zimmer mit Balkon, Musterstadt', url: 'https://example.org/wohnung/101', source: 'Wohnungen Beispiel', deadline: '2027-03-15', details: [{ label: 'Zimmer', value: '3' }, { label: 'Fläche', value: '78 m²' }, { label: 'Warmmiete', value: '940 €' }] },
+    { id: 'stelle-202', title: 'Sachbearbeitung Statistik (w/m/d)', url: 'https://example.org/stelle/202', source: 'Stellen Beispiel', deadline: '2027-01-31', details: [{ label: 'Arbeitgeber', value: 'Musteramt' }, { label: 'Umfang', value: 'Teilzeit, 30 Stunden' }] },
+    { id: 'verfahren-303', title: 'Einfamilienhaus, Aktenzeichen 0 K 303/00', url: 'https://example.org/verfahren/303', source: 'Verfahren Beispiel', deadline: '2020-02-10', details: [{ label: 'Aktenzeichen', value: '0 K 303/00' }, { label: 'Wert', value: '210.000 €' }] },
     { id: 'wohnung-104', title: 'Zwei Zimmer ohne Frist, Beispielhausen', url: 'https://example.org/wohnung/104', source: 'Wohnungen Beispiel' },
   ]
 
@@ -20,6 +20,10 @@
     mountBookmarkButton(place, { bookmarks, target })
   }
   mountBookmarkList(document.getElementById('bookmarks'), { bookmarks })
+
+  // Die Anwendung stellt fest, dass eine Quelle verschwunden ist; der Eintrag bleibt bestehen.
+  document.getElementById('gone').addEventListener('click', () => bookmarks.markUnavailable('verfahren-303'))
+  document.getElementById('back').addEventListener('click', () => bookmarks.markAvailable('verfahren-303'))
 
   // Ältere Liste: Die Anwendung liest sie selbst und rechnet um; der alte Bestand bleibt liegen.
   document.getElementById('legacy').addEventListener('click', async () => {

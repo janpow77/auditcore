@@ -143,6 +143,29 @@ test('legt Beschädigtes beiseite und übernimmt die ältere Liste', async ({ pa
   await expectAccessible(page)
 })
 
+test('ordnet eine Zeile ab 700 px nebeneinander an und lässt die Notiz mitwachsen', async ({ page }) => {
+  await open(page)
+  await save(page, FLAT)
+  const parts = [page.getByRole('region', { name: 'Merkliste' }).getByLabel(/^Stand von/), note(page, FLAT), page.getByRole('button', { name: `Entfernen: ${FLAT}` })]
+  const boxes = async () => Promise.all(parts.map(async (part) => (await part.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }))
+  const listWidth = (): Promise<number> => page.locator('.fa-bookmark-list').evaluate((node) => node.clientWidth)
+  await page.setViewportSize({ width: 1100, height: 800 })
+  const [status, text, remove] = await boxes()
+  if (!status || !text || !remove) throw new Error('Zeile unvollständig')
+  expect(status.x + status.width).toBeLessThan(text.x)
+  expect(text.x + text.width).toBeLessThan(remove.x)
+  for (const box of [status, remove]) expect(Math.abs(box.y - text.y)).toBeLessThanOrEqual(2)
+  await note(page, FLAT).fill('Zeile\n'.repeat(8))
+  expect((await boxes())[1]?.height).toBeGreaterThan(text.height + 60)
+  expect(await note(page, FLAT).evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1)
+  // Maßgeblich ist die Breite der Liste: Das Fenster ist hier breiter als 700 px, die Liste nicht.
+  await page.setViewportSize({ width: 740, height: 800 })
+  expect(await listWidth()).toBeLessThan(700)
+  const narrow = await boxes()
+  expect(narrow[1]?.y).toBeGreaterThan((narrow[0]?.y ?? 0) + 44)
+  expect(narrow[2]?.y).toBeGreaterThan(narrow[1]?.y ?? 0)
+})
+
 for (const scheme of ['light', 'dark'] as const) {
   for (const width of [320, 1100]) {
     test(`barrierefrei, ohne Querlauf und mit Flächen ab 44 px (${scheme}, ${width} px)`, async ({ page }) => {
@@ -151,6 +174,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await open(page)
       for (const title of [FLAT, JOB, 'Einfamilienhaus, Aktenzeichen 0 K 303/00']) await save(page, title)
       await note(page, JOB).fill('Unterlagen bis Freitag')
+      await page.getByRole('button', { name: 'Verfahren: Quelle verschwunden' }).click()
+      await expect(page.getByText(/^Quelle nicht mehr verfügbar, vermerkt am/)).toBeVisible()
+      await expect(page.getByRole('definition').filter({ hasText: '78 m²' })).toBeVisible()
       await page.getByRole('button', { name: `Entfernen: ${FLAT}` }).click()
       await expect(page.getByText('Gespeichert').first()).toBeVisible()
       await expectAccessible(page)

@@ -8,7 +8,7 @@ const file = (entries: unknown, extra: object = {}): string => JSON.stringify({ 
 
 describe('Import', () => {
   it('liest den eigenen Export vollständig zurück', async () => {
-    const source = await started(createMemoryBackend([entry('a', { note: 'Ünïcode "x"\nneu', deadline: '2026-06-01T12:00:00+02:00' }), entry('b')]).connect())
+    const source = await started(createMemoryBackend([entry('a', { details: [{ label: 'Zimmer', value: '3' }], unavailableSince: '2026-05-01', note: 'Ünïcode "x"\nneu', deadline: '2026-06-01T12:00:00+02:00' }), entry('b')]).connect())
     const backend = createMemoryBackend()
     const list = await started(backend.connect())
     const check = list.previewImport(`\uFEFF${source.exportJson()}`)
@@ -65,6 +65,15 @@ describe('Import', () => {
     await expect(list.applyImport(preview, 'replace')).rejects.toThrow(/vollständig/)
     await list.applyImport(preview, 'new')
     expect(backend.entries().map(({ id, note }) => [id, note])).toEqual([['gleich', ''], ['anders', 'hier'], ['neu', '']])
+  })
+
+  it('wertet andere Eckdaten und eine andere Kennzeichnung als Abweichung', () => {
+    const details = [{ label: 'Zimmer', value: '3' }]
+    const existing = [entry('a', { details }), entry('b'), entry('c', { details })]
+    const check = previewImport(file([entry('a', { details: [{ label: 'Zimmer', value: '4' }] }), entry('b', { unavailableSince: '2026-05-01' }), entry('c', { details })]), 'test', existing)
+    if (!check.ok) throw new Error(check.reason)
+    expect(check.preview.differing.map(({ incoming }) => incoming.id)).toEqual(['a', 'b'])
+    expect(check.preview.unchanged.map(({ id }) => id)).toEqual(['c'])
   })
 
   it('ersetzt Abweichendes nur, solange der Bestand der Vorschau entspricht', async () => {
@@ -124,6 +133,16 @@ describe('Prüfung eines Eintrags', () => {
     [{ version: -1 }, 'version'],
     [{ status: '' }, 'status'],
     [{ source: undefined }, 'source'],
+    [{ details: 'Text' }, 'details'],
+    [{ details: [null] }, 'details'],
+    [{ details: [{ label: 'a', value: 3 }] }, 'details'],
+    [{ details: [{ label: ' ', value: 'x' }] }, 'details'],
+    [{ details: [{ label: 'x'.repeat(101), value: 'x' }] }, 'details'],
+    [{ details: [{ label: 'a', value: 'x'.repeat(501) }] }, 'details'],
+    [{ details: [{ label: 'a', value: '1' }, { label: 'a', value: '2' }] }, 'details'],
+    [{ details: Array.from({ length: 13 }, (_, index) => ({ label: String(index), value: 'x' })) }, 'details'],
+    [{ unavailableSince: '2026-02-30' }, 'unavailableSince'],
+    [{ unavailableSince: '2026-05-04T10:00:00Z' }, 'unavailableSince'],
     [{ deadline: '2026-06-01T12:00' }, 'deadline'],
   ])('%j → %s', (patch, field) => {
     expect(parseEntry({ ...entry('a'), ...patch })).toEqual({ ok: false, field })

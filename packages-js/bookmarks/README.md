@@ -41,6 +41,7 @@ bookmarks.add({
   url: 'https://example.org/wohnung/101',
   source: 'Wohnungen Beispiel',
   deadline: '2027-03-15',
+  details: [{ label: 'Zimmer', value: '3' }, { label: 'Warmmiete', value: '940 €' }],
 })
 bookmarks.setNote('wohnung-101', 'Besichtigung anfragen')
 if (!(await bookmarks.flush())) throw new Error('nicht gespeichert')
@@ -112,18 +113,20 @@ Content-Security-Policy.
 ## API-Überblick
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Exporte der Einstiegspunkte aus `package.json#exports` (52):
+Exporte der Einstiegspunkte aus `package.json#exports` (55):
 
 | Einstieg | Name | Art | Kurzbeschreibung (erste JSDoc-Zeile) | Modul |
 |---|---|---|---|---|
 | `@auditcore/bookmarks` | `BookmarkButtonOptions` | Schnittstelle | Einstellungen des Merken-Knopfs. | `dom/button` |
 | `@auditcore/bookmarks` | `BookmarkCandidate` | Typ | Eintrag vor der Prüfung; fehlende Angaben werden ergänzt. | `model` |
+| `@auditcore/bookmarks` | `BookmarkDetail` | Schnittstelle | Ein Paar der Eckdaten, z. B. „Zimmer“ und „3“; nur Text. | `model` |
 | `@auditcore/bookmarks` | `BookmarkEntry` | Schnittstelle | Gemerkter Eintrag. | `model` |
 | `@auditcore/bookmarks` | `BookmarkField` | Typ | Feld, an dem die Prüfung gescheitert ist. | `model` |
 | `@auditcore/bookmarks` | `BookmarkListOptions` | Schnittstelle | Einstellungen der Merkliste. | `dom/list` |
 | `@auditcore/bookmarks` | `BookmarkLocale` | Typ | – | `dates` |
 | `@auditcore/bookmarks` | `BookmarkMessageKey` | Typ | Schlüssel der Texte. | `messages` |
 | `@auditcore/bookmarks` | `BookmarkMessages` | Typ | Vollständiger Satz Texte. | `messages` |
+| `@auditcore/bookmarks` | `BookmarkRefresh` | Typ | Neue Angaben zu einem gemerkten Gegenstand; was fehlt oder leer ist, bleibt wie gemerkt. | `model` |
 | `@auditcore/bookmarks` | `BookmarkSort` | Typ | Sortierung: nächste Frist zuerst (abgelaufene und fehlende am Ende) oder zuletzt geändert zuerst. | `view` |
 | `@auditcore/bookmarks` | `BookmarkStatus` | Schnittstelle | Stand, den ein Eintrag haben kann; `id` wird gespeichert, `label` angezeigt. | `statuses` |
 | `@auditcore/bookmarks` | `BookmarkStore` | Schnittstelle | Austauschbarer Speicher; alle Zugriffe sind asynchron. | `store` |
@@ -134,6 +137,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (52):
 | `@auditcore/bookmarks` | `BookmarksState` | Schnittstelle | Unveränderlicher Stand der Merkliste; gleiche Referenz bis zur nächsten Änderung. | `bookmarks` |
 | `@auditcore/bookmarks` | `BrowserStoreOptions` | Schnittstelle | Einstellungen des Browserspeichers. | `browserStore` |
 | `@auditcore/bookmarks` | `DEFAULT_STATUSES` | Konstante | Voreingestellte Stände: interessant, in Arbeit, erledigt, verworfen. | `statuses` |
+| `@auditcore/bookmarks` | `DETAIL_LIMITS` | Konstante | Grenzen der Eckdaten: Anzahl der Paare und Zeichen je Bezeichnung und Wert. | `model` |
 | `@auditcore/bookmarks` | `EXPORT_FORMAT` | Konstante | Kennzeichen der Exportdatei. | `transfer` |
 | `@auditcore/bookmarks` | `EntrySaveState` | Typ | Speicherstand eines Eintrags. | `entrySync` |
 | `@auditcore/bookmarks` | `EntryStatus` | Schnittstelle | Speicherstand und mögliche fremde Fassung eines Eintrags. | `bookmarks` |
@@ -180,8 +184,20 @@ Exporte der Einstiegspunkte aus `package.json#exports` (52):
   alle Schlüssel stehen in `messagesDe`.
 - **Farben:** die Variablen `--fa-…` aus `@auditcore/ui-core`, z. B.
   `--fa-color-accent`. Dunkel folgt dem System oder `data-fa-theme="dark"`.
-- **Frist und Titel auffrischen:** `bookmarks.refreshTarget(target)`, wenn die
-  Anwendung neue Angaben hat. Gemerkt ist sonst der Stand beim Merken.
+- **Eckdaten:** `details` nimmt höchstens 12 Paare aus Bezeichnung (100 Zeichen)
+  und Wert (500 Zeichen) auf, nur Text, jede Bezeichnung einmal. Sie halten den
+  Eintrag verständlich, wenn die Ursprungsseite verschwindet, und zählen bei
+  Suche, Export und Vergleich mit.
+- **Angaben auffrischen:** `bookmarks.refreshTarget({ id, … })`, wenn die
+  Anwendung neue Angaben hat; sonst gilt der Stand beim Merken. Leeres und
+  Fehlendes ersetzt nie Vorhandenes. Eckdaten werden nach Bezeichnung
+  zusammengeführt; neue kommen hinzu, solange Platz ist. Eine weggefallene Frist
+  löscht nur `refreshTarget({ id }, { removeDeadline: true })`.
+- **Quelle verschwunden:** `bookmarks.markUnavailable(id, 'JJJJ-MM-TT')`
+  kennzeichnet den Eintrag sichtbar mit Datum (ohne Angabe: heute),
+  `markAvailable(id)` hebt das auf. Gelöscht wird nichts.
+- **Breite:** Ab 700 px Breite der Liste stehen Stand, Notiz und Entfernen
+  nebeneinander, darunter untereinander.
 
 ### Speicher
 

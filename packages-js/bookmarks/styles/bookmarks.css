@@ -78,7 +78,13 @@
   /* 16 px verhindern das Heranzoomen auf dem iPhone. */
   font: 1rem / var(--fa-line-height) var(--fa-font-sans);
 }
-textarea.fa-bookmark-input { resize: vertical; }
+.fa-bookmark-note {
+  --fa-bookmark-note-lines: 3;
+  field-sizing: content;
+  min-height: calc(var(--fa-bookmark-note-lines) * var(--fa-line-height) * 1rem + 2 * var(--fa-space-2) + 2px);
+  max-height: 60vh;
+  resize: vertical;
+}
 .fa-bookmark-scope :is(button, a, input, select, textarea, summary):focus-visible {
   outline: 3px solid var(--fa-color-accent);
   outline-offset: 2px;
@@ -124,10 +130,31 @@ textarea.fa-bookmark-input { resize: vertical; }
 .fa-bookmark-item__title { margin: 0; font-size: var(--fa-font-size-lg); line-height: 1.3; }
 .fa-bookmark-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--fa-color-accent); overflow-wrap: anywhere; }
 .fa-bookmark-meta { display: flex; flex-wrap: wrap; gap: var(--fa-space-1) var(--fa-space-4); margin: 0; color: var(--fa-color-text-muted); font-size: var(--fa-font-size-sm); overflow-wrap: anywhere; }
+.fa-bookmark-details { display: flex; flex-wrap: wrap; gap: var(--fa-space-1) var(--fa-space-4); margin: 0; font-size: var(--fa-font-size-sm); }
+.fa-bookmark-details > div { display: flex; flex-wrap: wrap; gap: 0 var(--fa-space-1); min-width: 0; }
+.fa-bookmark-details dt { color: var(--fa-color-text-muted); overflow-wrap: anywhere; }
+.fa-bookmark-details dt::after { content: ':'; }
+.fa-bookmark-details dd { min-width: 0; margin: 0; font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
+.fa-bookmark-unavailable { justify-self: start; margin: 0; padding: var(--fa-space-1) var(--fa-space-2); border: 1px dashed var(--fa-color-border-strong); border-radius: var(--fa-radius-sm); font-size: var(--fa-font-size-sm); font-weight: 600; }
 .fa-bookmark-editor { display: grid; gap: var(--fa-space-3); min-width: 0; }
 /* Leere Meldebereiche bleiben für Vorleseprogramme vorhanden, nehmen aber keinen Abstand ein. */
 .fa-bookmark-editor > [role='alert']:empty { margin-block-start: calc(-1 * var(--fa-space-3)); }
 .fa-bookmark-button > .fa-bookmark-error:empty { margin-inline-start: calc(-1 * var(--fa-space-2)); }
+
+/* Breite Liste: Stand, Notiz und Entfernen nebeneinander. Maßgeblich ist die Liste, nicht das Fenster. */
+.fa-bookmark-list { container: fa-bookmark-list / inline-size; }
+@container fa-bookmark-list (min-width: 700px) {
+  .fa-bookmark-item { grid-template-columns: 13rem minmax(0, 1fr) auto; gap: var(--fa-space-2) var(--fa-space-3); padding: var(--fa-space-3) var(--fa-space-4); }
+  .fa-bookmark-item > * { grid-column: 1 / -1; }
+  .fa-bookmark-item > .fa-bookmark-editor { display: grid; grid-column: 1 / 3; grid-template-columns: subgrid; gap: var(--fa-space-1) var(--fa-space-3); }
+  .fa-bookmark-item .fa-bookmark-field { align-content: start; }
+  .fa-bookmark-item .fa-bookmark-state { grid-column: 2; }
+  .fa-bookmark-item .fa-bookmark-conflict { grid-column: 1 / -1; }
+  .fa-bookmark-item .fa-bookmark-conflict:empty { margin-block-start: calc(-1 * var(--fa-space-1)); }
+  /* Auf Höhe der Felder, also unterhalb ihrer Beschriftung. */
+  .fa-bookmark-item > .fa-bookmark-actions { grid-column: 3; align-self: start; margin-block-start: calc(var(--fa-font-size-sm) * var(--fa-line-height) + var(--fa-space-1)); }
+  .fa-bookmark-item .fa-bookmark-note { --fa-bookmark-note-lines: 2; }
+}
 
 .fa-bookmark-dialog {
   width: min(34rem, calc(100vw - 1rem));

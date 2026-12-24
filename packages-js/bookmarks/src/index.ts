@@ -15,7 +15,17 @@ export { mountBookmarkList, type BookmarkListOptions } from './dom/list'
 export type { EntrySaveState } from './entrySync'
 export { createMemoryBackend, createMemoryStore, type MemoryBackend } from './memoryStore'
 export { messagesDe, messagesEn, type BookmarkMessageKey, type BookmarkMessages, type BookmarkTextOptions } from './messages'
-export { LIMITS, SCHEMA_VERSION, type BookmarkCandidate, type BookmarkEntry, type BookmarkField, type BookmarkTarget } from './model'
+export {
+  DETAIL_LIMITS,
+  LIMITS,
+  SCHEMA_VERSION,
+  type BookmarkCandidate,
+  type BookmarkDetail,
+  type BookmarkEntry,
+  type BookmarkField,
+  type BookmarkRefresh,
+  type BookmarkTarget,
+} from './model'
 export { DEFAULT_STATUSES, type BookmarkStatus } from './statuses'
 export type { BookmarkStore, LoadResult, SetAsideItem, StoreChange, StoreFailure, StoreIssue, WriteResult } from './store'
 export {

@@ -5,6 +5,26 @@ import { LIMITS, type BookmarkEntry } from '../model'
 import { button, domId, el, setText } from './element'
 import { saveText, statusLabel, versionLines } from './labels'
 
+const MAX_ROWS = 16
+
+/**
+ * Lässt das Notizfeld mit dem Text wachsen. Das übernimmt der Browser (`field-sizing` in
+ * bookmarks.css); wo er es nicht kann, zählt diese Funktion die Zeilen ohne Stilattribut hoch.
+ */
+function growWithText(note: HTMLTextAreaElement): () => void {
+  if (globalThis.CSS?.supports?.('field-sizing', 'content')) return () => undefined
+  const measure = (): void => {
+    let rows = 2
+    note.rows = rows
+    while (note.scrollHeight > note.clientHeight && rows < MAX_ROWS) {
+      rows += 1
+      note.rows = rows
+    }
+  }
+  // Beim ersten Füllen ist das Feld noch nicht in der Seite und hat keine Maße.
+  return () => (note.isConnected ? measure() : void requestAnimationFrame(measure))
+}
+
 export interface Editor {
   node: HTMLElement
   update(entry: BookmarkEntry): void
@@ -49,16 +69,23 @@ export function createEditor(bookmarks: Bookmarks, t: BookmarkText, entry: Bookm
   const { id } = entry
   const [statusId, noteId] = [domId('status'), domId('note')]
   const select = el('select', { id: statusId, class: 'fa-bookmark-input', 'aria-label': t('statusOf', { title: entry.title }) })
-  const note = el('textarea', { id: noteId, class: 'fa-bookmark-input', rows: '3', maxlength: String(LIMITS.note), 'aria-label': t('noteOf', { title: entry.title }) })
-  const state = el('p', { class: 'fa-bookmark-muted' })
-  const box = el('div', { role: 'alert' })
+  const note = el('textarea', { id: noteId, class: 'fa-bookmark-input fa-bookmark-note', rows: '2', maxlength: String(LIMITS.note), 'aria-label': t('noteOf', { title: entry.title }) })
+  const grow = growWithText(note)
+  const state = el('p', { class: 'fa-bookmark-muted fa-bookmark-state' })
+  const box = el('div', { class: 'fa-bookmark-conflict', role: 'alert' })
   const showConflict = conflictBox(bookmarks, t, id, () => select.focus())
   select.addEventListener('change', () => bookmarks.setStatus(id, select.value))
-  note.addEventListener('input', () => bookmarks.setNote(id, note.value))
+  note.addEventListener('input', () => {
+    bookmarks.setNote(id, note.value)
+    grow()
+  })
   note.addEventListener('change', () => void bookmarks.flush())
   const update = (next: BookmarkEntry): void => {
     syncOptions(select, bookmarks, t, next.status)
-    if (note.value !== next.note) note.value = next.note
+    if (note.value !== next.note) {
+      note.value = next.note
+      grow()
+    }
     const status = bookmarks.status(id)
     setText(state, saveText(t, status))
     state.classList.toggle('fa-bookmark-error', status.state === 'failed' || status.state === 'conflict')
@@ -69,7 +96,7 @@ export function createEditor(bookmarks: Bookmarks, t: BookmarkText, entry: Bookm
     'div',
     { class: 'fa-bookmark-editor' },
     el('div', { class: 'fa-bookmark-field' }, el('label', { for: statusId }, t('status')), select),
-    el('div', { class: 'fa-bookmark-field' }, el('label', { for: noteId }, t('note')), note),
+    el('div', { class: 'fa-bookmark-field fa-bookmark-notefield' }, el('label', { for: noteId }, t('note')), note),
     state,
     box,
   )

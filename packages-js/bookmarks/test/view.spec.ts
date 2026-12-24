@@ -4,7 +4,7 @@ import { DEFAULT_STATUSES } from '../src/statuses'
 import { entry } from './helpers'
 
 const entries = [
-  entry('ohne', { updatedAt: '2026-05-03T00:00:00.000Z', note: 'Größe prüfen' }),
+  entry('ohne', { details: [{ label: 'Lage', value: 'Beispielhausen' }], updatedAt: '2026-05-03T00:00:00.000Z', note: 'Größe prüfen' }),
   entry('spät', { deadline: '2026-07-01', updatedAt: '2026-05-01T00:00:00.000Z', status: 'done' }),
   entry('vorbei', { deadline: '2026-05-01', updatedAt: '2026-04-01T00:00:00.000Z' }),
   entry('früh', { deadline: '2026-06-01T10:00:00Z', updatedAt: '2026-05-02T00:00:00.000Z', status: 'alt' }),
@@ -21,6 +21,10 @@ describe('Auswahl', () => {
     expect(ids({ search: 'GRÖSSE' })).toEqual([])
     expect(ids({ search: 'größe  muster' })).toEqual(['ohne'])
     expect(ids({ status: 'done' })).toEqual(['spät'])
+  })
+
+  it('findet Bezeichnung und Wert der Eckdaten', () => {
+    expect(ids({ search: 'lage beispielhausen' })).toEqual(['ohne'])
   })
 
   it('hängt unbekannte Stände an', () => {

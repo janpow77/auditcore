@@ -1,6 +1,6 @@
 // Abgleich eines einzelnen Eintrags mit dem Speicher: was gespeichert ist (`base`), was
 // angezeigt wird (`local`) und was dazwischen noch aussteht. Schreibzugriffe laufen je Eintrag nacheinander.
-import { sameContent, sameInput, type BookmarkEntry } from './model'
+import { rebaseEntry, sameContent, sameInput, type BookmarkEntry } from './model'
 import type { BookmarkStore, StoreFailure, WriteResult } from './store'
 
 /** Speicherstand eines Eintrags. */
@@ -22,6 +22,11 @@ export interface SyncHost {
  */
 function isOverwritten(entry: BookmarkEntry | null, base: BookmarkEntry | null): boolean {
   return entry !== null && base !== null && entry.version <= base.version && !sameContent(entry, base)
+}
+
+/** Stand und Notiz nur auf einer Seite oder auf beiden gleich geändert? */
+function inputsAgree(base: BookmarkEntry, mine: BookmarkEntry, theirs: BookmarkEntry): boolean {
+  return sameInput(theirs, base) || sameInput(mine, base) || sameInput(mine, theirs)
 }
 
 export class EntrySync {
@@ -144,16 +149,17 @@ export class EntrySync {
     else if (local === null) {
       this.accept(entry)
       if (entry) this.host.removalRefused(entry)
-    } else if (entry && sameInput(entry, local)) this.accept(entry)
-    else if (entry && !overwritten && base && sameInput(entry, base)) this.rebase(entry, local)
+    } else if (entry && base && !overwritten && inputsAgree(base, local, entry)) this.rebase(entry, rebaseEntry(base, local, entry))
+    else if (entry && sameInput(entry, local)) this.accept(entry)
     else this.conflict = entry
   }
 
-  /** Anderswo wurden nur Angaben der Anwendung (Titel, Frist …) aufgefrischt: Eigene Eingaben gelten weiter. */
-  private rebase(entry: BookmarkEntry, mine: BookmarkEntry): void {
+  /** Stand und Notiz widersprechen sich nicht: Eigenes und Fremdes gelten nebeneinander. */
+  private rebase(entry: BookmarkEntry, merged: BookmarkEntry): void {
+    if (sameContent(entry, merged)) return this.accept(entry)
     this.base = entry
-    this.local = { ...entry, status: mine.status, note: mine.note, updatedAt: mine.updatedAt }
-    if (this.timer === undefined) this.write(this.local)
+    this.local = merged
+    if (this.timer === undefined) this.write(merged)
   }
 
   private accept(entry: BookmarkEntry | null): void {
