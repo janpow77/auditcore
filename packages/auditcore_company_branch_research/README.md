@@ -509,19 +509,37 @@ bei eigenen Funden nur als ganzes Wort, damit „NGS“ nicht jede Dienstleistun
 `quellseite`, wenn sie nur zur Quelle führt. Leer heißt ungeprüft. Ein Beleg ohne Adresse bleibt
 gültig, solange er eine Fundstelle nennt.
 
-**Letzter Stand.** Vollständige Antworten bleiben für einen Ausfall gespeichert und verfallen nach
+**Letzter Stand.** Antworten bleiben für einen Ausfall gespeichert und verfallen nach
 `Settings.last_state_days` Tagen (Konfiguration `letzter_stand_tage`, Vorgabe 90, 0 speichert
-nichts). Eine Antwort mit minderndem Hinweis ersetzt den gespeicherten Stand nicht. Ausgenommen sind
-dauerhafte Regeln der Gegenstelle mit eigenem Code: `personen_ausgenommen`, `weitergabe_ungeklaert`,
-`treffer_begrenzt` und `liste_gekuerzt`. Suchläufe speichern von Firmen der Firmendatenbank nur die
-Kennung. Jede Antwort aus dem letzten Stand nennt sein Datum.
+nichts). Eine Antwort mit minderndem Hinweis wird samt Hinweis gespeichert, wenn es noch keinen
+gültigen Stand gibt oder dieser schon dieselben Hinweise trägt. Sonst bleibt der bessere Stand, und
+die Antwort nennt `letzter_stand_nicht_gespeichert`. Dauerhafte Regeln der Gegenstelle mit eigenem
+Code zählen dabei nicht: `personen_ausgenommen`, `weitergabe_ungeklaert`, `treffer_begrenzt` und
+`liste_gekuerzt`. Suchläufe speichern von Firmen der Firmendatenbank nur die Kennung. Jede Antwort
+aus dem letzten Stand nennt sein Datum.
 
-Beim ersten Kontakt je Instanz und danach stündlich fragt der Baustein, welche gespeicherten Firmen
-und Belege noch bestehen, und löscht die übrigen aus der lokalen Datei. Nach einem Fehler holt der
-nächste Kontakt das nach. Antworten mit einem gelöschten Beleg entfallen ganz. Meldet die
-Gegenstelle alles als gelöscht, fragt der Baustein ein zweites Mal. Eigene Entscheidungen bleiben;
-Name und Ort behalten sie nur, soweit ein eigener Fund sie belegt. Vor jeder Aktualisierung
-angelegte Sicherungskopien ändert das Paket nicht.
+**Gelöschte Einträge.** Beim ersten Kontakt je Instanz und danach höchstens stündlich fragt der
+Baustein, welche gespeicherten Firmen und Belege noch bestehen, und löscht die übrigen aus der
+lokalen Datei. **Die Stunde ist keine Obergrenze.** Ohne Kontakt gibt es keinen Abgleich: Beginnt ein
+Ausfall, bevor die Löschung abgeglichen ist, erscheint der gelöschte Eintrag weiter, bis die
+Firmendatenbank wieder antwortet und der Abgleich gelingt, längstens bis zum Verfall des Stands.
+
+Der Abgleich hat für alle Anfragen zusammen höchstens zehn Sekunden und höchstens ein Viertel der
+Restzeit des Aufrufs. Scheitert er, gilt die Firmendatenbank nicht als ausgefallen. Die Antworten
+nennen `abgleich_fehlt`, und nach fünf Minuten folgt der nächste Versuch. Meldet die Gegenstelle
+alles als gelöscht, fragt der Baustein ein zweites Mal.
+
+Mit einem gelöschten Beleg entfallen seine Treffer und sein Eintrag in der Belegliste, außerdem alle
+Angaben, die aus ihm stammen können: weitere Gründe bei anderen Treffern derselben Firma, ihre
+Treffer ohne eigenen Beleg, ihre maßgeblichen Werte und ihre Laufkarte. Der übrige Stand bleibt und
+trägt den Hinweis `stand_gekuerzt`. Eigene Entscheidungen bleiben; Name und Ort behalten sie nur,
+soweit ein eigener Fund sie belegt. Vor jeder Aktualisierung angelegte Sicherungskopien ändert das
+Paket nicht.
+
+**Einzelne unbrauchbare Angaben.** Eine Webadresse ohne `http://` oder `https://` bleibt leer
+(`webadresse_ungueltig`). Eine unbekannte Angabe zur Weitergabe gilt als ungeklärt
+(`weitergabe_unbekannt`). Einträge, deren Weitergabe untersagt ist, gibt der Baustein nicht aus und
+speichert sie nicht. Andere Verstöße gegen den Vertrag verwerfen weiterhin die ganze Antwort.
 
 **Vorschläge.** `preview(local, remote)` zeigt, was übertragen würde, und überträgt selbst nur die
 Anmeldung. `send(local, remote, shown)` überträgt genau das: Name, Ort und Gebiet sowie je Beleg Quelle,

@@ -148,7 +148,7 @@
           "type": "string",
           "maxLength": 40,
           "pattern": "^[a-z_]+$",
-          "description": "Ab 1.1, wahlfrei. Nennt eine dauerhafte Regel der Gegenstelle: personen_ausgenommen, weitergabe_ungeklaert, treffer_begrenzt oder liste_gekuerzt. Nur eine Antwort mit solchen mindernden Hinweisen darf noch als letzter Stand gespeichert werden. Unbekannte Codes gelten wie keiner."
+          "description": "Ab 1.1, wahlfrei. Nennt eine dauerhafte Regel der Gegenstelle: personen_ausgenommen, weitergabe_ungeklaert, treffer_begrenzt oder liste_gekuerzt. Solche Hinweise verhindern nicht, dass die Antwort einen besseren letzten Stand ersetzt; andere mindernde Hinweise tun das. Unbekannte Codes gelten wie keiner."
         }
       },
       "description": "Einschränkung der Antwort, etwa eine veraltete oder fehlende Quelle."

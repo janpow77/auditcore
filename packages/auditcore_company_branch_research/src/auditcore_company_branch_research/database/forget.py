@@ -11,8 +11,11 @@ from ..names import company_key
 from ..places import compatible, place_key
 from .findings import pack
 from .messages import database_key, is_database_key
+from .notes import SHORTENED, with_note
 
 _SEARCHES = ("suche", "branchensuche")
+# Diese Antworten nennen maßgebliche Werte, ohne ihren Beleg zu bezeichnen.
+_MERGED = ("firma", "laufkarte")
 _GONE = "gelöscht"
 
 
@@ -58,15 +61,31 @@ def _mentioned(request: str, pages: Sequence[object]) -> Numbers:
     firms, records = {firm} - {""}, set()
     for entry in (entry for page in pages for entry in _entries(page)):
         if name in _SEARCHES:
-            firms |= {str(entry["id"]), *_strings(entry.get("weitere_ids"))}
+            firms |= _numbers(entry)
             records |= {str(entry.get("beleg_id") or "")} - {""}
         elif name == "belege":
             records.add(str(entry["id"]))
     return Numbers(frozenset(firms), frozenset(records))
 
 
-def _without(entry: dict[str, object], gone: Numbers) -> dict[str, object]:
-    """Treffer ohne gebündelte Firmen, die es nicht mehr gibt."""
+def _numbers(entry: Mapping[str, object]) -> set[str]:
+    """Kennungen der Firmen, die ein Treffer bündelt."""
+    return {str(entry["id"]), *_strings(entry.get("weitere_ids"))}
+
+
+def _hit_left(
+    name: str, entry: dict[str, object], gone: Numbers, firms: frozenset[str]
+) -> dict[str, object] | None:
+    """Treffer ohne alles, was aus Gelöschtem stammen kann; None, wenn er ganz entfällt."""
+    record = str(entry.get("beleg_id") or "")
+    if str(entry["id"]) in gone.firms or record in gone.records:
+        return None
+    if name == "branchensuche" and not firms.isdisjoint(_numbers(entry)):
+        if not record:
+            # Ohne eigenen Beleg ist offen, worauf Begründung und Code beruhen.
+            return None
+        if entry.get("weitere_gruende"):
+            entry = {**entry, "weitere_gruende": []}
     others = _strings(entry.get("weitere_ids"))
     if not gone.firms.isdisjoint(others):
         # Welcher Name zu welcher Kennung gehört, steht nicht dabei; deshalb fallen alle weg.
@@ -75,17 +94,29 @@ def _without(entry: dict[str, object], gone: Numbers) -> dict[str, object]:
     return entry
 
 
-def _pruned(pages: Sequence[object], gone: Numbers) -> list[object]:
-    """Seiten einer Suche ohne gelöschte Firmen."""
-    return [
-        {
-            **page,
-            "daten": [_without(e, gone) for e in _entries(page) if str(e["id"]) not in gone.firms],
-        }
-        if isinstance(page, dict)
-        else page
-        for page in pages
-    ]
+def _left(
+    request: str, pages: Sequence[object], gone: Numbers, firms: frozenset[str]
+) -> list[object]:
+    """Seiten ohne Gelöschtes, leer, wenn die ganze Antwort entfällt."""
+    name, firm = _request(request)
+    if firm in gone.firms or name in _MERGED and firm in firms:
+        return []
+    if name not in (*_SEARCHES, "belege"):
+        return list(pages)
+    result: list[object] = []
+    for page in pages:
+        entries = _entries(page)
+        if name == "belege":
+            kept = [entry for entry in entries if str(entry["id"]) not in gone.records]
+        else:
+            hits = (_hit_left(name, entry, gone, firms) for entry in entries)
+            kept = [entry for entry in hits if entry is not None]
+        if isinstance(page, dict) and kept != entries:
+            page = {**page, "daten": kept}
+        result.append(page)
+    if result != list(pages) and isinstance(result[0], dict):
+        result[0] = with_note(result[0], "stand_gekuerzt", SHORTENED)
+    return result
 
 
 def _touched(request: str, pages: Sequence[object], gone: Numbers) -> set[str]:
@@ -96,7 +127,8 @@ def _touched(request: str, pages: Sequence[object], gone: Numbers) -> set[str]:
     if name not in _SEARCHES:
         return {firm}
     entries = (entry for page in pages for entry in _entries(page))
-    return {str(e["id"]) for e in entries if str(e.get("beleg_id") or "") in gone.records}
+    lost = (e for e in entries if str(e.get("beleg_id") or "") in gone.records)
+    return set().union(*map(_numbers, lost))
 
 
 def _states(link: sqlite3.Connection, stock: str) -> Iterable[tuple[str, list[object]]]:
@@ -127,22 +159,19 @@ def stored_numbers(link: sqlite3.Connection, stock: str) -> Numbers:
 
 
 def _forget_states(link: sqlite3.Connection, stock: str, gone: Numbers) -> None:
-    """Verwirft Antworten mit gelöschten Belegen ganz.
+    """Nimmt gelöschte Firmen und Belege aus den gespeicherten Antworten.
 
-    Auch Einstufung, Begründung und maßgebliche Werte können aus dem Beleg stammen. Suchen ohne
-    einen solchen Beleg verlieren nur die gelöschte Firma.
+    Firma und Laufkarte entfallen ganz, sobald ein Beleg der Firma fehlt. Suchen und Beleglisten
+    behalten, was nicht aus Gelöschtem stammt, und gelten danach als gekürzt.
     """
     states = list(_states(link, stock))
     firms = gone.firms.union(*(_touched(request, pages, gone) for request, pages in states))
     for request, pages in states:
-        mentioned, (_, firm) = _mentioned(request, pages), _request(request)
-        if firm in firms or not mentioned.records.isdisjoint(gone.records):
+        left = _left(request, pages, gone, firms)
+        if not left:
             link.execute("DELETE FROM last_state WHERE request = ?", (request,))
-        elif not mentioned.firms.isdisjoint(gone.firms):
-            link.execute(
-                "UPDATE last_state SET pages = ? WHERE request = ?",
-                (pack(_pruned(pages, gone)), request),
-            )
+        elif left != pages:
+            link.execute("UPDATE last_state SET pages = ? WHERE request = ?", (pack(left), request))
 
 
 def _own_part(keys: Sequence[str], names: Sequence[str], places: Sequence[str]) -> tuple[str, str]:

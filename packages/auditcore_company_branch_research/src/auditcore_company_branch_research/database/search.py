@@ -138,18 +138,9 @@ class CompanySearch:
             report.note(exc.code, text)
             return False
         report.add(answer)
-        for entry in self._storing():
-            report.note(entry.code, entry.text, reduces=False)
         # Dauerhafte Regeln, erreichte Höchstzahl und Hinweise des Betreibers sind kein Ausfall.
         usual = STANDING | {"hinweis_firmendatenbank", "datenstand_gewechselt"}
         return all(entry.code in usual for entry in answer.limitations if entry.reduces)
-
-    def _storing(self) -> tuple[Limitation, ...]:
-        """Meldet, wenn sich die letzte Antwort nicht für einen Ausfall speichern ließ."""
-        if not self._last_state.notes.failure:
-            return ()
-        text = "Der Stand der Firmendatenbank ließ sich nicht für einen Ausfall speichern."
-        return (Limitation("letzter_stand_nicht_gespeichert", text, reduces=False),)
 
     def _missing(self, cause: SourceError) -> str:
         """Warum kein letzter Stand einspringt; bei verweigertem Zugriff steht das schon da."""
@@ -171,7 +162,7 @@ class CompanySearch:
             missing = "" if exc.code == "branchensuche_fehlt" else self._missing(exc)
             return Answer((), (), (Limitation(exc.code, f"{exc.text}{missing}"), _NOT_DIRECT))
         live = all(entry.kind == DATABASE for entry in answer.origins)
-        notes = (*answer.limitations, *(() if live else (_NOT_DIRECT,)), *self._storing())
+        notes = (*answer.limitations, *(() if live else (_NOT_DIRECT,)))
         return replace(answer, limitations=notes)
 
     def _from_sources(

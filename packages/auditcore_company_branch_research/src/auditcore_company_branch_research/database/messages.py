@@ -23,6 +23,7 @@ from .model import (
     SourceRecord,
     SourceState,
 )
+from .notes import OWN, TEXTS, UNCLEAR, tidy
 from .text import foreign, storable
 
 _REPLACED = Limitation(
@@ -35,9 +36,7 @@ IN_DATABASE = "in_firmendatenbank"
 _PREFIX = "db|"
 # Dauerhafte Regeln der Gegenstelle. Sie stehen in jeder Antwort und verhindern das Speichern
 # des letzten Stands deshalb nicht.
-STANDING = frozenset(
-    ("personen_ausgenommen", "weitergabe_ungeklaert", "treffer_begrenzt", "liste_gekuerzt")
-)
+STANDING = frozenset(("personen_ausgenommen", UNCLEAR, "treffer_begrenzt", "liste_gekuerzt"))
 
 
 @dataclass(frozen=True)
@@ -49,6 +48,8 @@ class Reply:
     data: object
     limitations: tuple[Limitation, ...]
     cursor: str
+    # Der bereinigte Umschlag, wie ihn der letzte Stand speichert.
+    page: object
 
 
 def invalid(text: str) -> SourceError:
@@ -72,12 +73,17 @@ def _check_version(raw: object) -> None:
 
 def _code(note: Fields) -> str:
     found = note.text("code")
-    return found if found in STANDING else "hinweis_firmendatenbank"
+    return found if found in STANDING | OWN else "hinweis_firmendatenbank"
+
+
+def _said(text: str) -> str:
+    return text if text in TEXTS else foreign(text)
 
 
 def read_reply(answer: object, definition: str) -> Reply:
-    raw = storable(answer)
-    _check_version(raw)
+    readable = storable(answer)
+    _check_version(readable)
+    raw = tidy(readable, definition) if isinstance(readable, dict) else readable
     try:
         check("huelle", raw)
         envelope = Fields(raw)
@@ -87,15 +93,16 @@ def read_reply(answer: object, definition: str) -> Reply:
         raise invalid(str(exc)) from None
     # Die Zugangsdaten sind hier schon ausgeschlossen, siehe Transport.request.
     notes = [
-        Limitation(_code(n), foreign(n.text("text")), n.flag("mindert", True))
+        Limitation(_code(n), _said(n.text("text")), n.flag("mindert", True))
         for n in map(Fields, envelope.entries("hinweise"))
     ]
     return Reply(
         stock=envelope.text("bestand"),
         data_as_of=envelope.text("datenstand"),
         data=data,
-        limitations=(*notes, *(() if raw is answer else (_REPLACED,))),
+        limitations=(*notes, *(() if readable is answer else (_REPLACED,))),
         cursor=envelope.text("weiter"),
+        page=raw,
     )
 
 

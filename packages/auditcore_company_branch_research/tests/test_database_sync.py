@@ -4,6 +4,7 @@ import json
 import sqlite3
 from pathlib import Path
 from threading import Thread
+from time import monotonic
 
 import pytest
 from company_database_server import company_server, firm
@@ -39,6 +40,14 @@ def asked(server) -> int:
 
 def names(answer) -> list[str]:
     return [hit.name for hit in answer.data]
+
+
+def moving_clock(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Uhr, die um den ersten Wert der Liste vorgeht."""
+    ahead = [0.0]
+    for module in (reconcile, remote, transport):
+        monkeypatch.setattr(module, "monotonic", lambda: monotonic() + ahead[0])
+    return ahead
 
 
 def test_search_runs_keep_only_keys_of_shared_companies(path: Path) -> None:
@@ -80,8 +89,7 @@ def test_partial_answer_is_not_completed_with_deleted_companies(path: Path) -> N
 def test_reconciling_repeats_after_an_hour_and_after_a_failure(
     path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    clock = [1000.0]
-    monkeypatch.setattr(reconcile, "monotonic", lambda: clock[0])
+    clock = moving_clock(monkeypatch)
     with company_server() as server:
         search = CompanySearch(linked(path, server))
         search.search(QUERY)
@@ -97,13 +105,20 @@ def test_reconciling_repeats_after_an_hour_and_after_a_failure(
         note = next(n for n in answer.limitations if n.code == "abgleich_fehlt")
         assert "serverfehler" in note.text and not note.reduces
         server.raw = lambda handler: False
-        # Der nächste Kontakt holt den Abgleich nach, ohne eine Stunde zu warten.
+        # Bis zum nächsten Versuch fragt niemand erneut, der Hinweis bleibt aber stehen.
+        before = asked(server)
+        clock[0] += 270
+        assert note in search.search(OTHER).limitations and asked(server) == before
+        clock[0] += 30
         answer = search.search(OTHER)
     assert "abgleich_fehlt" not in [n.code for n in answer.limitations]
     assert b"Beispiel Enzyme 3" not in content(path)
 
 
-def test_older_database_is_not_asked_again_at_once(path: Path) -> None:
+def test_older_database_is_not_asked_again_at_once(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = moving_clock(monkeypatch)
     with company_server() as server:
         settings = linked(path, server)
         CompanySearch(settings).search(QUERY)
@@ -111,7 +126,12 @@ def test_older_database_is_not_asked_again_at_once(path: Path) -> None:
         search = CompanySearch(settings)
         for _ in range(3):
             search.search(QUERY)
+        clock[0] += 3500
+        search.search(QUERY)
         assert asked(server) == 1
+        clock[0] += 100
+        search.search(QUERY)
+        assert asked(server) == 2
 
 
 def test_all_deleted_counts_only_when_confirmed(path: Path) -> None:
@@ -234,7 +254,66 @@ def test_unknown_code_counts_as_an_ordinary_note(path: Path) -> None:
         server.notes = [note("Anderes", code="bundesland_fehlt")]
         settings = linked(path, server)
         assert codes(CompanySearch(settings).search(QUERY)) == ["hinweis_firmendatenbank"]
-    assert CompanySearch(settings).search(QUERY).data == ()
+    # Ohne früheren Stand ist auch eine geminderte Antwort besser als keine.
+    answer = CompanySearch(settings).search(QUERY)
+    assert len(answer.data) == 3 and "hinweis_firmendatenbank" in codes(answer)
+
+
+def saving(answer) -> list[str]:
+    return [n.text for n in answer.limitations if n.code == "letzter_stand_nicht_gespeichert"]
+
+
+def test_standing_note_without_code_still_leaves_a_last_state(path: Path) -> None:
+    with company_server() as server:
+        server.old, server.version = True, "1.0"
+        server.notes = [{"text": "Testliste ist veraltet"}]
+        settings = linked(path, server)
+        assert saving(CompanySearch(settings).search(QUERY)) == []
+        # Derselbe Hinweis mindert nicht stärker als vorher: Der neuere Stand gilt.
+        server.firms = server.firms[:2]
+        assert saving(CompanySearch(settings).search(QUERY)) == []
+        assert saving(CompanySearch(settings).company(F1)) == []
+    search = CompanySearch(settings)
+    answer = search.search(QUERY)
+    assert len(answer.data) == 2 and codes(answer)[:2] == [
+        "letzter_stand",
+        "hinweis_firmendatenbank",
+    ]
+    assert "Testliste ist veraltet" in answer.summary()
+    assert search.company(F1).data
+
+
+@pytest.mark.parametrize("call", ["search", "branches", "company", "records"])
+def test_answer_that_is_not_saved_says_so(path: Path, call: str) -> None:
+    given = {"search": QUERY, "branches": BRANCH}.get(call, F1)
+    with company_server() as server:
+        settings = linked(path, server)
+        assert saving(getattr(CompanySearch(settings), call)(given)) == []
+        server.notes = [note("Quelle wird neu geladen")]
+        (text,) = saving(getattr(CompanySearch(settings), call)(given))
+        assert "der Stand vom 30.11.2026 bleibt" in text
+        server.notes = []
+        assert saving(getattr(CompanySearch(settings), call)(given)) == []
+
+
+def test_changed_date_between_pages_is_kept_with_the_state(path: Path) -> None:
+    def moved(name, page, value):
+        return value if page == 0 else {**value, "datenstand": "2026-12-05"}
+
+    with company_server() as server:
+        settings = linked(path, server)
+        server.change = moved
+        assert saving(CompanySearch(settings).search(QUERY)) == []
+        CompanySearch(settings).records(F1)
+        server.change = lambda name, page, value: value
+        CompanySearch(settings).records(F1)
+        server.change = moved
+        # Ein einheitlicher Stand weicht keinem gemischten.
+        assert len(saving(CompanySearch(settings).records(F1))) == 1
+    search = CompanySearch(settings)
+    answer = search.search(QUERY)
+    assert len(answer.data) == 3 and "datenstand_gewechselt" in codes(answer)
+    assert "datenstand_gewechselt" not in codes(search.records(F1))
 
 
 def test_wrong_company_does_not_replace_the_last_state(path: Path) -> None:
@@ -298,19 +377,32 @@ def test_branch_query_has_no_silent_state(path: Path) -> None:
         assert server.requests[0][1] == {"suche": "Biotechnologie", "limit": 2}
 
 
-def test_website_must_be_a_web_address(path: Path) -> None:
+@pytest.mark.parametrize("address", ["javascript:alert(1)", "www.example.org"])
+def test_website_without_valid_spelling_is_left_empty(path: Path, address: str) -> None:
     with company_server() as server:
         server.branches[0]["webadresse"] = "https://enzyme.example.org/"
         search = CompanySearch(linked(path, server))
         assert search.branches(BRANCH).data[0].website == "https://enzyme.example.org/"
         server.change = lambda name, page, value: (
-            {**value, "daten": [{**value["daten"][0], "webadresse": "javascript:alert(1)"}]}
+            {
+                **value,
+                "daten": [
+                    {**value["daten"][0], "webadresse": address},
+                    {**value["daten"][1], "webadresse": "https://zwei.example.org/"},
+                ],
+            }
             if name == "branchensuche"
             else value
         )
         answer = search.branches(BRANCH)
-    assert "Antwort der Firmendatenbank ungültig" in answer.summary()
-    assert all("javascript" not in hit.website for hit in answer.data)
+        first, second = answer.data
+        assert (first.website, second.website) == ("", "https://zwei.example.org/")
+        assert first.reason and answer.complete
+        (hint,) = [n for n in answer.limitations if n.code == "webadresse_ungueltig"]
+        assert not hint.reduces and "Betreiber" not in hint.text
+    # Auch der gespeicherte Stand enthält den Wert nicht, der Hinweis bleibt.
+    assert address.encode() not in content(path)
+    assert hint in CompanySearch(linked(path, server)).branches(BRANCH).limitations
 
 
 def test_note_about_saving_ends_with_the_obstacle(path: Path) -> None:
@@ -325,6 +417,10 @@ def test_note_about_saving_ends_with_the_obstacle(path: Path) -> None:
         assert missing in [n.code for n in search.branches(BRANCH).limitations]
         other.execute("ROLLBACK")
         other.close()
+        # Auch nach einer geminderten Antwort steht dort nur noch der jetzige Grund.
+        server.notes = [note("Quelle wird neu geladen")]
+        assert ["bleibt" in text for text in saving(search.search(QUERY))] == [True]
+        server.notes = []
         assert missing not in [n.code for n in search.search(QUERY).limitations]
 
 
@@ -452,5 +548,186 @@ def test_deleted_companies_leave_the_search_runs(path: Path) -> None:
     assert keys == {F1, "db|testbestand|f2"}
 
 
-def test_deleted_companies_stay_for_an_hour_at_most() -> None:
-    assert 0 < reconcile.INTERVAL <= 3600
+def test_deleted_company_stays_until_the_next_contact_or_the_expiry(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = moving_clock(monkeypatch)
+    with company_server() as server:
+        settings = linked(path, server)
+        search = CompanySearch(settings)
+        search.search(QUERY)
+        server.deleted, server.firms = {"f3"}, server.firms[:2]
+        clock[0] += 3570
+        search.search(OTHER)
+        assert b"Beispiel Enzyme 3" in content(path)
+        kept = path.read_bytes()
+        clock[0] += 30
+        search.search(OTHER)
+        assert b"Beispiel Enzyme 3" not in content(path)
+    # Beginnt der Ausfall vorher, hilft auch die abgelaufene Stunde nicht.
+    path.write_bytes(kept)
+    clock[0] += 10 * 3600
+    assert "Beispiel Enzyme 3 GmbH" in names(CompanySearch(settings).search(QUERY))
+    shift(path, 91)
+    assert names(CompanySearch(settings).search(QUERY)) == []
+
+
+def test_hanging_reconciliation_is_no_outage(path: Path) -> None:
+    def hanging(handler) -> bool:
+        return "abgleich" in handler.path and (server.stop.wait(1.0) or True)
+
+    with company_server() as server:
+        settings = Settings(path, "lokal", server.connection(total=2.0, read_timeout=1.5))
+        CompanySearch(settings).search(QUERY)
+        server.raw = hanging
+        before, search = asked(server), CompanySearch(settings)
+        started = monotonic()
+        answer = search.search(QUERY)
+        assert monotonic() - started < 1.0
+        assert len(answer.data) == 3 and codes(answer) == []
+        assert "abgleich_fehlt" in [n.code for n in answer.limitations]
+        assert search.company(F1).data and codes(search.search(QUERY)) == []
+        assert asked(server) == before + 1
+
+
+def test_refused_reconciliation_is_no_outage(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        CompanySearch(settings).search(QUERY)
+        search = CompanySearch(settings)
+        request = search.remote._transport.request
+
+        def refused(method: str, target: str, *rest: object) -> object:
+            if "abgleich" in target:
+                raise transport._failure(ConnectionRefusedError())
+            return request(method, target, *rest)
+
+        search.remote._transport.request = refused
+        answer = search.search(QUERY)
+        assert len(answer.data) == 3 and codes(answer) == []
+        assert codes(search.company(F1)) == []
+
+
+def test_all_parts_of_a_reconciliation_share_one_limit(path: Path) -> None:
+    with company_server() as server:
+        server.firms = [firm(number) for number in range(1, 3502)]
+        settings = Settings(path, "lokal", server.connection(page_size=1000, total=4.0))
+        CompanySearch(settings).search(CompanyQuery("Beispiel", limit=5000))
+        server.deleted = {"f7"}
+        server.requests.clear()
+        server.change = lambda name, page, value: (
+            server.stop.wait(0.4) and value or value if name == "abgleich" else value
+        )
+        answer = CompanySearch(settings).source_states()
+        assert 1 < asked(server) < 4 and answer.data
+    note = next(n for n in answer.limitations if n.code == "abgleich_fehlt")
+    assert "zeitgrenze" in note.text and b"Beispiel Enzyme 7 GmbH" in content(path)
+
+
+def place(number: int, **more: object) -> dict[str, object]:
+    return {
+        "id": f"n{number}",
+        "name": f"Haus {number}",
+        "gruppe": "2",
+        "stand": "x",
+        "herkunft": "d",
+        "beleg_id": f"r{number}",
+        "begruendung": f"Grund {number}.",
+        "textstelle": f"Stelle {number}.",
+        "code": f"C{number}.",
+        "quelle": f"Liste {number}.",
+        **more,
+    }
+
+
+def test_deleted_record_removes_only_its_hits(path: Path) -> None:
+    with company_server() as server:
+        server.branches = [place(number) for number in range(10, 60)]
+        settings = linked(path, server)
+        CompanySearch(settings).branches(BRANCH)
+        server.deleted = {"r17"}
+        CompanySearch(settings).search(QUERY)
+    for part in (b"Haus 17", b"Grund 17.", b"Stelle 17.", b"C17.", b"Liste 17.", b"r17"):
+        assert part not in content(path)
+    answer = CompanySearch(settings).branches(BRANCH)
+    assert len(answer.data) == 49 and "stand_gekuerzt" in codes(answer)
+    assert "nicht mehr ausgibt" in answer.summary() and "Betreiber" not in answer.summary()
+
+
+def test_nothing_of_a_deleted_record_stays_with_other_hits(path: Path) -> None:
+    grounds = {"weitere_gruende": ["Grund aus r10"]}
+    with company_server() as server:
+        server.branches = [
+            place(10, weitere_ids=["n13"]),
+            place(10, beleg_id="r11", begruendung="Eigener Grund", **grounds),
+            place(10, beleg_id=None, begruendung="Ohne Beleg", **grounds),
+            place(12, weitere_ids=["n10"], **grounds),
+            place(13, **grounds),
+            place(14, weitere_gruende=["Fremder Grund"]),
+        ]
+        settings = linked(path, server)
+        CompanySearch(settings).branches(BRANCH)
+        server.deleted = {"r10"}
+        CompanySearch(settings).source_states()
+    assert b"Grund aus r10" not in content(path) and b"Ohne Beleg" not in content(path)
+    hits = CompanySearch(settings).branches(BRANCH).data
+    assert [hit.record for hit in hits] == ["r11", "r12", "r13", "r14"]
+    assert hits[-1].more_reasons == ("Fremder Grund",) and hits[0].reason == "Eigener Grund"
+
+
+def test_deleted_record_leaves_the_other_records(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        search = CompanySearch(settings)
+        search.records(F1), search.company(F1), search.checks(F1)
+        server.deleted = {"b1"}
+        CompanySearch(settings).search(QUERY)
+    search = CompanySearch(settings)
+    records = search.records(F1)
+    assert [r.key for r in records.data] == ["b2"] and "stand_gekuerzt" in codes(records)
+    # Maßgebliche Werte und Laufkarte nennen ihren Beleg nicht und entfallen ganz.
+    assert search.company(F1).data is None and search.checks(F1).data == ()
+
+
+def test_unknown_sharing_keeps_the_list_and_forbidden_never_appears(path: Path) -> None:
+    def change(name, page, value):
+        if name not in ("belege", "branchensuche"):
+            return value
+        kind = "untersagt" if page == 1 else "neuer_wert"
+        return {**value, "daten": [{**e, "weitergabe": kind} for e in value["daten"]]}
+
+    with company_server() as server:
+        server.branches = [place(number) for number in range(10, 14)]
+        server.change = change
+        settings = linked(path, server)
+        search = CompanySearch(settings)
+        live = [search.records(F1), search.branches(BRANCH)]
+    saved = CompanySearch(settings)
+    for answer in (*live, saved.records(F1), saved.branches(BRANCH)):
+        assert {entry.sharing for entry in answer.data} == {"ungeklaert"}
+        assert "weitergabe_unbekannt" in [n.code for n in answer.limitations]
+        assert "weitergabe_ungeklaert" in codes(answer) and "untersagt" in answer.summary()
+    assert [len(answer.data) for answer in live] == [1, 2]
+    assert b"Haus 12" not in content(path)
+
+
+@pytest.mark.parametrize("notes", ["x", [note(str(n)) for n in range(50)]])
+def test_own_notes_keep_the_answer_within_the_contract(path: Path, notes: object) -> None:
+    with company_server() as server:
+        server.change = lambda name, page, value: {
+            **value,
+            "hinweise": notes,
+            "daten": [{**entry, "webadresse": "x"} for entry in value["daten"]],
+        }
+        answer = CompanySearch(linked(path, server)).branches(BRANCH)
+    assert ("antwort_ungueltig" in codes(answer)) == (notes == "x")
+    assert bool(answer.data) == (notes != "x")
+
+
+def test_deleted_company_takes_its_records_along(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        CompanySearch(settings).records("db|testbestand|f3")
+        server.deleted = {"f3"}
+        CompanySearch(settings).source_states()
+    assert b"Erfundenes Vorhaben" not in content(path)

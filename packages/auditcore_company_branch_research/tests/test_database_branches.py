@@ -137,7 +137,7 @@ def test_deleted_entries_vanish_with_the_next_contact(path: Path) -> None:
     assert [hit.name for hit in search.search(QUERY).data] == ["Beispiel Enzyme 1 GmbH"]
     # Einstufung und maßgebliche Werte können aus dem gelöschten Beleg stammen.
     assert search.branches(BRANCH).data == ()
-    assert search.records("db|testbestand|f1").data == ()
+    assert [r.key for r in search.records("db|testbestand|f1").data] == ["b2"]
     assert search.company("db|testbestand|f1").data is None
     decision = LocalDatabase(path).decisions()["db|testbestand|f3"]
     assert (decision.status, decision.names, decision.places) == ("abgelehnt", ("gelöscht",), ())

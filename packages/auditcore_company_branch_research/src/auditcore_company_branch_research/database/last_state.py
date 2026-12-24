@@ -1,6 +1,7 @@
-"""Letzter vollständig gelesener Stand der Firmendatenbank, falls sie später ausfällt."""
+"""Letzter Stand der Firmendatenbank, falls sie später ausfällt."""
 
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from threading import local
@@ -19,7 +20,7 @@ _NONE = "Ein früherer Stand ist nicht gespeichert."
 
 
 class StateStore(Protocol):
-    """Ablage der Antworten je Anfrage; nur die jüngste vollständige bleibt."""
+    """Ablage der Antworten je Anfrage; nur eine bleibt."""
 
     def save_state(self, request: str, pages: Sequence[object], at: str) -> None:
         """Ersetzt den gespeicherten Stand dieser Anfrage."""
@@ -48,11 +49,11 @@ class Saved:
         """Satz für die Anzeige mit dem Datum des verwendeten Stands."""
         return (
             "Verwendet wird der letzte gespeicherte Stand der Firmendatenbank vom "
-            f"{_day(self.replies[0].data_as_of)}, abgerufen am {_day(self.at)}."
+            f"{day(self.replies[0].data_as_of)}, abgerufen am {day(self.at)}."
         )
 
 
-def _day(value: str) -> str:
+def day(value: str) -> str:
     year, month, day = value[:10].split("-")
     return f"{day}.{month}.{year}"
 
@@ -60,17 +61,16 @@ def _day(value: str) -> str:
 class _Notes(local):
     """Meldungen zum jüngsten Zugriff, je Faden getrennt."""
 
-    failure = ""
     # Satz für die Anzeige, warum zuletzt kein Stand zu finden war.
     absence = _NONE
 
 
 class LastState:
-    """Speichert vollständige Antworten und gibt sie bei einem Ausfall wieder heraus.
+    """Speichert Antworten und gibt sie bei einem Ausfall wieder heraus.
 
     ``store`` öffnet die lokale Datenbank erst bei Bedarf. Lässt sie sich nicht nutzen, läuft
-    die Suche ohne letzten Stand weiter; ``notes.failure`` nennt den Grund. ``days`` Tage nach dem
-    Abruf ist ein Stand verfallen und wird gelöscht; 0 speichert keinen.
+    die Suche ohne letzten Stand weiter; ``save`` meldet das. ``days`` Tage nach dem Abruf ist
+    ein Stand verfallen und wird gelöscht; 0 speichert keinen.
     """
 
     def __init__(self, store: Callable[[], StateStore], days: int = KEPT_DAYS) -> None:
@@ -87,24 +87,24 @@ class LastState:
     def _open(self) -> StateStore:
         """Lokale Datenbank; löscht bei jedem Zugriff die inzwischen verfallenen Stände."""
         store = self._store()
-        try:
+        # Eine schreibgeschützte Datei behält Verfallenes; load gibt es trotzdem nicht heraus.
+        with suppress(LocalDatabaseError):
             self._expired.update(store.expire_states(self._limit()))
-        except LocalDatabaseError as exc:
-            self.notes.failure = exc.text
         return store
 
-    def save(self, request: str, pages: Sequence[object]) -> None:
-        self.notes.failure = ""
+    def save(self, request: str, pages: Sequence[object]) -> bool:
+        """Falsch, wenn die lokale Datenbank den Stand nicht aufnimmt."""
         try:
             store = self._open()
             if self.days:
                 store.save_state(request, pages, now())
-        except LocalDatabaseError as exc:
-            self.notes.failure = exc.text
+        except LocalDatabaseError:
+            return False
+        return True
 
-    def load(self, request: str, definition: str, cause: SourceError) -> Saved | None:
+    def load(self, request: str, definition: str, cause: SourceError | None = None) -> Saved | None:
         self.notes.absence = _NONE
-        if cause.code in REFUSED:
+        if cause and cause.code in REFUSED:
             return None
         try:
             found = self._open().load_state(request)
@@ -112,7 +112,7 @@ class LastState:
             if at and at < self._limit():
                 # Auch eine schreibgeschützte Datei gibt keinen verfallenen Stand heraus.
                 self.notes.absence = (
-                    f"Der am {_day(at)} abgerufene Stand ist nach {self.days} Tagen verfallen."
+                    f"Der am {day(at)} abgerufene Stand ist nach {self.days} Tagen verfallen."
                 )
                 return None
             if found is None:
