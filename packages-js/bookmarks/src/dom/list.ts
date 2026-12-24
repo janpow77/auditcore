@@ -54,7 +54,10 @@ class ListView {
   private readonly calendar: HTMLButtonElement
   private timer: ReturnType<typeof setTimeout> | undefined
 
-  constructor(host: HTMLElement, options: BookmarkListOptions) {
+  constructor(
+    host: HTMLElement,
+    private readonly options: BookmarkListOptions,
+  ) {
     const t = createText(options)
     this.t = t
     this.bookmarks = options.bookmarks
@@ -137,8 +140,8 @@ class ListView {
   }
 
   private exportCalendar(): void {
-    const { locale, now } = this.rowContext
-    this.dialog = openCalendarDialog(this.withDeadline(), { app: this.bookmarks.app, t: this.t, locale, now })
+    const { locale, messages, now } = this.options
+    this.dialog = openCalendarDialog(this.withDeadline(), { app: this.bookmarks.app, locale, messages, now })
   }
 
   private neighbour(id: string): () => void {

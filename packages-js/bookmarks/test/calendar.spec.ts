@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { calendarText } from '../src/dom/calendarDialog'
-import { createText } from '../src/messages'
+import { calendarText } from '../src/index'
 import type { BookmarkEntry } from '../src/model'
 import { entry, NOW } from './helpers'
 
-const build = (entries: BookmarkEntry[], notes = false): string => calendarText(entries, notes, { app: 'test', t: createText({}), locale: 'de', now: () => NOW })
+const build = (entries: BookmarkEntry[], notes = false): string => calendarText(entries, notes, { app: 'test', now: () => NOW })
 const unfold = (text: string): string[] => text.replace(/\r\n /g, '').split('\r\n')
 const line = (text: string, name: string): string | undefined => unfold(text).find((candidate) => candidate.startsWith(name))
 
@@ -57,5 +56,14 @@ describe('Kalenderdatei', () => {
     expect(build([item])).not.toContain('geheim')
     expect(line(build([item]), 'DTSTART')).toBe('DTSTART;VALUE=DATE:20260602')
     expect(line(build([item]), 'DESCRIPTION')).toContain('00:30')
+  })
+
+  it('folgt Sprache und eigenen Texten der Anwendung', () => {
+    const item = entry('a', { deadline: '2026-06-01' })
+    const english = calendarText([item], false, { app: 'test', locale: 'en', now: () => NOW })
+    expect(line(english, 'SUMMARY')).toBe('SUMMARY:Deadline: Beispiel a')
+    const own = calendarText([item], false, { app: 'test', messages: { deadline: 'Abgabe {date}' } })
+    expect(line(own, 'SUMMARY')).toBe('SUMMARY:Abgabe Beispiel a')
+    expect(line(own, 'DESCRIPTION')).toBe('DESCRIPTION:Quelle: Musterportal')
   })
 })

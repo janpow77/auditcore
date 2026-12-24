@@ -29,12 +29,19 @@ function storageNotices(t: BookmarkText, actions: NoticeActions): { node: HTMLEl
   const alerts = el('div', { role: 'alert' })
   const count = el('span')
   const close = button(t('dismiss'), actions.dismissAside)
-  // Schließen erst nach dem Sichern anbieten, damit niemand den Hinweis ungesehen wegklickt.
-  close.hidden = true
+  let open: string[] = []
+  const secured = new Set<string>()
   const save = button(t('setAsideDownload'), () => {
     actions.saveAside()
-    close.hidden = false
+    open.forEach((key) => secured.add(key))
+    offerClose()
   })
+  // Schließen erst anbieten, wenn alles Offene gesichert ist; ein neuer Eintrag verlangt erneutes Sichern.
+  const offerClose = (): void => {
+    const allowed = open.every((key) => secured.has(key))
+    if (!allowed && document.activeElement === close) save.focus()
+    close.hidden = !allowed
+  }
   const aside = el('div', { class: 'fa-bookmark-notice' }, count, el('div', { class: 'fa-bookmark-actions' }, save, close))
   let shown = ''
   return {
@@ -45,9 +52,10 @@ function storageNotices(t: BookmarkText, actions: NoticeActions): { node: HTMLEl
         shown = texts.join('\n')
         alerts.replaceChildren(...texts.map((text) => el('p', { class: 'fa-bookmark-notice fa-bookmark-notice--alert' }, text)))
       }
-      const open = state.setAside.filter(({ dismissed }) => !dismissed).length
-      aside.hidden = open === 0
-      setText(count, t('setAside', { count: open }))
+      open = state.setAside.filter(({ dismissed }) => !dismissed).map(({ key }) => key)
+      aside.hidden = open.length === 0
+      setText(count, t('setAside', { count: open.length }))
+      offerClose()
     },
   }
 }

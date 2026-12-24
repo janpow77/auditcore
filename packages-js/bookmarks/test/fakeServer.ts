@@ -65,3 +65,16 @@ export class FakeServer {
     }
   }
 }
+
+/** Dienst, dessen Meldungen der Test selbst und beliebig spät zustellt. */
+export function manualStore(server: FakeServer): { store: BookmarkStore; tell(change: StoreChange): void } {
+  const listeners = new Set<(change: StoreChange) => void>()
+  const store: BookmarkStore = {
+    ...server.connect(),
+    observe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+  return { store, tell: (change) => listeners.forEach((listener) => listener(change)) }
+}

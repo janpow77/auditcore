@@ -26,6 +26,12 @@ export interface BrowserStoreOptions {
 
 type Stored = { state: 'missing' } | { state: 'ok'; entry: BookmarkEntry } | { state: 'newer' } | { state: 'corrupt'; raw: string }
 
+/**
+ * Oberhalb dieser Zahl ist ein Fassungszähler nicht durch Schreiben entstanden, sondern beschädigt.
+ * Nahe `Number.MAX_SAFE_INTEGER` wäre die nächste Fassung ungültig und der Eintrag nicht mehr lesbar.
+ */
+const MAX_PLAUSIBLE_VERSION = 2 ** 50
+
 const APP_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/
 
 /** Prüft die Kennung der Anwendung und wirft bei ungültigen Zeichen. */
@@ -90,14 +96,23 @@ class LocalRecords {
     this.storage().setItem(this.entryPrefix + entry.id, JSON.stringify({ v: SCHEMA_VERSION, entry }))
   }
 
-  /** Höchste Fassung gelöschter Einträge; neue Einträge beginnen darüber. */
+  /**
+   * Höchste Fassung gelöschter Einträge; neue Einträge beginnen darüber. Ein unplausibler Zähler
+   * gilt wie 0; dann zählt die höchste Fassung der vorhandenen Einträge.
+   */
   floor(): number {
     const value = Number(this.storage().getItem(this.floorKey) ?? 0)
-    return Number.isSafeInteger(value) && value > 0 ? value : 0
+    return Number.isSafeInteger(value) && value >= 0 && value <= MAX_PLAUSIBLE_VERSION ? value : this.highestStored()
+  }
+
+  private highestStored(): number {
+    const stored = this.keys(this.entryPrefix).map((key) => this.read(key.slice(this.entryPrefix.length)))
+    const versions = stored.map((item) => (item.state === 'ok' ? item.entry.version : 0))
+    return versions.reduce((highest, version) => (version <= MAX_PLAUSIBLE_VERSION ? Math.max(highest, version) : highest), 0)
   }
 
   delete(entry: BookmarkEntry): void {
-    const floor = Math.max(this.floor(), entry.version)
+    const floor = entry.version <= MAX_PLAUSIBLE_VERSION ? Math.max(this.floor(), entry.version) : this.floor()
     this.storage().removeItem(this.entryPrefix + entry.id)
     // Der Platz ist gerade frei geworden; scheitert das Schreiben dennoch, gilt das Löschen trotzdem.
     try {

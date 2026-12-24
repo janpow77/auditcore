@@ -1,24 +1,27 @@
 // Auswahl vor dem Speichern der Kalenderdatei: Notizen kommen nur auf ausdrücklichen Wunsch hinein.
 import { parseCalendarDay } from '@auditcore/common'
 import { calendarFile } from '../calendar'
-import { formatDeadline, type BookmarkLocale } from '../dates'
-import type { BookmarkText } from '../messages'
+import { formatDeadline } from '../dates'
+import { createText, type BookmarkTextOptions } from '../messages'
 import type { BookmarkEntry } from '../model'
 import { saveTextFile } from './download'
 import { button, domId, el, openDialog } from './element'
 
-export interface CalendarContext {
+/** Kennung der Anwendung, Sprache und eigene Texte der Kalenderdatei. */
+export interface CalendarTextOptions extends BookmarkTextOptions {
+  /** Kennung der Anwendung wie in `createBookmarks`; hält die Termine verschiedener Anwendungen auseinander. */
   app: string
-  t: BookmarkText
-  locale: BookmarkLocale
-  now(): Date
+  /** Zeitpunkt der Erstellung, z. B. für Tests; Standard ist jetzt. */
+  now?: () => Date
 }
 
-/** Kalenderdatei in der Sprache der Oberfläche. */
-export function calendarText(entries: readonly BookmarkEntry[], notes: boolean, { app, t, locale, now }: CalendarContext): string {
+/** Fristen als Text einer `.ics`-Datei; Notizen nur mit `notes: true`. */
+export function calendarText(entries: readonly BookmarkEntry[], notes: boolean, options: CalendarTextOptions): string {
+  const t = createText(options)
+  const locale = options.locale ?? 'de'
   return calendarFile(entries, {
-    app,
-    now: now(),
+    app: options.app,
+    now: options.now?.() ?? new Date(),
     notes,
     summary: (entry) => t('deadline', { date: entry.title }),
     description: (entry) => [
@@ -29,14 +32,14 @@ export function calendarText(entries: readonly BookmarkEntry[], notes: boolean, 
   })
 }
 
-export function openCalendarDialog(entries: readonly BookmarkEntry[], context: CalendarContext): { close(): void } {
-  const { t } = context
+export function openCalendarDialog(entries: readonly BookmarkEntry[], options: CalendarTextOptions): { close(): void } {
+  const t = createText(options)
   const id = domId('notes')
   const notes = el('input', { type: 'checkbox', id, class: 'fa-bookmark-check' })
   const save = button(
     t('calendarSave'),
     () => {
-      saveTextFile(`${context.app}-fristen.ics`, calendarText(entries, notes.checked, context), 'text/calendar')
+      saveTextFile(`${options.app}-fristen.ics`, calendarText(entries, notes.checked, options), 'text/calendar')
       dialog.close()
     },
     { tone: 'primary', icon: 'calendar' },

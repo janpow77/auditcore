@@ -5,9 +5,8 @@ import { mountBookmarkButton, type Mounted } from '../src/dom/button'
 import { mountBookmarkList } from '../src/dom/list'
 import { createMemoryBackend } from '../src/memoryStore'
 import { parseEntry, type BookmarkEntry, type BookmarkTarget } from '../src/model'
-import type { BookmarkStore, StoreChange } from '../src/store'
 import type { Bookmarks } from '../src/types'
-import { FakeServer } from './fakeServer'
+import { FakeServer, manualStore } from './fakeServer'
 import { browserTabs, entry, settle, started, target } from './helpers'
 
 let mounted: Mounted[] = []
@@ -31,19 +30,6 @@ async function mountList(bookmarks: Bookmarks): Promise<HTMLElement> {
   mounted.push(mountBookmarkList(root, { bookmarks }))
   await settle()
   return root
-}
-
-/** Dienst, dessen Meldungen der Test selbst und beliebig spät zustellt. */
-function manualStore(server: FakeServer): { store: BookmarkStore; tell(change: StoreChange): void } {
-  const listeners = new Set<(change: StoreChange) => void>()
-  const store: BookmarkStore = {
-    ...server.connect(),
-    observe(listener) {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-  }
-  return { store, tell: (change) => listeners.forEach((listener) => listener(change)) }
 }
 
 function gate(server: FakeServer): () => void {
@@ -372,5 +358,25 @@ describe('N8: Hinweis auf beiseitegelegte Einträge', () => {
     expect([...tabs.storage.data.values()]).toContain('{kaputt')
     const later = await mountList(await started(tabs.open()))
     expect(notice(later)).toBeNull()
+  })
+
+  it('verlangt erneutes Sichern, sobald ein weiterer beschädigter Eintrag hinzukommt', async () => {
+    const tabs = browserTabs()
+    tabs.storage.setItem(KEY, '{kaputt')
+    const list = await started(tabs.open())
+    const root = await mountList(list)
+    const close = (): HTMLElement | null => queryByRole(root, 'button', { name: 'Hinweis schließen' })
+    const save = getByRole(root, 'button', { name: 'Als Datei sichern' })
+    fireEvent.click(save)
+    close()?.focus()
+    tabs.storage.setItem(KEY.replace(/a$/, 'b'), '{auch kaputt')
+    await list.refresh()
+    expect(list.getState().setAside).toHaveLength(2)
+    expect(close()).toBeNull()
+    expect(document.activeElement).toBe(save)
+    fireEvent.click(save)
+    fireEvent.click(close() as HTMLElement)
+    await settle()
+    expect(list.getState().setAside.every(({ dismissed }) => dismissed)).toBe(true)
   })
 })

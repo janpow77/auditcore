@@ -2,6 +2,7 @@
 // nicht gespeichert werden konnte. Oberfläche und React lesen nur `getState()`.
 import { toIsoDate } from '@auditcore/common'
 import { assertAppId } from './browserStore'
+import { checkedStore } from './checkedStore'
 import { EntrySync, type EntrySaveState } from './entrySync'
 import { previewLegacy, type LegacyConverter, type LegacyOptions } from './legacy'
 import { LIMITS, parseEntry, sameContent, type BookmarkEntry, type BookmarkTarget } from './model'
@@ -40,7 +41,7 @@ class BookmarkList implements Bookmarks {
   constructor(options: BookmarksOptions) {
     this.app = assertAppId(options.app)
     this.statuses = checkStatuses(options.statuses ?? DEFAULT_STATUSES)
-    this.store = options.store
+    this.store = checkedStore(options.store)
     this.noteDelay = options.noteDelayMs ?? 600
     this.now = options.now ?? ((): Date => new Date())
   }

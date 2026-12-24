@@ -16,7 +16,7 @@ export {
   type BookmarkField,
   type BookmarkTarget,
 } from './model'
-export { calendarText, type CalendarContext } from './dom/calendarDialog'
+export { calendarText, type CalendarTextOptions } from './dom/calendarDialog'
 export { saveTextFile } from './dom/download'
 export { readLegacy, type LegacyConverter, type LegacyOptions, type LegacyRead } from './legacy'
 export { DEFAULT_STATUSES, type BookmarkStatus } from './statuses'

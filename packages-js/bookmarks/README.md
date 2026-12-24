@@ -92,6 +92,18 @@ Die Merkliste einmal je Seite anlegen, nicht je Komponente. Auf dem Server
 entsteht nur ein leeres Element; der Speicher wird erst im Browser gelesen.
 `useBookmarks(bookmarks)` liefert den Stand, z. B. für einen Zähler.
 
+### Fristen als Kalenderdatei
+
+```js
+const { calendarText, saveTextFile } = window.AuditcoreBookmarks
+const { entries } = bookmarks.getState()
+const text = calendarText(entries, false, { app: 'wohnungen', locale: 'de' }) // true: mit Notizen
+saveTextFile('fristen.ics', text, 'text/calendar')
+```
+
+`messages` nimmt eigene Texte wie bei der Liste, z. B.
+`{ deadline: 'Abgabe: {date}' }`. Im Termintitel steht dort der Titel des Eintrags.
+
 ### Ältere Merkliste übernehmen
 
 ```js
@@ -151,7 +163,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (63):
 | `@auditcore/bookmarks` | `BookmarksOptions` | Schnittstelle | Einstellungen der Merkliste. | `types` |
 | `@auditcore/bookmarks` | `BookmarksState` | Schnittstelle | Unveränderlicher Stand der Merkliste; gleiche Referenz bis zur nächsten Änderung. | `types` |
 | `@auditcore/bookmarks` | `BrowserStoreOptions` | Schnittstelle | Einstellungen des Browserspeichers. | `browserStore` |
-| `@auditcore/bookmarks` | `CalendarContext` | Schnittstelle | – | `dom/calendarDialog` |
+| `@auditcore/bookmarks` | `CalendarTextOptions` | Schnittstelle | Kennung der Anwendung, Sprache und eigene Texte der Kalenderdatei. | `dom/calendarDialog` |
 | `@auditcore/bookmarks` | `DEFAULT_STATUSES` | Konstante | Voreingestellte Stände: interessant, in Arbeit, erledigt, verworfen. | `statuses` |
 | `@auditcore/bookmarks` | `DETAIL_LIMITS` | Konstante | Grenzen der Eckdaten: Anzahl der Paare und Zeichen je Bezeichnung und Wert. | `model` |
 | `@auditcore/bookmarks` | `EXPORT_FORMAT` | Konstante | Kennzeichen der Exportdatei. | `transfer` |
@@ -180,7 +192,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (63):
 | `@auditcore/bookmarks` | `StoreIssue` | Schnittstelle | Hinweis beim Laden; `count` = betroffene Einträge. | `store` |
 | `@auditcore/bookmarks` | `TargetField` | Typ | Feld einer Angabe der Anwendung. | `target` |
 | `@auditcore/bookmarks` | `WriteResult` | Typ | Ergebnis eines Schreibzugriffs. Bei `conflict` steht in `current` der gespeicherte Eintrag. | `store` |
-| `@auditcore/bookmarks` | `calendarText` | Funktion | Kalenderdatei in der Sprache der Oberfläche. | `dom/calendarDialog` |
+| `@auditcore/bookmarks` | `calendarText` | Funktion | Fristen als Text einer `.ics`-Datei; Notizen nur mit `notes: true`. | `dom/calendarDialog` |
 | `@auditcore/bookmarks` | `createBookmarks` | Funktion | Legt eine Merkliste an. Gelesen wird erst mit `start()`; die Oberfläche ruft das selbst auf. | `bookmarks` |
 | `@auditcore/bookmarks` | `createBrowserStore` | Funktion | Merkliste im `localStorage` dieses Browsers; gilt je Gerät, Browser und Adresse. | `browserStore` |
 | `@auditcore/bookmarks` | `createMemoryBackend` | Funktion | Arbeitsspeicher für Tests und Vorschauen; nach dem Neuladen ist er leer. | `memoryStore` |
@@ -214,7 +226,8 @@ Exporte der Einstiegspunkte aus `package.json#exports` (63):
   zeigt die Liste einen Filter dafür.
 - **Kalender:** Die Liste speichert die Fristen der gerade angezeigten Einträge
   als `.ics`-Datei mit ganztägigen Terminen. Notizen kommen nur auf
-  ausdrückliche Wahl hinein. Eigene Aufrufe: `calendarText`.
+  ausdrückliche Wahl hinein. Ein eigener Aufruf steht unter „Fristen als
+  Kalenderdatei“.
 - **Eckdaten:** `details` nimmt höchstens 12 Paare aus Bezeichnung (100 Zeichen)
   und Wert (500 Zeichen) auf, nur Text, jede Bezeichnung einmal. Sie halten den
   Eintrag verständlich, wenn die Ursprungsseite verschwindet, und zählen bei
@@ -250,6 +263,8 @@ Dienst geprüft (`test/fakeServer.ts`), aber nicht umgesetzt:
   nicht: Passt eine nicht zur bekannten Fassung, wird neu geladen.
 - `load` nennt vorhandene, aber nicht lesbare Einträge in `unreadable`, damit
   sie nicht als gelöscht gelten.
+- Jeder gelieferte Eintrag wird geprüft. Ungültiges, etwa eine
+  `javascript:`-Adresse, wird nicht angezeigt und als beschädigt gemeldet.
 - Fehler kommen als `full`, `blocked`, `newer`, `corrupt` oder `unavailable`.
 
 ### Was bei Problemen geschieht
