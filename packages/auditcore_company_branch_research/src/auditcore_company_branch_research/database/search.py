@@ -11,12 +11,15 @@ from typing import TypeVar
 from .file import now
 from .findings import Finding, Row, group, marked, read_rows, same_reference, to_hit
 from .gaps import Unsaved
-from .last_state import REFUSED, LastState
+from .last_state import KEPT_DAYS, REFUSED, LastState
 from .local import LocalDatabase
 from .messages import is_database_key
 from .model import (
+    DATABASE,
     DIRECT,
     Answer,
+    BranchHit,
+    BranchQuery,
     CheckStep,
     Company,
     CompanyHit,
@@ -51,6 +54,7 @@ _CONNECTION_KEYS = {
     "seitengroesse": "page_size",
     "hoechstzahl_seiten": "max_pages",
 }
+_MAX_DAYS = 3650
 T = TypeVar("T")
 
 
@@ -79,6 +83,8 @@ class Settings:
     mode: str = WITHOUT
     connection: Connection | None = None
     ranking: Mapping[str, Sequence[str]] = field(default_factory=dict)
+    # Tage bis zum Verfall des letzten Stands der Firmendatenbank; 0 speichert keinen.
+    last_state_days: int = KEPT_DAYS
 
     def __post_init__(self) -> None:
         if self.mode not in MODES:
@@ -87,11 +93,14 @@ class Settings:
             raise ValueError("Eine Verbindung gehört genau zu den Betriebsarten lokal und netz.")
         if self.connection and self.connection.local != (self.mode == ON_THIS_MACHINE):
             raise ValueError("Die Adresse passt nicht zur Betriebsart lokal oder netz.")
+        if type(self.last_state_days) is not int or not 0 <= self.last_state_days <= _MAX_DAYS:
+            raise ValueError(f"letzter_stand_tage liegt zwischen 0 und {_MAX_DAYS}.")
 
     @classmethod
     def read(cls, values: Mapping[str, object], secret: Secret | None = None) -> "Settings":
         """Liest eine Konfiguration. Das Geheimnis kommt immer getrennt vom Aufrufer."""
         allowed = {"lokale_datenbank", "betriebsart", "firmendatenbank", "rangfolge"}
+        allowed.add("letzter_stand_tage")
         database = values.get("firmendatenbank") or {}
         ranking = values.get("rangfolge") or {}
         if not isinstance(database, Mapping) or not isinstance(ranking, Mapping):
@@ -103,6 +112,9 @@ class Settings:
                 f"Unbekannte Angabe: {', '.join(sorted(unknown))}. "
                 "Zugangsdaten gehören nicht in die Konfiguration."
             )
+        days = values.get("letzter_stand_tage", KEPT_DAYS)
+        if type(days) is not int:
+            raise ValueError("letzter_stand_tage ist eine ganze Zahl.")
         path = values.get("lokale_datenbank")
         if not isinstance(path, (str, Path)) or not str(path):
             raise ValueError("lokale_datenbank braucht einen Pfad.")
@@ -111,6 +123,7 @@ class Settings:
             str(values.get("betriebsart", WITHOUT)),
             _connection(database, secret) if database else None,
             dict(ranking),
+            days,
         )
 
 
@@ -146,7 +159,8 @@ class CompanySearch:
         self._stored: LocalDatabase | None = None
         # Gilt auch für Funde, bei denen sich die lokale Datei gar nicht öffnen ließ.
         self._unsaved = Unsaved()
-        self._last_state = LastState(self.local)
+        self._last_state = LastState(self.local, settings.last_state_days)
+        self._reconciled = False
         self.remote = (
             RemoteDatabase(settings.connection, self._last_state) if settings.connection else None
         )
@@ -196,10 +210,12 @@ class CompanySearch:
         try:
             answer = self.remote.search(query)
         except SourceError as exc:
-            missing = "" if exc.code in REFUSED else " Ein früherer Stand ist nicht gespeichert."
-            report.note(exc.code, f"{exc.text}{missing} Gesucht wurde ohne Firmendatenbank.")
+            text = f"{exc.text}{self._missing(exc)} Gesucht wurde ohne Firmendatenbank."
+            report.note(exc.code, text)
             return False
         report.add(answer)
+        for entry in self._reconcile(answer.origins):
+            report.note(entry.code, entry.text, reduces=False)
         if self._last_state.failure:
             report.note(
                 "letzter_stand_nicht_gespeichert",
@@ -209,6 +225,44 @@ class CompanySearch:
         # Erreichte Höchstzahl und Hinweise des Betreibers sind kein Ausfall.
         usual = {"treffer_begrenzt", "hinweis_firmendatenbank", "datenstand_gewechselt"}
         return all(entry.code in usual for entry in answer.limitations)
+
+    def _missing(self, cause: SourceError) -> str:
+        """Warum kein letzter Stand einspringt; bei verweigertem Zugriff steht das schon da."""
+        return "" if cause.code in REFUSED else f" {self._last_state.absence}"
+
+    def _reconcile(self, origins: Sequence[Origin]) -> tuple[Limitation, ...]:
+        """Nimmt beim ersten Kontakt Gelöschtes aus dem letzten Stand."""
+        live = next((entry for entry in origins if entry.kind == DATABASE), None)
+        if self.remote is None or live is None or self._reconciled:
+            return ()
+        self._reconciled = True
+        try:
+            self.remote.reconcile(live.name)
+        except SourceError as exc:
+            days = self._settings.last_state_days
+            text = (
+                "Gelöschte Einträge ließen sich nicht mit der Firmendatenbank abgleichen "
+                f"({exc.code}). Der gespeicherte Stand verfällt {days} Tage nach seinem Abruf."
+            )
+            return (Limitation("abgleich_fehlt", text, reduces=False),)
+        return ()
+
+    def branches(self, query: BranchQuery) -> Answer[tuple[BranchHit, ...]]:
+        """Einrichtungen einer Branche aus der Firmendatenbank oder ihrem letzten Stand.
+
+        Bietet die Gegenstelle keine Branchensuche, nennt die Antwort branchensuche_fehlt;
+        search sucht dann weiter nach Wörtern.
+        """
+        if self.remote is None:
+            text = "Es ist keine Firmendatenbank verknüpft."
+            return Answer((), (), (Limitation("nicht_verknuepft", text),))
+        try:
+            answer = self.remote.branches(query)
+        except SourceError as exc:
+            missing = "" if exc.code == "branchensuche_fehlt" else self._missing(exc)
+            return Answer((), (), (Limitation(exc.code, f"{exc.text}{missing}"),))
+        notes = self._reconcile(answer.origins)
+        return replace(answer, limitations=(*answer.limitations, *notes))
 
     def _from_sources(
         self, query: CompanyQuery, report: Report

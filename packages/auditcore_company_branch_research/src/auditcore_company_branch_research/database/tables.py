@@ -19,6 +19,8 @@ _COLUMNS = (
     "origin_key, first_at, last_at"
 )
 _PLACEHOLDERS = 500
+# Kürzere Begriffe stehen zufällig in anderen Wörtern: „NGS“ in „Dienstleistungsgesellschaft“.
+SHORT_WORD = 4
 
 
 @dataclass(frozen=True)
@@ -54,11 +56,12 @@ def without_words(query: CompanyQuery) -> bool:
 
 def conditions(query: CompanyQuery) -> tuple[str, list[object]]:
     """Bedingung für Suchtext und Kennung; Ort und Gebiet prüft findings.matching."""
-    values: list[object] = [*_words(query.text).split()]
+    words = _words(query.text).split()
+    values: list[object] = [f" {word} " if len(word) <= SHORT_WORD else word for word in words]
     if without_words(query):
         # Sonst fiele die Bedingung weg und jede Firma wäre ein Treffer.
         return "0", []
-    clauses = ["instr(search_text, ?) > 0"] * len(values)
+    clauses = ["instr(' ' || search_text || ' ', ?) > 0"] * len(values)
     if query.identifier.strip():
         kind, number = query.identifier_kind.strip(), query.identifier.strip()
         # Aufbau wie in group_candidates: id|Quellsystem|Nummer.

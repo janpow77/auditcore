@@ -44,7 +44,7 @@ def test_search_reads_all_pages_with_origin_and_version(server: CompanyServer) -
     server.notes = [{"text": "Testliste ist veraltet", "mindert": False}]
     answer = RemoteDatabase(server.connection()).search(QUERY)
     assert [hit.key for hit in answer.data] == [f"db|testbestand|f{n}" for n in (1, 2, 3)]
-    assert answer.complete and answer.interface_version == "1.0"
+    assert answer.complete and answer.interface_version == "1.1"
     assert [entry.text for entry in answer.limitations] == [
         "Hinweis des Betreibers: „Testliste ist veraltet“"
     ]
@@ -153,7 +153,7 @@ def test_other_version_is_a_clear_message(server: CompanyServer, version: str) -
     with pytest.raises(SourceError) as caught:
         RemoteDatabase(server.connection()).search(QUERY)
     assert caught.value.code == "fassung_unpassend"
-    assert "Baustein 1.0" in caught.value.text and "\u202e" not in caught.value.text
+    assert "Baustein 1.1" in caught.value.text and "\u202e" not in caught.value.text
 
 
 def test_newer_minor_version_with_unknown_fields_is_fine(server: CompanyServer) -> None:

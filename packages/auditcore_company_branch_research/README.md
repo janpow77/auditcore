@@ -495,6 +495,24 @@ das Analyseraster nicht durchlaufen und gelten als ungeprüft. `ranking` nennt j
 Quellsysteme in ihrer Rangfolge, sonst entscheidet der neuere Datenstand. Widersprechen sich
 gleichrangige Angaben mit gleichem Stand, ist kein Wert gesichert und alle bleiben sichtbar.
 
+**Branchensuche.** `CompanySearch.branches(BranchQuery("Biotech"))` fragt die Firmendatenbank nach
+allen Einrichtungen einer Branche. Jeder `BranchHit` nennt Gruppe, Branche, Code mit Stufe, Stand,
+Herkunft und Begründung. Beruht ein Treffer nur auf Name, Förderung oder Auftrag, ist er ein Hinweis
+und keine Branchenangabe. Ältere Gegenstellen kennen die Branchensuche nicht; die Antwort nennt dann
+`branchensuche_fehlt`, und `search` sucht weiter nach Wörtern. Wörter mit bis zu vier Zeichen gelten
+bei eigenen Funden nur als ganzes Wort, damit „NGS“ nicht jede Dienstleistung trifft.
+
+**Adresse eines Belegs.** `url_kind` ist `einzelsatz`, wenn die Adresse den Satz selbst öffnet, und
+`quellseite`, wenn sie nur zur Quelle führt. Leer heißt ungeprüft. Ein Beleg ohne Adresse bleibt
+gültig, solange er eine Fundstelle nennt.
+
+**Letzter Stand.** Vollständige Antworten bleiben für einen Ausfall gespeichert und verfallen nach
+`Settings.last_state_days` Tagen (Konfiguration `letzter_stand_tage`, Vorgabe 90, 0 speichert
+nichts). Beim ersten Kontakt je Instanz fragt der Baustein, welche gespeicherten Firmen und Belege
+noch bestehen, und löscht die übrigen aus der lokalen Datei. Eigene Entscheidungen bleiben, verlieren
+dann aber Namen und Ort. Vor jeder Aktualisierung angelegte Sicherungskopien ändert das Paket nicht.
+Jede Antwort aus dem letzten Stand nennt sein Datum.
+
 **Vorschläge.** `preview(local, remote)` zeigt, was übertragen würde, und überträgt selbst nur die
 Anmeldung. `send(local, remote, shown)` überträgt genau das: Name, Ort und Gebiet sowie je Beleg Quelle,
 Rechnername und Datenstand. Fundstelle und vollständiger Link gehen nur bei Quellen hinaus, die

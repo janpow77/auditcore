@@ -9,6 +9,8 @@ from .model import (
     DATABASE,
     INTERFACE_VERSION,
     Amount,
+    BranchHit,
+    BranchQuery,
     CheckStep,
     CompanyHit,
     CompanyQuery,
@@ -158,6 +160,49 @@ def read_record(value: object, _: Reply) -> SourceRecord:
         data_as_of=entry.text("datenstand"),
         retrieved_at=entry.text("abgerufen"),
         usage=entry.text("nutzung"),
+        url_kind=entry.text("link_art"),
+    )
+
+
+def read_branch_hit(value: object, reply: Reply) -> BranchHit:
+    entry = Fields(value)
+    key, name = database_key(reply.stock, entry.text("id")), entry.text("name")
+    others = (database_key(reply.stock, number) for number in entry.texts("weitere_ids"))
+    return BranchHit(
+        key=key,
+        name=name,
+        origin=Origin(DATABASE, reply.stock, reply.data_as_of),
+        group=int(entry.text("gruppe")),
+        group_name=entry.text("gruppe_name"),
+        certainty=entry.text("stand"),
+        basis=entry.text("herkunft"),
+        basis_name=entry.text("herkunft_name"),
+        unit=entry.text("stelle"),
+        place=entry.text("ort"),
+        district=entry.text("kreis"),
+        place_basis=entry.text("ortsbezug"),
+        segment=entry.text("segment"),
+        system=entry.text("system"),
+        code=entry.text("code"),
+        title=entry.text("titel"),
+        level=entry.text("stufe"),
+        reason=entry.text("begruendung"),
+        excerpt=entry.text("textstelle"),
+        source=entry.text("quelle"),
+        sharing=entry.text("weitergabe"),
+        record=entry.text("beleg_id"),
+        reference=entry.text("original_id"),
+        url=entry.text("link"),
+        url_kind=entry.text("link_art"),
+        data_as_of=entry.text("datenstand"),
+        usage=entry.text("nutzung"),
+        website=entry.text("webadresse"),
+        status=entry.text("status"),
+        kind=entry.text("art"),
+        note=entry.text("hinweis"),
+        more_reasons=entry.texts("weitere_gruende"),
+        names=tuple(dict.fromkeys((name, *entry.texts("weitere_namen")))),
+        keys=tuple(dict.fromkeys((key, *others))),
     )
 
 
@@ -221,6 +266,16 @@ def search_message(query: CompanyQuery) -> dict[str, object]:
         "region": query.region,
         "kennung": query.identifier,
         "kennung_art": query.identifier_kind,
+    }
+    return {key: value.strip() for key, value in values.items() if value.strip()}
+
+
+def branch_message(query: BranchQuery) -> dict[str, object]:
+    values = {
+        "suche": query.text,
+        "bundesland": query.state,
+        "kreis": query.district,
+        "mindeststand": query.minimum,
     }
     return {key: value.strip() for key, value in values.items() if value.strip()}
 

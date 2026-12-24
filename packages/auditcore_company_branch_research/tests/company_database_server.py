@@ -78,6 +78,41 @@ STEPS = [
         "rasterfassung": "2",
     }
 ]
+BRANCHES = [
+    {
+        "id": "f1",
+        "name": "Beispiel Enzyme 1 GmbH",
+        "gruppe": "1",
+        "gruppe_name": "1 Unternehmen",
+        "ort": "Musterstadt",
+        "stand": "vermutet",
+        "herkunft": "a",
+        "herkunft_name": "(a) Angabe der Quelle",
+        "system": "WZ2025",
+        "code": "72.1",
+        "titel": "Erfundene Forschung",
+        "stufe": "Gruppe",
+        "begruendung": "Wirtschaftszweig laut Testregister",
+        "textstelle": "Erfundene Enzyme",
+        "quelle": "Testregister",
+        "weitergabe": "mit_vermerk",
+        "beleg_id": "b1",
+        "original_id": "T-1",
+        "link": "https://example.org/t",
+        "link_art": "quellseite",
+        "weitere_gruende": ["d Name"],
+        "weitere_namen": ["Beispiel Enzyme Labor"],
+        "weitere_ids": ["f2"],
+    },
+    {
+        "id": "f3",
+        "name": "Beispiel-Hochschule",
+        "stelle": "Institut für Erfundenes",
+        "gruppe": "3",
+        "stand": "nur Hinweis",
+        "herkunft": "d",
+    },
+]
 SOURCES = [{"id": "q1", "name": "Testregister", "zustand": "ok", "datenstand": "2026-10-01"}]
 
 
@@ -90,7 +125,11 @@ class CompanyServer(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", 0), _Handler)
         self.firms = [firm(1), firm(2), firm(3)]
         self.stock = "testbestand"
-        self.version = "1.0"
+        self.version = "1.1"
+        # Wie eine Gegenstelle mit Fassung 1.0: ohne Branchensuche und Abgleich.
+        self.old = False
+        self.branches = [dict(entry) for entry in BRANCHES]
+        self.deleted: set[str] = set()
         self.accepts = True
         self.notes: list[dict[str, object]] = []
         self.requests: list[tuple[str, object]] = []
@@ -145,6 +184,9 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_body(401, str(self.headers["Authorization"]).encode())
             return
         parts = urlsplit(self.path)
+        if self.server.old and parts.path in ("/api/branchen/suche", "/api/abgleich"):
+            self.send_body(404, b"")
+            return
         name, data, page, following = self._route(parts.path, parse_qs(parts.query), body)
         value: dict[str, object] = {
             "schnittstelle": "firmendatenbank",
@@ -157,7 +199,7 @@ class _Handler(BaseHTTPRequestHandler):
         }
         target = interface_contract()["x-endpunkte"][name]
         assert target["methode"] == self.command
-        check("huelle", {**value, "fassung": "1.0"})
+        check("huelle", {**value, "fassung": "1.1"})
         check(target["daten"].removeprefix("#/$defs/"), data)
         changed = self.server.change(name, page, value)
         if changed is None:
@@ -175,6 +217,18 @@ class _Handler(BaseHTTPRequestHandler):
             return "auskunft", info, 0, None
         if parts == ["firmen", "suche"]:
             return ("suche", *self._search(body))
+        if parts == ["branchen", "suche"]:
+            check("branchensuche", body)
+            assert isinstance(body, dict)
+            start, size = int(body.get("weiter", 0)), body["limit"]
+            found = self.server.branches
+            following = str(start + size) if len(found) > start + size else None
+            return "branchensuche", found[start : start + size], start // size, following
+        if parts == ["abgleich"]:
+            check("abgleich", body)
+            assert isinstance(body, dict)
+            left = {k: [n for n in v if n not in self.server.deleted] for k, v in body.items()}
+            return "abgleich", left, 0, None
         if parts == ["quellen"]:
             return "quellen", SOURCES, page, None
         if parts == ["vorschlag"]:

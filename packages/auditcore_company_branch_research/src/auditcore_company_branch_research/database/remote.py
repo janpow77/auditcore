@@ -8,13 +8,16 @@ from urllib.parse import quote
 
 from .contract import Fields, endpoint
 from .findings import pack
+from .forget import Numbers
 from .last_state import LastState, Saved
 from .messages import (
     Reply,
+    branch_message,
     database_key,
     invalid,
     path_of,
     proposal_message,
+    read_branch_hit,
     read_field,
     read_hit,
     read_record,
@@ -29,6 +32,8 @@ from .model import (
     DATABASE,
     LAST_STATE,
     Answer,
+    BranchHit,
+    BranchQuery,
     CheckStep,
     Company,
     CompanyHit,
@@ -44,6 +49,9 @@ from .model import (
 from .transport import Connection, Transport
 
 _PROPOSALS = 100
+_NUMBERS = 1000
+# Ab so vielen bekannten Firmen ist „alle gelöscht“ eher ein Fehler der Gegenstelle.
+_ALL_GONE = 10
 # Nach diesen Fehlern fragt der Baustein eine Minute lang nicht erneut an.
 _DOWN = ("nicht_erreichbar", "zeitgrenze")
 _PAUSE = 60.0
@@ -211,7 +219,7 @@ class RemoteDatabase:
         first = saved.replies[0]
         origin = Origin(LAST_STATE, first.stock, first.data_as_of, saved.at)
         found = [
-            replace(entry, origin=origin) if isinstance(entry, CompanyHit) else entry
+            replace(entry, origin=origin) if isinstance(entry, (CompanyHit, BranchHit)) else entry
             for reply in saved.replies
             for entry in _entries(reply, build)
         ]
@@ -245,6 +253,46 @@ class RemoteDatabase:
 
         request = self._request("suche", "", search_message(query), query.limit)
         return self._pages("suche", load, read_hit, request, query.limit)
+
+    def branches(self, query: BranchQuery) -> Answer[tuple[BranchHit, ...]]:
+        """Einrichtungen einer Branche. Fehlt der Endpunkt, wirft branchensuche_fehlt."""
+        body = {**branch_message(query), "limit": min(query.limit, self._connection.page_size)}
+        deadline = self._deadline()
+
+        def load(cursor: str) -> tuple[Reply, object]:
+            following = {"weiter": cursor} if cursor else {}
+            return self._fetch("branchensuche", deadline, body={**body, **following})
+
+        request = self._request("branchensuche", "", branch_message(query), query.limit)
+        try:
+            return self._pages("branchensuche", load, read_branch_hit, request, query.limit)
+        except SourceError as exc:
+            if exc.code != "falsche_adresse":
+                raise
+            raise SourceError(
+                "branchensuche_fehlt", "Diese Firmendatenbank bietet keine Branchensuche."
+            ) from None
+
+    def reconcile(self, stock: str) -> None:
+        """Löscht aus dem letzten Stand, was die Firmendatenbank nicht mehr ausgibt.
+
+        Übertragen werden nur Kennungen, die von ihr selbst stammen.
+        """
+        if self._last_state is None:
+            return
+        known, deadline = self._last_state.numbers(stock), self._deadline()
+        firms, records, left = sorted(known.firms), sorted(known.records), Numbers()
+        for start in range(0, max(len(firms), len(records)), _NUMBERS):
+            part = slice(start, start + _NUMBERS)
+            body = {"firmen": firms[part], "belege": records[part]}
+            reply = self._call("abgleich", deadline, body=body)
+            same_stock(reply, stock)
+            entry = Fields(reply.data)
+            left |= Numbers(frozenset(entry.texts("firmen")), frozenset(entry.texts("belege")))
+        if len(firms) >= _ALL_GONE and not left.firms:
+            raise invalid("der Abgleich kennt keine einzige gespeicherte Firma")
+        if gone := known - left:
+            self._last_state.forget(stock, gone)
 
     def _listing(
         self, name: str, build: Callable[[object, Reply], T], key: str = ""

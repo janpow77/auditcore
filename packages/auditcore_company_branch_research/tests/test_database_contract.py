@@ -105,6 +105,7 @@ def test_contract_uses_only_checked_rules() -> None:
 def test_version_and_endpoints() -> None:
     assert interface_contract()["x-fassung"] == INTERFACE_VERSION
     names = {"auskunft", "suche", "firma", "belege", "laufkarte", "quellen", "vorschlag"}
+    names |= {"branchensuche", "abgleich"}
     assert interface_contract()["x-endpunkte"].keys() == names
     assert endpoint("suche")["methode"] == "POST"
 

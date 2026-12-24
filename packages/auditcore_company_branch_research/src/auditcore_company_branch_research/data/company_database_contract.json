@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:auditcore:firmendatenbank:schnittstelle:1.0",
-  "title": "Schnittstelle der Firmendatenbank, Fassung 1.0",
+  "$id": "urn:auditcore:firmendatenbank:schnittstelle:1.1",
+  "title": "Schnittstelle der Firmendatenbank, Fassung 1.1",
   "description": "Vertrag zwischen der Unternehmenssuche und einer Firmendatenbank. HTTP mit JSON in UTF-8, Anmeldung mit Authorization: Bearer. Jede erfolgreiche Antwort hat Status 200 und den Umschlag huelle; unbekannte Zusatzfelder werden übergangen.",
   "$ref": "#/$defs/huelle",
-  "x-fassung": "1.0",
+  "x-fassung": "1.1",
   "x-endpunkte": {
     "auskunft": {
       "methode": "GET",
@@ -48,6 +48,22 @@
       "daten": "#/$defs/quellenliste",
       "seitenweise": true,
       "zweck": "Stand der Quellen"
+    },
+    "branchensuche": {
+      "methode": "POST",
+      "pfad": "/branchen/suche",
+      "anfrage": "#/$defs/branchensuche",
+      "daten": "#/$defs/branchentrefferliste",
+      "seitenweise": true,
+      "zweck": "Ab 1.1: Einrichtungen einer Branche mit Gruppe, Einstufung und Begründung suchen. Gegenstellen mit Fassung 1.0 antworten mit Status 404."
+    },
+    "abgleich": {
+      "methode": "POST",
+      "pfad": "/abgleich",
+      "anfrage": "#/$defs/abgleich",
+      "daten": "#/$defs/abgleichsergebnis",
+      "seitenweise": false,
+      "zweck": "Ab 1.1: Nennt, welche der übergebenen Firmen und Belege noch ausgegeben werden. Fehlende löscht der Baustein aus seinem letzten Stand."
     },
     "vorschlag": {
       "methode": "POST",
@@ -203,7 +219,8 @@
       ],
       "properties": {
         "text": {
-          "$ref": "#/$defs/kurztext"
+          "$ref": "#/$defs/kurztext",
+          "description": "Wörter mit bis zu vier Zeichen, etwa NGS, gelten nur als ganzes Wort."
         },
         "ort": {
           "$ref": "#/$defs/kurztext"
@@ -302,6 +319,425 @@
       "items": {
         "$ref": "#/$defs/treffer"
       }
+    },
+    "branchensuche": {
+      "type": "object",
+      "required": [
+        "suche",
+        "limit"
+      ],
+      "properties": {
+        "suche": {
+          "$ref": "#/$defs/pflichttext",
+          "description": "Alltagswort, Titel oder Code, etwa Biotechnologie oder wz2025:72."
+        },
+        "bundesland": {
+          "$ref": "#/$defs/kurztext",
+          "description": "Name oder zweistelliger Schlüssel; leer heißt bundesweit."
+        },
+        "kreis": {
+          "$ref": "#/$defs/kurztext"
+        },
+        "mindeststand": {
+          "enum": [
+            "bestaetigt",
+            "vermutet",
+            "zu_bestaetigen",
+            "hinweis"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Höchstzahl je Seite."
+        },
+        "weiter": {
+          "$ref": "#/$defs/marke"
+        }
+      },
+      "additionalProperties": false
+    },
+    "branchentreffer": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "gruppe",
+        "stand",
+        "herkunft"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/kennung"
+        },
+        "name": {
+          "$ref": "#/$defs/pflichttext"
+        },
+        "gruppe": {
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "1 Unternehmen, 2 Forschungseinrichtungen, 3 Hochschulen, 4 Netzwerke, Verbände und Standorte, 5 Förderung und Beteiligungen."
+        },
+        "gruppe_name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stelle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Institut oder Abteilung einer Hochschule."
+        },
+        "ort": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kreis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ortsbezug": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "segment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stand": {
+          "$ref": "#/$defs/pflichttext",
+          "description": "bestätigt, vermutet, zu bestätigen, nur Hinweis oder recherchiert."
+        },
+        "herkunft": {
+          "enum": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "r"
+          ],
+          "description": "a Angabe der Quelle, b und c lokale KI aus der Webseite, d nur Hinweis, r Recherche."
+        },
+        "herkunft_name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "system": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "WZ2025, WZ2008, CPV oder LPS."
+        },
+        "code": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "titel": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stufe": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Abschnitt, Abteilung, Gruppe, Klasse oder Unterklasse."
+        },
+        "begruendung": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "textstelle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/langtext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quelle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weitergabe": {
+          "anyOf": [
+            {
+              "enum": [
+                "erlaubt",
+                "mit_vermerk",
+                "ungeklaert",
+                "untersagt"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ob die Quelle die Weitergabe ihrer Rohdaten erlaubt."
+        },
+        "beleg_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kennung"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "original_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "link": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/link"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "link_art": {
+          "anyOf": [
+            {
+              "enum": [
+                "einzelsatz",
+                "quellseite"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ab 1.1: einzelsatz öffnet genau diesen Satz, quellseite nur die Seite der Quelle. Fehlt die Angabe, ist es nicht bekannt."
+        },
+        "datenstand": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/datum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nutzung": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "webadresse": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "art": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/kurztext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hinweis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/langtext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weitere_gruende": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/kurztext"
+          }
+        },
+        "weitere_namen": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/kurztext"
+          }
+        },
+        "weitere_ids": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/kennung"
+          }
+        }
+      }
+    },
+    "branchentrefferliste": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/branchentreffer"
+      }
+    },
+    "abgleich": {
+      "type": "object",
+      "required": [
+        "firmen",
+        "belege"
+      ],
+      "properties": {
+        "firmen": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/kennung"
+          }
+        },
+        "belege": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/kennung"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "abgleichsergebnis": {
+      "type": "object",
+      "required": [
+        "firmen",
+        "belege"
+      ],
+      "properties": {
+        "firmen": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/kennung"
+          }
+        },
+        "belege": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/kennung"
+          }
+        }
+      },
+      "description": "Die noch vorhandenen Kennungen aus der Anfrage."
     },
     "anderer_wert": {
       "type": "object",
@@ -583,6 +1019,20 @@
             }
           ],
           "description": "Lizenz oder Namensnennung."
+        },
+        "link_art": {
+          "anyOf": [
+            {
+              "enum": [
+                "einzelsatz",
+                "quellseite"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ab 1.1: einzelsatz öffnet genau diesen Satz, quellseite nur die Seite der Quelle. Fehlt die Angabe, ist es nicht bekannt."
         }
       }
     },

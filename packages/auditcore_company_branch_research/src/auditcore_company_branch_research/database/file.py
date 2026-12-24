@@ -144,6 +144,8 @@ class LocalFile:
             isolation_level=None,
         )
         link.execute("PRAGMA foreign_keys = ON")
+        # Gelöschte Angaben sollen auch in freien Bereichen der Datei nicht stehen bleiben.
+        link.execute("PRAGMA secure_delete = ON")
         return link
 
     def _prepare(self) -> None:

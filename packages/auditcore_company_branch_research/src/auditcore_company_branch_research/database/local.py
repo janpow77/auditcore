@@ -18,6 +18,7 @@ from .findings import (
     stands,
     to_hit,
 )
+from .forget import Numbers, forget, stored_numbers
 from .gaps import NOT_STORED, Unsaved
 from .model import (
     DIRECT,
@@ -161,6 +162,26 @@ class LocalDatabase:
                 "SELECT saved_at, pages FROM last_state WHERE request = ?", (storable(request),)
             ).fetchone()
         return (str(found[0]), list(json.loads(found[1]))) if found else None
+
+    def expire_states(self, before: str) -> dict[str, str]:
+        """Löscht Stände der Firmendatenbank, die vor ``before`` abgerufen wurden."""
+        with self.file.read() as link:
+            query = "SELECT request, saved_at FROM last_state WHERE saved_at < ?"
+            found = dict(link.execute(query, (before,)).fetchall())
+        if found:
+            with self.file.write() as link:
+                link.execute("DELETE FROM last_state WHERE saved_at < ?", (before,))
+        return found
+
+    def state_numbers(self, stock: str, before: str) -> Numbers:
+        """Firmen und Belege dieser Firmendatenbank, die lokal gespeichert sind."""
+        with self.file.read() as link:
+            return stored_numbers(link, stock, before)
+
+    def forget_numbers(self, stock: str, gone: Numbers) -> None:
+        """Entfernt Firmen und Belege, welche die Firmendatenbank nicht mehr ausgibt."""
+        with self.file.write() as link:
+            forget(link, stock, gone)
 
     def runs(self) -> tuple[dict[str, object], ...]:
         """Suchläufe mit Anfrage, Trefferzahl und Einschränkungen, der jüngste zuerst."""

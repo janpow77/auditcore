@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Generic, Protocol, TypeVar
 
 # Fassung der Schnittstelle; gleich x-fassung in data/company_database_contract.json.
-INTERFACE_VERSION = "1.0"
+INTERFACE_VERSION = "1.1"
 DATABASE = "firmendatenbank"
 DIRECT = "direkter_abruf"
 # Letzter gespeicherter Stand, während die Firmendatenbank ausfällt.
@@ -16,6 +16,7 @@ _ORIGINS = {DATABASE: "Firmendatenbank", DIRECT: "Direkter Abruf", LOCAL: "Eigen
 _ORIGINS[LAST_STATE] = "Letzter Stand der Firmendatenbank"
 _MAX_TEXT = 200
 MAX_LIMIT = 5000
+_CERTAINTY = ("bestaetigt", "vermutet", "zu_bestaetigen", "hinweis")
 
 T = TypeVar("T")
 
@@ -133,6 +134,73 @@ class CompanyHit:
 
 
 @dataclass(frozen=True)
+class BranchQuery:
+    """Branchensuche nach Alltagswort, Titel oder Code. Ohne Bundesland bundesweit."""
+
+    text: str
+    state: str = "Hessen"
+    district: str = ""
+    # bestaetigt, vermutet, zu_bestaetigen oder hinweis; leer überlässt die Wahl der Datenbank.
+    minimum: str = ""
+    limit: int = MAX_LIMIT
+
+    def __post_init__(self) -> None:
+        values = (self.text, self.state, self.district)
+        if not all(isinstance(value, str) and len(value) <= _MAX_TEXT for value in values):
+            raise ValueError(f"Suchangaben sind Texte mit höchstens {_MAX_TEXT} Zeichen.")
+        if not self.text.strip():
+            raise ValueError("Eine Branche oder einen Code angeben.")
+        if self.minimum not in ("", *_CERTAINTY):
+            raise ValueError("Der Mindeststand ist " + ", ".join(_CERTAINTY) + ".")
+        if type(self.limit) is not int or not 1 <= self.limit <= MAX_LIMIT:
+            raise ValueError(f"Die Höchstzahl liegt zwischen 1 und {MAX_LIMIT}.")
+
+
+@dataclass(frozen=True)
+class BranchHit:
+    """Einrichtung einer Branche mit Einstufung und Begründung.
+
+    ``group`` ist 1 Unternehmen, 2 Forschung, 3 Hochschule, 4 Netzwerk, 5 Förderung.
+    ``basis`` ist a Angabe der Quelle, b und c KI aus der Webseite, d Hinweis, r Recherche.
+    """
+
+    key: str
+    name: str
+    origin: Origin
+    group: int
+    group_name: str
+    certainty: str
+    basis: str
+    basis_name: str = ""
+    unit: str = ""
+    place: str = ""
+    district: str = ""
+    place_basis: str = ""
+    segment: str = ""
+    system: str = ""
+    code: str = ""
+    title: str = ""
+    level: str = ""
+    reason: str = ""
+    excerpt: str = ""
+    source: str = ""
+    sharing: str = ""
+    record: str = ""
+    reference: str = ""
+    url: str = ""
+    url_kind: str = ""
+    data_as_of: str = ""
+    usage: str = ""
+    website: str = ""
+    status: str = ""
+    kind: str = ""
+    note: str = ""
+    more_reasons: tuple[str, ...] = ()
+    names: tuple[str, ...] = ()
+    keys: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class OtherValue:
     """Unterlegener oder widersprechender Wert; er bleibt mit Quelle sichtbar."""
 
@@ -191,6 +259,8 @@ class SourceRecord:
     data_as_of: str = ""
     retrieved_at: str = ""
     usage: str = ""
+    # einzelsatz öffnet genau diesen Satz, quellseite nur die Seite der Quelle; leer: unbekannt.
+    url_kind: str = ""
 
 
 @dataclass(frozen=True)
