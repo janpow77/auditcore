@@ -440,3 +440,17 @@ def test_record_names_whether_it_may_be_shared(path: Path) -> None:
     with company_server() as server:
         records = CompanySearch(linked(path, server)).records(F1).data
     assert [record.sharing for record in records] == ["mit_vermerk", ""]
+
+
+def test_deleted_companies_leave_the_search_runs(path: Path) -> None:
+    with company_server() as server:
+        settings = linked(path, server)
+        CompanySearch(settings).search(QUERY)
+        server.deleted = {"f3"}
+        CompanySearch(settings).source_states()
+    keys = {key for entry in LocalDatabase(path).known_keys() for key in entry}
+    assert keys == {F1, "db|testbestand|f2"}
+
+
+def test_deleted_companies_stay_for_an_hour_at_most() -> None:
+    assert 0 < reconcile.INTERVAL <= 3600
