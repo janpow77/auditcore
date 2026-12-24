@@ -61,6 +61,7 @@ Version.
 | `@auditcore/ui` | Oberflächenkomponenten als Vue-3-Komponenten und als Web Components (`@auditcore/ui/elements`) | Vue 3.5 | `common`, `ui-core`, `kanban-core` |
 | `@auditcore/ui-react` | Native React-Komponenten (Tabelle, Synopse, VVT, DSFA, Geo-Karte, Risiko-Merkmale, Screening, Stichprobe, Benford, Kanban, Grundbausteine, Hooks) ohne Vue-Laufzeit | React 18.3/19 | `common`, `ui-core`, `kanban-core` |
 | `@auditcore/kanban-core` | Kanban-Logik (Rang, Übergänge, WIP, Filter, Rechte), gleiche Regeln wie `auditcore_kanban` | keines | – |
+| `@auditcore/bookmarks` | Merken mit Stand und Notiz, auch als Einzeldatei ohne Bauwerkzeug; React-Hülle unter `@auditcore/bookmarks/react` | keines (React 18.3/19 optional) | – |
 | `@auditcore/bpmn-editor` | BPMN-2.0-Zeicheneditor auf Basis von diagram-js | keines | – |
 | `@auditcore/bpmn-flowaudit` | FlowAudit-Fachschicht für BPMN (Schema flowaudit 1.0/1.1, Prüfpfad, Berichte) | keines | (`bpmn-editor` als optionale Peer-Abhängigkeit) |
 | `@auditcore/bpmn-vue` | BPMN-Oberfläche: Vue-Bibliothek, Web Component `<flowaudit-bpmn-editor>`, eigenständige App | Vue 3.5 | `bpmn-editor`, `bpmn-flowaudit`, `ui-core` (dazu transitiv `common`) |
