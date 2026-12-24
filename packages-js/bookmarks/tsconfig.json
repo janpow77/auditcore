@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "types": ["node"],
+    "jsx": "react-jsx",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "paths": {
+      "@auditcore/common": ["../common/src/index.ts"],
+      "@auditcore/common/browser": ["../common/src/browser.ts"],
+      "@auditcore/kanban-core": ["../kanban-core/src/index.ts"],
+      "@auditcore/ui-core": ["../ui-core/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx", "e2e/**/*.ts", "*.ts"]
+}
