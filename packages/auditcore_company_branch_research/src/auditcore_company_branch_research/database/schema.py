@@ -39,5 +39,10 @@ _VERSION_1 = (
         sent_at TEXT NOT NULL, result TEXT NOT NULL, note TEXT NOT NULL,
         PRIMARY KEY (target, evidence))""",
 )
+_VERSION_2 = (
+    # Je Anfrage nur die jüngste vollständige Antwort; Gelöschtes verschwindet mit ihr.
+    """CREATE TABLE last_state (
+        request TEXT PRIMARY KEY, saved_at TEXT NOT NULL, pages TEXT NOT NULL)""",
+)
 # Schritt n hebt eine Datei von Fassung n - 1 auf Fassung n.
-STEPS: tuple[tuple[str, ...], ...] = (_VERSION_1,)
+STEPS: tuple[tuple[str, ...], ...] = (_VERSION_1, _VERSION_2)

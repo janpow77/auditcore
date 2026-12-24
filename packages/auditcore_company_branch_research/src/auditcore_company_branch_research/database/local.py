@@ -144,6 +144,24 @@ class LocalDatabase:
             )
         return int(run or 0)
 
+    def save_state(self, request: str, pages: Sequence[object], at: str) -> None:
+        """Ersetzt den letzten Stand der Firmendatenbank für diese Anfrage."""
+        with self.file.write() as link:
+            link.execute(
+                "INSERT INTO last_state (request, saved_at, pages) VALUES (?, ?, ?) "
+                "ON CONFLICT (request) DO UPDATE SET saved_at = excluded.saved_at, "
+                "pages = excluded.pages",
+                (storable(request), at, storable(pack(pages))),
+            )
+
+    def load_state(self, request: str) -> tuple[str, list[object]] | None:
+        """Letzter Stand der Firmendatenbank für diese Anfrage mit seinem Zeitpunkt."""
+        with self.file.read() as link:
+            found = link.execute(
+                "SELECT saved_at, pages FROM last_state WHERE request = ?", (storable(request),)
+            ).fetchone()
+        return (str(found[0]), list(json.loads(found[1]))) if found else None
+
     def runs(self) -> tuple[dict[str, object], ...]:
         """Suchläufe mit Anfrage, Trefferzahl und Einschränkungen, der jüngste zuerst."""
         with self.file.read() as link:

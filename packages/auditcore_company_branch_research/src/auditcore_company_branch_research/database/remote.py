@@ -1,12 +1,14 @@
 """Anbindung einer Firmendatenbank über HTTP. Jede Antwort wird gegen den Vertrag geprüft."""
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from time import monotonic
 from typing import TypeVar
 from urllib.parse import quote
 
 from .contract import Fields, endpoint
+from .findings import pack
+from .last_state import LastState, Saved
 from .messages import (
     Reply,
     database_key,
@@ -25,6 +27,7 @@ from .messages import (
 )
 from .model import (
     DATABASE,
+    LAST_STATE,
     Answer,
     CheckStep,
     Company,
@@ -41,11 +44,25 @@ from .model import (
 from .transport import Connection, Transport
 
 _PROPOSALS = 100
+# Nach diesen Fehlern fragt der Baustein eine Minute lang nicht erneut an.
+_DOWN = ("nicht_erreichbar", "zeitgrenze")
+_PAUSE = 60.0
 T = TypeVar("T")
+
+
+def _definition(name: str) -> str:
+    return str(endpoint(name)["daten"]).removeprefix("#/$defs/")
 
 
 def _entries(reply: Reply, build: Callable[[object, Reply], T]) -> list[T]:
     return [build(value, reply) for value in values_of(reply)]
+
+
+def _unique(found: Sequence[T], limit: int | None) -> tuple[T, ...]:
+    unique: dict[object, T] = {}
+    for entry in found:
+        unique.setdefault(getattr(entry, "key", entry), entry)
+    return tuple(unique.values())[:limit]
 
 
 @dataclass(frozen=True)
@@ -93,38 +110,74 @@ class _Pages:
 class RemoteDatabase:
     """Lesender Zugriff auf eine Firmendatenbank und Abgabe von Vorschlägen."""
 
-    def __init__(self, connection: Connection) -> None:
+    def __init__(self, connection: Connection, last_state: LastState | None = None) -> None:
         self._connection = connection
         self._transport = Transport(connection)
+        self._last_state = last_state
+        # Letzter Ausfall und Ende der Pause; sonst wartet jede Anfrage eines Laufs einzeln.
+        self._outage: tuple[SourceError, float] | None = None
 
     def _call(self, name: str, deadline: float, *, path: str = "", body: object = None) -> Reply:
+        return self._fetch(name, deadline, path=path, body=body)[0]
+
+    def _fetch(
+        self, name: str, deadline: float, *, path: str = "", body: object = None
+    ) -> tuple[Reply, object]:
+        """Geprüfte Antwort und ihr Rohtext für den letzten Stand."""
         target = endpoint(name)
-        raw = self._transport.request(
-            str(target["methode"]), path or str(target["pfad"]), body, deadline
-        )
-        return read_reply(raw, str(target["daten"]).removeprefix("#/$defs/"))
+        if self._outage and monotonic() < self._outage[1]:
+            raise SourceError(self._outage[0].code, self._outage[0].text)
+        try:
+            raw = self._transport.request(
+                str(target["methode"]), path or str(target["pfad"]), body, deadline
+            )
+        except SourceError as exc:
+            self._outage = (exc, monotonic() + _PAUSE) if exc.code in _DOWN else None
+            raise
+        self._outage = None
+        return read_reply(raw, _definition(name)), raw
+
+    def _saved(self, name: str, request: str, cause: SourceError) -> Saved | None:
+        if self._last_state is None:
+            return None
+        return self._last_state.load(request, _definition(name), cause)
+
+    def _request(self, name: str, path: str, body: object, limit: int | None) -> str:
+        """Kennung einer Anfrage. Die Adresse gehört dazu, das Geheimnis nie."""
+        return pack([self._connection.address, name, path, body, limit])
 
     def _deadline(self) -> float:
         return monotonic() + self._connection.total
 
     def _pages(
         self,
-        load: Callable[[str], Reply],
+        name: str,
+        load: Callable[[str], tuple[Reply, object]],
         build: Callable[[object, Reply], T],
+        request: str,
         limit: int | None = None,
     ) -> Answer[tuple[T, ...]]:
-        """Liest alle Seiten. Bricht eine spätere ab, bleibt das Gelesene mit Hinweis."""
-        reply = load("")
-        pages, found = _Pages(reply), _entries(reply, build)
+        """Liest alle Seiten; bei einem Ausfall ergänzt oder ersetzt sie der letzte Stand."""
+        try:
+            reply, raw = load("")
+        except SourceError as exc:
+            saved = self._saved(name, request, exc)
+            if saved is None:
+                raise
+            return self._from_saved(saved, exc, build, limit)
+        pages, found, kept = _Pages(reply), _entries(reply, build), [raw]
+        cause: SourceError | None = None
         try:
             for _ in range(self._connection.max_pages - 1):
                 cursor = pages.next()
                 if not cursor or limit is not None and len(found) >= limit:
                     break
-                reply = load(cursor)
+                reply, raw = load(cursor)
                 pages.add(reply)
                 found.extend(_entries(reply, build))
+                kept.append(raw)
         except SourceError as exc:
+            cause = exc
             pages.note(exc.code, f"{exc.text} Der Abruf ist nur zum Teil gelesen.")
         else:
             if pages.last.cursor or limit is not None and len(found) > limit:
@@ -132,12 +185,46 @@ class RemoteDatabase:
                     "treffer_begrenzt",
                     "Die Firmendatenbank hat weitere Einträge; die Höchstzahl ist erreicht.",
                 )
+            if self._last_state is not None:
+                self._last_state.save(request, kept)
         origin = Origin(DATABASE, pages.first.stock, pages.first.data_as_of)
         # Verschiebt sich der Bestand zwischen zwei Seiten, kommt eine Firma doppelt.
-        unique: dict[object, T] = {}
-        for entry in found:
-            unique.setdefault(getattr(entry, "key", entry), entry)
-        return Answer(tuple(unique.values())[:limit], (origin,), tuple(pages.limitations))
+        answer = Answer(_unique(found, limit), (origin,), tuple(pages.limitations))
+        saved = self._saved(name, request, cause) if cause else None
+        if cause is None or saved is None:
+            return answer
+        older = self._from_saved(saved, cause, build, limit)
+        return Answer(
+            _unique([*answer.data, *older.data], limit),
+            (*answer.origins, *older.origins),
+            (*answer.limitations, *older.limitations),
+        )
+
+    def _from_saved(
+        self,
+        saved: Saved,
+        cause: SourceError,
+        build: Callable[[object, Reply], T],
+        limit: int | None,
+    ) -> Answer[tuple[T, ...]]:
+        """Antwort aus dem letzten Stand. Jeder Treffer trägt diese Herkunft."""
+        first = saved.replies[0]
+        origin = Origin(LAST_STATE, first.stock, first.data_as_of, saved.at)
+        found = [
+            replace(entry, origin=origin) if isinstance(entry, CompanyHit) else entry
+            for reply in saved.replies
+            for entry in _entries(reply, build)
+        ]
+        notes = dict.fromkeys(entry for reply in saved.replies for entry in reply.limitations)
+        if saved.replies[-1].cursor or limit is not None and len(found) > limit:
+            notes[
+                Limitation(
+                    "treffer_begrenzt",
+                    "Der letzte Stand enthält nur die Treffer bis zur Höchstzahl.",
+                )
+            ] = None
+        used = Limitation("letzter_stand", f"{cause.text} {saved.text()}")
+        return Answer(_unique(found, limit), (origin,), (used, *notes))
 
     def info(self) -> DatabaseInfo:
         """Fassung, Bestand und Datenstand; überträgt nichts außer der Anmeldung."""
@@ -152,11 +239,12 @@ class RemoteDatabase:
         body = {**search_message(query), "limit": min(query.limit, self._connection.page_size)}
         deadline = self._deadline()
 
-        def load(cursor: str) -> Reply:
+        def load(cursor: str) -> tuple[Reply, object]:
             following = {"weiter": cursor} if cursor else {}
-            return self._call("suche", deadline, body={**body, **following})
+            return self._fetch("suche", deadline, body={**body, **following})
 
-        return self._pages(load, read_hit, query.limit)
+        request = self._request("suche", "", search_message(query), query.limit)
+        return self._pages("suche", load, read_hit, request, query.limit)
 
     def _listing(
         self, name: str, build: Callable[[object, Reply], T], key: str = ""
@@ -164,28 +252,42 @@ class RemoteDatabase:
         path, stock = path_of(name, key) if key else (str(endpoint(name)["pfad"]), "")
         deadline = self._deadline()
 
-        def load(cursor: str) -> Reply:
+        def load(cursor: str) -> tuple[Reply, object]:
             suffix = f"?weiter={quote(cursor, safe='')}" if cursor else ""
-            reply = self._call(name, deadline, path=path + suffix)
+            reply, raw = self._fetch(name, deadline, path=path + suffix)
             same_stock(reply, stock)
-            return reply
+            return reply, raw
 
-        return self._pages(load, build)
+        return self._pages(name, load, build, self._request(name, path, None, None))
 
     def company(self, key: str) -> Answer[Company | None]:
         """Firma mit maßgeblichen Werten; None, wenn die Firmendatenbank sie nicht führt."""
         path, stock = path_of("firma", key)
-        reply = self._call("firma", self._deadline(), path=path)
+        request = self._request("firma", path, None, None)
+        limitations: tuple[Limitation, ...] = ()
+        try:
+            reply, raw = self._fetch("firma", self._deadline(), path=path)
+        except SourceError as exc:
+            saved = self._saved("firma", request, exc)
+            if saved is None:
+                raise
+            reply = saved.replies[0]
+            limitations = (Limitation("letzter_stand", f"{exc.text} {saved.text()}"),)
+            origin = (Origin(LAST_STATE, reply.stock, reply.data_as_of, saved.at),)
+        else:
+            origin = (Origin(DATABASE, reply.stock, reply.data_as_of),)
+            if self._last_state is not None and reply.stock == stock:
+                self._last_state.save(request, [raw])
         same_stock(reply, stock)
-        origin = (Origin(DATABASE, reply.stock, reply.data_as_of),)
+        limitations += reply.limitations
         if reply.data is None:
-            return Answer(None, origin, reply.limitations)
+            return Answer(None, origin, limitations)
         entry = Fields(reply.data)
         if database_key(reply.stock, entry.text("id")) != key:
             raise invalid("andere Firma als angefragt")
         fields = tuple(read_field(value, reply) for value in entry.entries("felder"))
         found = Company(key, entry.text("name"), fields, entry.flag("nur_kandidat"))
-        return Answer(found, origin, reply.limitations)
+        return Answer(found, origin, limitations)
 
     def records(self, key: str) -> Answer[tuple[SourceRecord, ...]]:
         """Belege mit Herkunft und Stand."""

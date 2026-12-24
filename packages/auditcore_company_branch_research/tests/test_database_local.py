@@ -79,9 +79,9 @@ def test_upgrade_saves_a_copy_first(path: Path, monkeypatch: pytest.MonkeyPatch)
     assert store.file.backup and store.file.backup.stat().st_mode & 0o777 == 0o600
     assert len(store.search(QUERY).data) == 1
     with closing(sqlite3.connect(path)) as link:
-        assert link.execute("PRAGMA user_version").fetchone() == (2,)
+        assert link.execute("PRAGMA user_version").fetchone() == (len(schema.STEPS),)
     with closing(sqlite3.connect(store.file.backup)) as link:
-        assert link.execute("PRAGMA user_version").fetchone() == (1,)
+        assert link.execute("PRAGMA user_version").fetchone() == (len(schema.STEPS) - 1,)
         assert link.execute("SELECT count(*) FROM finding").fetchone() == (1,)
     assert LocalDatabase(path).file.backup is None
 
@@ -146,7 +146,7 @@ def test_newer_version_is_not_touched(path: Path, monkeypatch: pytest.MonkeyPatc
     running = LocalDatabase(path)
     monkeypatch.setattr(schema, "STEPS", good)
     error = _refused(path)
-    assert error.code == "neuere_fassung" and "Fassung 2" in error.text
+    assert error.code == "neuere_fassung" and f"Fassung {len(good) + 1}" in error.text
     # Aktualisiert ein anderes Programm die Datei im Betrieb, schreibt dieses nicht weiter.
     with pytest.raises(LocalDatabaseError) as caught:
         running.save_rows([row()])
@@ -259,7 +259,7 @@ def test_changed_row_replaces_the_shown_one_only(path: Path) -> None:
     key = store.search(QUERY).data[0].key
     assert [entry["Projekt"] for entry in store.rows(key)] == ["Geänderte Enzyme"]
     with closing(sqlite3.connect(path)) as link:
-        assert link.execute("SELECT count(*) FROM finding").fetchone() == (2,)
+        assert link.execute("SELECT count(*) FROM finding").fetchone() == (len(schema.STEPS),)
 
 
 def test_rows_with_dates_lists_and_unknown_types(path: Path) -> None:

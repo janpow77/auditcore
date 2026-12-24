@@ -11,6 +11,7 @@ from typing import TypeVar
 from .file import now
 from .findings import Finding, Row, group, marked, read_rows, same_reference, to_hit
 from .gaps import Unsaved
+from .last_state import REFUSED, LastState
 from .local import LocalDatabase
 from .messages import is_database_key
 from .model import (
@@ -145,7 +146,10 @@ class CompanySearch:
         self._stored: LocalDatabase | None = None
         # Gilt auch für Funde, bei denen sich die lokale Datei gar nicht öffnen ließ.
         self._unsaved = Unsaved()
-        self.remote = RemoteDatabase(settings.connection) if settings.connection else None
+        self._last_state = LastState(self.local)
+        self.remote = (
+            RemoteDatabase(settings.connection, self._last_state) if settings.connection else None
+        )
 
     def local(self) -> LocalDatabase:
         """Lokale Datenbank; legt sie beim ersten Gebrauch an oder wirft LocalDatabaseError."""
@@ -192,9 +196,16 @@ class CompanySearch:
         try:
             answer = self.remote.search(query)
         except SourceError as exc:
-            report.note(exc.code, f"{exc.text} Gesucht wurde ohne Firmendatenbank.")
+            missing = "" if exc.code in REFUSED else " Ein früherer Stand ist nicht gespeichert."
+            report.note(exc.code, f"{exc.text}{missing} Gesucht wurde ohne Firmendatenbank.")
             return False
         report.add(answer)
+        if self._last_state.failure:
+            report.note(
+                "letzter_stand_nicht_gespeichert",
+                "Der Stand der Firmendatenbank ließ sich nicht für einen Ausfall speichern.",
+                reduces=False,
+            )
         # Erreichte Höchstzahl und Hinweise des Betreibers sind kein Ausfall.
         usual = {"treffer_begrenzt", "hinweis_firmendatenbank", "datenstand_gewechselt"}
         return all(entry.code in usual for entry in answer.limitations)

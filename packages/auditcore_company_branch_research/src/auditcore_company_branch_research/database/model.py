@@ -9,8 +9,11 @@ from typing import Generic, Protocol, TypeVar
 INTERFACE_VERSION = "1.0"
 DATABASE = "firmendatenbank"
 DIRECT = "direkter_abruf"
+# Letzter gespeicherter Stand, während die Firmendatenbank ausfällt.
+LAST_STATE = "letzter_stand"
 LOCAL = "lokale_datenbank"
 _ORIGINS = {DATABASE: "Firmendatenbank", DIRECT: "Direkter Abruf", LOCAL: "Eigene Funde"}
+_ORIGINS[LAST_STATE] = "Letzter Stand der Firmendatenbank"
 _MAX_TEXT = 200
 MAX_LIMIT = 5000
 
