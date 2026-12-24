@@ -40,11 +40,18 @@ function syncOptions(select: HTMLSelectElement, bookmarks: Bookmarks, t: Bookmar
   if (select.value !== status) select.value = status
 }
 
-function conflictBox(bookmarks: Bookmarks, t: BookmarkText, id: string, focusBack: () => void): (box: HTMLElement) => void {
+interface EditorFocus {
+  stay(): void
+  leave(): () => void
+}
+
+function conflictBox(bookmarks: Bookmarks, t: BookmarkText, id: string, focus: EditorFocus): (box: HTMLElement) => void {
   let shown = ''
   const decide = (choice: 'mine' | 'theirs') => (): void => {
+    const leave = focus.leave()
     bookmarks.resolveConflict(id, choice)
-    focusBack()
+    if (bookmarks.get(id)) focus.stay()
+    else leave()
   }
   return (box) => {
     const { state, theirs } = bookmarks.status(id)
@@ -64,8 +71,8 @@ function conflictBox(bookmarks: Bookmarks, t: BookmarkText, id: string, focusBac
   }
 }
 
-/** Felder eines Eintrags. `focusBack` setzt den Fokus, wenn eine Entscheidung ihre Schaltfläche entfernt. */
-export function createEditor(bookmarks: Bookmarks, t: BookmarkText, entry: BookmarkEntry): Editor {
+/** Felder eines Eintrags. `leave` merkt sich vorab das Fokusziel für den Fall, dass der Eintrag verschwindet. */
+export function createEditor(bookmarks: Bookmarks, t: BookmarkText, entry: BookmarkEntry, leave: EditorFocus['leave'] = () => () => undefined): Editor {
   const { id } = entry
   const [statusId, noteId] = [domId('status'), domId('note')]
   const select = el('select', { id: statusId, class: 'fa-bookmark-input', 'aria-label': t('statusOf', { title: entry.title }) })
@@ -73,7 +80,7 @@ export function createEditor(bookmarks: Bookmarks, t: BookmarkText, entry: Bookm
   const grow = growWithText(note)
   const state = el('p', { class: 'fa-bookmark-muted fa-bookmark-state' })
   const box = el('div', { class: 'fa-bookmark-conflict', role: 'alert' })
-  const showConflict = conflictBox(bookmarks, t, id, () => select.focus())
+  const showConflict = conflictBox(bookmarks, t, id, { stay: () => select.focus(), leave })
   select.addEventListener('change', () => bookmarks.setStatus(id, select.value))
   note.addEventListener('input', () => {
     bookmarks.setNote(id, note.value)

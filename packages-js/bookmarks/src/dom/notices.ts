@@ -21,13 +21,21 @@ export interface NoticeActions {
   undo(): void
   dismiss(): void
   saveAside(): void
+  dismissAside(): void
 }
 
 /** Beständige Hinweise des Speichers; neu aufgebaut nur bei geändertem Inhalt. */
-function storageNotices(t: BookmarkText, saveAside: () => void): { node: HTMLElement; update(state: BookmarksState): void } {
+function storageNotices(t: BookmarkText, actions: NoticeActions): { node: HTMLElement; update(state: BookmarksState): void } {
   const alerts = el('div', { role: 'alert' })
   const count = el('span')
-  const aside = el('div', { class: 'fa-bookmark-notice' }, count, button(t('setAsideDownload'), saveAside))
+  const close = button(t('dismiss'), actions.dismissAside)
+  // Schließen erst nach dem Sichern anbieten, damit niemand den Hinweis ungesehen wegklickt.
+  close.hidden = true
+  const save = button(t('setAsideDownload'), () => {
+    actions.saveAside()
+    close.hidden = false
+  })
+  const aside = el('div', { class: 'fa-bookmark-notice' }, count, el('div', { class: 'fa-bookmark-actions' }, save, close))
   let shown = ''
   return {
     node: el('div', {}, alerts, aside),
@@ -37,14 +45,15 @@ function storageNotices(t: BookmarkText, saveAside: () => void): { node: HTMLEle
         shown = texts.join('\n')
         alerts.replaceChildren(...texts.map((text) => el('p', { class: 'fa-bookmark-notice fa-bookmark-notice--alert' }, text)))
       }
-      aside.hidden = state.setAside.length === 0
-      setText(count, t('setAside', { count: state.setAside.length }))
+      const open = state.setAside.filter(({ dismissed }) => !dismissed).length
+      aside.hidden = open === 0
+      setText(count, t('setAside', { count: open }))
     },
   }
 }
 
 export function createNotices(t: BookmarkText, actions: NoticeActions): Notices {
-  const storage = storageNotices(t, actions.saveAside)
+  const storage = storageNotices(t, actions)
   const text = el('span')
   const undo = button(t('undo'), actions.undo, { tone: 'primary' })
   const bar = el('div', { class: 'fa-bookmark-notice' }, text, el('div', { class: 'fa-bookmark-actions' }, undo, button(t('dismiss'), actions.dismiss)))
@@ -65,8 +74,14 @@ export function createNotices(t: BookmarkText, actions: NoticeActions): Notices 
 
 /** Anzeige des gesamten Speicherstands mit „Erneut speichern“. */
 export function createSaveLine(bookmarks: Bookmarks, t: BookmarkText, textOf: (state: BookmarksState) => string): { node: HTMLElement; update(state: BookmarksState): void } {
-  const text = el('span')
-  const retry = button(t('retry'), () => void bookmarks.flush())
+  const text = el('span', { tabindex: '-1' })
+  const retry = button(t('retry'), () => {
+    // Die Schaltfläche verschwindet beim Speichern; der Fokus wartet auf dem Speicherstand daneben.
+    text.focus()
+    void bookmarks.flush().then(() => {
+      if (!retry.hidden && document.activeElement === text) retry.focus()
+    })
+  })
   return {
     node: el('div', { class: 'fa-bookmark-saveline' }, text, retry),
     update(state) {

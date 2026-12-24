@@ -1,9 +1,11 @@
 // Öffentlicher Vertrag der Merkliste; die Umsetzung steht in bookmarks.ts.
 import type { EntrySaveState } from './entrySync'
-import type { BookmarkEntry, BookmarkRefresh, BookmarkTarget } from './model'
+import type { LegacyConverter, LegacyOptions } from './legacy'
+import type { BookmarkEntry, BookmarkTarget } from './model'
 import type { BookmarkStatus } from './statuses'
 import type { BookmarkStore, SetAsideItem, StoreFailure, StoreIssue } from './store'
-import type { ImportCheck, ImportPreview, LegacyConverter } from './transfer'
+import type { AddResult, BookmarkRefresh } from './target'
+import type { ImportCheck, ImportPreview } from './transfer'
 
 /** Einstellungen der Merkliste. */
 export interface BookmarksOptions {
@@ -45,6 +47,8 @@ export interface EntryStatus {
   code: StoreFailure | null
   /** Nur bei `conflict`: gespeicherte Fassung, `null` = dort gelöscht. */
   theirs: BookmarkEntry | null
+  /** Liegt irgendeine Fassung im Speicher? `false`, solange das erste Schreiben aussteht. */
+  stored: boolean
 }
 
 /** `new` übernimmt nur neue Einträge, `replace` ersetzt zusätzlich abweichende. */
@@ -68,15 +72,18 @@ export interface Bookmarks {
   start(): () => void
   get(id: string): BookmarkEntry | undefined
   status(id: string): EntryStatus
-  /** Merkt einen Gegenstand; ein eben gelöschter Eintrag kommt mit seiner Notiz zurück. */
-  add(target: BookmarkTarget): BookmarkEntry
+  /**
+   * Merkt einen Gegenstand; ein eben gelöschter Eintrag kommt mit seiner Notiz zurück. Wirft nicht:
+   * Unpassende Nebenangaben fehlen und stehen in `omitted`.
+   */
+  add(target: BookmarkTarget): AddResult
   setStatus(id: string, status: string): void
   /** Übernimmt die Notiz sofort in die Anzeige und speichert sie nach einer Tipppause. */
   setNote(id: string, note: string): void
   /**
-   * Frischt Titel, Adresse, Quelle, Frist und Eckdaten eines gemerkten Eintrags auf. Fehlendes und
-   * Leeres ersetzt nie Vorhandenes; nur `removeDeadline` löscht eine Frist, zu der keine neue vorliegt.
-   * `false`: nicht gemerkt oder Angaben ungültig, dann bleibt alles unverändert.
+   * Frischt Titel, Adresse, Quelle, Art, Frist und Eckdaten eines gemerkten Eintrags auf. Fehlendes,
+   * Leeres und Unpassendes ersetzt nie Vorhandenes; nur `removeDeadline` löscht eine Frist, zu der
+   * keine neue vorliegt. `false`: nicht gemerkt oder mindestens eine Angabe war unpassend.
    */
   refreshTarget(target: BookmarkRefresh, options?: { removeDeadline?: boolean }): boolean
   /**
@@ -91,6 +98,8 @@ export interface Bookmarks {
   undoRemove(id?: string): BookmarkEntry | null
   /** Verzichtet auf das Wiederherstellen und schließt den Hinweis. */
   dismissRemoved(): void
+  /** Schließt den Hinweis auf beiseitegelegte Einträge; ihr Inhalt bleibt gespeichert. */
+  dismissSetAside(): Promise<void>
   resolveConflict(id: string, choice: 'mine' | 'theirs'): void
   /** Schreibt Ausstehendes und Fehlgeschlagenes sofort; `true`, wenn danach alles gespeichert ist. */
   flush(): Promise<boolean>
@@ -98,6 +107,6 @@ export interface Bookmarks {
   refresh(): Promise<void>
   exportJson(): string
   previewImport(text: string): ImportCheck
-  previewLegacy<T>(items: readonly T[], convert: LegacyConverter<T>): ImportPreview
+  previewLegacy<T>(items: readonly T[], convert: LegacyConverter<T>, options?: LegacyOptions): ImportPreview
   applyImport(preview: ImportPreview, mode: ImportMode): Promise<ImportResult>
 }

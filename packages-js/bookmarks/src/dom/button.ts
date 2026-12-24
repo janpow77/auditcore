@@ -1,10 +1,10 @@
 // Knopf „Merken“ je Eintrag; ist der Eintrag gemerkt, öffnet er Stand und Notiz.
-import type { Bookmarks } from '../types'
+import type { Bookmarks, EntryStatus } from '../types'
 import { createText, type BookmarkText, type BookmarkTextOptions } from '../messages'
-import type { BookmarkTarget } from '../model'
+import type { BookmarkEntry, BookmarkTarget } from '../model'
 import { createEditor } from './editor'
 import { button, el, icon, liveRegion, openDialog, setText } from './element'
-import { saveText, statusLabel } from './labels'
+import { addText, saveText, statusLabel } from './labels'
 
 /** Eingehängter Teil der Oberfläche. */
 export interface Mounted {
@@ -57,6 +57,10 @@ class ButtonView {
   private dialog: { close(): void } | null = null
   private readonly bookmarks: Bookmarks
   private target: BookmarkTarget
+  /** Meldung zum letzten Klick; gilt bis zum nächsten. */
+  private hint = ''
+  /** Ansage, die erst nach dem Schreiben zutrifft. */
+  private announcement: (() => string) | null = null
 
   constructor(host: HTMLElement, options: BookmarkButtonOptions) {
     this.t = createText(options)
@@ -73,42 +77,69 @@ class ButtonView {
   private press(): void {
     const { bookmarks, target, t } = this
     if (bookmarks.get(target.id)) {
+      this.hint = ''
       this.dialog = openEditor(bookmarks, t, target.id, () => {
         this.dialog = null
         this.render()
       })
       return
     }
-    const entry = bookmarks.add(target)
-    this.live.say(`${t('saved')}: ${statusLabel(t, bookmarks.statuses, entry.status)}`)
+    this.announcement = () => `${t('saved')}: ${statusLabel(t, bookmarks.statuses, bookmarks.get(target.id)?.status ?? '')}`
+    const result = bookmarks.add(target)
+    this.hint = addText(t, result)
+    if (!result.ok) this.announcement = null
+    this.render()
   }
 
   private restore(): void {
+    this.announcement = () => this.t('restored', { title: this.target.title })
     this.bookmarks.undoRemove(this.target.id)
     this.main.focus()
-    this.live.say(this.t('restored', { title: this.target.title }))
+    this.render()
+  }
+
+  /** Sichtbarer Text und Name des Knopfs; „Gemerkt“ erst, wenn der Eintrag wirklich gespeichert ist. */
+  private caption(entry: BookmarkEntry | undefined, own: EntryStatus): [text: string, name: string] {
+    const { bookmarks, t } = this
+    const title = this.target.title || ''
+    if (!entry) return [t('add'), t('addLabel', { title })]
+    if (!own.stored) {
+      const state = t(own.state === 'saving' || own.state === 'pending' ? 'saveSaving' : 'notSaved')
+      return [state, t('waitingLabel', { state, title })]
+    }
+    const status = statusLabel(t, bookmarks.statuses, entry.status)
+    return [`${t('saved')}: ${status}`, t('savedLabel', { status, title })]
+  }
+
+  private announce(own: EntryStatus): void {
+    if (!this.announcement || own.state === 'saving' || own.state === 'pending') return
+    // Ein Fehlschlag wird über den Bereich `problem` gemeldet.
+    if (own.state === 'saved') this.live.say(this.announcement())
+    this.announcement = null
   }
 
   render(): void {
     const { bookmarks, target, t } = this
     const entry = bookmarks.get(target.id)
+    const own = bookmarks.status(target.id)
     const state = bookmarks.getState()
-    const status = entry ? statusLabel(t, bookmarks.statuses, entry.status) : ''
-    setText(this.label, entry ? `${t('saved')}: ${status}` : t('add'))
-    this.main.setAttribute('aria-label', entry ? t('savedLabel', { status, title: target.title }) : t('addLabel', { title: target.title }))
-    this.main.classList.toggle('is-saved', Boolean(entry))
+    const [text, name] = this.caption(entry, own)
+    setText(this.label, text)
+    this.main.setAttribute('aria-label', name)
+    this.main.classList.toggle('is-saved', Boolean(entry) && own.stored)
     if (entry) this.main.setAttribute('aria-haspopup', 'dialog')
     else this.main.removeAttribute('aria-haspopup')
     this.main.disabled = !state.ready
     this.undo.hidden = !state.removed.some((removed) => removed.id === target.id)
-    this.undo.setAttribute('aria-label', t('undoOf', { title: target.title }))
-    const own = bookmarks.status(target.id)
+    this.undo.setAttribute('aria-label', t('undoOf', { title: target.title || '' }))
     const failed = own.state === 'failed' || own.state === 'conflict'
-    setText(this.problem, failed ? saveText(t, own) : '')
+    setText(this.problem, failed ? saveText(t, own) : this.hint)
+    if (entry) this.announce(own)
   }
 
   update(target: BookmarkTarget): void {
     if (target.id !== this.target.id) this.dialog?.close()
+    if (target.id !== this.target.id) this.hint = ''
     this.target = target
     this.render()
   }

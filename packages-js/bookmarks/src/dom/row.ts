@@ -20,6 +20,8 @@ export interface RowContext {
   locale: BookmarkLocale
   now(): Date
   remove(entry: BookmarkEntry): void
+  /** Fokusziel, falls diese Zeile gleich verschwindet; vor der Änderung aufrufen. */
+  leave(id: string): () => void
 }
 
 /** Eckdaten als Beschreibungsliste; neu aufgebaut nur bei geändertem Inhalt. */
@@ -43,11 +45,12 @@ export function createRow(context: RowContext, first: BookmarkEntry): Row {
   let entry = first
   const link = el('a', { class: 'fa-bookmark-link', target: '_blank', rel: 'noopener noreferrer' })
   const source = el('span')
+  const kind = el('span')
   const deadline = el('span')
   const updated = el('span')
   const unavailable = el('p', { class: 'fa-bookmark-unavailable' })
   const details = detailList()
-  const editor = createEditor(bookmarks, t, entry)
+  const editor = createEditor(bookmarks, t, entry, () => context.leave(first.id))
   const remove = button(t('remove'), () => context.remove(entry), { icon: 'trash' })
   const update = (next: BookmarkEntry): void => {
     entry = next
@@ -56,6 +59,8 @@ export function createRow(context: RowContext, first: BookmarkEntry): Row {
     if (link.getAttribute('href') !== next.url) link.setAttribute('href', next.url)
     setText(source, next.source ? t('source', { source: next.source }) : '')
     source.hidden = !next.source
+    setText(kind, next.kind ? t('kind', { kind: next.kind }) : '')
+    kind.hidden = !next.kind
     const overdue = isOverdue(next, context.now())
     setText(deadline, next.deadline ? t(overdue ? 'overdue' : 'deadline', { date: formatDeadline(next.deadline, locale) }) : t('noDeadline'))
     deadline.classList.toggle('fa-bookmark-error', overdue)
@@ -71,7 +76,7 @@ export function createRow(context: RowContext, first: BookmarkEntry): Row {
     'li',
     { class: 'fa-bookmark-item' },
     el('h3', { class: 'fa-bookmark-item__title' }, link),
-    el('p', { class: 'fa-bookmark-meta' }, source, deadline, updated),
+    el('p', { class: 'fa-bookmark-meta' }, kind, source, deadline, updated),
     unavailable,
     details.node,
     editor.node,

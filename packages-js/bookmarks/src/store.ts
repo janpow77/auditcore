@@ -1,5 +1,5 @@
 // Vertrag zwischen Kern und Speicher. Browserspeicher, Arbeitsspeicher und ein späterer
-// Serverdienst erfüllen ihn gleich; test/storeContract.ts prüft jede Umsetzung.
+// Serverdienst erfüllen ihn gleich; test/store.spec.ts prüft jede Umsetzung.
 import type { BookmarkEntry } from './model'
 
 /**
@@ -12,6 +12,8 @@ export type StoreFailure = 'full' | 'blocked' | 'newer' | 'corrupt' | 'unavailab
 export interface SetAsideItem {
   key: string
   raw: string
+  /** Der Hinweis darauf wurde geschlossen; der Inhalt ist weiter vorhanden. */
+  dismissed?: boolean
 }
 
 /** Hinweis beim Laden; `count` = betroffene Einträge. */
@@ -26,6 +28,8 @@ export interface LoadResult {
   issues: StoreIssue[]
   /** Alle bisher beiseitegelegten Inhalte. */
   setAside: SetAsideItem[]
+  /** Vorhandene, hier nicht lesbare Einträge; ohne diese Angabe gälten sie als gelöscht. */
+  unreadable?: { id: string; code: 'newer' | 'corrupt' }[]
 }
 
 /** Ergebnis eines Schreibzugriffs. Bei `conflict` steht in `current` der gespeicherte Eintrag. */
@@ -42,11 +46,12 @@ export type StoreChange = { type: 'entry'; id: string; entry: BookmarkEntry | nu
  *
  * - `save` schreibt nur, wenn die gespeicherte Fassung `expectedVersion` ist (`null`: Eintrag
  *   darf nicht vorhanden sein). Andernfalls `conflict`, ohne etwas zu ändern.
- * - Der Speicher vergibt die neue Fassung. Sie ist größer als `expectedVersion` und als
- *   `entry.version`; damit wird auch ein wiederhergestellter Eintrag nicht mit einem alten verwechselt.
+ * - Der Speicher vergibt die neue Fassung. Sie ist größer als `expectedVersion`, als `entry.version`
+ *   und als jede Fassung, die er für diese Kennung je vergeben hat, auch wenn der Eintrag dazwischen
+ *   gelöscht war. Sonst überschriebe ein veraltetes Fenster den neu angelegten Eintrag.
  * - `remove` prüft die Fassung ebenso. Ein bereits fehlender Eintrag gilt als gelöscht.
- * - `observe` meldet Änderungen anderer Fenster oder Geräte, nicht die eigenen, und immer den
- *   derzeit gespeicherten Stand, nie einen inzwischen überholten.
+ * - `observe` meldet Änderungen anderer Fenster oder Geräte, nicht die eigenen. Meldungen dürfen
+ *   verspätet eintreffen: Passt eine nicht zur bekannten Fassung, lädt die Merkliste neu.
  * - Fehler kommen als Ergebnis; ein geworfener Fehler zählt als `unavailable`.
  */
 export interface BookmarkStore {
@@ -56,6 +61,8 @@ export interface BookmarkStore {
   save(entry: BookmarkEntry, expectedVersion: number | null): Promise<WriteResult>
   remove(id: string, expectedVersion: number): Promise<WriteResult>
   observe(listener: (change: StoreChange) => void): () => void
+  /** Merkt sich, dass der Hinweis auf diese beiseitegelegten Inhalte geschlossen wurde; löscht nichts. */
+  dismissSetAside?(keys: readonly string[]): Promise<void>
 }
 
 /** Gemeinsame Fassungsprüfung für Schreibzugriffe; `null` = Schreiben erlaubt. */
@@ -63,7 +70,7 @@ export function versionConflict(current: BookmarkEntry | null, expectedVersion: 
   return (current?.version ?? null) === expectedVersion ? null : { ok: false, code: 'conflict', current }
 }
 
-/** Nächste Fassung nach dem Vertrag. */
-export function nextVersion(entry: BookmarkEntry, expectedVersion: number | null): number {
-  return Math.max(entry.version, expectedVersion ?? 0) + 1
+/** Nächste Fassung nach dem Vertrag; `floor` ist die höchste Fassung gelöschter Einträge. */
+export function nextVersion(entry: BookmarkEntry, expectedVersion: number | null, floor: number): number {
+  return Math.max(entry.version, expectedVersion ?? floor) + 1
 }

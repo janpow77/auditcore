@@ -15,6 +15,7 @@ export interface MemoryBackend {
 export function createMemoryBackend(initial: readonly BookmarkEntry[] = []): MemoryBackend {
   const records = new Map(initial.map((entry) => [entry.id, { ...entry }]))
   const listeners = new Map<object, Set<(change: StoreChange) => void>>()
+  let floor = 0
   let failure: StoreFailure | null = null
 
   const notify = (origin: object, id: string, entry: BookmarkEntry | null): void => {
@@ -34,7 +35,7 @@ export function createMemoryBackend(initial: readonly BookmarkEntry[] = []): Mem
         if (failure) return { ok: false, code: failure }
         const conflict = versionConflict(records.get(entry.id) ?? null, expectedVersion)
         if (conflict) return conflict
-        const saved = { ...entry, version: nextVersion(entry, expectedVersion) }
+        const saved = { ...entry, version: nextVersion(entry, expectedVersion, floor) }
         records.set(entry.id, saved)
         notify(origin, entry.id, saved)
         return { ok: true, entry: { ...saved } }
@@ -46,6 +47,7 @@ export function createMemoryBackend(initial: readonly BookmarkEntry[] = []): Mem
         const conflict = versionConflict(current, expectedVersion)
         if (conflict) return conflict
         records.delete(id)
+        floor = Math.max(floor, current.version)
         notify(origin, id, null)
         return { ok: true, entry: null }
       },

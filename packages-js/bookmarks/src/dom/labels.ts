@@ -4,6 +4,7 @@ import type { BookmarkEntry } from '../model'
 import type { BookmarkMessageKey, BookmarkText } from '../messages'
 import type { BookmarkStatus } from '../statuses'
 import type { StoreFailure } from '../store'
+import type { AddResult, TargetField } from '../target'
 import type { ImportRejection, SkippedEntry } from '../transfer'
 
 const FAILURES: Record<StoreFailure, BookmarkMessageKey> = {
@@ -30,6 +31,22 @@ const SAVE_STATES: Record<SaveSummary['state'], BookmarkMessageKey> = {
   saved: 'saveSaved',
   failed: 'saveFailed',
   conflict: 'saveConflict',
+}
+
+const FIELD_LABELS: Record<TargetField, BookmarkMessageKey> = {
+  id: 'fieldId',
+  title: 'fieldTitle',
+  url: 'fieldUrl',
+  source: 'fieldSource',
+  kind: 'fieldKind',
+  deadline: 'fieldDeadline',
+  details: 'fieldDetails',
+}
+
+/** Meldung nach dem Merken: weggelassene Nebenangaben oder der Grund der Ablehnung; sonst leer. */
+export function addText(t: BookmarkText, result: AddResult): string {
+  if (!result.ok) return t('addRefused', { field: t(FIELD_LABELS[result.field]) })
+  return result.omitted.length > 0 ? t('addPartial', { fields: result.omitted.map((field) => t(FIELD_LABELS[field])).join(', ') }) : ''
 }
 
 export function failureText(t: BookmarkText, code: StoreFailure | 'changed' | null): string {

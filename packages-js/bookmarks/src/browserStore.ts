@@ -6,6 +6,7 @@ import {
   nextVersion,
   versionConflict,
   type BookmarkStore,
+  type LoadResult,
   type SetAsideItem,
   type StoreChange,
   type StoreFailure,
@@ -55,6 +56,8 @@ function writeFailure(error: unknown): StoreFailure {
 class LocalRecords {
   readonly entryPrefix: string
   readonly asidePrefix: string
+  private readonly floorKey: string
+  private readonly dismissedKey: string
 
   constructor(
     app: string,
@@ -62,6 +65,8 @@ class LocalRecords {
   ) {
     this.entryPrefix = `auditcore-bookmarks:${app}:entry:`
     this.asidePrefix = `auditcore-bookmarks:${app}:aside:`
+    this.floorKey = `auditcore-bookmarks:${app}:highest-removed-version`
+    this.dismissedKey = `auditcore-bookmarks:${app}:aside-dismissed`
   }
 
   /** Wirft, wenn der Browser den Speicher sperrt. */
@@ -85,6 +90,36 @@ class LocalRecords {
     this.storage().setItem(this.entryPrefix + entry.id, JSON.stringify({ v: SCHEMA_VERSION, entry }))
   }
 
+  /** Höchste Fassung gelöschter Einträge; neue Einträge beginnen darüber. */
+  floor(): number {
+    const value = Number(this.storage().getItem(this.floorKey) ?? 0)
+    return Number.isSafeInteger(value) && value > 0 ? value : 0
+  }
+
+  delete(entry: BookmarkEntry): void {
+    const floor = Math.max(this.floor(), entry.version)
+    this.storage().removeItem(this.entryPrefix + entry.id)
+    // Der Platz ist gerade frei geworden; scheitert das Schreiben dennoch, gilt das Löschen trotzdem.
+    try {
+      this.storage().setItem(this.floorKey, String(floor))
+    } catch {
+      return
+    }
+  }
+
+  private dismissed(): string[] {
+    try {
+      const keys: unknown = JSON.parse(this.storage().getItem(this.dismissedKey) ?? '[]')
+      return Array.isArray(keys) ? keys.filter((key): key is string => typeof key === 'string') : []
+    } catch {
+      return []
+    }
+  }
+
+  dismiss(keys: readonly string[]): void {
+    this.storage().setItem(this.dismissedKey, JSON.stringify([...new Set([...this.dismissed(), ...keys])]))
+  }
+
   /** Kopiert Unlesbares unter einen eigenen Schlüssel und gibt erst danach den Platz frei. */
   setAside(id: string, raw: string): boolean {
     const storage = this.storage()
@@ -102,9 +137,10 @@ class LocalRecords {
   }
 
   asideItems(): SetAsideItem[] {
+    const dismissed = new Set(this.dismissed())
     return this.keys(this.asidePrefix)
       .sort()
-      .map((key) => ({ key, raw: this.storage().getItem(key) ?? '' }))
+      .map((key) => ({ key, raw: this.storage().getItem(key) ?? '', dismissed: dismissed.has(key) }))
   }
 
   /** Vor dem Schreiben: Grund, der es verbietet, sonst der vorhandene Eintrag. */
@@ -116,17 +152,18 @@ class LocalRecords {
   }
 }
 
-function loadAll(records: LocalRecords): { entries: BookmarkEntry[]; issues: StoreIssue[]; setAside: SetAsideItem[] } {
+function loadAll(records: LocalRecords): LoadResult {
   const entries: BookmarkEntry[] = []
-  const counts = new Map<StoreFailure, number>()
+  const unreadable: { id: string; code: 'newer' | 'corrupt' }[] = []
   for (const key of records.keys(records.entryPrefix)) {
     const id = key.slice(records.entryPrefix.length)
     const stored = records.read(id)
     if (stored.state === 'ok') entries.push(stored.entry)
     if (stored.state === 'corrupt') records.setAside(id, stored.raw)
-    if (stored.state === 'corrupt' || stored.state === 'newer') counts.set(stored.state, (counts.get(stored.state) ?? 0) + 1)
+    if (stored.state === 'corrupt' || stored.state === 'newer') unreadable.push({ id, code: stored.state })
   }
-  return { entries, issues: [...counts].map(([code, count]) => ({ code, count })), setAside: records.asideItems() }
+  const issues = (['corrupt', 'newer'] as const).map((code): StoreIssue => ({ code, count: unreadable.filter((item) => item.code === code).length }))
+  return { entries, issues: issues.filter(({ count }) => count > 0), setAside: records.asideItems(), unreadable }
 }
 
 function defaultStorage(): Storage | null {
@@ -169,17 +206,24 @@ export function createBrowserStore(options: BrowserStoreOptions): BookmarkStore 
     },
     async save(entry, expectedVersion) {
       return write(entry.id, expectedVersion, () => {
-        const saved = { ...entry, version: nextVersion(entry, expectedVersion) }
+        const saved = { ...entry, version: nextVersion(entry, expectedVersion, records.floor()) }
         records.write(saved)
         return saved
       })
     },
     async remove(id, expectedVersion) {
-      const result = write(id, expectedVersion, () => {
-        records.storage().removeItem(records.entryPrefix + id)
+      const result = write(id, expectedVersion, (current) => {
+        if (current) records.delete(current)
         return null
       })
       return !result.ok && result.code === 'conflict' && result.current === null ? { ok: true, entry: null } : result
+    },
+    async dismissSetAside(keys) {
+      try {
+        records.dismiss(keys)
+      } catch {
+        // Voller oder gesperrter Speicher: Der Hinweis erscheint beim nächsten Laden wieder.
+      }
     },
     observe(listener) {
       const target = eventTarget()

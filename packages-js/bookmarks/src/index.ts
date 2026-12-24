@@ -14,9 +14,11 @@ export {
   type BookmarkDetail,
   type BookmarkEntry,
   type BookmarkField,
-  type BookmarkRefresh,
   type BookmarkTarget,
 } from './model'
+export { calendarText, type CalendarContext } from './dom/calendarDialog'
+export { saveTextFile } from './dom/download'
+export { readLegacy, type LegacyConverter, type LegacyOptions, type LegacyRead } from './legacy'
 export { DEFAULT_STATUSES, type BookmarkStatus } from './statuses'
 export type { BookmarkStore, LoadResult, SetAsideItem, StoreChange, StoreFailure, StoreIssue, WriteResult } from './store'
 export {
@@ -25,8 +27,8 @@ export {
   type ImportCheck,
   type ImportPreview,
   type ImportRejection,
-  type LegacyConverter,
   type SkippedEntry,
 } from './transfer'
+export type { AddResult, BookmarkRefresh, TargetField } from './target'
 export type { BookmarkSort } from './view'
 export type { Bookmarks, BookmarksOptions, BookmarksState, EntryStatus, ImportMode, ImportResult, SaveSummary } from './types'

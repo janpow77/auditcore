@@ -7,6 +7,7 @@ import { selectEntries, type BookmarkSort } from '../view'
 import type { Mounted } from './button'
 import { saveTextFile } from './download'
 import { button, el, liveRegion, setText } from './element'
+import { openCalendarDialog } from './calendarDialog'
 import { importResultText, openImportDialog } from './importDialog'
 import { rejectionText, saveText } from './labels'
 import { createNotices, createSaveLine, type Notices } from './notices'
@@ -34,7 +35,9 @@ class ListView {
   private readonly toolbar: Toolbar
   private readonly notices: Notices
   private readonly saveLine: ReturnType<typeof createSaveLine>
+  /** Ansagen zu Handlungen und zum Speicherstand getrennt, damit keine die andere verdrängt. */
   private readonly live = liveRegion()
+  private readonly saveLive = liveRegion()
   private readonly count = el('p', { class: 'fa-bookmark-muted', role: 'status' })
   private readonly list = el('ul', { class: 'fa-bookmark-list' })
   private readonly empty = el('p', { class: 'fa-bookmark-text' })
@@ -46,6 +49,9 @@ class ListView {
   private order: string[] = []
   private limit = PAGE
   private lastSave: string
+  /** Nach „wurde entfernt“ folgt kein zusätzliches „Gespeichert“. */
+  private actionSpoken = false
+  private readonly calendar: HTMLButtonElement
   private timer: ReturnType<typeof setTimeout> | undefined
 
   constructor(host: HTMLElement, options: BookmarkListOptions) {
@@ -59,10 +65,12 @@ class ListView {
       locale: options.locale ?? 'de',
       now: options.now ?? ((): Date => new Date()),
       remove: (entry) => this.remove(entry),
+      leave: (id) => this.neighbour(id),
     }
     this.toolbar = createToolbar(this.bookmarks, t, options.sort ?? 'deadline', () => this.requery())
-    this.notices = createNotices(t, { undo: () => this.undo(), dismiss: () => this.dismiss(), saveAside: () => this.saveAside() })
+    this.notices = createNotices(t, { undo: () => this.undo(), dismiss: () => this.dismiss(), saveAside: () => this.saveAside(), dismissAside: () => this.dismissAside() })
     this.saveLine = createSaveLine(this.bookmarks, t, (state) => saveText(t, state.save))
+    this.calendar = button(t('calendar'), () => this.exportCalendar())
     this.reset = button(t('resetFilter'), () => this.toolbar.reset())
     this.more = button('', () => this.showMore())
     this.list.addEventListener('focusout', () => this.scheduleArrange())
@@ -79,6 +87,7 @@ class ListView {
       this.list,
       this.more,
       this.live.node,
+      this.saveLive.node,
     )
     host.append(this.root)
     this.show('')
@@ -94,7 +103,7 @@ class ListView {
     })
     const day = (): string => new Date().toISOString().slice(0, 10)
     const save = button(this.t('export'), () => saveTextFile(`${this.bookmarks.app}-merkliste-${day()}.json`, this.bookmarks.exportJson()))
-    return el('div', { class: 'fa-bookmark-actions' }, save, button(this.t('import'), () => file.click()), file)
+    return el('div', { class: 'fa-bookmark-actions' }, save, button(this.t('import'), () => file.click()), this.calendar, file)
   }
 
   private show(text: string): void {
@@ -117,8 +126,34 @@ class ListView {
     saveTextFile(`${this.bookmarks.app}-beiseitegelegt.json`, `${JSON.stringify(items, null, 2)}\n`)
   }
 
+  private dismissAside(): void {
+    void this.bookmarks.dismissSetAside()
+    this.toolbar.focus()
+  }
+
+  /** Angezeigte Einträge mit Frist: Suche und Filter bestimmen, was in den Kalender kommt. */
+  private withDeadline(): BookmarkEntry[] {
+    return this.order.flatMap((id) => this.bookmarks.get(id) ?? []).filter((entry) => entry.deadline !== undefined)
+  }
+
+  private exportCalendar(): void {
+    const { locale, now } = this.rowContext
+    this.dialog = openCalendarDialog(this.withDeadline(), { app: this.bookmarks.app, t: this.t, locale, now })
+  }
+
+  private neighbour(id: string): () => void {
+    const index = this.order.indexOf(id)
+    const next = this.order[index + 1] ?? this.order[index - 1]
+    return () => {
+      const row = next === undefined ? undefined : this.rows.get(next)
+      if (row) row.focus()
+      else this.toolbar.focus()
+    }
+  }
+
   private remove(entry: BookmarkEntry): void {
     this.bookmarks.remove(entry.id)
+    this.actionSpoken = true
     this.live.say(this.t('removed', { title: entry.title }))
     this.notices.focusUndo()
   }
@@ -126,7 +161,10 @@ class ListView {
   private undo(): void {
     const entry = this.bookmarks.undoRemove()
     if (!entry) return
-    this.live.say(this.t('restored', { title: entry.title }))
+    this.actionSpoken = true
+    void this.bookmarks.flush().then(() => {
+      if (this.bookmarks.status(entry.id).state === 'saved') this.live.say(this.t('restored', { title: entry.title }))
+    })
     this.arrange()
     const row = this.rows.get(entry.id)
     if (row) row.focus()
@@ -176,7 +214,8 @@ class ListView {
     const { state: save } = state.save
     if (save === this.lastSave) return
     this.lastSave = save
-    if (save === 'saved' || save === 'failed' || save === 'conflict') this.live.say(saveText(this.t, state.save))
+    if (save === 'failed' || save === 'conflict' || (save === 'saved' && !this.actionSpoken)) this.saveLive.say(saveText(this.t, state.save))
+    if (save === 'saved') this.actionSpoken = false
   }
 
   private arrange(): void {
@@ -213,6 +252,7 @@ class ListView {
     const { ready, entries } = this.bookmarks.getState()
     const { t, order } = this
     setText(this.count, ready ? t('count', { shown: order.length, total: entries.length }) : t('loading'))
+    this.calendar.hidden = this.withDeadline().length === 0
     this.empty.hidden = !ready || order.length > 0
     setText(this.empty, entries.length === 0 ? t('empty') : t('noMatch'))
     this.reset.hidden = this.empty.hidden || entries.length === 0

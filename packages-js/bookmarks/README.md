@@ -95,14 +95,28 @@ entsteht nur ein leeres Element; der Speicher wird erst im Browser gelesen.
 ### Ältere Merkliste übernehmen
 
 ```js
-const old = JSON.parse(localStorage.getItem('alter-schluessel') ?? '[]')
-const preview = bookmarks.previewLegacy(old, (item) => ({ id: item.key, title: item.name, url: item.link, source: 'Alte Liste' }))
-const result = await bookmarks.applyImport(preview, 'new')
+const { readLegacy, saveTextFile } = window.AuditcoreBookmarks
+const text = localStorage.getItem('alter-schluessel')
+if (text !== null) saveTextFile('alte-merkliste.json', text) // Sicherung vorab
+
+const old = readLegacy(text) // wirft nie; nichts gespeichert ergibt eine leere Liste
+if (!old.ok) {
+  meldung.textContent = 'Die alte Merkliste ist nicht lesbar. Sie wurde nicht verändert.'
+} else {
+  const preview = bookmarks.previewLegacy(
+    old.items,
+    (item) => ({ id: item.key, title: item.name, url: item.link, source: 'Alte Liste' }),
+    { mapId: (id) => neueKennungen[id] }, // nur nötig, wenn sich Kennungen geändert haben
+  )
+  const result = await bookmarks.applyImport(preview, 'new')
+}
 ```
 
 Vorher muss die Merkliste geladen sein (`getState().ready`). Der alte Bestand
 wird nur gelesen und bleibt liegen. Der Aufruf ist wiederholbar: Vorhandene
-Einträge werden nie ersetzt, nicht Umrechenbares steht in `preview.skipped`.
+Einträge werden nie ersetzt. Nicht Umrechenbares und Einträge, die auf dieselbe
+neue Kennung fallen, stehen in `preview.skipped`. Liegt die Liste nicht ganz
+außen, holt sie `readLegacy(text, (data) => data.liste)` heraus.
 
 ### Beispielseite
 
@@ -113,10 +127,11 @@ Content-Security-Policy.
 ## API-Überblick
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Exporte der Einstiegspunkte aus `package.json#exports` (55):
+Exporte der Einstiegspunkte aus `package.json#exports` (63):
 
 | Einstieg | Name | Art | Kurzbeschreibung (erste JSDoc-Zeile) | Modul |
 |---|---|---|---|---|
+| `@auditcore/bookmarks` | `AddResult` | Typ | Ergebnis des Merkens. `omitted` nennt unpassende Nebenangaben, die ganz oder teilweise fehlen. | `target` |
 | `@auditcore/bookmarks` | `BookmarkButtonOptions` | Schnittstelle | Einstellungen des Merken-Knopfs. | `dom/button` |
 | `@auditcore/bookmarks` | `BookmarkCandidate` | Typ | Eintrag vor der Prüfung; fehlende Angaben werden ergänzt. | `model` |
 | `@auditcore/bookmarks` | `BookmarkDetail` | Schnittstelle | Ein Paar der Eckdaten, z. B. „Zimmer“ und „3“; nur Text. | `model` |
@@ -126,7 +141,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (55):
 | `@auditcore/bookmarks` | `BookmarkLocale` | Typ | – | `dates` |
 | `@auditcore/bookmarks` | `BookmarkMessageKey` | Typ | Schlüssel der Texte. | `messages` |
 | `@auditcore/bookmarks` | `BookmarkMessages` | Typ | Vollständiger Satz Texte. | `messages` |
-| `@auditcore/bookmarks` | `BookmarkRefresh` | Typ | Neue Angaben zu einem gemerkten Gegenstand; was fehlt oder leer ist, bleibt wie gemerkt. | `model` |
+| `@auditcore/bookmarks` | `BookmarkRefresh` | Typ | Neue Angaben zu einem gemerkten Gegenstand; was fehlt oder leer ist, bleibt wie gemerkt. | `target` |
 | `@auditcore/bookmarks` | `BookmarkSort` | Typ | Sortierung: nächste Frist zuerst (abgelaufene und fehlende am Ende) oder zuletzt geändert zuerst. | `view` |
 | `@auditcore/bookmarks` | `BookmarkStatus` | Schnittstelle | Stand, den ein Eintrag haben kann; `id` wird gespeichert, `label` angezeigt. | `statuses` |
 | `@auditcore/bookmarks` | `BookmarkStore` | Schnittstelle | Austauschbarer Speicher; alle Zugriffe sind asynchron. | `store` |
@@ -136,6 +151,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (55):
 | `@auditcore/bookmarks` | `BookmarksOptions` | Schnittstelle | Einstellungen der Merkliste. | `types` |
 | `@auditcore/bookmarks` | `BookmarksState` | Schnittstelle | Unveränderlicher Stand der Merkliste; gleiche Referenz bis zur nächsten Änderung. | `types` |
 | `@auditcore/bookmarks` | `BrowserStoreOptions` | Schnittstelle | Einstellungen des Browserspeichers. | `browserStore` |
+| `@auditcore/bookmarks` | `CalendarContext` | Schnittstelle | – | `dom/calendarDialog` |
 | `@auditcore/bookmarks` | `DEFAULT_STATUSES` | Konstante | Voreingestellte Stände: interessant, in Arbeit, erledigt, verworfen. | `statuses` |
 | `@auditcore/bookmarks` | `DETAIL_LIMITS` | Konstante | Grenzen der Eckdaten: Anzahl der Paare und Zeichen je Bezeichnung und Wert. | `model` |
 | `@auditcore/bookmarks` | `EXPORT_FORMAT` | Konstante | Kennzeichen der Exportdatei. | `transfer` |
@@ -148,7 +164,9 @@ Exporte der Einstiegspunkte aus `package.json#exports` (55):
 | `@auditcore/bookmarks` | `ImportRejection` | Typ | Grund, aus dem eine Datei als Ganzes abgelehnt wird. | `transfer` |
 | `@auditcore/bookmarks` | `ImportResult` | Schnittstelle | Ergebnis der Übernahme; `failed` wurde nicht übernommen und ist unverändert. | `types` |
 | `@auditcore/bookmarks` | `LIMITS` | Konstante | Höchstlängen in Zeichen; gelten für Speicher, Import und Oberfläche. | `model` |
-| `@auditcore/bookmarks` | `LegacyConverter` | Typ | Rechnet einen Eintrag der alten Liste um; `null`, wenn er nicht übernommen werden kann. | `transfer` |
+| `@auditcore/bookmarks` | `LegacyConverter` | Typ | Rechnet einen Eintrag der alten Liste um; `null`, wenn er nicht übernommen werden kann. | `legacy` |
+| `@auditcore/bookmarks` | `LegacyOptions` | Schnittstelle | Zusätzliche Angaben zur Übernahme. | `legacy` |
+| `@auditcore/bookmarks` | `LegacyRead` | Typ | Gelesene alte Liste oder der Grund, aus dem sie nicht lesbar ist. | `legacy` |
 | `@auditcore/bookmarks` | `LoadResult` | Schnittstelle | Ergebnis des Ladens. Lesbare Einträge kommen auch dann, wenn andere beschädigt sind. | `store` |
 | `@auditcore/bookmarks` | `MemoryBackend` | Schnittstelle | Gemeinsamer Arbeitsspeicher; jede Verbindung verhält sich wie ein eigenes Fenster. | `memoryStore` |
 | `@auditcore/bookmarks` | `Mounted` | Schnittstelle | Eingehängter Teil der Oberfläche. | `dom/button` |
@@ -160,7 +178,9 @@ Exporte der Einstiegspunkte aus `package.json#exports` (55):
 | `@auditcore/bookmarks` | `StoreChange` | Typ | Änderung von außen: ein Eintrag (gelöscht = `null`) oder „alles neu laden“. | `store` |
 | `@auditcore/bookmarks` | `StoreFailure` | Typ | Grund, aus dem ein Speicher nicht lesen oder schreiben konnte. `newer`: Der Inhalt stammt aus einer neueren Fassung dieses Bausteins und bleibt unberührt. | `store` |
 | `@auditcore/bookmarks` | `StoreIssue` | Schnittstelle | Hinweis beim Laden; `count` = betroffene Einträge. | `store` |
+| `@auditcore/bookmarks` | `TargetField` | Typ | Feld einer Angabe der Anwendung. | `target` |
 | `@auditcore/bookmarks` | `WriteResult` | Typ | Ergebnis eines Schreibzugriffs. Bei `conflict` steht in `current` der gespeicherte Eintrag. | `store` |
+| `@auditcore/bookmarks` | `calendarText` | Funktion | Kalenderdatei in der Sprache der Oberfläche. | `dom/calendarDialog` |
 | `@auditcore/bookmarks` | `createBookmarks` | Funktion | Legt eine Merkliste an. Gelesen wird erst mit `start()`; die Oberfläche ruft das selbst auf. | `bookmarks` |
 | `@auditcore/bookmarks` | `createBrowserStore` | Funktion | Merkliste im `localStorage` dieses Browsers; gilt je Gerät, Browser und Adresse. | `browserStore` |
 | `@auditcore/bookmarks` | `createMemoryBackend` | Funktion | Arbeitsspeicher für Tests und Vorschauen; nach dem Neuladen ist er leer. | `memoryStore` |
@@ -169,6 +189,8 @@ Exporte der Einstiegspunkte aus `package.json#exports` (55):
 | `@auditcore/bookmarks` | `messagesEn` | Konstante | Englische Texte. | `messages` |
 | `@auditcore/bookmarks` | `mountBookmarkButton` | Funktion | Hängt den Knopf „Merken“ in `host` ein. | `dom/button` |
 | `@auditcore/bookmarks` | `mountBookmarkList` | Funktion | Hängt die Merkliste in `host` ein. | `dom/list` |
+| `@auditcore/bookmarks` | `readLegacy` | Funktion | Liest eine alte Liste aus gespeichertem Text und wirft nie. `null` (nichts gespeichert) ergibt eine leere Liste. | `legacy` |
+| `@auditcore/bookmarks` | `saveTextFile` | Funktion | Bietet Text als Datei zum Speichern an, z. B. zur Sicherung einer alten Merkliste. | `dom/download` |
 | `@auditcore/bookmarks/react` | `BookmarkButton` | Funktion | Knopf „Merken“; Texte und Sprache gelten ab dem Einhängen. | `react` |
 | `@auditcore/bookmarks/react` | `BookmarkList` | Funktion | Merkliste; Texte, Sprache und Anfangssortierung gelten ab dem Einhängen. | `react` |
 | `@auditcore/bookmarks/react` | `useBookmarks` | Funktion | Aktueller Stand der Merkliste, z. B. für einen Zähler. | `react` |
@@ -184,13 +206,22 @@ Exporte der Einstiegspunkte aus `package.json#exports` (55):
   alle Schlüssel stehen in `messagesDe`.
 - **Farben:** die Variablen `--fa-…` aus `@auditcore/ui-core`, z. B.
   `--fa-color-accent`. Dunkel folgt dem System oder `data-fa-theme="dark"`.
+- **Unpassende Angaben:** `add` wirft nicht. Eine unpassende Frist, Quelle, Art
+  oder überzählige Eckdaten fehlen dann und stehen in `omitted`; nur ohne
+  Kennung, Titel oder gültige Adresse wird nichts gemerkt (`ok: false`). Der
+  Knopf zeigt beides an.
+- **Art:** `kind`, z. B. „Wohnung“ oder „Stelle“. Kommt mehr als eine Art vor,
+  zeigt die Liste einen Filter dafür.
+- **Kalender:** Die Liste speichert die Fristen der gerade angezeigten Einträge
+  als `.ics`-Datei mit ganztägigen Terminen. Notizen kommen nur auf
+  ausdrückliche Wahl hinein. Eigene Aufrufe: `calendarText`.
 - **Eckdaten:** `details` nimmt höchstens 12 Paare aus Bezeichnung (100 Zeichen)
   und Wert (500 Zeichen) auf, nur Text, jede Bezeichnung einmal. Sie halten den
   Eintrag verständlich, wenn die Ursprungsseite verschwindet, und zählen bei
   Suche, Export und Vergleich mit.
 - **Angaben auffrischen:** `bookmarks.refreshTarget({ id, … })`, wenn die
-  Anwendung neue Angaben hat; sonst gilt der Stand beim Merken. Leeres und
-  Fehlendes ersetzt nie Vorhandenes. Eckdaten werden nach Bezeichnung
+  Anwendung neue Angaben hat; sonst gilt der Stand beim Merken. Leeres,
+  Fehlendes und Unpassendes ersetzt nie Vorhandenes. Eckdaten werden nach Bezeichnung
   zusammengeführt; neue kommen hinzu, solange Platz ist. Eine weggefallene Frist
   löscht nur `refreshTarget({ id }, { removeDeadline: true })`.
 - **Quelle verschwunden:** `bookmarks.markUnavailable(id, 'JJJJ-MM-TT')`
@@ -211,10 +242,14 @@ gilt derselbe Vertrag; er ist hier beschrieben und mit einem nachgebildeten
 Dienst geprüft (`test/fakeServer.ts`), aber nicht umgesetzt:
 
 - Jeder Eintrag hat eine Fassungsnummer, die der Speicher vergibt und die mit
-  jedem Schreiben steigt, auch über Löschen und Wiederherstellen hinweg.
+  jedem Schreiben steigt. Auch ein nach dem Löschen neu angelegter Eintrag
+  erhält eine höhere Nummer als jede frühere dieser Kennung.
 - `save` und `remove` nennen die erwartete Fassung. Passt sie nicht, antwortet
   der Speicher mit `conflict` und dem gespeicherten Eintrag und ändert nichts.
-- `observe` meldet Änderungen anderer Fenster und immer den aktuellen Stand.
+- `observe` meldet Änderungen anderer Fenster. Verspätete Meldungen schaden
+  nicht: Passt eine nicht zur bekannten Fassung, wird neu geladen.
+- `load` nennt vorhandene, aber nicht lesbare Einträge in `unreadable`, damit
+  sie nicht als gelöscht gelten.
 - Fehler kommen als `full`, `blocked`, `newer`, `corrupt` oder `unavailable`.
 
 ### Was bei Problemen geschieht
@@ -223,9 +258,15 @@ Dienst geprüft (`test/fakeServer.ts`), aber nicht umgesetzt:
   Anzeige, der Grund steht daneben, „Erneut speichern“ wiederholt den Versuch.
   Vor dem Verlassen der Seite fragt der Browser nach.
 - **Beschädigter Eintrag:** Er wird unter einem eigenen Schlüssel aufgehoben
-  und lässt sich als Datei sichern; die übrigen Einträge bleiben nutzbar.
-- **Zwei Fenster ändern denselben Eintrag:** Beide Fassungen werden angezeigt,
-  gespeichert wird erst nach der Entscheidung.
+  und lässt sich als Datei sichern; die übrigen Einträge bleiben nutzbar. Nach
+  dem Sichern lässt sich der Hinweis schließen, der Inhalt bleibt unter
+  `auditcore-bookmarks:<app>:aside:…` liegen.
+- **Eintrag aus einer neueren Programmfassung:** Er bleibt unverändert. Eine
+  offene Notiz bleibt stehen und wird als nicht gespeichert gemeldet.
+- **Zwei Fenster ändern denselben Eintrag:** Was sich nicht widerspricht, etwa
+  die Notiz hier und die Frist dort, wird zusammengeführt. Haben beide Stand
+  oder Notiz verschieden geändert oder hat eines gelöscht, werden beide
+  Fassungen angezeigt; gespeichert wird erst nach der Entscheidung.
 - **Import:** höchstens 20 MB und 20 000 Einträge, jede Angabe geprüft.
   Abweichende Einträge lassen sich nur ersetzen, wenn jeder Eintrag der Datei
   lesbar ist. Der Import löscht nie vorhandene Einträge.

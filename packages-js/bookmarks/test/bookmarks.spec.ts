@@ -23,12 +23,14 @@ describe('Merkliste', () => {
     ['ftp://example.org/', 'url'],
   ])('lehnt die Adresse %s ab', async (url, field) => {
     const list = await started(createMemoryStore())
-    expect(() => list.add(target('a', { url }))).toThrow(field)
+    expect(list.add(target('a', { url }))).toEqual({ ok: false, field })
+    expect(list.getState().entries).toEqual([])
   })
 
   it('kürzt überlange Titel, ohne ein Zeichen zu zerteilen', async () => {
     const list = await started(createMemoryStore())
-    const { title } = list.add(target('a', { title: '😀'.repeat(400) }))
+    list.add(target('a', { title: '😀'.repeat(400) }))
+    const title = list.get('a')?.title ?? ''
     expect(title.length).toBeLessThanOrEqual(500)
     expect(title.endsWith('😀…')).toBe(true)
   })

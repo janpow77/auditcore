@@ -4,6 +4,7 @@
 
 - Erste Fassung: Einträge merken, mit Stand und Notiz versehen, suchen, filtern
   und nach Frist oder Änderung sortieren.
+- Art je Eintrag mit Filter, Fristen als Kalenderdatei.
 - Eckdaten je Eintrag und Kennzeichnung „Quelle nicht mehr verfügbar“.
 - Austauschbarer Speicher mit Fassungsprüfung je Eintrag; mitgeliefert sind
   Browserspeicher und Arbeitsspeicher.

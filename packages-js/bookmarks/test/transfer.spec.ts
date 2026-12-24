@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createMemoryBackend } from '../src/memoryStore'
 import { parseEntry } from '../src/model'
+import { readLegacy } from '../src/legacy'
 import { previewImport } from '../src/transfer'
 import { entry, NOW, started } from './helpers'
 
@@ -8,7 +9,7 @@ const file = (entries: unknown, extra: object = {}): string => JSON.stringify({ 
 
 describe('Import', () => {
   it('liest den eigenen Export vollständig zurück', async () => {
-    const source = await started(createMemoryBackend([entry('a', { details: [{ label: 'Zimmer', value: '3' }], unavailableSince: '2026-05-01', note: 'Ünïcode "x"\nneu', deadline: '2026-06-01T12:00:00+02:00' }), entry('b')]).connect())
+    const source = await started(createMemoryBackend([entry('a', { kind: 'Wohnung', details: [{ label: 'Zimmer', value: '3' }], unavailableSince: '2026-05-01', note: 'Ünïcode "x"\nneu', deadline: '2026-06-01T12:00:00+02:00' }), entry('b')]).connect())
     const backend = createMemoryBackend()
     const list = await started(backend.connect())
     const check = list.previewImport(`\uFEFF${source.exportJson()}`)
@@ -106,6 +107,28 @@ describe('Import', () => {
 })
 
 describe('Übernahme einer älteren Liste', () => {
+  it('liest alten Text, ohne zu werfen', () => {
+    const boom = (): never => {
+      throw new Error('unerwarteter Aufbau')
+    }
+    expect(readLegacy(null)).toEqual({ ok: true, items: [] })
+    expect(readLegacy('[1]')).toEqual({ ok: true, items: [1] })
+    expect(readLegacy('{"liste":[1]}', (data) => (data as { liste: unknown }).liste)).toEqual({ ok: true, items: [1] })
+    expect(readLegacy('{kaputt')).toEqual({ ok: false, reason: 'not-json' })
+    expect(readLegacy('{}')).toEqual({ ok: false, reason: 'wrong-format' })
+    expect(readLegacy('null', boom)).toEqual({ ok: false, reason: 'wrong-format' })
+  })
+
+  it('ordnet alte Kennungen heutigen zu und meldet Zusammengefallenes', async () => {
+    const list = await started(createMemoryBackend([entry('neu-2')]).connect())
+    const convert = (id: string) => ({ id, title: `Alt ${id}`, url: 'https://example.org/', source: '' })
+    const ids: Record<string, string> = { a: 'neu-1', b: 'neu-1', c: 'neu-2' }
+    const preview = list.previewLegacy(['a', 'b', 'c', 'd'], convert, { mapId: (id) => ids[id] })
+    expect(preview.added.map(({ id }) => id)).toEqual(['neu-1', 'd'])
+    expect(preview.skipped).toEqual([{ position: 2, title: 'Alt b', reason: 'duplicate' }])
+    expect(preview.differing.map(({ current }) => current.id)).toEqual(['neu-2'])
+  })
+
   it('rechnet um, ergänzt Fehlendes, ist wiederholbar und lässt den alten Bestand liegen', async () => {
     const old = Object.freeze([Object.freeze({ key: '1', name: 'Alt', link: 'https://example.org/1' }), Object.freeze({ key: '2', name: 'Ohne Adresse', link: '' }), Object.freeze({ key: '', name: 'wirft', link: '' })])
     const convert = (item: (typeof old)[number]) => {
@@ -133,6 +156,8 @@ describe('Prüfung eines Eintrags', () => {
     [{ version: -1 }, 'version'],
     [{ status: '' }, 'status'],
     [{ source: undefined }, 'source'],
+    [{ kind: ' ' }, 'kind'],
+    [{ kind: 'x'.repeat(101) }, 'kind'],
     [{ details: 'Text' }, 'details'],
     [{ details: [null] }, 'details'],
     [{ details: [{ label: 'a', value: 3 }] }, 'details'],

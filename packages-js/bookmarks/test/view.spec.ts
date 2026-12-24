@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isOverdue, selectEntries, statusOptions } from '../src/view'
+import { isOverdue, kindOptions, selectEntries, statusOptions } from '../src/view'
 import { DEFAULT_STATUSES } from '../src/statuses'
 import { entry } from './helpers'
 
@@ -25,6 +25,15 @@ describe('Auswahl', () => {
 
   it('findet Bezeichnung und Wert der Eckdaten', () => {
     expect(ids({ search: 'lage beispielhausen' })).toEqual(['ohne'])
+  })
+
+  it('filtert nach Art und kennt Einträge ohne Art', () => {
+    const mixed = [entry('a', { kind: 'Wohnung' }), entry('b', { kind: 'Stelle' }), entry('c')]
+    const find = (kind?: string | null): string[] => selectEntries(mixed, { status: '', search: '', sort: 'updated', kind }, new Date()).map(({ id }) => id)
+    expect(kindOptions(mixed)).toEqual(['Stelle', 'Wohnung', null])
+    expect(find('Stelle')).toEqual(['b'])
+    expect(find(null)).toEqual(['c'])
+    expect(find()).toEqual(['a', 'b', 'c'])
   })
 
   it('hängt unbekannte Stände an', () => {

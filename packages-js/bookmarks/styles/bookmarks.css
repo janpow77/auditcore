@@ -92,6 +92,8 @@
 .fa-bookmark-field { display: grid; gap: var(--fa-space-1); min-width: 0; }
 .fa-bookmark-field label { font-size: var(--fa-font-size-sm); font-weight: 600; }
 
+.fa-bookmark-choice { display: flex; align-items: center; gap: var(--fa-space-3); min-height: 44px; cursor: pointer; }
+.fa-bookmark-check { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--fa-color-accent); }
 .fa-bookmark-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--fa-space-3); align-items: end; }
 .fa-bookmark-bar, .fa-bookmark-actions, .fa-bookmark-saveline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fa-space-2); }
 .fa-bookmark-bar { justify-content: space-between; }

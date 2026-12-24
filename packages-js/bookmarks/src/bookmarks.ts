@@ -3,11 +3,13 @@
 import { toIsoDate } from '@auditcore/common'
 import { assertAppId } from './browserStore'
 import { EntrySync, type EntrySaveState } from './entrySync'
-import { clipTarget, LIMITS, parseEntry, refreshEntry, sameContent, type BookmarkEntry, type BookmarkRefresh, type BookmarkTarget } from './model'
+import { previewLegacy, type LegacyConverter, type LegacyOptions } from './legacy'
+import { LIMITS, parseEntry, sameContent, type BookmarkEntry, type BookmarkTarget } from './model'
 import { bindPage } from './page'
 import { checkStatuses, DEFAULT_STATUSES, type BookmarkStatus } from './statuses'
-import type { BookmarkStore, SetAsideItem, StoreIssue } from './store'
-import { exportJson, previewImport, previewLegacy, type ImportCheck, type ImportPreview, type LegacyConverter } from './transfer'
+import type { BookmarkStore, LoadResult, SetAsideItem, StoreIssue } from './store'
+import { cleanTarget, refreshEntry, type AddResult, type BookmarkRefresh } from './target'
+import { exportJson, previewImport, type ImportCheck, type ImportPreview } from './transfer'
 import type { Bookmarks, BookmarksOptions, BookmarksState, EntryStatus, ImportMode, ImportResult, SaveSummary } from './types'
 
 const SEVERITY: readonly EntrySaveState[] = ['conflict', 'failed', 'saving', 'pending']
@@ -31,6 +33,9 @@ class BookmarkList implements Bookmarks {
   private stopPage: () => void = () => undefined
   private quiet = false
   private clock = 0
+  private lastLoad = 0
+  private reloadQueued = false
+  private readonly versions = new Map<string, number>()
 
   constructor(options: BookmarksOptions) {
     this.app = assertAppId(options.app)
@@ -88,7 +93,7 @@ class BookmarkList implements Bookmarks {
   private connect(): void {
     const unobserve = this.store.observe((change) => {
       if (change.type === 'reload') void this.refresh()
-      else this.item(change.id).receive(change.entry)
+      else this.item(change.id).notice(change.entry)
     })
     const unbind = bindPage({
       leave: () => void this.flush(),
@@ -114,6 +119,8 @@ class BookmarkList implements Bookmarks {
       item = new EntrySync(id, {
         store: this.store,
         tick: () => (this.clock += 1),
+        versions: this.versions,
+        reload: () => this.queueReload(),
         changed: (sync) => {
           if (sync.empty && this.items.get(id) === sync) this.items.delete(id)
           this.emit()
@@ -128,20 +135,34 @@ class BookmarkList implements Bookmarks {
     return item
   }
 
+  /** Fasst mehrere Anlässe zu einem Ladevorgang zusammen. */
+  private queueReload(): void {
+    if (this.reloadQueued) return
+    this.reloadQueued = true
+    queueMicrotask(() => {
+      this.reloadQueued = false
+      void this.refresh()
+    })
+  }
+
   async refresh(): Promise<void> {
     const since = (this.clock += 1)
     const result = await this.store.load().catch(() => null)
+    // Ein später begonnener Ladevorgang war schneller; dieses Ergebnis ist überholt.
+    if (since < this.lastLoad) return
+    this.lastLoad = since
     this.issues = result?.issues ?? [{ code: 'unavailable', count: 0 }]
     this.setAside = result?.setAside ?? this.setAside
     this.ready = true
     // Nicht lesbarer Speicher heißt nicht „alles gelöscht“: Die Anzeige bleibt stehen.
     const readable = result !== null && !result.issues.some((issue) => issue.code === 'blocked' || issue.code === 'unavailable')
-    if (readable) this.batch(() => this.receiveAll(result.entries, since))
+    if (readable) this.batch(() => this.receiveAll(result, since))
     this.emit()
   }
 
-  private receiveAll(entries: readonly BookmarkEntry[], since: number): void {
-    const loaded = new Set(entries.map((entry) => entry.id))
+  private receiveAll({ entries, unreadable = [] }: LoadResult, since: number): void {
+    const loaded = new Set([...entries, ...unreadable].map(({ id }) => id))
+    for (const { id, code } of unreadable) this.items.get(id)?.receiveUnreadable(code, since)
     for (const entry of entries) this.item(entry.id).receiveLoaded(entry, since)
     for (const item of [...this.items.values()]) if (!loaded.has(item.id)) item.receiveLoaded(null, since)
   }
@@ -162,7 +183,7 @@ class BookmarkList implements Bookmarks {
 
   status(id: string): EntryStatus {
     const item = this.items.get(id)
-    return { state: item?.state ?? 'saved', code: item?.failure ?? null, theirs: item?.conflict ?? null }
+    return { state: item?.state ?? 'saved', code: item?.failure ?? null, theirs: item?.conflict ?? null, stored: Boolean(item?.base) }
   }
 
   private write(id: string, entry: BookmarkEntry | null, delay = 0): void {
@@ -174,13 +195,16 @@ class BookmarkList implements Bookmarks {
     return this.now().toISOString()
   }
 
-  add(target: BookmarkTarget): BookmarkEntry {
+  add(target: BookmarkTarget): AddResult {
     const present = this.get(target.id) ?? this.undoRemove(target.id)
-    if (present) return present
-    const parsed = parseEntry(clipTarget(target), { status: this.statuses[0]?.id ?? '', now: this.stamp() })
-    if (!parsed.ok) throw new Error(`Eintrag kann nicht gemerkt werden: ${parsed.field} fehlt oder ist ungültig`)
-    this.write(target.id, { ...parsed.entry, version: 0 })
-    return parsed.entry
+    if (present) return { ok: true, entry: present, omitted: [] }
+    const { values, invalid } = cleanTarget(target)
+    const missing = (['id', 'title', 'url'] as const).find((field) => values[field] === undefined)
+    if (missing) return { ok: false, field: missing }
+    const parsed = parseEntry({ ...values, version: this.versions.get(target.id) ?? 0 }, { status: this.statuses[0]?.id ?? '', now: this.stamp() })
+    if (!parsed.ok) throw new Error(`Unerwartet ungültige Angabe: ${parsed.field}`)
+    this.write(parsed.entry.id, parsed.entry)
+    return { ok: true, entry: parsed.entry, omitted: invalid }
   }
 
   private edit(id: string, patch: Partial<BookmarkEntry>, delay = 0): void {
@@ -201,9 +225,10 @@ class BookmarkList implements Bookmarks {
   refreshTarget(target: BookmarkRefresh, options: { removeDeadline?: boolean } = {}): boolean {
     const entry = this.get(target.id)
     if (!entry) return false
-    const parsed = refreshEntry(entry, target, options.removeDeadline ?? false)
-    if (parsed.ok && !sameContent(parsed.entry, entry)) this.write(entry.id, parsed.entry)
-    return parsed.ok
+    const clean = cleanTarget(target)
+    const fresh = refreshEntry(entry, clean, options.removeDeadline ?? false)
+    if (!sameContent(fresh, entry)) this.write(entry.id, fresh)
+    return clean.invalid.length === 0
   }
 
   markUnavailable(id: string, since?: string): void {
@@ -256,6 +281,13 @@ class BookmarkList implements Bookmarks {
     this.emit()
   }
 
+  async dismissSetAside(): Promise<void> {
+    const keys = this.setAside.map(({ key }) => key)
+    this.setAside = this.setAside.map((item) => ({ ...item, dismissed: true }))
+    this.emit()
+    await this.store.dismissSetAside?.(keys)
+  }
+
   resolveConflict(id: string, choice: 'mine' | 'theirs'): void {
     this.items.get(id)?.resolve(choice)
   }
@@ -276,8 +308,8 @@ class BookmarkList implements Bookmarks {
     return previewImport(text, this.app, this.getState().entries)
   }
 
-  previewLegacy<T>(items: readonly T[], convert: LegacyConverter<T>): ImportPreview {
-    return previewLegacy(items, convert, this.getState().entries, { status: this.statuses[0]?.id ?? '', now: this.stamp() })
+  previewLegacy<T>(items: readonly T[], convert: LegacyConverter<T>, options?: LegacyOptions): ImportPreview {
+    return previewLegacy(items, convert, this.getState().entries, { status: this.statuses[0]?.id ?? '', now: this.stamp() }, options)
   }
 
   async applyImport(preview: ImportPreview, mode: ImportMode): Promise<ImportResult> {
@@ -296,20 +328,23 @@ class BookmarkList implements Bookmarks {
   }
 
   private async importOne(entry: BookmarkEntry, expected: BookmarkEntry | undefined, result: ImportResult): Promise<void> {
+    const blocked = result.code !== null && result.code !== 'changed'
+    const obstacle = blocked ? result.code : await this.writeImported(entry, expected)
+    if (obstacle === null) result[expected ? 'replaced' : 'added'] += 1
+    else {
+      result.failed += 1
+      result.code = obstacle
+    }
+  }
+
+  /** Schreibt nur, solange der Bestand der Vorschau entspricht; `null` = geschrieben. */
+  private async writeImported(entry: BookmarkEntry, expected: BookmarkEntry | undefined): Promise<ImportResult['code']> {
     const present = this.get(entry.id)
     const unchanged = expected ? present !== undefined && sameContent(present, expected) : present === undefined
-    const item = this.item(entry.id)
-    if (unchanged && (result.code === null || result.code === 'changed')) {
-      this.write(entry.id, { ...entry, version: present?.version ?? 0 })
-      await item.settled()
-      if (item.state === 'saved') {
-        result[expected ? 'replaced' : 'added'] += 1
-        return
-      }
-      result.code = item.failure ?? 'changed'
-      item.revert()
-    } else result.code ??= 'changed'
-    result.failed += 1
+    if (!unchanged || this.status(entry.id).state !== 'saved') return 'changed'
+    this.written = true
+    const version = Math.max(present?.version ?? 0, this.versions.get(entry.id) ?? 0)
+    return this.item(entry.id).overwrite({ ...entry, version })
   }
 }
 

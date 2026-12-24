@@ -112,6 +112,39 @@ describe('Merkliste', () => {
     vi.unstubAllGlobals()
   })
 
+  it('bietet den Filter nach Art nur bei mehreren Arten an', async () => {
+    const { root, bookmarks } = await list([entry('a', { kind: 'Wohnung' }), entry('b', { kind: 'Stelle' })])
+    const filter = getByLabelText(root, 'Art anzeigen')
+    fireEvent.change(filter, { target: { value: 'kind:Stelle' } })
+    expect(titles(root)).toEqual(['Beispiel b'])
+    bookmarks.remove('b')
+    await settle()
+    expect(filter.parentElement?.hidden).toBe(true)
+    expect(titles(root)).toEqual(['Beispiel a'])
+  })
+
+  it('speichert Fristen der angezeigten Einträge, Notizen nur auf Wunsch', async () => {
+    const saved: Blob[] = []
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      saved.push(blob as Blob)
+      return 'blob:x'
+    })
+    const { root } = await list([entry('a', { deadline: '2026-06-01', note: 'geheim' }), entry('b', { deadline: '2026-06-02', status: 'done' }), entry('c')])
+    fireEvent.change(getByLabelText(root, 'Stand anzeigen'), { target: { value: 'interested' } })
+    for (const notes of [false, true]) {
+      fireEvent.click(getByRole(root, 'button', { name: 'Fristen für den Kalender' }))
+      const dialog = getByRole(document.body, 'dialog', { name: 'Fristen als Kalenderdatei' })
+      expect((getByRole(dialog, 'checkbox') as HTMLInputElement).checked).toBe(false)
+      if (notes) fireEvent.click(getByRole(dialog, 'checkbox'))
+      fireEvent.click(getByRole(dialog, 'button', { name: 'Datei speichern' }))
+    }
+    const [plain, full] = await Promise.all(saved.map((blob) => blob.text()))
+    expect(plain?.match(/BEGIN:VEVENT/g)).toHaveLength(1)
+    expect(plain).not.toContain('geheim')
+    expect(full).toContain('geheim')
+    vi.restoreAllMocks()
+  })
+
   it('sucht, filtert, sortiert und setzt zurück', async () => {
     const { root } = await list([entry('a', { deadline: '2026-06-02' }), entry('b', { deadline: '2026-06-01', status: 'done' }), entry('c', { updatedAt: '2026-05-05T00:00:00.000Z', deadline: '2026-05-01' })])
     expect(titles(root)).toEqual(['Beispiel b', 'Beispiel a', 'Beispiel c'])

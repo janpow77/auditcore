@@ -11,6 +11,10 @@ export interface SyncHost {
   store: BookmarkStore
   /** Fortlaufende Nummer; ordnet Schreibzugriffe und Ladevorgänge zeitlich. */
   tick(): number
+  /** Höchste bestätigte Fassung je Kennung, auch nach dem Löschen. */
+  versions: Map<string, number>
+  /** Lädt den Bestand neu, weil eine Meldung nicht zur bekannten Fassung passt. */
+  reload(): void
   changed(sync: EntrySync): void
   /** Löschen unterblieb, weil der Eintrag inzwischen anderswo geändert wurde. */
   removalRefused(entry: BookmarkEntry): void
@@ -35,11 +39,14 @@ export class EntrySync {
   /** Fassung aus dem Speicher, die der eigenen widerspricht; `null` = dort gelöscht. */
   conflict: BookmarkEntry | null | undefined = undefined
   failure: StoreFailure | null = null
-  /** Nummer des letzten eigenen Schreibzugriffs (Beginn oder Ende). */
+  /** Nummer der letzten Änderung, die ein schon laufender Ladevorgang noch nicht kennt. */
   private touched = 0
   private timer: ReturnType<typeof setTimeout> | undefined
   private running: Promise<void> | null = null
-  private deferred: { entry: BookmarkEntry | null } | null = null
+  /** Während des Schreibens kam eine Meldung; danach wird neu geladen. */
+  private stale = false
+  /** Laufendes Überschreiben (Import), das nicht mit fremden Änderungen vermischt werden darf. */
+  private strict: { entry: BookmarkEntry; outcome: StoreFailure | 'changed' | null } | null = null
 
   constructor(
     readonly id: string,
@@ -66,6 +73,7 @@ export class EntrySync {
   /** Neuer örtlicher Stand; gespeichert wird sofort (`delay` 0) oder nach einer Tipppause. */
   edit(local: BookmarkEntry | null, delay = 0): void {
     this.local = local
+    if (!this.dirty) this.failure = null
     clearTimeout(this.timer)
     this.timer = delay > 0 ? setTimeout(() => this.flush(), delay) : undefined
     if (delay > 0) this.host.changed(this)
@@ -85,21 +93,22 @@ export class EntrySync {
     while (this.running) await this.running
   }
 
-  /** Verwirft Ausstehendes und kehrt zum gespeicherten Stand zurück. */
-  revert(): void {
-    clearTimeout(this.timer)
-    this.local = this.base
-    this.failure = null
-    this.conflict = undefined
-    this.host.changed(this)
+  /**
+   * Schreibt genau diesen Eintrag oder gar nichts. Bei einem Hindernis gilt wieder der gespeicherte
+   * Stand; zurück kommt der Grund, `null` = geschrieben.
+   */
+  async overwrite(entry: BookmarkEntry): Promise<StoreFailure | 'changed' | null> {
+    const strict: NonNullable<typeof this.strict> = { entry, outcome: null }
+    this.strict = strict
+    this.edit(entry)
+    await this.settled()
+    this.strict = null
+    return strict.outcome
   }
 
-  /**
-   * Stand aus einem Ladevorgang, der bei Nummer `since` begann. Wurde seither geschrieben,
-   * ist er für diesen Eintrag veraltet und wird übergangen.
-   */
-  receiveLoaded(entry: BookmarkEntry | null, since: number): void {
-    if (!this.running && this.touched < since) this.receive(entry)
+  private confirm(entry: BookmarkEntry | null): void {
+    this.base = entry
+    if (entry) this.host.versions.set(this.id, Math.max(entry.version, this.host.versions.get(this.id) ?? 0))
   }
 
   private write(sent: BookmarkEntry | null): void {
@@ -117,22 +126,61 @@ export class EntrySync {
     this.running = null
     this.touched = this.host.tick()
     if (result.ok) {
-      this.base = result.entry
+      this.confirm(result.entry)
       if (this.local === sent) this.local = result.entry
-    } else if (result.code === 'conflict') this.receive(result.current)
-    else this.failure = result.code
-    const { deferred } = this
-    this.deferred = null
-    if (deferred) this.receive(deferred.entry)
+    } else this.refused(sent, result)
+    if (this.stale) this.host.reload()
+    this.stale = false
     // Während des Schreibens weiter getippt: Die Tipppause (`timer`) oder dieser Aufruf schreibt den Rest.
     if (result.ok && this.timer === undefined) this.flush()
     else this.host.changed(this)
   }
 
-  /** Stand aus dem Speicher (anderes Fenster, Neuladen, abgelehntes Schreiben). */
-  receive(entry: BookmarkEntry | null): void {
-    if (this.running) this.deferred = { entry }
-    else if (this.conflict !== undefined) this.conflict = entry
+  private refused(sent: BookmarkEntry | null, result: Exclude<WriteResult, { ok: true }>): void {
+    const importing = this.strict !== null && this.strict.entry === sent
+    if (this.strict && importing) this.strict.outcome = result.code === 'conflict' ? 'changed' : result.code
+    // Wurde während des Imports weitergetippt, gilt für das Getippte der gewöhnliche Weg.
+    if (importing && this.local === sent) this.accept(result.code === 'conflict' ? result.current : this.base)
+    else if (result.code === 'conflict') this.receive(result.current)
+    else this.failure = this.dirty ? result.code : null
+  }
+
+  /**
+   * Meldung eines anderen Fensters. Sie kann verspätet sein: Übernommen wird nur eine Fassung, die
+   * neuer ist als alles Bekannte. In allen anderen Fällen entscheidet der Speicher selbst.
+   */
+  notice(entry: BookmarkEntry | null): void {
+    if (this.running) this.stale = true
+    else if (this.conflict === undefined && this.isKnown(entry)) return
+    else if (this.conflict === undefined && entry && entry.version > (this.host.versions.get(this.id) ?? 0)) {
+      this.touched = this.host.tick()
+      this.receive(entry)
+    } else this.host.reload()
+  }
+
+  /**
+   * Stand aus einem Ladevorgang, der bei Nummer `since` begann. Hat sich der Eintrag seither
+   * geändert, ist das Ergebnis für ihn veraltet und wird übergangen.
+   */
+  receiveLoaded(entry: BookmarkEntry | null, since: number): void {
+    if (!this.running && this.touched < since) this.receive(entry)
+  }
+
+  /** Der Eintrag ist vorhanden, aber nicht lesbar: nicht mit „gelöscht“ verwechseln. */
+  receiveUnreadable(code: 'newer' | 'corrupt', since: number): void {
+    if (this.running || this.touched >= since || this.conflict !== undefined) return
+    if (code === 'newer') this.failure = this.dirty ? code : null
+    else {
+      // Beschädigtes liegt beiseite; was hier noch angezeigt wird, ist die letzte gute Fassung.
+      this.base = null
+      this.flush()
+    }
+    this.host.changed(this)
+  }
+
+  /** Verbindlicher Stand aus dem Speicher (Laden, abgelehntes Schreiben, neuere Fassung). */
+  private receive(entry: BookmarkEntry | null): void {
+    if (this.conflict !== undefined) this.conflict = entry
     else if (!this.isKnown(entry)) this.merge(entry)
     this.host.changed(this)
   }
@@ -157,7 +205,7 @@ export class EntrySync {
   /** Stand und Notiz widersprechen sich nicht: Eigenes und Fremdes gelten nebeneinander. */
   private rebase(entry: BookmarkEntry, merged: BookmarkEntry): void {
     if (sameContent(entry, merged)) return this.accept(entry)
-    this.base = entry
+    this.confirm(entry)
     this.local = merged
     if (this.timer === undefined) this.write(merged)
   }
@@ -166,7 +214,7 @@ export class EntrySync {
     clearTimeout(this.timer)
     this.timer = undefined
     this.failure = null
-    this.base = entry
+    this.confirm(entry)
     this.local = entry
   }
 
@@ -176,7 +224,7 @@ export class EntrySync {
     const theirs = this.conflict
     this.conflict = undefined
     if (choice === 'theirs') this.accept(theirs)
-    else this.base = theirs
+    else this.confirm(theirs)
     this.flush()
   }
 }

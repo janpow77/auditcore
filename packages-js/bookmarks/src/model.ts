@@ -6,7 +6,7 @@ import { parseCalendarDay } from '@auditcore/common'
 export const SCHEMA_VERSION = 1
 
 /** Höchstlängen in Zeichen; gelten für Speicher, Import und Oberfläche. */
-export const LIMITS = { id: 300, title: 500, url: 2048, source: 200, status: 100, note: 10_000 } as const
+export const LIMITS = { id: 300, title: 500, url: 2048, source: 200, kind: 100, status: 100, note: 10_000 } as const
 
 /** Grenzen der Eckdaten: Anzahl der Paare und Zeichen je Bezeichnung und Wert. */
 export const DETAIL_LIMITS = { count: 12, label: 100, value: 500 } as const
@@ -26,6 +26,8 @@ export interface BookmarkTarget {
   url: string
   /** Herkunft, z. B. Name des Portals. */
   source: string
+  /** Art zur Anzeige und zum Filtern, z. B. „Wohnung“ oder „Stelle“. */
+  kind?: string
   /** Frist als `JJJJ-MM-TT` oder als Zeitpunkt mit Zeitzone (ISO 8601). */
   deadline?: string
   /**
@@ -90,8 +92,17 @@ export function safeUrl(value: string): string | null {
 
 function timestamp(record: Record<string, unknown>, field: 'createdAt' | 'updatedAt', fallback?: string): string {
   const value = record[field] ?? fallback
-  if (typeof value !== 'string' || !ISO_INSTANT.test(value) || Number.isNaN(Date.parse(value))) throw new FieldError(field)
-  return new Date(value).toISOString()
+  if (typeof value !== 'string' || !ISO_INSTANT.test(value) || !isCalendarDay(value.slice(0, 10)) || Number.isNaN(Date.parse(value))) throw new FieldError(field)
+  const instant = new Date(value).toISOString()
+  // Die Zeitzone kann über den Jahresrand schieben; Jahr 0 oder 10000 ließe sich nicht wieder einlesen.
+  if (!ISO_INSTANT.test(instant) || instant.startsWith('0000')) throw new FieldError(field)
+  return instant
+}
+
+/** Gibt es den Tag im Kalender (Jahre 0001 bis 9999)? Manche Browser machen aus dem 30. Februar den 2. März. */
+function isCalendarDay(day: string): boolean {
+  const time = Date.parse(`${day}T00:00:00Z`)
+  return !day.startsWith('0000') && !Number.isNaN(time) && new Date(time).toISOString().startsWith(day)
 }
 
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/
@@ -101,6 +112,10 @@ export function isDeadline(value: string): boolean {
   const day = parseCalendarDay(value.slice(0, 10))
   if (!day) return false
   return value.length === 10 || (ISO_INSTANT.test(value) && !Number.isNaN(Date.parse(value)))
+}
+
+function kind(record: Record<string, unknown>): string | undefined {
+  return record.kind === undefined || record.kind === null ? undefined : text(record, 'kind', true)
 }
 
 function deadline(record: Record<string, unknown>): string | undefined {
@@ -148,7 +163,7 @@ function readEntry(record: Record<string, unknown>, defaults?: ParseDefaults): B
   const url = safeUrl(text(record, 'url', true))
   if (url === null || url.length > LIMITS.url) throw new FieldError('url')
   const createdAt = timestamp(record, 'createdAt', defaults?.now)
-  const optional = { deadline: deadline(record), details: details(record), unavailableSince: unavailableSince(record) }
+  const optional = { kind: kind(record), deadline: deadline(record), details: details(record), unavailableSince: unavailableSince(record) }
   return {
     id: text(record, 'id', true),
     title: text(record, 'title', true),
@@ -178,54 +193,8 @@ export function parseEntry(value: unknown, defaults?: ParseDefaults): ParseResul
 }
 
 /** Kürzt nach UTF-16-Einheiten (wie `length`), ohne ein Zeichen zu zerteilen. */
-function clip(value: string, max: number): string {
+export function clip(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '')}…` : value
-}
-
-function clipDetails(pairs: readonly BookmarkDetail[] | null | undefined): BookmarkDetail[] {
-  return (pairs ?? [])
-    .filter(({ label, value }) => label?.trim() && value?.trim())
-    .map(({ label, value }) => ({ label: clip(label, DETAIL_LIMITS.label), value: clip(value, DETAIL_LIMITS.value) }))
-}
-
-/** Nimmt nur die Angaben zum Gegenstand, kürzt Texte auf die Höchstlänge und lässt leere Eckdaten weg. */
-export function clipTarget(target: BookmarkTarget): BookmarkTarget {
-  const { id, title, url, source, deadline: due } = target
-  const pairs = clipDetails(target.details)
-  return {
-    id,
-    title: clip(title, LIMITS.title),
-    url,
-    source: clip(source, LIMITS.source),
-    ...(due ? { deadline: due } : {}),
-    ...(pairs.length > 0 ? { details: pairs } : {}),
-  }
-}
-
-/** Neue Angaben zu einem gemerkten Gegenstand; was fehlt oder leer ist, bleibt wie gemerkt. */
-export type BookmarkRefresh = Pick<BookmarkTarget, 'id'> & Partial<BookmarkTarget>
-
-/** Vorhandene Eckdaten behalten Platz und, ohne neuen Wert, ihren Inhalt; neue kommen ans Ende, solange Platz ist. */
-function mergeDetails(old: readonly BookmarkDetail[], fresh: readonly BookmarkDetail[]): BookmarkDetail[] {
-  const values = new Map(fresh.map(({ label, value }) => [label, value]))
-  const known = new Set(old.map(({ label }) => label))
-  const kept = old.map(({ label, value }) => ({ label, value: values.get(label) ?? value }))
-  return [...kept, ...fresh.filter(({ label }) => !known.has(label))].slice(0, Math.max(old.length, DETAIL_LIMITS.count))
-}
-
-/** Frischt die Angaben der Anwendung auf; Leeres und Fehlendes ersetzt nie Vorhandenes. */
-export function refreshEntry(entry: BookmarkEntry, fresh: BookmarkRefresh, removeDeadline: boolean): ParseResult {
-  const pick = (next: string | null | undefined, old: string): string => (next?.trim() ? next : old)
-  const { deadline: oldDeadline, ...rest } = entry
-  const target = clipTarget({
-    id: entry.id,
-    title: pick(fresh.title, entry.title),
-    url: pick(fresh.url, entry.url),
-    source: pick(fresh.source, entry.source),
-    deadline: fresh.deadline || (removeDeadline ? undefined : oldDeadline),
-    details: mergeDetails(entry.details ?? [], clipDetails(fresh.details)),
-  })
-  return parseEntry({ ...rest, ...target })
 }
 
 /** Gleicher Stand und gleiche Notiz, also gleiche Eingaben der Person? */
@@ -234,7 +203,7 @@ export function sameInput(left: BookmarkEntry, right: BookmarkEntry): boolean {
 }
 
 /** Angaben der Anwendung; im Unterschied zu Stand und Notiz nie Anlass für einen Konflikt. */
-const TARGET_FIELDS = ['title', 'url', 'source', 'deadline', 'details', 'unavailableSince'] as const
+const TARGET_FIELDS = ['title', 'url', 'source', 'kind', 'deadline', 'details', 'unavailableSince'] as const
 
 function sameField(left: BookmarkEntry, right: BookmarkEntry, field: (typeof TARGET_FIELDS)[number]): boolean {
   return left[field] === right[field] || (field === 'details' && JSON.stringify(left.details) === JSON.stringify(right.details))

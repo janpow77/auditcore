@@ -1,6 +1,6 @@
 // Export und Import als versionierte JSON-Datei. Eine Importdatei ist nicht vertrauenswürdig:
 // Sie wird vollständig geprüft und zunächst nur mit dem Bestand verglichen.
-import { parseEntry, sameContent, SCHEMA_VERSION, type BookmarkCandidate, type BookmarkEntry, type BookmarkField, type ParseDefaults } from './model'
+import { parseEntry, sameContent, SCHEMA_VERSION, type BookmarkEntry, type BookmarkField } from './model'
 
 /** Kennzeichen der Exportdatei. */
 export const EXPORT_FORMAT = 'auditcore-bookmarks'
@@ -54,13 +54,18 @@ function readFile(text: string, app: string): { rows: unknown[] } | { reason: Im
   return file.entries.length > IMPORT_LIMITS.entries ? { reason: 'too-many' } : { rows: file.entries }
 }
 
-function titleOf(row: unknown): string {
+export function titleOf(row: unknown): string {
   const title = typeof row === 'object' && row !== null ? (row as Record<string, unknown>).title : undefined
   return typeof title === 'string' ? title.slice(0, 120) : ''
 }
 
 /** Vergleicht geprüfte Zeilen mit dem Bestand; `read` liefert den Eintrag oder den Grund des Auslassens. */
-function compare(rows: readonly unknown[], existing: readonly BookmarkEntry[], read: (row: unknown) => BookmarkEntry | SkippedEntry['reason']): ImportPreview {
+export function compareRows(
+  rows: readonly unknown[],
+  existing: readonly BookmarkEntry[],
+  read: (row: unknown) => BookmarkEntry | SkippedEntry['reason'],
+  title: (row: unknown) => string = titleOf,
+): ImportPreview {
   const known = new Map(existing.map((entry) => [entry.id, entry]))
   const seen = new Set<string>()
   const preview: ImportPreview = { added: [], unchanged: [], differing: [], skipped: [], canReplace: false }
@@ -68,7 +73,7 @@ function compare(rows: readonly unknown[], existing: readonly BookmarkEntry[], r
     const result = read(row)
     const entry = typeof result === 'string' ? null : result
     if (!entry || seen.has(entry.id)) {
-      preview.skipped.push({ position: index + 1, title: titleOf(row), reason: typeof result === 'string' ? result : 'duplicate' })
+      preview.skipped.push({ position: index + 1, title: title(row), reason: typeof result === 'string' ? result : 'duplicate' })
       return
     }
     seen.add(entry.id)
@@ -89,27 +94,5 @@ export function previewImport(text: string, app: string, existing: readonly Book
     const parsed = parseEntry(row)
     return parsed.ok ? { ...parsed.entry, version: 0 } : parsed.field
   }
-  return { ok: true, preview: compare(file.rows, existing, read) }
-}
-
-/** Rechnet einen Eintrag der alten Liste um; `null`, wenn er nicht übernommen werden kann. */
-export type LegacyConverter<T> = (item: T) => BookmarkCandidate | null
-
-/**
- * Vergleicht eine ältere Merkliste mit dem Bestand. Die Anwendung liest den alten Bestand und
- * liefert die Umrechnung; hier wird er nur gelesen. Vorhandene Einträge werden nie ersetzt.
- */
-export function previewLegacy<T>(items: readonly T[], convert: LegacyConverter<T>, existing: readonly BookmarkEntry[], defaults: ParseDefaults): ImportPreview {
-  const read = (row: unknown): BookmarkEntry | SkippedEntry['reason'] => {
-    let candidate: BookmarkCandidate | null
-    try {
-      candidate = convert(row as T)
-    } catch {
-      return 'conversion'
-    }
-    if (!candidate) return 'conversion'
-    const parsed = parseEntry(candidate, defaults)
-    return parsed.ok ? { ...parsed.entry, version: 0 } : parsed.field
-  }
-  return { ...compare(items, existing, read), canReplace: false }
+  return { ok: true, preview: compareRows(file.rows, existing, read) }
 }

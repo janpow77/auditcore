@@ -143,6 +143,45 @@ test('legt Beschädigtes beiseite und übernimmt die ältere Liste', async ({ pa
   await expectAccessible(page)
 })
 
+test('filtert nach Art und speichert die angezeigten Fristen als Kalenderdatei', async ({ page }) => {
+  await open(page)
+  await save(page, FLAT)
+  await expect(page.getByLabel('Art anzeigen')).toBeHidden()
+  await save(page, JOB)
+  await note(page, JOB).fill('nur für mich')
+  await page.getByLabel('Art anzeigen').selectOption({ label: 'Stelle (1)' })
+  await expect(page.getByRole('link', { name: FLAT })).toBeHidden()
+  await page.getByRole('button', { name: 'Fristen für den Kalender' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Fristen als Kalenderdatei' })
+  await expect(dialog.getByRole('checkbox')).not.toBeChecked()
+  await expectAccessible(page)
+  await shot(page, '06-kalender')
+  const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Datei speichern' }).click()])
+  expect(download.suggestedFilename()).toBe('beispiel-fristen.ics')
+  const text = await readFile(await download.path(), 'utf8')
+  expect(text).toContain('DTSTART;VALUE=DATE:20270131\r\n')
+  expect(text).not.toContain('nur für mich')
+  expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(1)
+})
+
+test('meldet eine unvollständig übernommene und eine abgelehnte Angabe am Knopf', async ({ page }) => {
+  await open(page)
+  await page.evaluate(() => {
+    const { createBookmarks, createMemoryStore, mountBookmarkButton } = (window as unknown as { AuditcoreBookmarks: typeof import('../src/index') }).AuditcoreBookmarks
+    const bookmarks = createBookmarks({ app: 'probe', store: createMemoryStore() })
+    for (const [id, url] of [['p1', 'https://example.org/p1'], ['p2', '/relativ']] as const) {
+      const host = document.createElement('div')
+      document.querySelector('main')?.append(host)
+      mountBookmarkButton(host, { bookmarks, target: { id, title: `Probe ${id}`, url, source: '', deadline: '15.03.2027' } })
+    }
+  })
+  await save(page, 'Probe p1')
+  await expect(page.getByText('Gemerkt, aber ohne unpassende Angaben zu: Frist')).toBeVisible()
+  await save(page, 'Probe p2')
+  await expect(page.getByText('Kann nicht gemerkt werden. Es fehlt oder ist ungültig: Adresse')).toBeVisible()
+  await expectAccessible(page)
+})
+
 test('ordnet eine Zeile ab 700 px nebeneinander an und lässt die Notiz mitwachsen', async ({ page }) => {
   await open(page)
   await save(page, FLAT)
