@@ -186,7 +186,7 @@ Paket-README und `provenance.json` erzeugt.
 | [`auditcore_account`](packages/auditcore_account) | 0.1.2 | Gemeinsame Konten, Mandanten, Corporate Design und administrative Zugangsabläufe mit einem Formularvertrag für Vue und React. | `auditcore_auth==0.1.3`; Extras: `images`, `passwords` | neu |
 | [`auditcore_bpmn`](packages/auditcore_bpmn) | 0.1.5 | BPMN 2.0 mit der FlowAudit-Erweiterung (Schema 1.1) sicher lesen, prüfen, vergleichen, neutralisieren und berichten – für Prozessdiagramme von Verwaltungs- und Kontrollsystemen aller Fonds mit geteilter Mittelverwaltung. | keine; Extras: `xml`, `excel`, `pdf`, `legal` | spezifiziert |
 | [`auditcore_checklists`](packages/auditcore_checklists) | 0.1.1 | Checklisten-Kern: hierarchische Prüfbäume, Antwort- und Auswertungsvertrag sowie portabler Paketaustausch für strukturierte Prüfungsabläufe. | `auditcore_common==0.2.2` | neu |
-| [`auditcore_company_branch_research`](packages/auditcore_company_branch_research) | 0.3.0 | Die Bibliothek unterstützt die Suche nach Unternehmen einer Branche. | keine; Extras: `funding` | neu, gegen charakterisierte Verträge |
+| [`auditcore_company_branch_research`](packages/auditcore_company_branch_research) | 0.3.1 | Die Bibliothek unterstützt die Suche nach Unternehmen einer Branche. | keine; Extras: `funding` | neu, gegen charakterisierte Verträge |
 | [`auditcore_compute`](packages/auditcore_compute) | 0.1.0 | Deterministische Rechenkerne für Prüfdaten: optionale Numba-Kompilierung, NumPy-Rückfall für elementweise Prüfungen, centgenaue Quoten und Zinsen, Plausibilitätsprüfungen und kompensierte Statistik. | `numpy>=1.24`; Extras: `jit` | neu, gegen charakterisierte Verträge |
 | [`auditcore_dataprotection`](packages/auditcore_dataprotection) | 0.6.1 | Frameworkunabhängige Bibliothek, mit der Anwendungen eigene Verzeichnisse von Verarbeitungstätigkeiten (VVT) und Datenschutz-Folgenabschätzungen (DSFA) anlegen, berechnen, versionieren, freigeben und ausgeben. | `auditcore_common==0.2.2`; Extras: `excel`, `pdf`, `web`, `fastapi` | spezifiziert |
 | [`auditcore_documents`](packages/auditcore_documents) | 0.5.3 | Dokumentvergleich (Checklisten und Fließtext aus DOCX/PDF), Gesetzessynopse für Artikelgesetze und ein frameworkunabhängiger Kern der Dokumentpipeline mit OCR-Ports. | `auditcore_common==0.2.2`, `auditcore_identifiers==0.3.2`; Extras: `docx`, `pdf-text`, `fuzzy`, `docx-render`, `pdf-render`, `mime`, `ocr-raster`, `donut`, `web`, `fastapi` | spezifiziert |
@@ -245,7 +245,7 @@ Paket-README und `provenance.json` erzeugt.
 
 </details>
 
-Der aktuelle [Pre-release v0.23.0](https://github.com/janpow77/auditcore/releases/tag/v0.23.0)
+Der aktuelle [Pre-release v0.23.1](https://github.com/janpow77/auditcore/releases/tag/v0.23.1)
 bündelt 39 Python-Bibliotheken und 12 npm-Pakete: Wheels, Source-Distributionen,
 signierte Debian-Pakete und npm-Tarballs mit `npm-packages.json`.
 Installationshinweise und Prüfnachweise stehen in der [Paketquellen-Anleitung](docs/deployment/package-feed.md). Der Paketindex `https://janpow77.github.io/auditcore/simple/` verlinkt

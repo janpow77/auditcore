@@ -25,7 +25,7 @@ from auditcore_company_branch_research.database import (
 def main() -> None:
     """Exercise search, kind of organisation and checklist without optional extras."""
     package = distribution("auditcore_company_branch_research")
-    assert package.version == "0.3.0"
+    assert package.version == "0.3.1"
     runtime = [r for r in package.requires or [] if "extra ==" not in r]
     assert runtime == [], runtime
     assert find_spec("auditcore") is None
