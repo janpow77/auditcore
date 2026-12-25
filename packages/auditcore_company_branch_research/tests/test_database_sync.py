@@ -675,6 +675,30 @@ def test_nothing_of_a_deleted_record_stays_with_other_hits(path: Path) -> None:
     assert hits[-1].more_reasons == ("Fremder Grund",) and hits[0].reason == "Eigener Grund"
 
 
+def test_deleted_company_leaves_the_merged_names_of_other_hits(path: Path) -> None:
+    merged = {"weitere_ids": ["n13", "n14"], "weitere_namen": ["Haus Dreizehn", "Haus Vierzehn"]}
+    with company_server() as server:
+        server.branches = [place(10, **merged)]
+        settings = linked(path, server)
+        CompanySearch(settings).branches(BRANCH)
+        server.deleted = {"n13"}
+        CompanySearch(settings).source_states()
+    # Kennungen und Namen sind nicht einander zugeordnet, deshalb entfallen alle weiteren Namen.
+    assert b"n13" not in content(path) and b"Dreizehn" not in content(path)
+    assert b"n14" in content(path) and b"Vierzehn" not in content(path)
+    assert names(CompanySearch(settings).branches(BRANCH)) == ["Haus 10"]
+
+
+def test_last_state_names_its_own_limit(path: Path) -> None:
+    query = CompanyQuery("Enzyme", limit=2)
+    with company_server() as server:
+        settings = linked(path, server)
+        CompanySearch(settings).search(query)
+    answer = CompanySearch(settings).search(query)
+    assert len(answer.data) == 2 and "letzter_stand" in codes(answer)
+    assert any("Der letzte Stand enthält nur" in note.text for note in answer.limitations)
+
+
 def test_deleted_record_leaves_the_other_records(path: Path) -> None:
     with company_server() as server:
         settings = linked(path, server)
