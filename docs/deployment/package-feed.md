@@ -1,8 +1,49 @@
 # Öffentliche Preview-Paketquelle verwenden
 
-**Aktuell: [Pre-release v0.22.0](https://github.com/janpow77/auditcore/releases/tag/v0.22.0)**
+**Aktuell: [Pre-release v0.23.0](https://github.com/janpow77/auditcore/releases/tag/v0.23.0)**
 mit 39 Python-Bibliotheken, 12 npm-Paketen und 260 Release-Dateien mit signierten Prüfsummen.
-Der Release ist erstmals seit v0.20.0 wieder vollständig aus `main` gebaut
+Neu ist allein `auditcore_company_branch_research` 0.2.0 → 0.3.0 (#443): Das
+Unterpaket `database` trennt Suche und Firmendatenbank. Die Suche läuft ohne
+Firmendatenbank, mit einer auf demselben Rechner oder mit einer im Netz; eigene
+Funde und Entscheidungen liegen in einer lokalen SQLite-Datei. Fällt die
+Firmendatenbank aus, sucht der Baustein weiter und meldet das. Einen
+Datenbestand enthält das Paket nicht. Die bisherigen Funktionen arbeiten
+weiterhin ohne Netz und Datenbank.
+
+Alle übrigen 38 Python-Bibliotheken und alle 12 npm-Pakete sind gegenüber
+v0.22.0 unverändert; ihre Wheels, Debian-Pakete und npm-Tarballs sind
+bytegleich, die SDists nur inhaltsgleich (Zeitstempel abweichend). Gebaut wurde
+aus dem Quellstand von v0.22.0 (Commit `50f793d3`) und diesem einen Paket, mit
+setuptools 84.0.0. Der Tag liegt außerhalb von `main`; der Branch
+`release/v0.23.0-quellstand` hält ihn erreichbar und darf nicht gelöscht werden.
+Neuere Arbeiten auf `main`, etwa `@auditcore/bookmarks`,
+`auditcore_flowstat_catalog` und `auditcore_runner` 0.1.31, sind nicht enthalten.
+
+Die Versionen und Prüfsummen stehen im
+[Release-Manifest](https://github.com/janpow77/auditcore/releases/download/v0.23.0/preview-manifest.json)
+und in den signierten
+[SHA256SUMS](https://github.com/janpow77/auditcore/releases/download/v0.23.0/SHA256SUMS).
+Der bestehende Signaturschlüssel bleibt unverändert:
+`E427F95CC37CBFD0876314CA0D1580A6CAE37327`.
+
+```bash
+python -m pip install -r https://github.com/janpow77/auditcore/releases/download/v0.23.0/requirements-auditcore_company_branch_research.txt
+```
+
+Vor der Veröffentlichung bestand am 25.12.2026 die Installationsprüfung der 39
+Pakete: Paketbau, selektive pip-Installation mit Funktionsprüfung und
+Entfernung, APT-Installation, Upgrade und Entfernung (zusammen 290
+Prüfschritte), dazu die PDF-/Excel-Ausgabe. Danach ließ
+sich `auditcore_company_branch_research` 0.3.0 ohne Anmeldung aus dem
+öffentlichen Paketindex installieren und bestand die Funktionsprüfung. Der
+Workflow `npm-publish` übersprang alle zwölf Pakete. Der Bibliotheksrelease
+stellt produktive Anwendungen nicht automatisch um.
+
+## Historischer Stand v0.22.0
+
+**[Pre-release v0.22.0](https://github.com/janpow77/auditcore/releases/tag/v0.22.0)** (23.12.2026)
+mit 39 Python-Bibliotheken, 12 npm-Paketen und 260 Release-Dateien mit signierten Prüfsummen.
+Der Release war der erste seit v0.20.0, der wieder vollständig aus `main` gebaut wurde
 (Tag auf `50f793d3`, Release-PR #421).
 
 `@auditcore/common` 0.1.1 → 0.1.2 liest große Tabellen ohne Absturz:
