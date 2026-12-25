@@ -2,6 +2,8 @@
 
 from importlib.metadata import distribution
 from importlib.util import find_spec
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from auditcore_company_branch_research import (
     Branch,
@@ -11,12 +13,19 @@ from auditcore_company_branch_research import (
     missing,
     organisation,
 )
+from auditcore_company_branch_research.database import (
+    INTERFACE_VERSION,
+    CompanyQuery,
+    CompanySearch,
+    Settings,
+    interface_contract,
+)
 
 
 def main() -> None:
     """Exercise search, kind of organisation and checklist without optional extras."""
     package = distribution("auditcore_company_branch_research")
-    assert package.version == "0.2.0"
+    assert package.version == "0.3.0"
     runtime = [r for r in package.requires or [] if "extra ==" not in r]
     assert runtime == [], runtime
     assert find_spec("auditcore") is None
@@ -27,6 +36,16 @@ def main() -> None:
     row = {"Name": "Bundesinstitut für Impfstoffe und biomedizinische Arzneimittel"}
     assert organisation(row).kind == "behoerde"
     assert missing([row], ["Paul-Ehrlich-Institut", "Georg-Speyer-Haus"]) == ["Georg-Speyer-Haus"]
+    _search_without_database()
+
+
+def _search_without_database() -> None:
+    """The search creates its local database and never reports an outage as no companies."""
+    assert interface_contract()["x-fassung"] == INTERFACE_VERSION
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "firmen.sqlite"
+        answer = CompanySearch(Settings(path)).search(CompanyQuery("Enzyme"))
+        assert path.exists() and answer.data == () and not answer.complete
 
 
 if __name__ == "__main__":
