@@ -4,8 +4,9 @@
 
 Die Bibliothek unterstützt die Suche nach Unternehmen einer Branche.
 
-Sie arbeitet
-ohne Netz, Datenbank oder externe KI. Der abrufende Dienst liefert extrahierten HTML-Text,
+Die Regeln und Auswertungen arbeiten ohne Netz, Datenbank oder externe KI. Nur das Unterpaket
+`database` legt eine lokale Datei an und spricht auf Wunsch mit einer Firmendatenbank; einen
+Datenbestand enthält das Paket nicht. Der abrufende Dienst liefert extrahierten HTML-Text,
 sichtbaren Browsertext oder strukturierte JSON-LD-Daten. Für Recherchen zu bereits
 bekannten Unternehmen und Fördermitteln gibt es separat auditcore_company_research.
 
@@ -17,7 +18,7 @@ Aus dem Repository, Python ab 3.11:
 python -m pip install ./packages/auditcore_company_branch_research
 ```
 
-Paketname und Import: `auditcore_company_branch_research`, Version `0.2.0`. Das Wheel
+Paketname und Import: `auditcore_company_branch_research`, Version `0.3.0`. Das Wheel
 läuft offline. Für den optionalen Förderimport das Extra `[funding]` mit den
 zugehörigen auditcore-Wheels installieren. `[dev]` enthält Prüfwerkzeuge.
 
@@ -30,13 +31,13 @@ Nach Veröffentlichung stehen die üblichen Installationswege zur Verfügung;
 die folgenden Release- und Hashangaben sind ausdrücklich Platzhalter:
 
 ```bash
-python -m pip install 'auditcore_company_branch_research==0.2.0' \
+python -m pip install 'auditcore_company_branch_research==0.3.0' \
   --index-url https://janpow77.github.io/auditcore/simple/
 sudo apt-get install python3-auditcore-company-branch-research
 ```
 
 ```text
-auditcore_company_branch_research @ https://github.com/janpow77/auditcore/releases/download/<release>/auditcore_company_branch_research-0.2.0-py3-none-any.whl#sha256=<sha256>
+auditcore_company_branch_research @ https://github.com/janpow77/auditcore/releases/download/<release>/auditcore_company_branch_research-0.3.0-py3-none-any.whl#sha256=<sha256>
 ```
 
 Den tatsächlichen Hash dem Paketindex entnehmen; die APT-Quelle ist in der
@@ -128,6 +129,7 @@ assert review.matches and review.warnings
 | `auditcore_company_branch_research.clauses` | Wer handelt im Satz? Feste Wortregeln für Deutsch und Englisch, ohne Sprachmodell. |
 | `auditcore_company_branch_research.core` | Regeln für die fachliche Sichtung. Ein Treffer ist keine Aufnahmeentscheidung. |
 | `auditcore_company_branch_research.coverage` | Abdeckung gegen amtliche Zählungen und zufällige Prüfstichproben. |
+| `auditcore_company_branch_research.database` | Datenquellen der Unternehmenssuche: Firmendatenbank, eigene Funde und direkter Abruf. |
 | `auditcore_company_branch_research.decisions` | Frühere Entscheidungen wiederfinden und mit den heutigen Belegen vergleichen. |
 | `auditcore_company_branch_research.funding` | Begünstigtenlisten aus freigegebenen Downloads lokal mit Auditcore auswerten. |
 | `auditcore_company_branch_research.indicators` | Belegstärke und beobachtbare Innovationshinweise einer Einrichtung. |
@@ -396,10 +398,216 @@ Hauptschlüssel nicht als Abgang und Zugang erscheint. Geänderte Berechnungen b
 `tests/test_methods.py` vergleicht die Ergebnisse fester Fälle sowie alle Konstanten und
 Regelmuster mit `tests/methods_lock.json`.
 
+### Mit oder ohne Firmendatenbank suchen (ab 0.3.0)
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from auditcore_company_branch_research.database import (
+    CompanyQuery,
+    CompanySearch,
+    DirectResult,
+    Settings,
+    SourceState,
+)
+
+
+def fetch(query: CompanyQuery) -> DirectResult:
+    row = {
+        "Name": "Muster Enzyme GmbH",
+        "Ort": "Musterstadt",
+        "Quellsystem": "Testliste",
+        "Fundstelle": "T-1",
+        "Quelle": "https://example.org/t/1",
+        "Projekt": "Erfundene Enzyme",
+    }
+    return DirectResult([row], [SourceState("t", "Testliste", "ok", "2026-11-01")])
+
+
+with TemporaryDirectory() as folder:
+    search = CompanySearch(Settings(Path(folder) / "firmen.sqlite"), fetch)
+    answer = search.search(CompanyQuery("Enzyme"))
+    assert answer.complete and answer.summary() == "1 gefunden."
+    search.decide(answer.data[0], "abgelehnt", reason="nur Handel")
+    assert search.search(CompanyQuery("Enzyme")).data[0].status == "abgelehnt"
+```
+
+| Betriebsart | Datenquelle | Eigene Suchen und Entscheidungen |
+|---|---|---|
+| `ohne` | direkter Abruf der Anwendung | lokale Datei |
+| `lokal` | Firmendatenbank auf demselben Rechner | lokale Datei |
+| `netz` | Firmendatenbank über https mit Anmeldung | lokale Datei |
+
+Den direkten Abruf bei den öffentlichen Quellen übergibt die Anwendung als Funktion. Sie liefert
+Registerzeilen wie für `group_candidates` und den Stand jeder Quelle. `SourceState.name` muss dem
+`Quellsystem` der Zeilen entsprechen, damit der Datenstand an den Belegen steht.
+
+Kennt die Quelle eine eindeutige Kennung je Satz, gehört sie als `Satz_ID` in die Zeile. Nur dann
+ersetzt eine geänderte Fassung die frühere, und nie eine mit älterem Datenstand. Ohne `Satz_ID`
+entscheidet der fachliche Inhalt: Ändern sich nur Datenstand oder Abrufangaben wie `Abgerufen_am`,
+bleibt es bei einer Zeile. Bei anderem Inhalt an derselben Fundstelle bleiben beide mit dem Hinweis
+„mögliche andere Fassung, Quelle nennt keine Satznummer“. Fehlt eine Zeile in einem späteren
+Ergebnis, bleibt sie gültig.
+
+`Settings.read` liest die Betriebsart aus einer Konfiguration. Das Geheimnis kommt getrennt davon
+als `Secret` vom Aufrufer; steht es in der Konfiguration, bricht das Lesen ab:
+
+```python
+from auditcore_company_branch_research.database import Secret, Settings
+
+settings = Settings.read(
+    {
+        "lokale_datenbank": "daten/firmen.sqlite",
+        "betriebsart": "netz",
+        "firmendatenbank": {"adresse": "https://firmen.example.org/api"},
+    },
+    Secret("aus-dem-geheimnisspeicher"),
+)
+assert "geheimnisspeicher" not in repr(settings)
+```
+
+**Lokale Datei nicht beschreibbar.** Ist die Platte voll oder die Datei schreibgeschützt, liest die
+Suche sie weiter. Eigene Funde und Entscheidungen gelten also auch dann, und die Antwort meldet
+`nicht_gespeichert`. Sobald Schreiben wieder geht, speichert der nächste Suchlauf ohne Neustart.
+Solange nichts gespeichert wird, ist auch jede andere Auskunft aus der lokalen Datei unvollständig
+(`complete` ist falsch). Ein Schlüssel ohne gespeicherten Fund ergibt `fund_nicht_gespeichert`, nie
+„Nichts gefunden“. Lässt sich die Datei gar nicht lesen, tragen Treffer den Stand `nicht_geprueft`
+statt `neu`, weil frühere Ablehnungen dann unbekannt sind.
+
+**Vollständigkeit.** Nur wenn `Answer.complete` wahr ist, bedeutet eine leere Trefferliste, dass
+nichts gefunden wurde. `Answer.summary()` liefert den passenden Satz für die Oberfläche. Ist die
+Firmendatenbank nicht erreichbar, lehnt sie die Anmeldung ab oder passt ihre Fassung nicht, sucht
+der Baustein mit eigenen Funden und direktem Abruf weiter und nennt den Grund in
+`Answer.limitations`.
+
+**Lokale Datei.** Sie entsteht beim ersten Gebrauch und ist nur für den angemeldeten Benutzer
+lesbar. Vor einer Aktualisierung entsteht daneben eine geprüfte Kopie
+`<Name>.sicherung-v<Fassung>-<Zeit>.sqlite`; scheitert die Aktualisierung,
+nutzt der nächste Versuch dieselbe Kopie. Kopien löscht das Paket nicht. Beschädigte,
+fremde und neuere Dateien sowie solche aus einem Zwischenstand vor der Veröffentlichung bleiben
+unverändert und ergeben einen `LocalDatabaseError`. Fehlt die
+Datei, obwohl Kopien vorhanden sind, wird das ebenfalls gemeldet. Wer Funde je Projekt trennen
+will, übergibt je Projekt einen eigenen Pfad. SQLite-Dateien gehören nicht auf Netzlaufwerke.
+
+**Werte.** Die Firmendatenbank liefert maßgebliche Werte nach ihrer Rangfolge. Eigene Funde haben
+das Analyseraster nicht durchlaufen und gelten als ungeprüft. `ranking` nennt je Feld die
+Quellsysteme in ihrer Rangfolge, sonst entscheidet der neuere Datenstand. Widersprechen sich
+gleichrangige Angaben mit gleichem Stand, ist kein Wert gesichert und alle bleiben sichtbar.
+
+**Branchensuche.** `CompanySearch.branches(BranchQuery("Biotech", "Hessen"))` fragt die
+Firmendatenbank nach allen Einrichtungen einer Branche. Das Bundesland ist Pflicht; `"unbekannt"`
+steht für Einträge ohne Land, ein leerer Text für alle Länder. Große Datenbanken lehnen die Suche
+über alle Länder ab, dann die Länder nacheinander abfragen. `branches` ruft auch bei einem Ausfall
+nicht direkt bei den Quellen ab und nennt das als `direkter_abruf_fehlt`. Jeder `BranchHit` nennt Gruppe, Branche, Code mit Stufe, Stand,
+Herkunft und Begründung. Beruht ein Treffer nur auf Name, Förderung oder Auftrag, ist er ein Hinweis
+und keine Branchenangabe. Ältere Gegenstellen kennen die Branchensuche nicht; die Antwort nennt dann
+`branchensuche_fehlt`, und `search` sucht weiter nach Wörtern. Wörter mit bis zu vier Zeichen gelten
+bei eigenen Funden nur als ganzes Wort, damit „NGS“ nicht jede Dienstleistung trifft.
+
+**Adresse eines Belegs.** `url_kind` ist `einzelsatz`, wenn die Adresse den Satz selbst öffnet, und
+`quellseite`, wenn sie nur zur Quelle führt. Leer heißt ungeprüft. Ein Beleg ohne Adresse bleibt
+gültig, solange er eine Fundstelle nennt.
+
+**Letzter Stand.** Antworten bleiben für einen Ausfall gespeichert und verfallen nach
+`Settings.last_state_days` Tagen (Konfiguration `letzter_stand_tage`, Vorgabe 90, 0 speichert
+nichts). Eine Antwort mit minderndem Hinweis wird samt Hinweis gespeichert, wenn es noch keinen
+gültigen Stand gibt oder dieser schon gleichartige Hinweise trägt; verglichen werden Code und Zahl,
+nicht der Wortlaut. Sonst bleibt der bessere Stand, und
+die Antwort nennt `letzter_stand_nicht_gespeichert`. Dauerhafte Regeln der Gegenstelle mit eigenem
+Code zählen dabei nicht: `personen_ausgenommen`, `weitergabe_ungeklaert`, `treffer_begrenzt` und
+`liste_gekuerzt`. Suchläufe speichern von Firmen der Firmendatenbank nur die Kennung. Jede Antwort
+aus dem letzten Stand nennt sein Datum.
+
+**Gelöschte Einträge.** Beim ersten Kontakt je Instanz und danach höchstens stündlich fragt der
+Baustein, welche gespeicherten Firmen und Belege noch bestehen, und löscht die übrigen aus der
+lokalen Datei. **Die Stunde ist keine Obergrenze.** Ohne Kontakt gibt es keinen Abgleich: Beginnt ein
+Ausfall, bevor die Löschung abgeglichen ist, erscheint der gelöschte Eintrag weiter, bis die
+Firmendatenbank wieder antwortet und der Abgleich gelingt, längstens bis zum Verfall des Stands.
+
+Der Abgleich hat für alle Anfragen zusammen höchstens zehn Sekunden und höchstens ein Viertel der
+Restzeit des Aufrufs. Scheitert er, gilt die Firmendatenbank nicht als ausgefallen. Die Antworten
+nennen `abgleich_fehlt`, und nach fünf Minuten folgt der nächste Versuch. Eine Antwort mit minderndem
+Hinweis zählt nicht. Fehlt in einem Paket alles, fragt der Baustein sofort ein zweites Mal. Fehlen
+mehr als 10 und mehr als 20 Prozent der Firmen oder der Belege, bleiben sie zunächst gespeichert, und
+die Antworten nennen `abgleich_auffaellig`. Gelöscht wird, wenn ein Abgleich nach mindestens einer
+Stunde dasselbe ergibt, auch aus einem anderen Prozess. Was eine Antwort selbst ausgibt, löscht sie
+nie.
+
+Mit einem gelöschten Beleg entfallen seine Treffer und sein Eintrag in der Belegliste, außerdem alle
+Angaben, die aus ihm stammen können: weitere Gründe bei anderen Treffern derselben Firma, ihre
+Treffer ohne eigenen Beleg, ihre maßgeblichen Werte und ihre Laufkarte. Der übrige Stand bleibt und
+trägt den Hinweis `stand_gekuerzt`. Eigene Entscheidungen bleiben; Name und Ort behalten sie nur,
+soweit ein eigener Fund sie belegt. Vor jeder Aktualisierung angelegte Sicherungskopien ändert das
+Paket nicht.
+
+**Einzelne unbrauchbare Angaben.** Eine Webadresse ohne `http://` oder `https://` bleibt leer
+(`webadresse_ungueltig`). Eine unbekannte Angabe zur Weitergabe gilt als ungeklärt
+(`weitergabe_unbekannt`). Einträge, deren Weitergabe untersagt ist, gibt der Baustein nicht aus und
+speichert sie nicht. Auch aus früheren gespeicherten Antworten verschwinden sie, über die
+Belegkennung oder ohne eine solche über Firma und Quelle. Andere Verstöße gegen den Vertrag
+verwerfen weiterhin die ganze Antwort.
+
+**Eigene Ablage prüfen.** Wer Treffer oder Belege selbst speichert, etwa in Prüfliste, Export oder
+Bericht, fragt vor der Verwendung mit `still_there`, was die Firmendatenbank noch ausgibt:
+
+```python
+answer = search.still_there(companies=[hit.key], records=[(hit.key, hit.record)])
+gone = [key for key, state in answer.data.companies.items() if state == GONE]
+```
+
+Je Beleg sind dafür der Firmenschlüssel und die Belegkennung zu speichern (`BranchHit.record`,
+`SourceRecord.key`, nicht `reference`). Die Abfrage braucht keinen letzten Stand und ändert nichts;
+übertragen werden nur Kennungen dieser Firmendatenbank. Verbraucher sollen die Kennungen nicht
+protokollieren.
+
+| Stand | Bedeutung |
+|---|---|
+| `vorhanden` (`PRESENT`) | wird noch ausgegeben |
+| `nicht_mehr_vorhanden` (`GONE`) | gelöscht, zusammengeführt oder untersagt, ohne Unterschied: Angaben nicht weiter ausgeben |
+| `nicht_geprueft` (`UNCHECKED`) | keine sichere Antwort, der Grund steht in `limitations`: nichts entfernen |
+
+Bei Ausfall, älterer Gegenstelle, fremder oder ungültiger Kennung und bei einer als unvollständig
+gekennzeichneten Antwort bleibt es bei `UNCHECKED`. Fehlen mehr als 10 und mehr als 20 Prozent der
+Firmen oder der Belege, bleiben auch diese `UNCHECKED` (`auffaellig_viele`). Dann folgt mit Abstand,
+etwa nach einer Stunde, ein zweiter Lauf mit `accept_many=True`. **Entfernen nur, was im ersten Lauf
+`UNCHECKED` war und im zweiten `GONE` ist.** Der Verbraucher merkt sich dafür das erste Ergebnis. Der
+erste Lauf zählt nur, wenn `limitations` außer `auffaellig_viele` keinen Fehler nennt
+(`kennung_unpassend` ausgenommen). Sonst ist auch `UNCHECKED`, was niemand geprüft hat. Beide Läufe
+erhalten alle Kennungen in einem Aufruf, nicht in Teilen, sonst greift die Schwelle nicht.
+
+Zusammengeführte Firmen sind unter der alten Kennung `GONE` und erscheinen bei der nächsten Suche unter
+neuer Kennung; eine so entfallene Kennung darf beim Verbraucher keine Zeile verschwinden lassen, sondern
+kennzeichnet sie als neu zuzuordnen. `PRESENT` beim Beleg bestätigt nur den Beleg, nicht seine Zuordnung
+zur übergebenen Firma.
+
+Einen Treffer ohne Belegkennung prüft die Abfrage nur über seine Firma. Wird allein seine Quelle
+untersagt, bemerkt sie das nicht. Solche Treffer ersetzt der Verbraucher bei der nächsten
+vollständigen Branchensuche.
+
+**Vorschläge.** `preview(local, remote)` zeigt, was übertragen würde, und überträgt selbst nur die
+Anmeldung. `send(local, remote, shown)` überträgt genau das: Name, Ort und Gebiet sowie je Beleg Quelle,
+Rechnername und Datenstand. Fundstelle und vollständiger Link gehen nur bei Quellen hinaus, die
+`record_sources` als feste Datensatzadressen nennt, und nur ohne frühere Suchangaben. Steckt eine
+Suchangabe im Rechnernamen, geht nur die Quelle hinaus. Eine Adresse im Feld `Quellsystem` wird auf
+den Rechnernamen gekürzt.
+
+Lehnt die Firmendatenbank einen Vorschlag ab, erscheint er in der nächsten Vorschau erneut und ist
+dort als früher abgelehnt gezählt. In der eigenen Sichtung abgelehnte und zurückgestellte Firmen
+sowie Zeilen ohne öffentlichen Link bleiben lokal. Bei einer Suche erhält die verknüpfte
+Firmendatenbank die Suchangaben im Rumpf der Anfrage, aber keine Projektangaben.
+
+**Vertrag.** `interface_contract()` liefert das JSON-Schema aus
+`data/company_database_contract.json` mit allen Endpunkten. Gleiche Hauptnummer der Fassung heißt
+verträglich. Antworten werden vor der Verwendung auf Größe, Aufbau und Schreibweise geprüft;
+Weiterleitungen folgt der Baustein nicht, und die Zertifikatsprüfung lässt sich nicht abschalten.
+Hinweise des Betreibers erscheinen gekürzt und als „Hinweis des Betreibers“ gekennzeichnet.
+
 ## Lokale Prüfung
 
 Im Repository `auditcore-runner lokal company_branch_research --host --ohne-cache`
-ausführen. Im Paketverzeichnis erzeugt `python -m build` die Distribution.
+ausführen. Vorher die Entwicklungsumgebung aktivieren, sie braucht `pytest-xdist` und
+`auditcore-codegate`. Im Paketverzeichnis erzeugt `python -m build` die Distribution.
 
 ## Abdeckung, Stichprobe, Netzwerk und Veränderungen (ab 0.1.3)
 
