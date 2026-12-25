@@ -18,7 +18,7 @@ Aus dem Repository, Python ab 3.11:
 python -m pip install ./packages/auditcore_company_branch_research
 ```
 
-Paketname und Import: `auditcore_company_branch_research`, Version `0.3.0`. Das Wheel
+Paketname und Import: `auditcore_company_branch_research`, Version `0.3.1`. Das Wheel
 läuft offline. Für den optionalen Förderimport das Extra `[funding]` mit den
 zugehörigen auditcore-Wheels installieren. `[dev]` enthält Prüfwerkzeuge.
 
@@ -27,17 +27,18 @@ mit Paketindex oder lokalem Wheel-Vorrat ausführen. Für eine bearbeitbare Inst
 ohne Netz müssen setuptools ab 83 und wheel bereits installiert sein.
 Dann funktioniert `python -m pip install --no-index --no-build-isolation -e .`.
 
-Nach Veröffentlichung stehen die üblichen Installationswege zur Verfügung;
-die folgenden Release- und Hashangaben sind ausdrücklich Platzhalter:
+Installation aus dem Paketindex oder über APT:
 
 ```bash
-python -m pip install 'auditcore_company_branch_research==0.3.0' \
+python -m pip install 'auditcore_company_branch_research==0.3.1' \
   --index-url https://janpow77.github.io/auditcore/simple/
 sudo apt-get install python3-auditcore-company-branch-research
 ```
 
+Mit fester Prüfsumme; `<release>` und `<sha256>` sind Platzhalter:
+
 ```text
-auditcore_company_branch_research @ https://github.com/janpow77/auditcore/releases/download/<release>/auditcore_company_branch_research-0.3.0-py3-none-any.whl#sha256=<sha256>
+auditcore_company_branch_research @ https://github.com/janpow77/auditcore/releases/download/<release>/auditcore_company_branch_research-0.3.1-py3-none-any.whl#sha256=<sha256>
 ```
 
 Den tatsächlichen Hash dem Paketindex entnehmen; die APT-Quelle ist in der
