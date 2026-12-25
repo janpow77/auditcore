@@ -99,27 +99,44 @@ def _same(name: str, other: str) -> bool:
     return rest != left and bool(_SUFFIX.match(rest)) and not _LEGAL.search(rest)
 
 
-def _known(name: str, alias: str) -> bool:
-    """Bekannte Einrichtung auch mit Abteilung, Übersetzung oder vorangestelltem Träger."""
-    key = _key(name).removeprefix("bundesrepublik deutschland ")
-    rest = key.removeprefix(_key(alias))
-    return rest != key and (not rest or rest[0] == " " and not _OTHER.search(rest))
+@lru_cache(maxsize=1)
+def _aliases() -> tuple[tuple[str, str], ...]:
+    """Vergleichsform aller bekannten Schreibweisen mit dem Namen der Einrichtung."""
+    return tuple(
+        (_key(v), short) for short, (_, others) in _KNOWN.items() for v in (short, *others)
+    )
 
 
 def field_text(row: _Row, *keys: str) -> str:
     """Erster nicht leerer Text. NaN und andere Fehlwerte aus Tabellen zählen als leer."""
     for key in keys:
         value = row.get(key)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
+        if isinstance(value, str) and (text := value.strip()):
+            return text
     return ""
 
 
+@lru_cache(maxsize=65536)
 def _display(name: str) -> str:
-    for short, (_, others) in _KNOWN.items():
-        if any(_known(name, v) for v in (short, *others)):
+    """Bekannte Einrichtung auch mit Abteilung, Übersetzung oder vorangestelltem Träger."""
+    key = _key(name).removeprefix("bundesrepublik deutschland ")
+    for alias, short in _aliases():
+        rest = key.removeprefix(alias)
+        if rest != key and (not rest or rest[0] == " " and not _OTHER.search(rest)):
             return short
     return name
+
+
+@lru_cache(maxsize=65536)
+def _by_pattern(name: str) -> tuple[str, str]:
+    """Art nach dem Namen mit der angewandten Regel."""
+    text = _words(name)
+    for kind, pattern in _PATTERNS:
+        if kind == "behoerde" and _PRIVATE.search(text):
+            continue
+        if re.search(pattern, text):
+            return kind, "Namensmuster"
+    return "klaerung", "Keine Regel"
 
 
 def organisation(row: _Row) -> Organisation:
@@ -137,13 +154,7 @@ def organisation(row: _Row) -> Organisation:
     # Der Quellcode gilt für den Empfänger, nicht für eine abweichende ausführende Stelle.
     if code in _CORDIS and not separate:
         return Organisation(name, place, _CORDIS[code], f"Quellcode {code}")
-    text = _words(original)
-    for kind, pattern in _PATTERNS:
-        if kind == "behoerde" and _PRIVATE.search(text):
-            continue
-        if re.search(pattern, text):
-            return Organisation(name, place, kind, "Namensmuster")
-    return Organisation(name, place, "klaerung", "Keine Regel")
+    return Organisation(name, place, *_by_pattern(original))
 
 
 def missing(rows: Iterable[_Row], expected: Iterable[str]) -> list[str]:

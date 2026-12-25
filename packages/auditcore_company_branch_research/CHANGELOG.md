@@ -1,5 +1,18 @@
 # Änderungen
 
+## 0.3.0 – noch nicht veröffentlicht
+Neues Unterpaket `database`: Suche und Firmendatenbank sind getrennt. `CompanySearch` sucht je nach Einstellung ohne Firmendatenbank, mit einer Firmendatenbank auf demselben Rechner oder im Netz. Jede Antwort nennt Herkunft, Datenstand, Fassung der Schnittstelle und Einschränkungen.
+Ohne Firmendatenbank entsteht beim ersten Gebrauch eine lokale SQLite-Datei für Funde, Suchläufe, Belege und Entscheidungen. Vor jeder Aktualisierung wird sie gesichert; beschädigte, fremde und neuere Dateien werden gemeldet und nicht verändert.
+Fällt die Firmendatenbank aus, sucht der Baustein mit eigenen Funden und direktem Abruf weiter und meldet das. Lässt sich die lokale Datei nicht beschreiben, gelten eigene Funde und Entscheidungen weiter; die Antwort meldet, dass Neues nicht gespeichert ist. Der Vertrag steht als JSON-Schema in `data/company_database_contract.json`.
+Antworten der Firmendatenbank bleiben je Anfrage als letzter Stand lokal gespeichert. Stärker geminderte ersetzen einen besseren Stand nicht; die Antwort meldet das. Fällt sie aus, nutzt die Suche diesen Stand, nennt sein Datum und ruft zusätzlich direkt ab. Verweigert sie die Anmeldung, bleibt auch der letzte Stand verschlossen.
+`CompanySearch.branches` liest die Branchensuche der Firmendatenbank (Vertrag 1.1) mit Gruppe, Code, Stand, Herkunft und Begründung je Treffer. Das Bundesland ist Pflicht, leer heißt alle Länder. Gegenstellen mit Vertrag 1.0 funktionieren weiter.
+Der letzte Stand verfällt nach einstellbarer Frist, Vorgabe 90 Tage. In der Firmendatenbank gelöschte Firmen und Belege verschwinden beim ersten Kontakt und danach höchstens stündlich auch lokal, bei einem Ausfall erst nach dem nächsten Kontakt oder mit dem Verfall. Ein gekürzter Stand ist gekennzeichnet. Ein gescheiterter Abgleich gilt nicht als Ausfall. Suchläufe speichern von Firmen der Firmendatenbank nur die Kennung.
+Ungültige Webadressen und unbekannte Angaben zur Weitergabe verwerfen nicht mehr die ganze Antwort. Einträge mit untersagter Weitergabe gibt der Baustein nie aus. `CompanySearch.still_there` fragt für selbst gespeicherte Firmen und Belege, ob die Firmendatenbank sie noch ausgibt: vorhanden, nicht mehr vorhanden oder nicht geprüft. Fehlt auffällig viel auf einmal, gilt es erst nach einer späteren Bestätigung, ebenso beim Abgleich des letzten Stands. Belege nennen, ob sie weitergegeben werden dürfen und ob ihre Adresse den einzelnen Satz oder nur die Quellseite öffnet. Suchwörter mit bis zu vier Zeichen treffen nur ganze Wörter.
+Eigene Funde gehen nur über `preview` und `send` als Vorschlag an die Firmendatenbank. Suchbegriffe und Projektdaten bleiben lokal. Vollständige Links gehen nur bei ausdrücklich genannten Quellen hinaus.
+Zeilen bleiben gültig, bis eine neuere Fassung mit derselben `Satz_ID` kommt. Ohne `Satz_ID` bleiben abweichende Fassungen nebeneinander und gekennzeichnet. Einzelne nicht speicherbare Zeichen werden ersetzt und gemeldet.
+`group_candidates` liefert dasselbe Ergebnis in kürzerer Zeit.
+Die bisherigen Funktionen sind unverändert und weiterhin ohne Netz und Datenbank.
+
 ## 0.2.0 – 2026-12-22 – Release v0.22.0
 Erste Veröffentlichung im Paketindex, als Wheel und als Debian-Paket. Das Extra `funding` bindet auditcore_funding_sources 0.1.8 und auditcore_harvest 0.1.6.
 

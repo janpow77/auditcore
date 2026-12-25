@@ -1,4 +1,8 @@
-"""Branchensuche auf bereits vorliegenden Belegen, ohne Netz- oder Datenbankzugriff."""
+"""Branchensuche auf bereits vorliegenden Belegen, ohne Netz- oder Datenbankzugriff.
+
+Die Anbindung einer Firmendatenbank und die lokale Ablage stehen getrennt im Unterpaket
+``database`` und werden nur bei ausdrücklichem Import geladen.
+"""
 
 from .activity import Paragraph, activity_intensity
 from .candidates import Candidate, group_candidates
