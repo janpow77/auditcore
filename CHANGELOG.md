@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## v0.23.1 – 2026-12-25
+
+Versionen: `auditcore_company_branch_research` 0.3.1 (Patch); alle übrigen Pakete
+bleiben auf dem Stand von v0.23.0. Gebaut aus dem Quellstand von v0.23.0 (Commit
+`d9070fce`) und diesem einen Paket; der Tag liegt außerhalb von `main`, der Branch
+`release/v0.23.1-quellstand` hält ihn erreichbar. Wheels, Debian-Pakete und
+npm-Tarballs der übrigen Pakete sind bytegleich zu v0.23.0, die SDists nur
+inhaltsgleich (Zeitstempel).
+
+- `auditcore_company_branch_research` 0.3.1: Kommt eine Trefferart in mehreren
+  Stärken vor, zählt immer die höchste. Bisher konnten Punkte und Reihenfolge der
+  Kandidaten bei gleichen Daten von Lauf zu Lauf abweichen. Belege abgelöster
+  Entscheidungen und Meldungen zu Vertragsverstößen haben eine feste Reihenfolge.
+
 ## v0.23.0 – 2026-12-25
 
 Versionen: `auditcore_company_branch_research` 0.3.0 (Minor wegen des neuen

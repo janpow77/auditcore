@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.3.1 – 2026-12-25 – Release v0.23.1
+Kommt eine Trefferart bei einer Einrichtung in mehreren Stärken vor, zählt jetzt immer die höchste. Bisher hing es vom Zufall des jeweiligen Prozesses ab, welche zählte; Punkte und Reihenfolge der Kandidaten konnten sich deshalb bei gleichen Daten unterscheiden. Betroffen sind Zeilen, deren Treffergründe nicht nur aus `match_row` stammen. Die Methode `belegstaerke` trägt die Fassung 1.2.
+Löst eine Entscheidung mehrere frühere ab, stehen deren Belege in fester Reihenfolge. Verstößt eine Nachricht mehrfach gegen den Vertrag der Firmendatenbank, nennt die Meldung immer denselben Verstoß.
+
 ## 0.3.0 – 2026-12-25 – Release v0.23.0
 Neues Unterpaket `database`: Suche und Firmendatenbank sind getrennt. `CompanySearch` sucht je nach Einstellung ohne Firmendatenbank, mit einer Firmendatenbank auf demselben Rechner oder im Netz. Jede Antwort nennt Herkunft, Datenstand, Fassung der Schnittstelle und Einschränkungen.
 Ohne Firmendatenbank entsteht beim ersten Gebrauch eine lokale SQLite-Datei für Funde, Suchläufe, Belege und Entscheidungen. Vor jeder Aktualisierung wird sie gesichert; beschädigte, fremde und neuere Dateien werden gemeldet und nicht verändert.
