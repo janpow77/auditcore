@@ -44,7 +44,10 @@ def load(
 ) -> list[Finding]:
     """Geltende Zeilen in der Reihenfolge der Aufnahme."""
     found = link.execute(
-        f"SELECT {_COLUMNS} FROM finding WHERE replaced_at = '' AND {where} ORDER BY id", values
+        # Spalten und Bedingung sind feste Texte dieses Moduls, Werte gehen als Parameter.
+        f"SELECT {_COLUMNS} FROM finding "  # nosec B608
+        f"WHERE replaced_at = '' AND {where} ORDER BY id",
+        values,
     )
     return [Finding(*row) for row in found]
 
@@ -190,7 +193,9 @@ def _variants(link: sqlite3.Connection) -> set[str]:
 def save_finding(link: sqlite3.Connection, entry: Finding, at: str) -> None:
     """Gleicher Inhalt erhält nur die Angaben des letzten Abrufs."""
     link.execute(
-        f"INSERT INTO finding ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+        # Feste Spaltenliste, Werte gehen als Parameter.
+        f"INSERT INTO finding ({_COLUMNS}) "  # nosec B608
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT (digest) DO UPDATE SET last_at = excluded.last_at, hits = excluded.hits, "
         "content = excluded.content, "
         "data_as_of = max(data_as_of, excluded.data_as_of), replaced_at = ''",
@@ -216,15 +221,17 @@ def replace_earlier(link: sqlite3.Connection, entry: Finding, at: str) -> None:
     Nur eine gelieferte Fassung ersetzt eine andere. Trägt die gespeicherte einen neueren
     Datenstand, gilt sie weiter und die gelieferte ist die frühere.
     """
-    others = "slot = ? AND digest <> ? AND replaced_at = ''"
     found = link.execute(
-        f"SELECT max(data_as_of) FROM finding WHERE {others}", (entry.slot, entry.digest)
+        "SELECT max(data_as_of) FROM finding WHERE slot = ? AND digest <> ? AND replaced_at = ''",
+        (entry.slot, entry.digest),
     ).fetchone()
     if entry.data_as_of and (found[0] or "") > entry.data_as_of:
         link.execute("UPDATE finding SET replaced_at = ? WHERE digest = ?", (at, entry.digest))
     else:
         link.execute(
-            f"UPDATE finding SET replaced_at = ? WHERE {others}", (at, entry.slot, entry.digest)
+            "UPDATE finding SET replaced_at = ? "
+            "WHERE slot = ? AND digest <> ? AND replaced_at = ''",
+            (at, entry.slot, entry.digest),
         )
 
 

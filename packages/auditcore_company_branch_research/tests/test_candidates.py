@@ -530,7 +530,8 @@ def test_one_name_at_many_places_stays_fast() -> None:
     rows = [row(number=str(i), Ort=f"Ort{i}") for i in range(500)]
     started = process_time()
     assert len(group_candidates(rows)) == 500
-    assert process_time() - started < 3
+    # Mit Abdeckungsmessung in der CI bis rund 3 s; die frühere Fassung brauchte gut das Fünffache.
+    assert process_time() - started < 8
 
 
 def test_order_does_not_matter() -> None:
