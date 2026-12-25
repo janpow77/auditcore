@@ -1,11 +1,11 @@
 """Eine Zeile je Einrichtung, Stand der Entscheidung und Stabilität."""
 
 from itertools import permutations
-from time import process_time
 
 import pytest
 
-from auditcore_company_branch_research import Candidate, Hit, group_candidates
+from auditcore_company_branch_research import Candidate, Hit, group_candidates, places
+from auditcore_company_branch_research.rules import contributions
 
 STRONG = Hit("fachwort_titel", "Enzyme", "stark")
 NAMED = Hit("fachwort_name", "Biotech", "stark")
@@ -526,12 +526,27 @@ def test_stock_found_by_name_without_place() -> None:
     assert "Nur über" not in found("Muster GmbH", kassel, Ort="Kassel")[2]
 
 
-def test_one_name_at_many_places_stays_fast() -> None:
-    rows = [row(number=str(i), Ort=f"Ort{i}") for i in range(500)]
-    started = process_time()
-    assert len(group_candidates(rows)) == 500
-    # Mit Abdeckungsmessung in der CI bis rund 3 s; die frühere Fassung brauchte gut das Dreifache.
-    assert process_time() - started < 8
+def test_one_name_at_many_places_stays_fast(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Gezählt werden Ortsvergleiche; Zeit hinge vom Rechner und der Abdeckungsmessung ab."""
+    compared = 0
+    within = places._within
+
+    def counted(general: str, exact: str) -> bool:
+        nonlocal compared
+        compared += 1
+        return within(general, exact)
+
+    monkeypatch.setattr(places, "_within", counted)
+    assert len(group_candidates([row(number=str(i), Ort=f"Ort{i}") for i in range(100)])) == 100
+    # Je Ortspaar einmal in beide Richtungen, für den Hinweis auf andere Orte.
+    assert 0 < compared <= 2 * 100**2
+
+
+@pytest.mark.parametrize("strengths", list(permutations(("stark", "mittel", "schwach"))))
+def test_strongest_hit_of_a_kind_counts(strengths: tuple[str, ...]) -> None:
+    hits = [Hit("fachwort_titel", strength, strength) for strength in strengths]
+    assert contributions(hits, 1, 1)[0] == ("fachwort_titel", 20)
+    assert contributions(hits[:2], 1, 1)[0][1] == (20 if "stark" in strengths[:2] else 8)
 
 
 def test_order_does_not_matter() -> None:

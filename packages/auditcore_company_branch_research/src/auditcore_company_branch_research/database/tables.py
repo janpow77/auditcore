@@ -113,7 +113,9 @@ def decisions(link: sqlite3.Connection) -> dict[str, Decision]:
     )
     for key, status, at, by, reason, *lists in rows:
         keys, names, places, evidence = (tuple(json.loads(text)) for text in lists)
-        earlier = [found.pop(k) for k in {owners.get(k, "") for k in keys} if k in found]
+        earlier = [
+            found.pop(k) for k in dict.fromkeys(owners.get(k, "") for k in keys) if k in found
+        ]
         # Nach „offen“ beginnt die Sichtung neu, sonst zählen alle bekannten Belege weiter.
         known = [mark for entry in earlier if entry.status != OPEN for mark in entry.evidence]
         evidence = tuple(dict.fromkeys((*evidence, *known)))

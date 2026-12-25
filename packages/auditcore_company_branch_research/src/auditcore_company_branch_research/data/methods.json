@@ -22,9 +22,9 @@
   {
     "key": "belegstaerke",
     "name": "Belegstärke",
-    "version": "1.1",
+    "version": "1.2",
     "was_gemessen": "Wie gut die gefundenen Belege dafür sprechen, dass eine Einrichtung zum Fachgebiet gehört.",
-    "wie_gemessen": "Jede Art von Treffer bringt einmal Punkte. Ein Fachwort im Namen oder im Titel eines eigenen Vorhabens ist ein starker Grund. Förderbereich und Patentklasse sind mittlere Gründe. Schwache Gründe sind das Ziel und die Fachklassifikation eines Verbundes, Wortteile, Namensbestandteile und Einträge in Verzeichnissen wie EUDAMED oder einem Ortsverzeichnis. Ein Verzeichniseintrag belegt keine Tätigkeit; steht eine Einrichtung nur im Ortsverzeichnis, ist sie zu klären. Weitere Belege und eine zweite Quelle bringen zusammen höchstens drei Punkte.",
+    "wie_gemessen": "Jede Art von Treffer bringt einmal Punkte, bei mehreren Stärken die höchsten. Ein Fachwort im Namen oder im Titel eines eigenen Vorhabens ist ein starker Grund. Förderbereich und Patentklasse sind mittlere Gründe. Schwache Gründe sind das Ziel und die Fachklassifikation eines Verbundes, Wortteile, Namensbestandteile und Einträge in Verzeichnissen wie EUDAMED oder einem Ortsverzeichnis. Ein Verzeichniseintrag belegt keine Tätigkeit; steht eine Einrichtung nur im Ortsverzeichnis, ist sie zu klären. Weitere Belege und eine zweite Quelle bringen zusammen höchstens drei Punkte.",
     "formel": "20 je Art mit starkem Treffer + 8 je Art mit mittlerem Treffer + 1 je Art mit schwachem Treffer + 1 je weiterem Beleg, höchstens 2 + 1 bei mehreren Quellen",
     "eingaben": [
       "Treffer aus den Registerzeilen",
@@ -35,7 +35,7 @@
     "lesehilfe": "Die Punkte ordnen die Liste für die Durchsicht. Die Einzelbeiträge zeigen, woher sie kommen. Auch Einrichtungen mit wenigen Punkten bleiben in der Liste.",
     "qualitaet": "Die Punktzahl selbst ist noch nicht geprüft. Gemessen am 22.12.2026 wurden nur die Trefferregeln: Von 80 Unternehmen eines vorhandenen Bestands stehen 41 in den drei ausgewerteten Registern. Davon fanden die Regeln 26; bei zwei davon weicht der Ort ab, sie werden zur Klärung vorgelegt. Der Bestand stammt teilweise aus denselben Registern, deshalb ist das keine unabhängige Trefferquote.",
     "grenzen": "Die Gewichte sind festgelegt und nicht aus geprüften Fällen berechnet. Die Punktzahl ist keine Wahrscheinlichkeit und entscheidet nicht über die Aufnahme.",
-    "geaendert_am": "2026-12-22",
+    "geaendert_am": "2026-12-25",
     "vorgesehener_zweck": "Sortierung der Vorschläge für die Durchsicht.",
     "nicht_geeignet_fuer": "Entscheidung über die Aufnahme und Vergleich der Leistung von Unternehmen."
   },

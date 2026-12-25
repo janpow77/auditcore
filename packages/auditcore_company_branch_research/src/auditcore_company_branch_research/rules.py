@@ -225,8 +225,13 @@ def match_row(rules: BranchRules, branch: Branch, row: _Row) -> tuple[Hit, ...]:
 
 
 def contributions(hits: Iterable[Hit], evidence: int, sources: int) -> tuple[tuple[str, int], ...]:
-    """Punkte je Trefferart sowie für weitere Belege und Quellen; dient nur der Sortierung."""
-    found = {hit.kind: _POINTS[hit.strength] for hit in hits}
+    """Punkte je Trefferart sowie für weitere Belege und Quellen; dient nur der Sortierung.
+
+    Kommt eine Art in mehreren Stärken vor, zählt die höchste.
+    """
+    found: dict[str, int] = {}
+    for hit in hits:
+        found[hit.kind] = max(found.get(hit.kind, 0), _POINTS[hit.strength])
     return (
         *((kind, found[kind]) for kind in KINDS if kind in found),
         ("weitere_belege", min(evidence - 1, 2)),

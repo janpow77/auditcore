@@ -95,7 +95,8 @@ def _check_object(value: dict[str, object], schema: _Schema, where: str) -> None
         raise ContractError(f"{where}: {', '.join(missing)} fehlt")
     if schema.get("additionalProperties") is False and value.keys() - properties.keys():
         raise ContractError(f"{where}: unbekannte Angabe")
-    for key in properties.keys() & value.keys():
+    # In der Reihenfolge des Vertrags, damit die Meldung immer denselben Verstoß nennt.
+    for key in (name for name in properties if name in value):
         _check(value[key], _mapping(properties[key]), f"{where}.{key}")
 
 
