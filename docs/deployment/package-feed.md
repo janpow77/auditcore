@@ -1,8 +1,39 @@
 # Öffentliche Preview-Paketquelle verwenden
 
-**Aktuell: [Pre-release v0.23.0](https://github.com/janpow77/auditcore/releases/tag/v0.23.0)**
+**Aktuell: [Pre-release v0.23.1](https://github.com/janpow77/auditcore/releases/tag/v0.23.1)**
 mit 39 Python-Bibliotheken, 12 npm-Paketen und 260 Release-Dateien mit signierten Prüfsummen.
-Neu ist allein `auditcore_company_branch_research` 0.2.0 → 0.3.0 (#443): Das
+Neu ist allein `auditcore_company_branch_research` 0.3.0 → 0.3.1: Kommt eine
+Trefferart in mehreren Stärken vor, zählt immer die höchste. Bisher konnten
+Punkte und Reihenfolge der Kandidaten bei gleichen Daten von Lauf zu Lauf
+abweichen. Die Methode `belegstaerke` trägt deshalb die Fassung 1.2.
+
+Alle übrigen 38 Python-Bibliotheken und alle 12 npm-Pakete sind gegenüber
+v0.23.0 unverändert; ihre Wheels, Debian-Pakete und npm-Tarballs sind
+bytegleich, die SDists nur inhaltsgleich (Zeitstempel abweichend). Gebaut wurde
+aus dem Quellstand von v0.23.0 (Commit `d9070fce`) und diesem einen Paket, mit
+setuptools 84.0.0. Der Tag liegt außerhalb von `main`; der Branch
+`release/v0.23.1-quellstand` hält ihn erreichbar und darf nicht gelöscht werden.
+Neuere Arbeiten auf `main`, etwa `@auditcore/bookmarks`,
+`auditcore_flowstat_catalog` und `auditcore_runner` 0.1.31, sind nicht enthalten.
+
+Die Versionen und Prüfsummen stehen im
+[Release-Manifest](https://github.com/janpow77/auditcore/releases/download/v0.23.1/preview-manifest.json)
+und in den signierten
+[SHA256SUMS](https://github.com/janpow77/auditcore/releases/download/v0.23.1/SHA256SUMS).
+Der bestehende Signaturschlüssel bleibt unverändert:
+`E427F95CC37CBFD0876314CA0D1580A6CAE37327`.
+
+```bash
+python -m pip install -r https://github.com/janpow77/auditcore/releases/download/v0.23.1/requirements-auditcore_company_branch_research.txt
+```
+
+Der Bibliotheksrelease stellt produktive Anwendungen nicht automatisch um.
+
+## Historischer Stand v0.23.0
+
+**[Pre-release v0.23.0](https://github.com/janpow77/auditcore/releases/tag/v0.23.0)** (25.12.2026)
+mit 39 Python-Bibliotheken, 12 npm-Paketen und 260 Release-Dateien mit signierten Prüfsummen.
+Neu war allein `auditcore_company_branch_research` 0.2.0 → 0.3.0 (#443): Das
 Unterpaket `database` trennt Suche und Firmendatenbank. Die Suche läuft ohne
 Firmendatenbank, mit einer auf demselben Rechner oder mit einer im Netz; eigene
 Funde und Entscheidungen liegen in einer lokalen SQLite-Datei. Fällt die
