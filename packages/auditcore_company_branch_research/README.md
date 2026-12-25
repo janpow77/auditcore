@@ -571,8 +571,10 @@ Bei Ausfall, älterer Gegenstelle, fremder oder ungültiger Kennung und bei eine
 gekennzeichneten Antwort bleibt es bei `UNCHECKED`. Fehlen mehr als 10 und mehr als 20 Prozent der
 Firmen oder der Belege, bleiben auch diese `UNCHECKED` (`auffaellig_viele`). Dann folgt mit Abstand,
 etwa nach einer Stunde, ein zweiter Lauf mit `accept_many=True`. **Entfernen nur, was im ersten Lauf
-`UNCHECKED` war und im zweiten `GONE` ist.** Der Verbraucher merkt sich dafür das erste Ergebnis. Beide
-Läufe erhalten alle Kennungen in einem Aufruf, nicht in Teilen, sonst greift die Schwelle nicht.
+`UNCHECKED` war und im zweiten `GONE` ist.** Der Verbraucher merkt sich dafür das erste Ergebnis. Der
+erste Lauf zählt nur, wenn `limitations` außer `auffaellig_viele` keinen Fehler nennt
+(`kennung_unpassend` ausgenommen). Sonst ist auch `UNCHECKED`, was niemand geprüft hat. Beide Läufe
+erhalten alle Kennungen in einem Aufruf, nicht in Teilen, sonst greift die Schwelle nicht.
 
 Zusammengeführte Firmen sind unter der alten Kennung `GONE` und erscheinen bei der nächsten Suche unter
 neuer Kennung; eine so entfallene Kennung darf beim Verbraucher keine Zeile verschwinden lassen, sondern
