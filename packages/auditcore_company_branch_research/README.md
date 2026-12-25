@@ -31,13 +31,13 @@ Nach Veröffentlichung stehen die üblichen Installationswege zur Verfügung;
 die folgenden Release- und Hashangaben sind ausdrücklich Platzhalter:
 
 ```bash
-python -m pip install 'auditcore_company_branch_research==0.2.0' \
+python -m pip install 'auditcore_company_branch_research==0.3.0' \
   --index-url https://janpow77.github.io/auditcore/simple/
 sudo apt-get install python3-auditcore-company-branch-research
 ```
 
 ```text
-auditcore_company_branch_research @ https://github.com/janpow77/auditcore/releases/download/<release>/auditcore_company_branch_research-0.2.0-py3-none-any.whl#sha256=<sha256>
+auditcore_company_branch_research @ https://github.com/janpow77/auditcore/releases/download/<release>/auditcore_company_branch_research-0.3.0-py3-none-any.whl#sha256=<sha256>
 ```
 
 Den tatsächlichen Hash dem Paketindex entnehmen; die APT-Quelle ist in der

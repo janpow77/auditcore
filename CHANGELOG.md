@@ -2,9 +2,6 @@
 
 ## Unreleased
 
-- `auditcore_company_branch_research` 0.3.0: Unterpaket `database` trennt Suche und
-  Firmendatenbank. Lokale SQLite-Datei beim ersten Gebrauch, HTTP-Anbindung mit
-  dokumentiertem Vertrag, sichtbarer Rückfall bei Ausfall, Vorschläge nur nach Vorschau.
 - `@auditcore/bookmarks` 0.1.0 (neu): Merken mit Stand und Notiz für Seiten
   ohne Bauwerkzeug (eine JS- und eine CSS-Datei) und für React. Austauschbarer
   Speicher mit Fassungsprüfung, geprüfter Import mit Vorschau, Übernahme älterer
@@ -12,6 +9,21 @@
 - `auditcore_flowstat_catalog` 0.1.0 und `@auditcore/flowstat-catalog` 0.1.0
   (neu): gemeinsame Beschreibung der 91 FlowStat-Bausteine aus einer Datei, mit
   Zuordnung der gespeicherten Arten. Fehlende Angaben sind als offen geführt.
+
+## v0.23.0 – 2026-12-25
+
+Versionen: `auditcore_company_branch_research` 0.3.0 (Minor wegen des neuen
+Unterpakets `database`, #443); alle übrigen Pakete bleiben auf dem Stand von
+v0.22.0. Gebaut aus dem Quellstand von v0.22.0 (Commit `50f793d3`) und diesem
+einen Paket; der Tag liegt außerhalb von `main`, der Branch
+`release/v0.23.0-quellstand` hält ihn erreichbar. Wheels, Debian-Pakete und
+npm-Tarballs der übrigen Pakete sind bytegleich zu v0.22.0, die SDists nur
+inhaltsgleich (Zeitstempel). Die unter „Unreleased“ geführten Pakete
+und `auditcore_runner` 0.1.31 sind nicht enthalten.
+
+- `auditcore_company_branch_research` 0.3.0: Unterpaket `database` trennt Suche und
+  Firmendatenbank. Lokale SQLite-Datei beim ersten Gebrauch, HTTP-Anbindung mit
+  dokumentiertem Vertrag, sichtbarer Rückfall bei Ausfall, Vorschläge nur nach Vorschau.
 
 ## v0.22.0 – 2026-12-22
 

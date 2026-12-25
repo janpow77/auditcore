@@ -245,7 +245,7 @@ Paket-README und `provenance.json` erzeugt.
 
 </details>
 
-Der aktuelle [Pre-release v0.22.0](https://github.com/janpow77/auditcore/releases/tag/v0.22.0)
+Der aktuelle [Pre-release v0.23.0](https://github.com/janpow77/auditcore/releases/tag/v0.23.0)
 bündelt 39 Python-Bibliotheken und 12 npm-Pakete: Wheels, Source-Distributionen,
 signierte Debian-Pakete und npm-Tarballs mit `npm-packages.json`.
 Installationshinweise und Prüfnachweise stehen in der [Paketquellen-Anleitung](docs/deployment/package-feed.md). Der Paketindex `https://janpow77.github.io/auditcore/simple/` verlinkt
