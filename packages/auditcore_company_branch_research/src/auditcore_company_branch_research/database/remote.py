@@ -122,12 +122,15 @@ class RemoteDatabase:
         self._answered = monotonic()
         return read_reply(raw, _definition(name), name, firm)
 
+    def _respect_pause(self) -> None:
+        if self._outage and monotonic() < self._outage[1]:
+            raise SourceError(self._outage[0].code, self._outage[0].text)
+
     def _call(
         self, name: str, deadline: float, *, path: str = "", body: object = None, firm: str = ""
     ) -> Reply:
         """Wie _ask; nach einem Ausfall fragt eine Minute lang niemand erneut an."""
-        if self._outage and monotonic() < self._outage[1]:
-            raise SourceError(self._outage[0].code, self._outage[0].text)
+        self._respect_pause()
         try:
             reply = self._ask(name, deadline, path=path, body=body, firm=firm)
         except SourceError as exc:
@@ -359,11 +362,15 @@ class RemoteDatabase:
         accept_many: bool = False,
     ) -> Answer[Presence]:
         """Stand der übergebenen Kennungen, siehe CompanySearch.still_there."""
-        return look_up(
-            lambda name, body: self._call(name, self._deadline(), body=body),
-            unchecked(companies, records),
-            accept_many,
-        )
+
+        def ask(name: str, body: object) -> Reply:
+            if name != "abgleich":
+                return self._call(name, self._deadline(), body=body)
+            # Ein langsamer Abgleich ist kein Ausfall und hält die Suche nicht auf.
+            self._respect_pause()
+            return self._ask(name, self._deadline(), body=body)
+
+        return look_up(ask, unchecked(companies, records), accept_many)
 
     def propose(self, proposals: Sequence[Proposal]) -> Answer[tuple[Receipt, ...]]:
         """Überträgt Vorschläge. Der übliche Weg mit Vorschau ist transfer.send."""

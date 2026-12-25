@@ -14,8 +14,8 @@ class Numbers:
 
     firms: frozenset[str] = frozenset()
     records: frozenset[str] = frozenset()
-    # Firma und Quelle, wenn eine Angabe keinen eigenen Beleg nennt. Geht nie hinaus.
-    sources: frozenset[tuple[str, str]] = frozenset()
+    # Firma, Quelle und ob die Angabe eine Belegkennung trägt. Geht nie hinaus.
+    sources: frozenset[tuple[str, str, bool]] = frozenset()
 
     def __or__(self, other: "Numbers") -> "Numbers":
         return Numbers(
@@ -54,32 +54,38 @@ def record_of(name: str, entry: Mapping[str, object]) -> str:
     return mark(entry.get("id" if name == "belege" else "beleg_id"))
 
 
-def sources_of(entry: Mapping[str, object], firm: str = "") -> set[tuple[str, str]]:
+def sources_of(
+    name: str, entry: Mapping[str, object], firm: str = ""
+) -> set[tuple[str, str, bool]]:
     source = entry.get("quelle")
     if not isinstance(source, str) or not source:
         return set()
-    return {(number, source) for number in firms_of(entry, firm)}
+    known = bool(record_of(name, entry))
+    return {(number, source, known) for number in firms_of(entry, firm)}
 
 
 def mentioned(name: str, firm: str, entries: Iterable[Mapping[str, object]]) -> Numbers:
     """Alles, was diese Einträge einer Antwort ausgeben."""
     firms: set[str] = set()
     records: set[str] = set()
-    sources: set[tuple[str, str]] = set()
+    sources: set[tuple[str, str, bool]] = set()
     for entry in entries:
         firms |= firms_of(entry, firm)
         records.add(record_of(name, entry))
-        sources |= sources_of(entry, firm)
+        sources |= sources_of(name, entry, firm)
     return Numbers(frozenset(firms), frozenset(records - {""}), frozenset(sources))
 
 
 def forbidden(name: str, firm: str, entries: Iterable[Mapping[str, object]]) -> Numbers:
     """Was untersagte Einträge zurückziehen: ihren Beleg, ohne Kennung die Quelle der Firma."""
     records: set[str] = set()
-    sources: set[tuple[str, str]] = set()
+    sources: set[tuple[str, str, bool]] = set()
     for entry in entries:
         if record := record_of(name, entry):
             records.add(record)
         else:
-            sources |= sources_of(entry, firm)
+            # Betroffen sind auch frühere Treffer dieser Quelle mit Kennung; gibt dieselbe Antwort
+            # solche noch aus, bleiben sie.
+            for number, source, _ in sources_of(name, entry, firm):
+                sources |= {(number, source, False), (number, source, True)}
     return Numbers(records=frozenset(records), sources=frozenset(sources))

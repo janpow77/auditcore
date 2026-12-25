@@ -544,8 +544,9 @@ Paket nicht.
 **Einzelne unbrauchbare Angaben.** Eine Webadresse ohne `http://` oder `https://` bleibt leer
 (`webadresse_ungueltig`). Eine unbekannte Angabe zur Weitergabe gilt als ungeklärt
 (`weitergabe_unbekannt`). Einträge, deren Weitergabe untersagt ist, gibt der Baustein nicht aus und
-speichert sie nicht. Auch aus früheren gespeicherten Antworten verschwinden sie, über die Belegkennung
-oder ohne eine solche über Firma und Quelle. Andere Verstöße gegen den Vertrag verwerfen weiterhin die ganze Antwort.
+speichert sie nicht. Auch aus früheren gespeicherten Antworten verschwinden sie, über die
+Belegkennung oder ohne eine solche über Firma und Quelle. Andere Verstöße gegen den Vertrag
+verwerfen weiterhin die ganze Antwort.
 
 **Eigene Ablage prüfen.** Wer Treffer oder Belege selbst speichert, etwa in Prüfliste, Export oder
 Bericht, fragt vor der Verwendung mit `still_there`, was die Firmendatenbank noch ausgibt:
@@ -563,15 +564,20 @@ protokollieren.
 | Stand | Bedeutung |
 |---|---|
 | `vorhanden` (`PRESENT`) | wird noch ausgegeben |
-| `nicht_mehr_vorhanden` (`GONE`) | gelöscht, zusammengeführt oder untersagt, ohne Unterschied: entfernen |
+| `nicht_mehr_vorhanden` (`GONE`) | gelöscht, zusammengeführt oder untersagt, ohne Unterschied: Angaben nicht weiter ausgeben |
 | `nicht_geprueft` (`UNCHECKED`) | keine sichere Antwort, der Grund steht in `limitations`: nichts entfernen |
 
-Ist eine Firma `GONE`, entfällt alles zu ihr. Bei Ausfall, älterer Gegenstelle, fremder oder
-ungültiger Kennung und bei einer als unvollständig gekennzeichneten Antwort bleibt es bei
-`UNCHECKED`. Fehlen mehr als 10 und mehr als 20 Prozent der Firmen oder der Belege, bleiben auch diese
-`UNCHECKED` (`auffaellig_viele`). Erst wenn eine zweite Abfrage mit Abstand, etwa nach einer Stunde,
-dasselbe ergibt, gilt es; sie läuft mit `accept_many=True`. Deshalb alles in einem Aufruf übergeben,
-er teilt selbst in Pakete.
+Bei Ausfall, älterer Gegenstelle, fremder oder ungültiger Kennung und bei einer als unvollständig
+gekennzeichneten Antwort bleibt es bei `UNCHECKED`. Fehlen mehr als 10 und mehr als 20 Prozent der
+Firmen oder der Belege, bleiben auch diese `UNCHECKED` (`auffaellig_viele`). Dann folgt mit Abstand,
+etwa nach einer Stunde, ein zweiter Lauf mit `accept_many=True`. **Entfernen nur, was im ersten Lauf
+`UNCHECKED` war und im zweiten `GONE` ist.** Der Verbraucher merkt sich dafür das erste Ergebnis. Beide
+Läufe erhalten alle Kennungen in einem Aufruf, nicht in Teilen, sonst greift die Schwelle nicht.
+
+Zusammengeführte Firmen sind unter der alten Kennung `GONE` und erscheinen bei der nächsten Suche unter
+neuer Kennung; eine so entfallene Kennung darf beim Verbraucher keine Zeile verschwinden lassen, sondern
+kennzeichnet sie als neu zuzuordnen. `PRESENT` beim Beleg bestätigt nur den Beleg, nicht seine Zuordnung
+zur übergebenen Firma.
 
 Einen Treffer ohne Belegkennung prüft die Abfrage nur über seine Firma. Wird allein seine Quelle
 untersagt, bemerkt sie das nicht. Solche Treffer ersetzt der Verbraucher bei der nächsten

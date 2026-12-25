@@ -343,3 +343,63 @@ def test_changing_text_of_a_standing_note_still_leaves_a_newer_state(
         server.notes = [{"text": "Liste ist alt"}, {"text": "Quelle fehlt"}]
         answer = CompanySearch(settings).search(QUERY)
     assert "letzter_stand_nicht_gespeichert" in [n.code for n in answer.limitations]
+
+
+def test_allowed_twin_with_a_number_does_not_save_the_forbidden_one(path: Path) -> None:
+    """Dieselbe Firma und Quelle: erlaubt mit Kennung, untersagt ohne."""
+    with company_server() as server:
+        named, bare = place(10), place(10, beleg_id=None, begruendung="Ohne Kennung")
+        server.branches = [named, bare]
+        settings = linked(path, server)
+        CompanySearch(settings).branches(OTHER)
+        server.branches = [named, {**bare, "weitergabe": "untersagt"}]
+        CompanySearch(settings).branches(BRANCH)
+    assert [hit.record for hit in CompanySearch(settings).branches(OTHER).data] == ["r10"]
+    assert b"Ohne Kennung" not in content(path)
+
+
+@pytest.mark.parametrize("code, state", [("", UNCHECKED), ("personen_ausgenommen", PRESENT)])
+def test_reduced_information_counts_like_a_reduced_reconciliation(
+    path: Path, code: str, state: str
+) -> None:
+    extra = {"code": code} if code else {}
+    with company_server() as server:
+        server.change = lambda name, page, value: (
+            {**value, "hinweise": [note("Bestand wird neu geladen", **extra)]}
+            if name == "auskunft"
+            else value
+        )
+        answer = CompanySearch(linked(path, server)).still_there([F1])
+        assert len(sent(server)) == (state == PRESENT)
+    assert states(answer) == [state]
+    assert codes(answer) == ([] if code else ["abgleich_unvollstaendig"])
+
+
+def test_slow_reconciliation_starts_no_pause_but_respects_one(path: Path) -> None:
+    with company_server() as server:
+        connection = server.connection(total=0.5)
+        search = CompanySearch(Settings(path, "lokal", connection, last_state_days=0))
+        server.raw = lambda handler: "abgleich" in handler.path and server.stop.wait(1.0)
+        answer = search.still_there([F1])
+        assert states(answer) == [UNCHECKED] and codes(answer) == ["zeitgrenze"]
+        server.raw = lambda handler: False
+        assert len(search.branches(BRANCH).data) == 2
+        # Ein Ausfall der Suche gilt dagegen auch für diese Abfrage.
+        server.raw = lambda handler: server.stop.wait(1.0)
+        search.branches(BRANCH)
+        before = len(server.requests)
+        assert states(search.still_there([F1])) == [UNCHECKED]
+        assert len(server.requests) == before
+
+
+def test_second_run_removes_only_what_the_first_left_open(path: Path) -> None:
+    """Der vorgeschriebene Weg eines Verbrauchers."""
+    wanted = keys(range(1, 21))
+    with company_server() as server:
+        search = CompanySearch(linked(path, server))
+        server.deleted = {f"f{number}" for number in range(1, 13)}
+        first = search.still_there(wanted).data.companies
+        server.deleted = {f"f{number}" for number in range(2, 14)}
+        second = search.still_there(wanted, accept_many=True).data.companies
+    remove = [key for key in wanted if first[key] == UNCHECKED and second[key] == GONE]
+    assert remove == keys(range(2, 13)) and second[wanted[12]] == GONE

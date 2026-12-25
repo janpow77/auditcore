@@ -303,9 +303,11 @@ class CompanySearch:
         """Welche eigenen gespeicherten Firmen und Belege gibt die Firmendatenbank noch aus?
 
         ``records`` sind Paare aus Firmenschlüssel und Belegkennung (``BranchHit.record``,
-        ``SourceRecord.key``). Entfernen darf der Aufrufer nur, was GONE ist. Fehlt auffällig
-        viel, bleibt das UNCHECKED; ``accept_many`` ist für eine zweite Abfrage mit Abstand.
-        Hängt nicht vom letzten Stand ab und ändert nichts.
+        ``SourceRecord.key``). Alles in einem Aufruf übergeben, nicht in Teilen.
+        Fehlt auffällig viel, bleibt das UNCHECKED. Dann folgt mit Abstand ein zweiter Lauf mit
+        ``accept_many``: Entfernen nur, was im ersten Lauf UNCHECKED war und im zweiten GONE ist.
+        GONE heißt auch: zusammengeführt. PRESENT beim Beleg bestätigt nicht seine Zuordnung zur
+        übergebenen Firma. Hängt nicht vom letzten Stand ab und ändert nichts.
         """
         if self.remote is None:
             text = "Es ist keine Firmendatenbank verknüpft."

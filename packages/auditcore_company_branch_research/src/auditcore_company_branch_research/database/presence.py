@@ -61,13 +61,18 @@ def _once(ask: Ask, stock: str, part: Numbers, deadline: float) -> Numbers:
     body = {"firmen": sorted(part.firms), "belege": sorted(part.records)}
     reply = ask(body, deadline)
     same_stock(reply, stock)
+    _complete(reply)
+    entry = Fields(reply.data)
+    return part & Numbers(frozenset(entry.texts("firmen")), frozenset(entry.texts("belege")))
+
+
+def _complete(reply: Reply) -> None:
+    """Wirft, wenn die Antwort sich selbst als gemindert bezeichnet."""
     if any(entry.reduces and entry.code not in _HARMLESS for entry in reply.limitations):
         raise SourceError(
             "abgleich_unvollstaendig",
             "Die Firmendatenbank nennt den Abgleich selbst unvollständig; er zählt nicht.",
         )
-    entry = Fields(reply.data)
-    return part & Numbers(frozenset(entry.texts("firmen")), frozenset(entry.texts("belege")))
 
 
 def compare(ask: Ask, stock: str, known: Numbers, deadline: float) -> Checked:
@@ -111,6 +116,7 @@ def look_up(
     try:
         # Erst der Bestand: Kennungen einer anderen Firmendatenbank gehen nicht hinaus.
         info = call("auskunft", None)
+        _complete(info)
     except SourceError as exc:
         return replace(wanted, limitations=(_failed(exc),))
     prefix = database_key(info.stock, "")
@@ -148,6 +154,7 @@ def _notes(checked: Checked, foreign: int, accept_many: bool) -> Iterator[Limita
         yield Limitation(
             "auffaellig_viele",
             f"Auffällig viel fehlt auf einmal: {len(gone.firms)} von {len(asked.firms)} Firmen "
-            f"und {len(gone.records)} von {len(asked.records)} Belegen. Das gilt erst, wenn "
-            "eine spätere Abfrage es bestätigt.",
+            f"und {len(gone.records)} von {len(asked.records)} Belegen. Entfernen "
+            "erst nach einem zweiten Lauf mit Abstand, und nur, was hier ungeprüft blieb und dort "
+            "fehlt.",
         )

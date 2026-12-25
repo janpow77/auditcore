@@ -51,7 +51,7 @@ def _lost(name: str, firm: str, entry: Mapping[str, object], gone: Numbers) -> b
     """Stammt der Eintrag aus einem entfallenen Beleg oder einer untersagten Quelle?"""
     owner = firm if name == "belege" else ""
     return record_of(name, entry) in gone.records or not gone.sources.isdisjoint(
-        sources_of(entry, owner)
+        sources_of(name, entry, owner)
     )
 
 
