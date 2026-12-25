@@ -33,8 +33,10 @@ python -m pip install -r https://github.com/janpow77/auditcore/releases/download
 Vor der Veröffentlichung bestand am 25.12.2026 die Installationsprüfung der 39
 Pakete: Paketbau, selektive pip-Installation mit Funktionsprüfung und
 Entfernung, APT-Installation, Upgrade und Entfernung (zusammen 290
-Prüfschritte), dazu die PDF-/Excel-Ausgabe. Ein anonymer Installationsnachweis
-gegen den öffentlichen Pfad liegt für v0.23.0 nicht vor. Der Bibliotheksrelease
+Prüfschritte), dazu die PDF-/Excel-Ausgabe. Danach ließ
+sich `auditcore_company_branch_research` 0.3.0 ohne Anmeldung aus dem
+öffentlichen Paketindex installieren und bestand die Funktionsprüfung. Der
+Workflow `npm-publish` übersprang alle zwölf Pakete. Der Bibliotheksrelease
 stellt produktive Anwendungen nicht automatisch um.
 
 ## Historischer Stand v0.22.0
