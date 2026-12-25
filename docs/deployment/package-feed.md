@@ -27,6 +27,9 @@ Der bestehende Signaturschlüssel bleibt unverändert:
 python -m pip install -r https://github.com/janpow77/auditcore/releases/download/v0.23.1/requirements-auditcore_company_branch_research.txt
 ```
 
+Nach der Veröffentlichung ließ sich `auditcore_company_branch_research` 0.3.1
+ohne Anmeldung aus dem öffentlichen Paketindex installieren und bestand die
+Funktionsprüfung. Der Workflow `npm-publish` übersprang alle zwölf Pakete.
 Der Bibliotheksrelease stellt produktive Anwendungen nicht automatisch um.
 
 ## Historischer Stand v0.23.0
