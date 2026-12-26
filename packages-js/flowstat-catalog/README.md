@@ -10,16 +10,16 @@ Anwendung.
 
 ## Installation
 
-Installation von Version 0.1.0
+Installation von Version 0.1.1 aus dem Release-Archiv
 
 ```sh
-npm install @auditcore/flowstat-catalog
+npm install ./auditcore-flowstat-catalog-0.1.1.tgz
 ```
 
 Ohne Registry-Zugang der Tarball aus dem GitHub-Release:
 
 ```sh
-npm install @auditcore/flowstat-catalog@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-flowstat-catalog-0.1.0.tgz
+npm install @auditcore/flowstat-catalog@https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore-flowstat-catalog-0.1.1.tgz
 ```
 
 Anleitung mit Integritätsprüfung:
@@ -42,6 +42,19 @@ console.log(block.name, block.symbol, family?.color)
 // Mehrere Kennungen: Die Art wird geteilt und die Parameter entscheiden nicht.
 if (blockIdsForNode('ml').length !== 6) throw new Error('unerwartet eindeutig')
 ```
+
+## Unternehmensrecherche
+
+Bei `company_research` ordnet der Katalog `modus: "nachrecherche"` der
+Branchenrecherche zu, `"bestand"` dem Eingrenzen einer Firmentabelle und
+`"monitor"` der Branchenbeobachtung. Andere oder fehlende Werte führen
+weiterhin zu `company_check`. Das gilt auch für die gespeicherten
+Rechercheergebnisse im Portal. Die Zuordnung führt keine Suche aus.
+
+Für die Anzeige behandelt der Katalog Groß- und Kleinschreibung bei Varianten
+gleich. So führt auch `MONITOR` zur Branchenbeobachtung. Der Designer verlangt
+bei der Ausführung `monitor`. Bei einem Fremdimport muss die Anwendung die
+gespeicherten Parameter vor dem Start prüfen.
 
 ## Einbindung
 

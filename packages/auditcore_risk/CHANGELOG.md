@@ -1,5 +1,9 @@
 # Changelog – auditcore_risk
 
+## 0.4.5 – 2026-12-26
+
+Die feste Abhängigkeit folgt auditcore_compute 0.1.1. Die Regeln bleiben unverändert.
+
 ## 0.4.4 – 2026-12-22 – Release v0.22.0
 
 Keine Verhaltensänderung außer der Versionskennung (`LIBRARY` in den

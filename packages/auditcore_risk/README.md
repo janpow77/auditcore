@@ -319,7 +319,7 @@ Details und alle Entscheidungen: [docs/behavior-changes.md](docs/behavior-change
 ## Abhängigkeiten
 
 Python ≥ 3.11, `auditcore_common==0.2.2` (gemeinsame Hilfsfunktionen, nur
-Standardbibliothek), `auditcore_compute==0.1.0` (Cent-Umrechnung, Soll-/Ist-Abgleich
+Standardbibliothek), `auditcore_compute==0.1.1` (Cent-Umrechnung, Soll-/Ist-Abgleich
 und Faktorisierung) mit `numpy>=1.24` (Spaltenpfad) und
 `auditcore_entity_matching==0.2.6` (Normalisierung für RF09). Optional: `auditcore_entity_matching[fuzzy]==0.2.6` über `[fuzzy]`,
 `pandas>=2.1` über `[pandas]`, `auditcore_procurement==0.4.1` über

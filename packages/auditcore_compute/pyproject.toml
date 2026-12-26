@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "auditcore_compute"
-version = "0.1.0"
+version = "0.1.1"
 description = "Deterministic numeric kernels for audit data: optional Numba JIT with Python fallback, cent-exact quotas and interest, plausibility checks"
 readme = "README.md"
 requires-python = ">=3.11"

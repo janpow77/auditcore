@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.24.1 – 2026-12-26
+
+Beide FlowStat-Kataloge 0.1.1 unterscheiden drei Arten der Unternehmensrecherche.
+`auditcore_compute` 0.1.1 rundet Personalkosten je Zeile auf Cent.
+`auditcore_risk` 0.4.5 bindet diese Version mit unveränderten Regeln ein.
+
 ## v0.24.0 – 2026-12-26
 
 Neu sind `auditcore_flowstat_catalog` und `@auditcore/flowstat-catalog` in Version
