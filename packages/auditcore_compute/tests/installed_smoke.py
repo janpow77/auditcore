@@ -5,7 +5,13 @@ from importlib.metadata import distribution
 from importlib.util import find_spec
 
 from auditcore_compute import engine_report, to_cents_buffer, use_python
-from auditcore_compute.finance import check_quota, cofinancing, interest_cents, rate_table
+from auditcore_compute.finance import (
+    check_quota,
+    cofinancing,
+    interest_cents,
+    personnel_costs,
+    rate_table,
+)
 from auditcore_compute.stats import deterministic_sum
 from auditcore_compute.validation import double_funding, reconcile
 
@@ -13,9 +19,10 @@ from auditcore_compute.validation import double_funding, reconcile
 def main() -> None:
     """Quota, interest, plausibility and statistics on the installed engine and in Python."""
     package = distribution("auditcore_compute")
-    assert package.version == "0.1.0"
+    assert package.version == "0.1.1"
     assert [r for r in package.requires or [] if "extra ==" not in r] == ["numpy>=1.24"]
     assert find_spec("auditcore") is None
+    assert personnel_costs(["A", "A"], [0.5, 0.5], [0.01, 0.01]).total_cents == 2
     eligible = to_cents_buffer(["1000.00", "333.33", "0.05"])
     split = cofinancing(eligible, "0.4")
     assert split.share.tolist() == [40000, 13333, 2]
