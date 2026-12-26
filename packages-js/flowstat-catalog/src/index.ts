@@ -15,6 +15,30 @@ const CUSTOM_KIND = 'custom:*'
 
 const shared = data as unknown as Catalog
 
+const byKind = new Map<string, { id: string; ref: KindRef }[]>()
+const labels = new Map<string, Map<string, string | undefined>>()
+
+for (const { id, kinds, fields } of shared.blocks) {
+  for (const ref of kinds) {
+    const entries = byKind.get(ref.kind) ?? []
+    entries.push({ id, ref })
+    byKind.set(ref.kind, entries)
+  }
+  for (const field of fields) {
+    const names = labels.get(field.name) ?? new Map<string, string | undefined>()
+    for (const kind of ['', ...field.kinds]) {
+      const conflict = names.has(kind) && names.get(kind) !== field.label
+      names.set(kind, conflict ? undefined : field.label)
+    }
+    labels.set(field.name, names)
+  }
+}
+
+/** Eindeutige Feldbezeichnung für eine Art oder über den gesamten Katalog. */
+export function fieldLabel(name: string, kind = ''): string | undefined {
+  return labels.get(name)?.get(kind)
+}
+
 /** Vollständiger Katalog; jeder Aufruf liefert eine unabhängige Kopie. */
 export function loadCatalog(): Catalog {
   return structuredClone(shared)
@@ -34,9 +58,7 @@ export function findBlock(id: string): Block | undefined {
 export function blockIdsForNode(kind: string, params?: Params | null): string[] {
   const values = params ?? {}
   const wanted = kind.startsWith(CUSTOM_PREFIX) ? CUSTOM_KIND : kind
-  const refs = shared.blocks.flatMap((block) =>
-    block.kinds.filter((ref) => ref.kind === wanted).map((ref) => ({ id: block.id, ref })),
-  )
+  const refs = byKind.get(wanted) ?? []
   const variant = selectedVariant(wanted, values)
   const byParam = refs.filter(({ ref }) => ref.whenParam !== undefined && isSet(values[ref.whenParam]))
   const byVariant = refs.filter(({ ref }) => variant !== undefined && ref.variants?.includes(variant))

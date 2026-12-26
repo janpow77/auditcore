@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { blockIdsForNode, findBlock, loadCatalog } from '../src'
+import { blockIdsForNode, fieldLabel, findBlock, loadCatalog } from '../src'
 
 const python = resolve(import.meta.dirname, '../../../packages/auditcore_flowstat_catalog')
 const read = (path: string): unknown => JSON.parse(readFileSync(resolve(python, path), 'utf8'))
@@ -39,4 +39,20 @@ describe('Bausteinkatalog', () => {
     loadCatalog().blocks.length = 0
     expect(loadCatalog().blocks).toHaveLength(91)
   })
+})
+
+it('liefert nur eindeutige Feldnamen und behandelt geerbte Eigenschaften als unbekannt', () => {
+  expect(fieldLabel('input_dataframe_id', 'upload')).toBe('DataFrame-Storage-ID')
+  expect(fieldLabel('constructor')).toBeUndefined()
+  expect(fieldLabel('input_dataframe_id', 'unbekannt')).toBeUndefined()
+  const labels = new Map<string, Set<string>>()
+  for (const { fields } of loadCatalog().blocks) {
+    for (const { name, label } of fields) {
+      const values = labels.get(name) ?? new Set<string>()
+      labels.set(name, values.add(label))
+    }
+  }
+  for (const [name, values] of labels) {
+    expect(fieldLabel(name)).toBe(values.size === 1 ? [...values][0] : undefined)
+  }
 })

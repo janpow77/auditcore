@@ -254,9 +254,9 @@
       "symbol": "badge-check",
       "shape": "schild",
       "description": "Prüft IBAN, BIC, USt-IdNr., Steuer-ID, LEI und Registernummer auf Aufbau und Prüfziffer.",
-      "kinds": [],
+      "kinds": [{"kind": "identifier_check"}],
       "fields": [],
-      "open": ["kinds", "fields", "help"]
+      "open": ["fields", "help"]
     },
     {
       "id": "sanctions",
@@ -266,9 +266,9 @@
       "symbol": "shield-alert",
       "shape": "schild",
       "description": "Vergleicht Namen mit Sanktions- und Ausschlusslisten. Treffer sind Hinweise.",
-      "kinds": [],
+      "kinds": [{"kind": "sanctions_check"}],
       "fields": [],
-      "open": ["kinds", "fields", "help"]
+      "open": ["fields", "help"]
     },
     {
       "id": "ownership",
@@ -278,9 +278,9 @@
       "symbol": "waypoints",
       "shape": "netz",
       "description": "Zeigt Beteiligungen, gemeinsame Vertretung und gemeinsame Anschrift als Netz.",
-      "kinds": [],
+      "kinds": [{"kind": "entity_links"}],
       "fields": [],
-      "open": ["kinds", "fields", "help"]
+      "open": ["fields", "help"]
     },
     {
       "id": "official_stats",
@@ -699,9 +699,9 @@
       "symbol": "clipboard-check",
       "shape": "lupe",
       "description": "Prüft Regeln je Spalte: Pflichtangabe, Wertebereich, Format und Eindeutigkeit.",
-      "kinds": [],
+      "kinds": [{"kind": "data_check"}],
       "fields": [],
-      "open": ["kinds", "fields", "help"]
+      "open": ["fields", "help"]
     },
     {
       "id": "pseudonymise",
@@ -1459,9 +1459,9 @@
       "symbol": "gavel",
       "shape": "amt",
       "description": "Prüft Schwellenwerte, aufgeteilte Lose und Direktaufträge knapp unter einer Grenze.",
-      "kinds": [],
+      "kinds": [{"kind": "procurement_thresholds"}],
       "fields": [],
-      "open": ["kinds", "fields", "help"]
+      "open": ["fields", "help"]
     },
     {
       "id": "deminimis",
@@ -1471,9 +1471,9 @@
       "symbol": "hand-coins",
       "shape": "muenzen",
       "description": "Summiert De-minimis-Beihilfen je einziges Unternehmen im maßgeblichen Zeitraum.",
-      "kinds": [],
+      "kinds": [{"kind": "de_minimis"}],
       "fields": [],
-      "open": ["kinds", "fields", "help"]
+      "open": ["fields", "help"]
     },
     {
       "id": "risk",
@@ -1483,9 +1483,9 @@
       "symbol": "sliders-horizontal",
       "shape": "ziel",
       "description": "Bewertet Zeilen nach Regeln mit Gewicht und zeigt den Beitrag jeder Regel.",
-      "kinds": [],
+      "kinds": [{"kind": "risk_score"}],
       "fields": [],
-      "open": ["kinds", "fields", "help"]
+      "open": ["fields", "help"]
     },
     {
       "id": "sample_plan",
@@ -1497,6 +1497,7 @@
       "description": "Bestimmt die Wesentlichkeit und unterteilt die Grundgesamtheit vor der Ziehung.",
       "help": {"whenToUse": "Vor jeder Ziehung.", "whenNotToUse": "Wenn Wesentlichkeit und Aufteilung bereits im Prüfungsplan stehen."},
       "kinds": [
+        {"kind": "sample_plan"},
         {"kind": "materiality_assessment"},
         {"kind": "population_segmentation"},
         {"kind": "sampling", "variants": ["materiality_assessment", "population_segmentation"]}
@@ -2145,9 +2146,9 @@
       "symbol": "search-check",
       "shape": "lupe",
       "description": "Schätzt aus einer Stichprobe die Abweichungsquote mit Obergrenze.",
-      "kinds": [],
+      "kinds": [{"kind": "attribute_sample"}],
       "fields": [],
-      "open": ["kinds", "fields", "help"]
+      "open": ["fields", "help"]
     },
     {
       "id": "ter_rer",
@@ -2157,9 +2158,9 @@
       "symbol": "percent",
       "shape": "torte",
       "description": "Berechnet Gesamtfehlerquote und Restfehlerquote getrennt und weist Korrekturen einzeln aus.",
-      "kinds": [],
+      "kinds": [{"kind": "error_rates"}],
       "fields": [],
-      "open": ["kinds", "fields", "help"]
+      "open": ["fields", "help"]
     },
     {
       "id": "error_type",
@@ -2169,9 +2170,9 @@
       "symbol": "tags",
       "shape": "stempel",
       "description": "Schlägt zu Feststellungen eine Fehlerart aus dem Katalog vor.",
-      "kinds": [],
+      "kinds": [{"kind": "finding_types"}],
       "fields": [],
-      "open": ["kinds", "fields", "help"]
+      "open": ["fields", "help"]
     },
     {
       "id": "stat_tests",
@@ -3028,9 +3029,9 @@
       "symbol": "locate-fixed",
       "shape": "karte",
       "description": "Findet Punkte im Umkreis oder innerhalb einer Fläche.",
-      "kinds": [],
+      "kinds": [{"kind": "radius_area"}],
       "fields": [],
-      "open": ["kinds", "fields", "help"]
+      "open": ["fields", "help"]
     },
     {
       "id": "export",
@@ -3088,9 +3089,9 @@
       "symbol": "file-search",
       "shape": "waage",
       "description": "Prüft Zahlen im Berichtstext gegen die Ergebnistabellen und nennt die Fundstelle.",
-      "kinds": [],
+      "kinds": [{"kind": "number_check"}],
       "fields": [],
-      "open": ["kinds", "fields", "help"]
+      "open": ["fields", "help"]
     },
     {
       "id": "manifest",
