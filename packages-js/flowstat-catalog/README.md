@@ -52,7 +52,7 @@ gibt es in `lucide-react` 1.73.0 und `lucide-vue-next` 1.0.0.
 ## API-Überblick
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Exporte der Einstiegspunkte aus `package.json#exports` (13):
+Exporte der Einstiegspunkte aus `package.json#exports` (14):
 
 | Einstieg | Name | Art | Kurzbeschreibung (erste JSDoc-Zeile) | Modul |
 |---|---|---|---|---|
@@ -67,7 +67,7 @@ Exporte der Einstiegspunkte aus `package.json#exports` (13):
 | `@auditcore/flowstat-catalog` | `KindRef` | Schnittstelle | Gespeicherte Art; geteilte Arten sind über Variante oder Parameter eingegrenzt. | `types` |
 | `@auditcore/flowstat-catalog` | `OpenPart` | Typ | Teile eines Bausteins, die fehlen oder unvollständig sind. | `types` |
 | `@auditcore/flowstat-catalog` | `blockIdsForNode` | Funktion | Kennungen der Bausteine, die einen gespeicherten Knoten beschreiben. | `index` |
-| `@auditcore/flowstat-catalog` | `fieldLabel` | Funktion | Eindeutige Feldbezeichnung, optional für eine Art. | `index` |
+| `@auditcore/flowstat-catalog` | `fieldLabel` | Funktion | Eindeutige Feldbezeichnung für eine Art oder über den gesamten Katalog. | `index` |
 | `@auditcore/flowstat-catalog` | `findBlock` | Funktion | Baustein mit dieser Kennung oder `undefined`. | `index` |
 | `@auditcore/flowstat-catalog` | `loadCatalog` | Funktion | Vollständiger Katalog; jeder Aufruf liefert eine unabhängige Kopie. | `index` |
 <!-- api-overview:end -->
