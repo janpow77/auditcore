@@ -56,7 +56,7 @@ assert baustein["open"] == ["kinds", "fields", "help"]
 ## API-Überblick
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Öffentliche Namen aus `auditcore_flowstat_catalog.__all__` (14):
+Öffentliche Namen aus `auditcore_flowstat_catalog.__all__` (16):
 
 | Name | Art | Kurzbeschreibung (erste Docstring-Zeile) | Modul |
 |---|---|---|---|
@@ -70,10 +70,12 @@ assert baustein["open"] == ["kinds", "fields", "help"]
 | `Option` | TypedDict | Selectable value of an ``enum`` field. | `_types` |
 | `Step` | Datenklasse | Gespeicherte Art, Status und druckbarer Marker. | `_steps` |
 | `block_ids_for_node` | Funktion | Return the ids of the blocks that describe a stored node. | `_access` |
+| `complete_trail` | Funktion | Prüft Laufabschluss, Anzahl und Endstände der protokollierten Schritte. | `_steps` |
 | `describe_step` | Funktion | Nur bekannte Statuszusätze abtrennen. Eigene Arten enthalten selbst einen Doppelpunkt. | `_steps` |
 | `find_block` | Funktion | Return the block with this identifier, or ``None``. | `_access` |
 | `load_catalog` | Funktion | Return the complete catalog; every call yields an independent copy. | `_access` |
 | `load_schema` | Funktion | Return the JSON schema of the catalog file. | `_access` |
+| `status_label` | Funktion | Deutsche Bezeichnung des Lauf- oder Schrittstatus für Berichte. | `_steps` |
 <!-- api-overview:end -->
 
 ## Aufbau der Daten
