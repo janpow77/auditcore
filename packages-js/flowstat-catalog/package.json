@@ -1,6 +1,6 @@
 {
   "name": "@auditcore/flowstat-catalog",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Gemeinsame Beschreibung der FlowStat-Bausteine – dieselben Daten wie auditcore_flowstat_catalog",
   "license": "MIT",
   "repository": {

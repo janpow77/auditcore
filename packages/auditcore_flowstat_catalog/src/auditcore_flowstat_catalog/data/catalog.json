@@ -1,6 +1,6 @@
 {
   "schema": "auditcore_flowstat_catalog/1",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "families": [
     {"id": "input", "name": "Eingabe", "color": "#475569"},
     {"id": "research", "name": "Recherche", "color": "#1D4ED8"},
@@ -68,6 +68,7 @@
     "ziel"
   ],
   "selectors": {
+    "company_research": ["modus"],
     "aggregate": ["sub_kind", "method"],
     "analysis": ["analysisType", "analysis_type", "sub_kind"],
     "audit_tests": ["test_type", "sub_kind"],
@@ -213,9 +214,9 @@
         "whenToUse": "Wenn zu Branche und Gebiet Unternehmen gesucht werden.",
         "whenNotToUse": "Als Nachweis der Vollständigkeit; Beträge verschiedener Quellen nicht addieren."
       },
-      "kinds": [],
+      "kinds": [{"kind": "company_research", "variants": ["nachrecherche"]}],
       "fields": [],
-      "open": ["kinds", "fields"]
+      "open": ["fields"]
     },
     {
       "id": "company_filter",
@@ -229,9 +230,9 @@
         "whenToUse": "Wenn eine Firmentabelle vorliegt und eingegrenzt werden soll.",
         "whenNotToUse": "Wenn neue Unternehmen gesucht werden; dafür „Branchenrecherche“ verwenden."
       },
-      "kinds": [],
+      "kinds": [{"kind": "company_research", "variants": ["bestand"]}],
       "fields": [],
-      "open": ["kinds", "fields"]
+      "open": ["fields"]
     },
     {
       "id": "sector_monitor",
@@ -242,9 +243,9 @@
       "shape": "ziel",
       "description": "Verfolgt die Unternehmen einer Branche über mehrere Stände.",
       "help": {"whenToUse": "Wenn eine Branche über mehrere Stände verfolgt wird.", "whenNotToUse": "Ohne angeschlossene Tabelle."},
-      "kinds": [],
+      "kinds": [{"kind": "company_research", "variants": ["monitor"]}],
       "fields": [],
-      "open": ["kinds", "fields"]
+      "open": ["fields"]
     },
     {
       "id": "identifiers",
