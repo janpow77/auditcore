@@ -113,6 +113,7 @@
     "transform"
   ],
   "variants": {
+    "company_research": ["bestand", "monitor", "nachrecherche"],
     "analysis": [
       "chi_square_test",
       "core_benford",
