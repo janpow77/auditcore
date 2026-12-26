@@ -9,6 +9,8 @@ def main() -> None:
     assert load_schema()["type"] == "object"
     assert block_ids_for_node("sampling", {"method": "MUS"}) == ("mus",)
     assert find_block("mus") is not None
+    assert block_ids_for_node("company_research", {"modus": "bestand"}) == ("company_filter",)
+    assert block_ids_for_node("company_research", {"storage_id": "s-1"}) == ("company_check",)
     print("auditcore_flowstat_catalog ok")
 
 

@@ -130,6 +130,7 @@ EXPECTED_SOURCES: dict[str, frozenset[tuple[str, str]]] = {
         {
             ("janpow77/audit-portal", "3b8a4bc6fa57c498802036c2dbb7faa4a160a2a1"),
             ("janpow77/audit_designer", "1c315f28ad971c120ea6a617b8ab3820e13876a9"),
+            ("janpow77/audit_designer", "fc750da9a3e29f498bda04354e60738a771c083b"),
         }
     ),
     # Neuimplementierung; Ausgangspunkt ci/runner im selben Repository.

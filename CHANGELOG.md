@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `auditcore_flowstat_catalog` und `@auditcore/flowstat-catalog` 0.1.1
+  unterscheiden drei Varianten der Unternehmensrecherche anhand des
+  gespeicherten Modus. Die Zuordnung für gespeicherte Portalstände bleibt erhalten.
+
 - `@auditcore/bookmarks` 0.1.0 (neu): Merken mit Stand und Notiz für Seiten
   ohne Bauwerkzeug (eine JS- und eine CSS-Datei) und für React. Austauschbarer
   Speicher mit Fassungsprüfung, geprüfter Import mit Vorschau, Übernahme älterer

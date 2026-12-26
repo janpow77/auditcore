@@ -11,11 +11,11 @@ weit er dort umgesetzt ist, entscheidet und zeigt die Anwendung.
 
 ## Installation
 
-Version 0.1.0 ist noch nicht veröffentlicht. Nach dem Release aus dem
+Version 0.1.1 ist noch nicht veröffentlicht. Nach dem Release aus dem
 Paketindex von auditcore (PEP 503, jede Datei mit SHA-256 verlinkt):
 
 ```bash
-python -m pip install 'auditcore_flowstat_catalog==0.1.0' \
+python -m pip install 'auditcore_flowstat_catalog==0.1.1' \
   --index-url https://janpow77.github.io/auditcore/simple/
 ```
 
@@ -23,7 +23,7 @@ Hashgebunden in einer `requirements.txt` (Direkt-URL und `sha256` stehen dann im
 Index unter `https://janpow77.github.io/auditcore/simple/auditcore-flowstat-catalog/`):
 
 ```text
-auditcore_flowstat_catalog @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_flowstat_catalog-0.1.0-py3-none-any.whl#sha256=<sha256>
+auditcore_flowstat_catalog @ https://github.com/janpow77/auditcore/releases/download/v<release>/auditcore_flowstat_catalog-0.1.1-py3-none-any.whl#sha256=<sha256>
 ```
 
 Debian/Ubuntu über die signierte APT-Quelle des Releases
@@ -102,12 +102,32 @@ Mit genau einem Eintrag gilt dieser, sonst bleibt der Knoten mehrdeutig.
 Auflösung sieht nur die übergebenen Parameter; der Aufrufer nimmt `sub_kind`
 dann mit auf. Eigene Bausteine (`custom:<uuid>`) stehen unter `custom:*`.
 
+**Unternehmensrecherche.** Für `company_research` unterscheidet der Katalog
+drei ausdrücklich gespeicherte Werte von `modus`.
+
+| Modus | Baustein |
+|---|---|
+| `nachrecherche` | `sector_search` – Branchenrecherche |
+| `bestand` | `company_filter` – Firmenbestand eingrenzen |
+| `monitor` | `sector_monitor` – Branche beobachten |
+
+Ohne Modus und bei anderen Werten bleibt die allgemeine Zuordnung
+`company_check` erhalten. Das Portal liest nur einen gespeicherten Stand über
+`storage_id`. Der Designer verwendet ohne Modus bei der Ausführung `bestand`.
+Für diese Vorgabe kann der Designer vor der Zuordnung `modus` ergänzen.
+Der Katalog selbst ändert keine gespeicherten Angaben.
+
+Für die Anzeige behandelt der Katalog Groß- und Kleinschreibung bei Varianten
+gleich. So führt auch `MONITOR` zur Branchenbeobachtung. Der Designer verlangt
+bei der Ausführung `monitor`. Bei einem Fremdimport muss die Anwendung die
+gespeicherten Parameter vor dem Start prüfen.
+
 **Felder.** Aufgenommen sind gemeinsame Felder. Vorgabewerte, Grenzen und
 Feldhilfen legt die Anwendung fest.
 
 **Offene Angaben.** `open` nennt je Baustein, was fehlt oder unvollständig ist:
 `kinds` (noch keine gespeicherte Art), `fields`, `help`; an einem Feld
-`options`. Stand 0.1.0: 7 Bausteine ohne Art, 50 mit offenen Feldern, 19 ohne
+`options`. Stand 0.1.1: 4 Bausteine ohne Art, 50 mit offenen Feldern, 19 ohne
 Hilfe.
 
 ## Profile und Konfiguration
@@ -119,7 +139,7 @@ Keine. Der Katalog ist für alle Anwendungen gleich.
 Namen, Arten, Varianten und Felder stammen aus den FlowStat-Modulen von
 audit_designer und audit-portal (Stände in `provenance.json`); Beschreibungen
 und Hilfen sind neu geschrieben. `tests/fixtures/service_kinds.json` hält
-90 Arten und 106 Varianten der Dienste fest, dazu unter `storedKinds` sechs
+103 Arten und 110 Varianten der Dienste fest, dazu unter `storedKinds` sechs
 Arten aus der Oberfläche oder älteren Abläufen, die kein Dienst ausführt:
 `component`, `custom`, `metanode`, `personnel_costs`, `stat_tests` und
 `transform`. Die Tests verlangen, dass jede Variante genau einem Baustein
@@ -127,7 +147,7 @@ zugeordnet ist und Katalog und Liste dieselben Arten enthalten.
 
 ## Bewusste Verhaltensabweichungen
 
-Keine: Das Paket ersetzt keine Funktion einer Anwendung.
+Die Zuordnung beschreibt gespeicherte Angaben. Die Ausführung bleibt Aufgabe der Anwendung.
 
 ## Abhängigkeiten
 

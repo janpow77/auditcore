@@ -1,4 +1,4 @@
-auditcore_flowstat_catalog 0.1.0 — attribution and authorization
+auditcore_flowstat_catalog 0.1.1 — attribution and authorization
 
 Block names, families, symbols, stored node kinds and field names were
 collected from the FlowStat modules of audit_designer and audit-portal
