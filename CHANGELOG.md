@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.24.0 – 2026-12-26
+
+Neu sind `auditcore_flowstat_catalog` und `@auditcore/flowstat-catalog` in Version
+0.1.0. Beide liefern den gemeinsamen Katalog mit 91 FlowStat-Bausteinen.
+Python prüft zusätzlich den Laufabschluss und die Schrittzustände für Berichte.
+Alle bisherigen Pakete bleiben auf dem Stand von v0.23.1.
+
 ## v0.23.1 – 2026-12-25
 
 Versionen: `auditcore_company_branch_research` 0.3.1 (Patch); alle übrigen Pakete
