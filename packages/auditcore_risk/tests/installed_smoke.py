@@ -18,11 +18,11 @@ from auditcore_risk import (
 def main() -> None:
     """Exercise both legacy profiles and the optional-extra boundaries."""
     package = distribution("auditcore_risk")
-    assert package.version == "0.4.4"
+    assert package.version == "0.4.5"
     runtime = [r for r in package.requires or [] if "extra ==" not in r]
     assert runtime == [
         "auditcore_common==0.2.2",
-        "auditcore_compute==0.1.0",
+        "auditcore_compute==0.1.1",
         "auditcore_entity_matching==0.2.6",
         "numpy>=1.24",
     ], runtime

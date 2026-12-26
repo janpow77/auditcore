@@ -1,5 +1,9 @@
 # Changelog auditcore_compute
 
+## 0.1.1 – unveröffentlicht
+
+Personalkosten werden je Zeile centgenau gerundet und nach Kennung summiert.
+
 ## Unreleased – Laufzeitoptimierung
 
 - `PreparedRates` hält fertig aufbereitete Quoten für mehrere Betragsspalten;
