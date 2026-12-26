@@ -56,7 +56,7 @@ assert baustein["open"] == ["fields", "help"]
 ## API-Überblick
 
 <!-- api-overview:start (generiert: python scripts/docs/api_overview.py --write) -->
-Öffentliche Namen aus `auditcore_flowstat_catalog.__all__` (12):
+Öffentliche Namen aus `auditcore_flowstat_catalog.__all__` (16):
 
 | Name | Art | Kurzbeschreibung (erste Docstring-Zeile) | Modul |
 |---|---|---|---|
@@ -68,10 +68,14 @@ assert baustein["open"] == ["fields", "help"]
 | `Help` | TypedDict | Short usage advice. | `_types` |
 | `KindRef` | TypedDict | Stored node kind a block stands for, narrowed by variant or parameter if shared. | `_types` |
 | `Option` | TypedDict | Selectable value of an ``enum`` field. | `_types` |
+| `Step` | Datenklasse | Gespeicherte Art, Status und druckbarer Marker. | `_steps` |
 | `block_ids_for_node` | Funktion | Return the ids of the blocks that describe a stored node. | `_access` |
+| `complete_trail` | Funktion | Prüft Laufabschluss, Anzahl und Endstände der protokollierten Schritte. | `_steps` |
+| `describe_step` | Funktion | Nur bekannte Statuszusätze abtrennen. Eigene Arten enthalten selbst einen Doppelpunkt. | `_steps` |
 | `find_block` | Funktion | Return the block with this identifier, or ``None``. | `_access` |
 | `load_catalog` | Funktion | Return the complete catalog; every call yields an independent copy. | `_access` |
 | `load_schema` | Funktion | Return the JSON schema of the catalog file. | `_access` |
+| `status_label` | Funktion | Deutsche Bezeichnung des Lauf- oder Schrittstatus für Berichte. | `_steps` |
 <!-- api-overview:end -->
 
 ## Aufbau der Daten
@@ -146,3 +150,10 @@ Herkunftsnachweis in [`provenance.json`](provenance.json).
 ## Änderungen
 
 Alle Änderungen sind im [Changelog](CHANGELOG.md) verzeichnet.
+
+## Status im Laufnachweis
+
+`describe_step("custom:abc:cancelled")` liefert die gespeicherte Art
+`custom:abc`, den Status `cancelled` und den Marker `[ABGEBROCHEN]`.
+Eigene Arten behalten ihren Doppelpunkt. Übernommene Ergebnisse sind als
+solche erkennbar. Ein leerer Eintrag hat den Status `unknown`.
