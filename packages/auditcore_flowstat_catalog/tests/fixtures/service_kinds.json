@@ -207,6 +207,7 @@
       "precision_calculation",
       "srs",
       "srs_einfach",
+      "srs_amount",
       "srs_simple",
       "srs_standard",
       "srs_stratified",

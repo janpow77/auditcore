@@ -1696,6 +1696,7 @@
             "stratified_srs",
             "srs_einfach",
             "srs_stratifiziert",
+            "srs_amount",
             "srs_simple"
           ]
         }
