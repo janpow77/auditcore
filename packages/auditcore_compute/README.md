@@ -197,3 +197,20 @@ Freigabe des Rechteinhabers (USER_AUTHORIZED_MIT, 22.09.2026) in
 ## Änderungen
 
 Siehe [CHANGELOG.md](CHANGELOG.md).
+
+### Personalkosten ab 0.1.1
+
+`auditcore_compute.finance.personnel_costs(codes, hours, rates)` erhält drei
+gleich lange Spalten. Kennungen sind nichtleere Texte und werden exakt
+verglichen. Die Stunden dürfen zur Korrektur negativ sein. Der Stundensatz
+in Euro muss mindestens null sein. Dezimalangaben verwenden einen Punkt.
+Zulässig sind Texte mit höchstens 64 Zeichen, höchstens 28 signifikante Stellen und bei Nichtnullwerten
+Größenordnungen von 10⁻²⁸ bis unter 10¹³, je Zeile höchstens 10¹² Cent.
+Fehler brechen die Auswertung mit Zeilenangabe ab.
+
+Erst das Produkt wird auf Cent gerundet, bei halben Cent vom Nullpunkt weg.
+`line_cents` enthält die addierbaren Beträge in Eingabereihenfolge.
+`person_cents` wiederholt je Zeile die Summe der jeweiligen Kennung.
+Nur die Zeilenbeträge gehen in `total_cents` ein. Zwei halbe Stunden zu
+je 0,01 Euro je Stunde ergeben nach Zeilenrundung zwei Cent. Der Aufrufer
+prüft die Zulässigkeit der Sätze und der Rundungsregel für sein Verfahren.

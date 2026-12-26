@@ -16,6 +16,7 @@ from ._interest import (
     rate_table,
     scaled_days,
 )
+from ._personnel import PersonnelCosts, personnel_costs
 from ._quotas import (
     QUOTA_ABOVE_MAXIMUM,
     QUOTA_BELOW_MINIMUM,
@@ -38,6 +39,7 @@ __all__ = [
     "QUOTA_BELOW_MINIMUM",
     "QUOTA_OK",
     "QUOTA_UNDEFINED",
+    "PersonnelCosts",
     "PreparedRates",
     "QuotaCheck",
     "RatePeriod",
@@ -49,6 +51,7 @@ __all__ = [
     "interest_cents",
     "interest_cents_batch",
     "percent",
+    "personnel_costs",
     "rate",
     "rate_table",
     "scaled_days",

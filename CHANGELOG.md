@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `auditcore_compute` 0.1.1 berechnet Personalkosten je Zeile, Kennung und Tabelle.
+  `auditcore_risk` 0.4.5 bindet denselben Rechenkern. Die Risikoregeln bleiben unverändert.
 - `@auditcore/bookmarks` 0.1.0 (neu): Merken mit Stand und Notiz für Seiten
   ohne Bauwerkzeug (eine JS- und eine CSS-Datei) und für React. Austauschbarer
   Speicher mit Fassungsprüfung, geprüfter Import mit Vorschau, Übernahme älterer
