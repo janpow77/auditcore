@@ -204,9 +204,10 @@ Siehe [CHANGELOG.md](CHANGELOG.md).
 gleich lange Spalten. Kennungen sind nichtleere Texte und werden exakt
 verglichen. Die Stunden dürfen zur Korrektur negativ sein. Der Stundensatz
 in Euro muss mindestens null sein. Dezimalangaben verwenden einen Punkt.
-Zulässig sind Texte mit höchstens 64 Zeichen, höchstens 28 signifikante Stellen und bei Nichtnullwerten
+Zulässig sind Zahlentexte mit höchstens 64 Zeichen, höchstens 28 signifikante Stellen und bei Nichtnullwerten
 Größenordnungen von 10⁻²⁸ bis unter 10¹³, je Zeile höchstens 10¹² Cent.
-Fehler brechen die Auswertung mit Zeilenangabe ab.
+Ungültige Einzelwerte brechen die Auswertung mit Zeilenangabe ab.
+Unterschiedlich lange Spalten lösen einen Fehler beim Zusammenführen aus.
 
 Erst das Produkt wird auf Cent gerundet, bei halben Cent vom Nullpunkt weg.
 `line_cents` enthält die addierbaren Beträge in Eingabereihenfolge.

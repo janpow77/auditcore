@@ -39,3 +39,12 @@ def test_identity_and_limits() -> None:
     with pytest.raises(ValueError):
         personnel_costs(["X"], [10**9], [1000])
     assert personnel_costs([], [], []).line_cents == ()
+
+
+def test_columns_and_decimal_text_limits() -> None:
+    with pytest.raises(ValueError, match="columns"):
+        personnel_costs("A", [1], [1])
+    for text in ("1_000", "0" * 65, "1" * 29 + "e-28", "1e-29"):
+        with pytest.raises(ValueError, match="hours in row 1"):
+            personnel_costs(["A"], [text], [1])
+    assert personnel_costs(["X" * 65], ["0" * 63 + "1"], [1]).total_cents == 100
