@@ -50,7 +50,7 @@ assert block_ids_for_node("gibt_es_nicht") == ()
 
 baustein = find_block("procurement")
 assert baustein is not None
-assert baustein["open"] == ["kinds", "fields", "help"]
+assert baustein["open"] == ["fields", "help"]
 ```
 
 ## API-Überblick
@@ -103,7 +103,7 @@ Feldhilfen legt die Anwendung fest.
 
 **Offene Angaben.** `open` nennt je Baustein, was fehlt oder unvollständig ist:
 `kinds` (noch keine gespeicherte Art), `fields`, `help`; an einem Feld
-`options`. Stand 0.1.0: 19 Bausteine ohne Art, 50 mit offenen Feldern, 19 ohne
+`options`. Stand 0.1.0: 7 Bausteine ohne Art, 50 mit offenen Feldern, 19 ohne
 Hilfe.
 
 ## Profile und Konfiguration
