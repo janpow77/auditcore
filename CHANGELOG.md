@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `auditcore_compute` 0.1.1 berechnet Personalkosten je Zeile, Kennung und Tabelle.
+  `auditcore_risk` 0.4.5 bindet denselben Rechenkern. Die Risikoregeln bleiben unverändert.
 - `auditcore_flowstat_catalog` und `@auditcore/flowstat-catalog` 0.1.1
   unterscheiden drei Varianten der Unternehmensrecherche anhand des
   gespeicherten Modus. Die Zuordnung für gespeicherte Portalstände bleibt erhalten.
