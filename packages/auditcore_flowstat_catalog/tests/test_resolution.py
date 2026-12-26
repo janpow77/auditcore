@@ -48,7 +48,7 @@ def test_nur_die_bekannten_arten_sind_mehrdeutig() -> None:
 def test_mehrfach_verwendete_arten_haben_auswahlparameter() -> None:
     counts = Counter(ref["kind"] for _, ref in REFS)
     shared = {kind for kind, count in counts.items() if count > 1}
-    assert shared == SHARED | {"aggregate"}
+    assert shared == SHARED | {"aggregate", "company_research"}
     assert shared <= set(CATALOG["selectors"])
 
 
