@@ -9,7 +9,7 @@
     "@playwright/test": "1.66.1",
     "@size-limit/file": "14.3.0",
     "jscpd": "5.4.4",
-    "knip": "6.57.0",
+    "knip": "6.58.0",
     "markdownlint-cli": "0.50.1",
     "prettier": "3.10.3",
     "size-limit": "14.3.0",
